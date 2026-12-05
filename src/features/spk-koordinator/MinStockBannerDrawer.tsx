@@ -110,7 +110,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
           </thead>
           <tbody className="divide-y divide-alora-border bg-white">
             {filteredAlerts.map((item) => (
-              <tr key={item.id} className="hover:bg-alora-linen/60">
+              <tr key={item.id} className="hover:bg-alora-linen">
                 <td className="px-4 py-2.5">
                   <StatusBadge
                     label={SOURCE_LABELS[item.source]}
@@ -153,27 +153,33 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
 
   return (
     <>
-      <div className="overflow-hidden rounded-2xl border border-alora-warning-border bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-alora-warning-soft/75 px-4 py-3">
+      <div className="overflow-hidden rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-badge text-alora-danger">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-warning-border bg-alora-warning-soft text-alora-warning">
               <AlertTriangle className="h-4 w-4" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-display text-xs font-bold uppercase tracking-wide text-[#14171A]">
+                <span className="font-display text-sm sm:text-[15px] font-bold tracking-[-0.015em] text-[#14171A]">
                   Peringatan Stok Minimum
                 </span>
-                <span className="rounded-full bg-alora-danger px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+                <span className="rounded-full border border-alora-warning-border bg-alora-warning-badge px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-alora-warning-ink">
                   {alerts.length} Item
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2.5 font-mono text-[11px] tabular-nums text-[#334155]">
-                <span>Kain {counts.kain}</span>
-                <span>•</span>
-                <span>Aksesoris {counts.aksesoris}</span>
-                <span>•</span>
-                <span>Sparepart {counts.sparepart}</span>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-alora-muted">
+                <span>
+                  Kain <strong className="font-mono font-semibold tabular-nums text-[#14171A]">{counts.kain}</strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Aksesoris <strong className="font-mono font-semibold tabular-nums text-[#14171A]">{counts.aksesoris}</strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Sparepart <strong className="font-mono font-semibold tabular-nums text-[#14171A]">{counts.sparepart}</strong>
+                </span>
               </div>
             </div>
           </div>
@@ -182,14 +188,14 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen sm:min-h-9"
+              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:min-h-9"
             >
               Panel Detail
             </button>
             <button
               type="button"
               onClick={() => setInlineExpanded((v) => !v)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:min-h-9"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-white sm:min-h-9"
             >
               <span>{inlineExpanded ? 'Tutup' : 'Lihat Daftar'}</span>
               <ChevronDown className="alora-chevron h-3.5 w-3.5" data-open={inlineExpanded} />
@@ -198,7 +204,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
         </div>
 
         {inlineExpanded && (
-          <div className="border-t border-alora-warning-border">
+          <div className="border-t border-alora-border">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-alora-border bg-alora-linen px-4 py-2">
               {filterButtons.map((fb) => (
                 <button

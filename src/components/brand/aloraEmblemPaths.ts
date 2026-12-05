@@ -8,9 +8,12 @@
 export const ALORA_EMBLEM_VIEWBOX = '0 0 120 120' as const;
 
 export const ALORA_EMBLEM_PATHS = {
-  /** Continuous calligraphic gold thread from left silk tail, behind apex of A, through needle eye, curving right */
+  /** Continuous calligraphic gold thread from left silk tail, behind apex of A, dead-center through needle eye (97.67, 27.33), curving right */
   threadLoop:
-    'M30.5 72.2 C19.2 66.8 15.6 57.8 17.4 49.6 C19.8 39.6 33.4 36.6 50.8 34.8 C58.6 33.9 64.6 32.6 69.2 30.8 C77.6 25.2 87.0 21.8 96.4 25.4 C106.0 29.2 109.8 40.6 105.6 51.4 C102.8 58.6 97.2 62.6 89.8 65.0',
+    'M30.5 72.2 C19.2 66.8 15.6 57.8 17.4 49.6 C19.8 39.6 33.4 36.6 50.8 34.8 C58.6 33.9 64.6 32.6 69.2 30.8 C77.6 25.2 89.17 22.33 97.67 27.33 C106.17 32.33 109.8 40.6 105.6 51.4 C102.8 58.6 97.2 62.6 89.8 65.0',
+  /** Outgoing gold thread overpass starting at exact needle eye center (97.67, 27.33) over lower-right eye wall to right tail */
+  threadEyeOverpass:
+    'M97.67 27.33 C106.17 32.33 109.8 40.6 105.6 51.4 C102.8 58.6 97.2 62.6 89.8 65.0',
   /** Serif A left leg, concave bracketed serif foot, and inner dark-bronze bevel plane */
   monogramLeftAndBevel:
     'M58.0 14.8 L27.2 86.5 C24.8 93.8 20.6 101.4 12.6 102.4 L12.6 105.0 L38.0 105.0 L38.0 102.4 C30.6 101.4 28.6 95.4 31.2 87.2 L54.4 35.5 L63.8 59.5 Q67.8 57.9 71.8 56.6 L58.6 14.8 Z',

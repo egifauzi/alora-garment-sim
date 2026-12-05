@@ -119,7 +119,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex items-center gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <Scissors className="h-4 w-4 text-alora-navy" />
-        <h2 className="font-display text-sm font-bold text-[#14171A]">
+        <h2 className="alora-type-subheading">
           Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
         </h2>
       </div>
@@ -195,7 +195,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         showStepper
                         disabled={!canWrite}
                         ariaLabel="Sisa Permak (m)"
-                        inputClassName="rounded-xl bg-alora-linen text-xs font-bold text-[#14171A]"
+                        inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
                       />
                     </div>
                     {canWrite && (
@@ -233,7 +233,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                   const currentPermak = remnantPermakStocks.find((r) => r.motifId === sm.motifId)?.balanceMeters ?? 0;
 
                   return (
-                    <tr key={sm.id} className="hover:bg-alora-linen/40">
+                    <tr key={sm.id} className="hover:bg-alora-linen">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
                           <EntityThumbnail
@@ -260,7 +260,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                             align="right"
                             ariaLabel={`Qty potong ukuran ${sz}`}
                             className="mx-auto w-16"
-                            inputClassName="sm:min-h-9 bg-alora-linen px-2 py-1.5 text-xs font-bold text-[#14171A] focus:bg-white"
+                            inputClassName="sm:min-h-9 px-2 py-1.5 text-xs font-bold text-[#14171A]"
                           />
                         </td>
                       ))}
@@ -276,7 +276,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                           align="right"
                           ariaLabel="Sisa Permak (m)"
                           className="ml-auto w-20"
-                          inputClassName="sm:min-h-9 bg-alora-linen px-2.5 py-1.5 text-xs font-bold text-[#14171A] focus:bg-white"
+                          inputClassName="sm:min-h-9 px-2.5 py-1.5 text-xs font-bold text-[#14171A]"
                         />
                       </td>
                       {canWrite && (

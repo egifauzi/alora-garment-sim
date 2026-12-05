@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
-import { EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
 
 export interface PermakStockCardProps {
@@ -65,7 +65,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <div className="flex items-center gap-2">
           <Recycle className="h-4 w-4 text-alora-navy" />
-          <h3 className="font-display text-sm font-bold text-[#14171A]">Cadangan Permak (Meter)</h3>
+          <h3 className="alora-type-subheading">Cadangan Permak (Meter)</h3>
         </div>
         {canWrite && fabricMotifs.length > 0 && (
           <button
@@ -129,7 +129,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                 {fabricMotifs.map((m) => {
                   const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
                   return (
-                    <tr key={m.id} className="hover:bg-alora-linen/40">
+                    <tr key={m.id} className="hover:bg-alora-linen">
                       <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-alora-navy">{m.motifCode}</td>
                       <td className="px-4 py-2.5 text-[#14171A]">
                         <div className="flex items-center gap-2.5">
@@ -165,7 +165,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
         >
           <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-sm font-semibold">Tambah Cadangan Permak</h3>
+              <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Tambah Cadangan Permak</h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -178,10 +178,11 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
             <form onSubmit={handleSave} className="space-y-3.5 p-4 sm:p-5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Motif Kain</label>
-                <select
+                <AloraSelect
+                  aria-label="Motif Kain Cadangan Permak"
                   value={motifId}
                   onChange={(e) => setMotifId(e.target.value)}
-                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A]"
+                  className="min-w-0 w-full font-semibold"
                 >
                   {fabricMotifs.length === 0 ? (
                     <option value="">— Belum ada motif tersedia —</option>
@@ -192,7 +193,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                       </option>
                     ))
                   )}
-                </select>
+                </AloraSelect>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
@@ -206,17 +207,22 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                     showStepper
                     required
                     ariaLabel="Panjang Cadangan Permak (Meter)"
-                    inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
+                    inputClassName="rounded-xl font-bold text-[#14171A]"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK (Opsional)</label>
-                  <select value={spkId} onChange={(e) => setSpkId(e.target.value)} className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs">
+                  <AloraSelect
+                    aria-label="SPK Opsional Cadangan Permak"
+                    value={spkId}
+                    onChange={(e) => setSpkId(e.target.value)}
+                    className="min-w-0 w-full"
+                  >
                     <option value="">Tanpa SPK</option>
                     {spks.map((s) => (
                       <option key={s.id} value={s.id}>{s.spkCode}</option>
                     ))}
-                  </select>
+                  </AloraSelect>
                 </div>
               </div>
               <div>
@@ -226,7 +232,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Potongan sisa gelar..."
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">

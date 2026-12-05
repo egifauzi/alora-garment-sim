@@ -68,7 +68,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
         return (
           <div
             key={row.id}
-            className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen/70 p-3.5 text-xs"
+            className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs"
           >
             <div className="flex items-start justify-between gap-2">
               <div>

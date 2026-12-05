@@ -1,8 +1,9 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Lock, QrCode, Truck } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { QrCode, Truck } from 'lucide-react';
 import {
   FeedbackBanner,
   MetricCard,
+  ReadOnlyTag,
   StatusBadge,
   ThermalLabelModal,
 } from '../../components/shared';
@@ -27,9 +28,18 @@ type GudangJadiSubTab =
   | 'pengiriman'
   | 'retur_pelanggan';
 
+const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>([
+  'stok_ready',
+  'scan_masuk_uap',
+  'pengiriman',
+  'retur_pelanggan',
+]);
+
 export const GudangJadiPage: React.FC = () => {
   const {
     currentUser,
+    navIntent,
+    clearNavIntent,
     models,
     fabricMotifs,
     spks,
@@ -42,6 +52,7 @@ export const GudangJadiPage: React.FC = () => {
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
+  const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -50,6 +61,21 @@ export const GudangJadiPage: React.FC = () => {
 
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
   const showFinancials = canViewFinancials(currentUser);
+
+  useEffect(() => {
+    if (navIntent?.tab !== 'gudang_jadi') return;
+    if (
+      navIntent.subTab &&
+      VALID_GUDANG_JADI_SUBTABS.has(navIntent.subTab as GudangJadiSubTab)
+    ) {
+      setSubTab(navIntent.subTab as GudangJadiSubTab);
+    }
+    if (navIntent.openScanner === 'fg_scan_in' && canWrite) {
+      setSubTab('scan_masuk_uap');
+      setAutoOpenScanInSeq((prev) => prev + 1);
+    }
+    clearNavIntent();
+  }, [navIntent, canWrite, clearNavIntent]);
 
   const handleNotify = useCallback((ok: boolean, text: string) => {
     setBanner({ ok, text });
@@ -124,17 +150,18 @@ export const GudangJadiPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
-          <span className="font-display text-[11px] font-bold uppercase tracking-[0.08em] text-alora-gold-ink">
-            Gudang Barang Jadi
-          </span>
-          <h1 className="mt-0.5 font-display text-lg font-bold text-[#14171A] sm:text-xl">
+          <span className="alora-type-overline">Gudang Barang Jadi</span>
+          <h1 className="alora-type-heading mt-0.5">
             Persediaan Siap Jual (Per Batch &amp; Per Pcs)
           </h1>
+          <p className="alora-type-caption mt-1">
+            Stok siap kirim per karung &amp; polybag, scan masuk pasca uap, pengiriman, dan retur pelanggan.
+          </p>
         </div>
         {canWrite ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 sm:self-center">
             <button
               type="button"
               onClick={() => setSubTab('scan_masuk_uap')}
@@ -153,10 +180,10 @@ export const GudangJadiPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-medium text-[#334155]">
-            <Lock className="h-3.5 w-3.5 text-[#334155]" />
-            <span>Mode Pantau — Input khusus Admin Gudang</span>
-          </div>
+          <ReadOnlyTag
+            title="Input khusus Admin Gudang"
+            className="self-start sm:self-start"
+          />
         )}
       </div>
 
@@ -201,56 +228,47 @@ export const GudangJadiPage: React.FC = () => {
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
       {/* Horizontally Scrollable 4 Sub-Tabs */}
-      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="overflow-x-auto no-scrollbar px-2">
-          <div className="flex min-w-max items-center gap-1">
-            {(
-              [
-                { id: 'stok_ready', label: 'Stok Siap Jual' },
-                {
-                  id: 'scan_masuk_uap',
-                  label: 'Scan Masuk (Uap)',
-                  badge:
-                    stats.totalPendingScanIn > 0
-                      ? `${stats.totalPendingScanIn} Pcs`
-                      : undefined,
-                },
-                { id: 'pengiriman', label: 'Pengiriman' },
-                {
-                  id: 'retur_pelanggan',
-                  label: 'Retur Pelanggan',
-                  badge:
-                    stats.pendingReturQcCount > 0
-                      ? String(stats.pendingReturQcCount)
-                      : undefined,
-                },
-              ] as const
-            ).map((tab) => {
-              const active = subTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSubTab(tab.id)}
-                  className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
-                    active
-                      ? 'border-alora-gold text-alora-navy'
-                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {'badge' in tab && tab.badge ? (
-                    <StatusBadge label={tab.badge} tone="warning" mono />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
-        />
+      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Gudang Barang Jadi">
+        {(
+          [
+            { id: 'stok_ready', label: 'Stok Siap Jual' },
+            {
+              id: 'scan_masuk_uap',
+              label: 'Scan Masuk (Uap)',
+              badge:
+                stats.totalPendingScanIn > 0
+                  ? `${stats.totalPendingScanIn} Pcs`
+                  : undefined,
+            },
+            { id: 'pengiriman', label: 'Pengiriman' },
+            {
+              id: 'retur_pelanggan',
+              label: 'Retur Pelanggan',
+              badge:
+                stats.pendingReturQcCount > 0
+                  ? String(stats.pendingReturQcCount)
+                  : undefined,
+            },
+          ] as const
+        ).map((tab) => {
+          const active = subTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-active={active ? 'true' : 'false'}
+              onClick={() => setSubTab(tab.id)}
+              className="alora-subtab-btn"
+            >
+              <span>{tab.label}</span>
+              {'badge' in tab && tab.badge ? (
+                <StatusBadge label={tab.badge} tone="warning" mono />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {subTab === 'stok_ready' ? (
@@ -267,6 +285,7 @@ export const GudangJadiPage: React.FC = () => {
         <FgStockScanInTab
           viewMode="scan_in"
           canWrite={canWrite}
+          autoOpenScanInSeq={autoOpenScanInSeq}
           onNotify={handleNotify}
           onPrintBatch={handlePrintBatch}
           onPrintUnits={handlePrintUnits}

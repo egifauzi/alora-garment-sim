@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { History, Printer } from 'lucide-react';
-import { EmptyState, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, StatusBadge } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
@@ -91,7 +91,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
           Kategori Pekerja
         </label>
-        <select
+        <AloraSelect
           value={workerType}
           onChange={(e) => {
             const nextType = e.target.value as WorkerType;
@@ -100,12 +100,13 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
               setWorkerCode(suggestNextWorkerCode(workers, nextType));
             }
           }}
-          className="min-h-11 w-full min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-white pl-3 pr-9 py-2 text-xs text-[#14171A]"
+          aria-label="Kategori Pekerja"
+          className="w-full min-w-0 font-medium"
         >
           <option value="penjahit_internal">Penjahit Internal</option>
           <option value="cmt_maklon">CMT Maklon</option>
           <option value="operator_kancing">Operator Kancing</option>
-        </select>
+        </AloraSelect>
       </div>
       <div>
         <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
@@ -145,10 +146,10 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
         <div className="flex items-center gap-2.5">
           <History className="h-4 w-4 text-alora-navy" />
           <div>
-            <h2 className="font-display text-sm font-bold text-[#14171A]">
+            <h2 className="alora-type-subheading">
               Riwayat Pembayaran Borongan Terkunci
             </h2>
-            <p className="text-xs text-[#334155]">
+            <p className="alora-type-caption mt-0.5">
               Catatan upah yang telah dilunasi dikunci otomatis agar tidak pernah terbayar dua kali pada periode berikutnya.
             </p>
           </div>
@@ -214,7 +215,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
               </thead>
               <tbody className="divide-y divide-alora-border">
                 {payrollRuns.map((run) => (
-                  <tr key={run.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
+                  <tr key={run.id} className="transition-colors duration-150 hover:bg-alora-linen">
                     <td className="px-4 py-2.5 font-mono font-bold text-[#14171A]">
                       {run.runCode}
                       {run.notes && (

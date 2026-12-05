@@ -2,6 +2,7 @@ import type { TransitionMode } from '../features/auth/moduleTransition';
 import type { StorageQuotaSnapshot } from '../utils/storageQuota';
 import type {
   ActionResult,
+  ActiveNavIntent,
   AuditLogEntry,
   ButtoningAssignment,
   ButtoningMode,
@@ -24,6 +25,7 @@ import type {
   InventoryTxType,
   MasterModel,
   MinStockAlert,
+  NavIntent,
   NavTabId,
   OutboundLog,
   PayrollRangeSummary,
@@ -120,8 +122,10 @@ export interface AloraStoreContextValue extends AloraDataset {
   splashReplayCount: number;
   activeTab: NavTabId;
   tabTransitionMode: TransitionMode;
+  navIntent: ActiveNavIntent | null;
   setActiveTab: (tab: NavTabId) => void;
-  navigateToTab: (tab: NavTabId) => void;
+  navigateToTab: (tab: NavTabId, intent?: NavIntent) => void;
+  clearNavIntent: () => void;
   loginWithCredentials: (email: string, pinOrPassword: string) => ActionResult<UserProfile>;
   loginAsRole: (roleOrUserId: UserRole | string) => ActionResult<UserProfile>;
   devSwitchRole: (role: UserRole) => ActionResult<UserProfile>;

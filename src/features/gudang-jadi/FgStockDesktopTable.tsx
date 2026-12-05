@@ -93,7 +93,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   : pendingUnitCount > 0;
 
               return (
-                <tr key={batch.id} className="hover:bg-alora-linen/70">
+                <tr key={batch.id} className="hover:bg-alora-linen">
                   <td className="py-3 px-4">
                     <div className="font-mono font-bold text-[#14171A]">
                       {batch.batchQr}

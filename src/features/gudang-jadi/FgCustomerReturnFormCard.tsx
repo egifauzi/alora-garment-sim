@@ -1,6 +1,6 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import { EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -31,7 +31,7 @@ interface FgCustomerReturnFormCardProps {
 }
 
 const INPUT_CLS =
-  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none';
 
 export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> = ({
   shippedBatches,
@@ -61,11 +61,11 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
       <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div className="flex items-center gap-2">
           <RotateCcw className="h-4 w-4 text-alora-navy" />
-          <h3 className="font-display text-sm font-bold text-[#14171A]">
+          <h3 className="alora-type-subheading">
             Catat Paket Retur Pelanggan / COD
           </h3>
         </div>
-        <p className="mt-0.5 text-[11px] text-[#334155]">
+        <p className="alora-type-caption mt-0.5">
           Barang retur diperiksa ulang di modul Produksi QC sebelum siap jual kembali
         </p>
       </div>
@@ -87,10 +87,11 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
               <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                 Batch Asal Pengiriman
               </label>
-              <select
+              <AloraSelect
                 value={selectedBatchId}
                 onChange={(e) => onSelectBatch(e.target.value)}
-                className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+                aria-label="Batch Asal Pengiriman"
+                className="w-full min-w-0 font-medium"
               >
                 {shippedBatches.map((b) => {
                   const spk = spkMap.get(b.spkId);
@@ -102,17 +103,18 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                     </option>
                   );
                 })}
-              </select>
+              </AloraSelect>
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                 Referensi Kirim (Opsional)
               </label>
-              <select
+              <AloraSelect
                 value={selectedOutboundId}
                 onChange={(e) => onSelectOutbound(e.target.value)}
-                className={`${INPUT_CLS} appearance-none min-w-0 pr-9`}
+                aria-label="Referensi Kirim"
+                className="w-full min-w-0"
               >
                 <option value="">Umum pada Batch Ini</option>
                 {matchingOutbounds.map((o) => (
@@ -120,7 +122,7 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                     {o.destination} ({o.qtyPcs} Pcs • {formatDateWib(o.shippedAt)})
                   </option>
                 ))}
-              </select>
+              </AloraSelect>
             </div>
 
             <div>
@@ -134,7 +136,7 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                 ariaLabel="Jumlah Retur Pelanggan Pcs"
                 value={qtyPcs}
                 onChange={onChangeQtyPcs}
-                inputClassName="rounded-xl bg-alora-linen px-2 text-xs font-bold text-[#14171A] focus:bg-white"
+                inputClassName="rounded-xl bg-white px-2 text-xs font-bold text-[#14171A]"
               />
             </div>
 
@@ -160,7 +162,7 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
           </form>
 
           {selectedBatch ? (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <EntityThumbnail
                   src={selModel?.samplePhotoUrl}

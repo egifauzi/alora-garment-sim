@@ -31,7 +31,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
 }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
     <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
-      <h3 className="font-display text-sm font-bold text-[#14171A]">
+      <h3 className="alora-type-subheading">
         Riwayat Proses Kancing ({buttoningAssignments.length})
       </h3>
     </div>
@@ -123,7 +123,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                 const stillAtButtoning = passedQcMotif < ba.qtyPcs;
 
                 return (
-                  <tr key={ba.id} className="hover:bg-alora-linen/40">
+                  <tr key={ba.id} className="hover:bg-alora-linen">
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">
                         <EntityThumbnail

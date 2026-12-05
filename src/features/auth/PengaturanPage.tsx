@@ -97,10 +97,10 @@ export const PengaturanPage: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <Building2 className="h-4 w-4 text-alora-navy" />
               <div>
-                <h2 className="font-display text-sm font-bold text-[#14171A]">
+                <h2 className="alora-type-subheading">
                   Identitas Resmi Perusahaan
                 </h2>
-                <p className="text-xs text-alora-muted">
+                <p className="alora-type-caption mt-0.5">
                   Tercetak otomatis pada kop Surat Jalan Retur, Laporan Valuasi &amp; Slip Upah A4.
                 </p>
               </div>
@@ -122,7 +122,7 @@ export const PengaturanPage: React.FC = () => {
                   aria-required="true"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
               <div>
@@ -136,7 +136,7 @@ export const PengaturanPage: React.FC = () => {
                   aria-required="true"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
             </div>
@@ -171,7 +171,7 @@ export const PengaturanPage: React.FC = () => {
         <section className="flex flex-col justify-between overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
           <div>
             <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-4">
-              <h2 className="font-display text-sm font-bold text-[#14171A]">
+              <h2 className="alora-type-subheading">
                 Modul Tambahan Payroll
               </h2>
               <StatusBadge
@@ -221,7 +221,7 @@ export const PengaturanPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t border-alora-border bg-alora-linen/60 px-5 py-3 text-[11px] text-alora-muted">
+          <div className="border-t border-alora-border bg-alora-linen px-5 py-3 text-[11px] text-alora-muted">
             Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.
           </div>
         </section>

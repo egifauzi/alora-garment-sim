@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import {
@@ -182,11 +182,11 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               />
             </div>
 
-            <select
+            <AloraSelect
               aria-label="Filter motif kain"
               value={motifFilter}
               onChange={(e) => setMotifFilter(e.target.value)}
-              className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+              className="min-w-0 w-full font-medium sm:w-auto lg:min-w-48"
             >
               <option value="ALL">Semua Motif ({fabricMotifs.length})</option>
               {fabricMotifs.map((m) => (
@@ -194,15 +194,15 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                   {m.motifCode} — {m.motifName}
                 </option>
               ))}
-            </select>
+            </AloraSelect>
 
-            <select
+            <AloraSelect
               aria-label="Filter status roll kain"
               value={statusFilter}
               onChange={(e) =>
                 setStatusFilter(e.target.value as FabricRollStatus | 'ALL')
               }
-              className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+              className="min-w-0 w-full font-medium sm:w-auto lg:min-w-44"
             >
               <option value="ALL">Semua Status Roll</option>
               {(Object.keys(FABRIC_STATUS_META) as FabricRollStatus[]).map((st) => (
@@ -210,7 +210,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                   {FABRIC_STATUS_META[st].label}
                 </option>
               ))}
-            </select>
+            </AloraSelect>
           </div>
 
           <div className="flex items-center justify-between gap-2 lg:justify-end">
@@ -275,7 +275,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                   const linkedSpk = roll.spkId ? spkMap.get(roll.spkId) : undefined;
 
                   return (
-                    <tr key={roll.id} className="hover:bg-alora-linen/70">
+                    <tr key={roll.id} className="hover:bg-alora-linen">
                       <td className="py-3 px-4">
                         <div className="font-mono font-bold text-[#14171A]">
                           {roll.qrCode}

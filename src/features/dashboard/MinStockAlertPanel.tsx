@@ -2,13 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { EmptyState, EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
-import type { MinStockAlert, NavTabId } from '../../types';
+import type { MinStockAlert, NavIntent, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
 
 interface MinStockAlertPanelProps {
   alerts: MinStockAlert[];
   allowedTabs: NavTabId[];
-  onNavigateTab: (tab: NavTabId) => void;
+  onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
 type SourceFilter = 'all' | 'kain' | 'non_kain';
@@ -46,7 +46,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
               alerts.length > 0
-                ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger'
+                ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning'
                 : 'border-alora-success-border bg-alora-success-soft text-alora-success'
             }`}
           >
@@ -58,16 +58,16 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-sm font-bold text-[#14171A]">
+              <h2 className="alora-type-subheading">
                 Peringatan Stok Minimum
               </h2>
               <StatusBadge
                 label={alerts.length > 0 ? `${alerts.length} Perlu Belanja` : 'Stok Aman'}
-                tone={alerts.length > 0 ? 'danger' : 'success'}
+                tone={alerts.length > 0 ? 'warning' : 'success'}
                 mono
               />
             </div>
-            <p className="text-xs text-[#334155]">
+            <p className="alora-type-caption mt-0.5">
               Motif kain dan bahan pembantu yang menyentuh batas pengaman gudang.
             </p>
           </div>
@@ -126,6 +126,8 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
               const badge = SOURCE_BADGE[alert.source];
               const targetTab: NavTabId =
                 alert.source === 'kain' ? 'gudang_kain' : 'aksesoris_sparepart';
+              const targetIntent: NavIntent =
+                alert.source === 'kain' ? { subTab: 'stok_masuk' } : { subTab: 'daftar_barang' };
               const canJump = allowedTabs.includes(targetTab);
 
               return (
@@ -173,7 +175,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                   {canJump && (
                     <button
                       type="button"
-                      onClick={() => onNavigateTab(targetTab)}
+                      onClick={() => onNavigateTab(targetTab, targetIntent)}
                       className="inline-flex min-h-11 sm:min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                     >
                       <span>{alert.source === 'kain' ? 'Buka Gudang Kain' : 'Buka Aksesoris'}</span>
@@ -204,10 +206,12 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                   const badge = SOURCE_BADGE[alert.source];
                   const targetTab: NavTabId =
                     alert.source === 'kain' ? 'gudang_kain' : 'aksesoris_sparepart';
+                  const targetIntent: NavIntent =
+                    alert.source === 'kain' ? { subTab: 'stok_masuk' } : { subTab: 'daftar_barang' };
                   const canJump = allowedTabs.includes(targetTab);
 
                   return (
-                    <tr key={alert.id} className="transition-colors duration-150 hover:bg-alora-danger-soft/50">
+                    <tr key={alert.id} className="transition-colors duration-150 hover:bg-alora-linen">
                       <td className="px-4 py-2.5">
                         <StatusBadge label={badge.label} tone={badge.tone} />
                       </td>
@@ -243,7 +247,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                         {canJump ? (
                           <button
                             type="button"
-                            onClick={() => onNavigateTab(targetTab)}
+                            onClick={() => onNavigateTab(targetTab, targetIntent)}
                             className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                           >
                             <span>{alert.source === 'kain' ? 'Gudang Kain' : 'Aksesoris'}</span>

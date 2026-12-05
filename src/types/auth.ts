@@ -17,6 +17,17 @@ export type NavTabId =
   | 'payroll_borongan'
   | 'pengaturan';
 
+export interface NavIntent {
+  subTab?: string;
+  openScanner?: 'fabric_scan_in' | 'fg_scan_in';
+  focusSection?: 'buttoning' | 'pending_roll_price';
+}
+
+export interface ActiveNavIntent extends NavIntent {
+  tab: NavTabId;
+  seq: number;
+}
+
 export interface UserProfile {
   id: string;
   email: string;

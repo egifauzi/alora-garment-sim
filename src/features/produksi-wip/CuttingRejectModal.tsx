@@ -121,7 +121,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-danger-hover px-4 py-3 text-white sm:px-5">
               <div className="flex items-center gap-2">
                 <AlertOctagon className="h-4 w-4 shrink-0 text-alora-warning-on-dark" />
-                <h3 className="font-display text-sm font-semibold">Retur Roll Cacat ke Karantina</h3>
+                <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Retur Roll Cacat ke Karantina</h3>
               </div>
               <button
                 type="button"
@@ -178,7 +178,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                   showStepper
                   required
                   ariaLabel="Yard Diretur"
-                  inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A] focus:bg-white"
+                  inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
                 <div className="mt-2 flex items-center justify-between rounded-xl border border-alora-border bg-alora-stone px-3 py-2 font-mono text-[11px] tabular-nums">
                   <span className="text-[#334155]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
@@ -213,7 +213,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
                   placeholder="Contoh: Belang setelah gelar 20 yard"
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
 

@@ -179,24 +179,39 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
   const isCritical = exceeded || quota.level === 'critical';
   const isWarning = !isCritical && quota.level === 'warning';
   const barPercent = Math.min(100, Math.max(2, quota.usagePercent));
+  const accentBorder = isCritical
+    ? 'border-l-alora-danger'
+    : isWarning
+    ? 'border-l-alora-warning'
+    : 'border-l-alora-navy';
+  const iconBoxTone = isCritical
+    ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger'
+    : isWarning
+    ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning'
+    : 'border-alora-border bg-alora-linen text-alora-navy';
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-3.5 py-2.5 text-xs">
-        <div className="flex items-center gap-2 text-[#14171A]">
-          <HardDrive
-            className={`h-4 w-4 shrink-0 ${
-              isCritical
-                ? 'text-alora-danger'
-                : isWarning
-                ? 'text-alora-warning'
-                : 'text-alora-navy'
-            }`}
-          />
-          <span className="font-semibold">Indikator Penyimpanan Lokal</span>
+    <div className="space-y-2.5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] ${accentBorder} bg-white px-4 py-3 shadow-2xs`}
+      >
+        <div className="flex items-center gap-2.5 text-[#14171A]">
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${iconBoxTone}`}
+          >
+            <HardDrive className="h-4 w-4 shrink-0" />
+          </div>
+          <div>
+            <div className="font-display text-[13px] font-bold text-[#14171A]">
+              Indikator Penyimpanan Lokal
+            </div>
+            <div className="alora-type-caption">
+              Kapasitas foto sampel &amp; data operasional browser
+            </div>
+          </div>
         </div>
         <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-sm">
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-alora-linen sm:w-32">
+          <div className="h-2 w-24 overflow-hidden rounded-full border border-alora-border bg-alora-linen sm:w-32">
             <div
               style={{ width: `${barPercent}%` }}
               className={`h-full rounded-full transition-all ${
@@ -208,7 +223,7 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
               }`}
             />
           </div>
-          <span className="whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-[#334155]">
+          <span className="whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-[#14171A]">
             {formatKb(quota.usedBytes)} / {formatKb(quota.quotaBytes)} •{' '}
             {quota.usagePercent}%
           </span>
@@ -218,22 +233,28 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
       {isCritical || isWarning ? (
         <div
           role="alert"
-          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs ${
-            isCritical
-              ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
-              : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
+          className={`flex items-start gap-2.5 rounded-2xl border border-alora-border border-l-[3px] bg-white px-4 py-3 shadow-2xs ${
+            isCritical ? 'border-l-alora-danger' : 'border-l-alora-warning'
           }`}
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="space-y-0.5">
-            <div className="font-semibold">
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+              isCritical
+                ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger'
+                : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning'
+            }`}
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="font-display text-[13px] font-bold text-[#14171A]">
               {exceeded
                 ? 'Kuota Penyimpanan Lokal Penuh — Perubahan Terbaru Belum Tersimpan di Browser'
                 : isCritical
                 ? 'Penyimpanan Lokal Hampir Penuh (>= 90%)'
                 : 'Penggunaan Penyimpanan Lokal Mendekati Batas (>= 75%)'}
             </div>
-            <p className="text-[11px] leading-relaxed">
+            <p className="alora-type-caption">
               Foto sampel bersifat opsional per-SKU (barang generik cukup memakai
               ikon kategori 0 byte) dan skema data siap berpindah ke URL
               Supabase Storage saat Go-Live.

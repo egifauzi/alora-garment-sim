@@ -10,7 +10,7 @@ import type {
   Worker,
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
-import { ConfirmDialog, NumericInput } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, NumericInput } from '../../components/shared';
 
 export interface OperGarapanModalProps {
   sourceAssignment: SewingAssignment | null;
@@ -95,7 +95,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
         <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <ArrowRightLeft className="h-4 w-4 shrink-0 text-alora-gold" />
-            <h3 className="font-display text-sm font-semibold">Oper Sisa Garapan</h3>
+            <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Oper Sisa Garapan</h3>
           </div>
           <button
             type="button"
@@ -127,11 +127,11 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT Tujuan</label>
-            <select
-              required
+            <AloraSelect
+              aria-label="Penjahit atau CMT Tujuan"
               value={targetWorkerId}
               onChange={(e) => setTargetWorkerId(e.target.value)}
-              className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A]"
+              className="min-w-0 w-full font-semibold"
             >
               {tailors.length === 0 ? (
                 <option value="">— Belum ada pekerja aktif (klik Master Pekerja) —</option>
@@ -142,7 +142,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
                   </option>
                 ))
               )}
-            </select>
+            </AloraSelect>
           </div>
 
           <div>
@@ -156,7 +156,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
               required
               disabled={maxTransferable <= 0}
               ariaLabel="Jumlah Dioper (Pcs)"
-              inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
+              inputClassName="rounded-xl font-bold text-[#14171A]"
             />
           </div>
 
@@ -166,7 +166,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
             />
           </div>
 

@@ -17,7 +17,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`rounded-xl border border-dashed border-alora-border-strong bg-alora-linen/50 px-4 py-7 text-center ${className}`}
+      className={`rounded-xl border border-dashed border-alora-border-strong bg-alora-linen px-4 py-7 text-center ${className}`}
     >
       {icon && (
         <div
@@ -27,9 +27,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           {icon}
         </div>
       )}
-      <p className="font-display text-sm font-semibold text-[#14171A]">{title}</p>
+      <p className="font-display text-[15px] font-bold text-[#14171A]">{title}</p>
       {description && (
-        <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-alora-muted">
+        <p className="mx-auto mt-1 max-w-md text-xs font-normal leading-relaxed text-alora-muted">
           {description}
         </p>
       )}

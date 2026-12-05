@@ -103,15 +103,18 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <section
+        id="alora-pending-roll-price"
+        className="scroll-mt-24 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2.5">
             <FileCheck2 className="h-4 w-4 text-alora-navy" />
             <div>
-              <h3 className="font-display text-sm font-bold text-[#14171A]">
+              <h3 className="alora-type-subheading">
                 Konfirmasi Harga Faktur Kain Supplier
               </h3>
-              <p className="text-xs text-[#334155]">
+              <p className="alora-type-caption mt-0.5">
                 Lengkapi harga per yard bagi kiriman kain yang masuk sebelum nota tagihan tiba.
               </p>
             </div>
@@ -177,7 +180,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                           }))
                         }
                         className="w-full sm:w-44"
-                        inputClassName="rounded-xl bg-alora-linen px-3.5 text-xs focus:bg-white"
+                        inputClassName="rounded-xl bg-white px-3.5 text-xs"
                       />
                       <button
                         type="button"

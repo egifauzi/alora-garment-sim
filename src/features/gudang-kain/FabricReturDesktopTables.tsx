@@ -68,7 +68,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
               !checked;
 
             return (
-              <tr key={roll.id} className="hover:bg-alora-linen/70">
+              <tr key={roll.id} className="hover:bg-alora-linen">
                 {canWrite ? (
                   <td className="py-3 px-4">
                     <input
@@ -187,7 +187,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
             const firstMotif = uniqueMotifs[0];
 
             return (
-              <tr key={sj.id} className="hover:bg-alora-linen/70">
+              <tr key={sj.id} className="hover:bg-alora-linen">
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-2.5">
                     {firstMotif ? (

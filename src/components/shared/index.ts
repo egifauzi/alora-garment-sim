@@ -9,3 +9,4 @@ export * from './ScannerModal';
 export * from './ThermalLabelModal';
 export * from './PrintA4Modal';
 export * from './NumericInput';
+export * from './AloraSelect';

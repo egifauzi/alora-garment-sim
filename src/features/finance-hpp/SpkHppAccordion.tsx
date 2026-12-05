@@ -62,10 +62,10 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-        <h2 className="font-display text-sm font-bold text-[#14171A]">
+        <h2 className="alora-type-subheading">
           Rincian HPP Efektif per SPK &amp; Motif Kain
         </h2>
-        <p className="text-xs text-[#334155]">
+        <p className="alora-type-caption mt-0.5">
           Pilih baris SPK untuk melihat biaya kain bersih, aksesoris seri, upah lolos QC, serta HPP per baju.
         </p>
       </div>
@@ -98,7 +98,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSpkExpand(spk.id)}
-                  className={`flex w-full flex-col gap-3 border-l-4 bg-[#ECE9DF]/75 px-4 py-3.5 text-left transition-colors hover:bg-[#ECE9DF] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
+                  className={`flex w-full flex-col gap-3 border-l-4 bg-alora-linen px-4 py-3.5 text-left transition-colors hover:bg-[#ECE8DD] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
                 >
                   <div className="flex items-start gap-2.5">
                     <ChevronDown
@@ -154,7 +154,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                 </button>
 
                 {isOpen && (
-                  <div className="alora-surface-enter border-t border-alora-border bg-alora-stone/60 p-3.5 sm:p-4">
+                  <div className="alora-surface-enter border-t border-alora-border bg-alora-stone p-3.5 sm:p-4">
                     {/* Mobile Motif Cards */}
                     <div className="space-y-2.5 md:hidden">
                       {motifs.map((mb) => {
@@ -242,7 +242,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                               mb.unitHppGradeAExact > 0 ? estSell - mb.unitHppGradeAExact : 0;
 
                             return (
-                              <tr key={mb.spkMotifId} className="hover:bg-alora-linen/40">
+                              <tr key={mb.spkMotifId} className="hover:bg-alora-linen">
                                 <td className="px-3.5 py-2.5">
                                   <div className="flex items-center gap-2.5">
                                     <EntityThumbnail

@@ -13,7 +13,7 @@ import type {
   Worker,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
-import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { SewingAssignmentsCard } from './SewingAssignmentsCard';
@@ -132,7 +132,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-3.5 shadow-2xs sm:px-5">
-        <span className="font-display text-sm font-bold text-[#14171A]">
+        <span className="alora-type-subheading">
           Distribusi Garapan Penjahit &amp; Kancing
         </span>
         <button
@@ -140,7 +140,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           onClick={onOpenWorkerModal}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
         >
-          <Users className="h-4 w-4 text-alora-navy" /> Master Pekerja ({workers.length})
+          <Users className="h-4 w-4 text-alora-navy" />{' '}
+          {canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}
         </button>
       </div>
 
@@ -149,7 +150,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2">
               <Shirt className="h-4 w-4 text-alora-navy" />
-              <h3 className="font-display text-sm font-bold text-[#14171A]">Bagi Garapan Jahit</h3>
+              <h3 className="alora-type-subheading">Bagi Garapan Jahit</h3>
             </div>
             {currentSpkMotif && (
               <span
@@ -184,10 +185,11 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             >
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
-                <select
+                <AloraSelect
+                  aria-label="SPK dan Motif Kain"
                   value={currentSpkMotif?.id ?? ''}
                   onChange={(e) => setSelectedSpkMotifId(e.target.value)}
-                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A]"
+                  className="min-w-0 w-full font-semibold"
                 >
                   {spkMotifs.map((sm) => {
                     const s = spks.find((x) => x.id === sm.spkId);
@@ -199,9 +201,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       </option>
                     );
                   })}
-                </select>
+                </AloraSelect>
                 {currentSpkMotif ? (
-                  <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3 py-2">
+                  <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
                     <EntityThumbnail
                       src={currentModel?.samplePhotoUrl}
                       alt={currentModel?.modelName ?? currentSpk?.spkCode ?? ''}
@@ -228,11 +230,12 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-7">
                   <label className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT</label>
-                  <select
+                  <AloraSelect
+                    aria-label="Penjahit atau CMT"
                     value={effectiveSewWorkerId}
                     onChange={(e) => setSewWorkerId(e.target.value)}
                     disabled={!canWrite}
-                    className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+                    className="min-w-0 w-full font-medium"
                   >
                     {activeTailors.length === 0 ? (
                       <option value="">— Belum ada pekerja aktif (klik Master Pekerja) —</option>
@@ -241,7 +244,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                         <option key={w.id} value={w.id}>{w.workerCode} — {w.fullName} ({w.mandorGroup})</option>
                       ))
                     )}
-                  </select>
+                  </AloraSelect>
                 </div>
                 <div className="sm:col-span-5">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -264,7 +267,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                     showStepper
                     disabled={!canWrite || remainingSewingQuota <= 0}
                     ariaLabel="Qty Garapan Jahit (Pcs)"
-                    inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
+                    inputClassName="rounded-xl font-bold text-[#14171A]"
                   />
                 </div>
               </div>
@@ -277,7 +280,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   value={sewNotes}
                   onChange={(e) => setSewNotes(e.target.value)}
                   placeholder="Contoh: Seri S, M, L"
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                 />
               </div>
 

@@ -111,8 +111,8 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
-          <h2 className="font-display text-sm font-bold text-[#14171A]">{title}</h2>
-          <p className="text-xs text-[#334155]">{subtitle}</p>
+          <h2 className="alora-type-subheading">{title}</h2>
+          <p className="alora-type-caption mt-0.5">{subtitle}</p>
         </div>
         <StatusBadge label={`${groups.length} Pekerja`} tone="navy" mono />
       </div>
@@ -207,7 +207,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                         : row.grossPayRp;
 
                       return (
-                        <tr key={row.id} className="transition-colors duration-150 hover:bg-alora-linen/40">
+                        <tr key={row.id} className="transition-colors duration-150 hover:bg-alora-linen">
                           <td className="whitespace-nowrap px-3.5 py-2.5 align-top font-mono text-[11px] tabular-nums text-[#334155]">
                             {formatDateWib(row.earnedAt)}
                           </td>

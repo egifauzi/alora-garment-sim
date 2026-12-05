@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AloraSelect,
   EmptyState,
   EntityThumbnail,
   getInventoryCategoryIconUri,
@@ -46,25 +47,25 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-5 py-3.5">
-        <h3 className="font-display text-sm font-bold text-[#14171A]">
+        <h3 className="alora-type-subheading">
           {onlyOpname
             ? `Riwayat Penyesuaian Stock Opname (${filteredTxs.length})`
             : `Riwayat Mutasi Barang (${filteredTxs.length})`}
         </h3>
 
         {!onlyOpname ? (
-          <select
+          <AloraSelect
             value={txFilter}
             onChange={(e) => setTxFilter(e.target.value as InventoryTxType | 'ALL')}
             aria-label="Filter jenis mutasi"
-            className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+            className="min-w-0 font-medium"
           >
             <option value="ALL">Semua Jenis Mutasi</option>
             <option value="in">Stok Masuk</option>
             <option value="out">Stok Keluar</option>
             <option value="return_from_spk">Retur dari SPK</option>
             <option value="opname">Stock Opname</option>
-          </select>
+          </AloraSelect>
         ) : null}
       </div>
 
@@ -116,7 +117,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                     : '';
 
                 return (
-                  <tr key={tx.id} className="hover:bg-alora-linen/70">
+                  <tr key={tx.id} className="hover:bg-alora-linen">
                     <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
                       {formatDateWib(tx.createdAt, true)}
                     </td>

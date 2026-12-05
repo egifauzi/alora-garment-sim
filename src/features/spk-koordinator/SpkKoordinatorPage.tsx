@@ -3,7 +3,7 @@ import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt } from 
 import type { MasterModel } from '../../types';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
-import { FeedbackBanner, MetricCard, StatusBadge } from '../../components/shared';
+import { FeedbackBanner, MetricCard, ReadOnlyTag } from '../../components/shared';
 import { MinStockBannerDrawer } from './MinStockBannerDrawer';
 import { ModelCatalogPanel } from './ModelCatalogPanel';
 import { PhysicalModelModal } from './PhysicalModelModal';
@@ -80,31 +80,30 @@ export const SpkKoordinatorPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Atelier Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-lg font-bold text-[#14171A]">
-              Perencanaan SPK &amp; Model
-            </h1>
-            <StatusBadge
-              label={canWriteSpk ? 'Koordinator Produksi' : 'Mode Baca'}
-              tone={canWriteSpk ? 'navy' : 'neutral'}
-            />
-          </div>
-          <p className="mt-0.5 text-xs text-[#334155]">
+          <h1 className="alora-type-heading">
+            Perencanaan SPK &amp; Model
+          </h1>
+          <p className="alora-type-caption mt-0.5">
             SPK Cutting multi-motif, katalog model fisik &amp; pantauan kuantitas produksi
           </p>
         </div>
 
-        {canWriteSpk && subTab !== 'buat_spk' && (
-          <button
-            type="button"
-            onClick={() => setSubTab('buat_spk')}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-          >
-            <FilePlus2 className="h-4 w-4 text-alora-gold-light" /> Buat SPK Baru
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {!canWriteSpk && (
+            <ReadOnlyTag title="Input SPK & Model khusus Koordinator Produksi" />
+          )}
+          {canWriteSpk && subTab !== 'buat_spk' && (
+            <button
+              type="button"
+              onClick={() => setSubTab('buat_spk')}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            >
+              <FilePlus2 className="h-4 w-4 text-alora-gold-light" /> Buat SPK Baru
+            </button>
+          )}
+        </div>
       </div>
 
       <MinStockBannerDrawer alerts={minStockAlerts} />
@@ -141,45 +140,40 @@ export const SpkKoordinatorPage: React.FC = () => {
         />
       </div>
 
-      {/* Mobile-First Horizontal Sub-Tab Bar */}
-      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="overflow-x-auto no-scrollbar px-2">
-          <div className="flex min-w-max items-center gap-1">
-            {navItems.map((item) => {
-              const active = subTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setSubTab(item.id);
-                    setFeedback(null);
-                  }}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
-                    active
-                      ? 'border-alora-gold text-alora-navy'
-                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
-                  }`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                  {typeof item.badge === 'number' && (
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                        active ? 'bg-alora-navy text-white' : 'bg-alora-linen text-[#14171A]'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      {/* Single-Language Segmented Sub-Tab Track */}
+      <div className="relative">
+        <div className="alora-subtab-track no-scrollbar">
+          {navItems.map((item) => {
+            const active = subTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-active={active}
+                onClick={() => {
+                  setSubTab(item.id);
+                  setFeedback(null);
+                }}
+                className="alora-subtab-btn shrink-0"
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                      active ? 'bg-alora-navy text-white' : 'bg-[#ECE8DD] text-[#334155]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-xl bg-gradient-to-l from-[#FAF9F5] to-transparent md:hidden"
         />
       </div>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ClipboardCheck, Pencil, Search } from 'lucide-react';
 import {
+  AloraSelect,
   EmptyState,
   EntityThumbnail,
   getInventoryCategoryIconUri,
@@ -67,19 +68,19 @@ export const InventoryMasterTableCard: React.FC<
             />
           </div>
 
-          <select
+          <AloraSelect
             value={catFilter}
             onChange={(e) =>
               onChangeCatFilter(e.target.value as InventoryCategory | 'ALL')
             }
             aria-label="Filter kategori barang"
-            className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+            className="min-w-0 font-medium"
           >
             <option value="ALL">Semua Kategori</option>
             <option value="aksesoris">Aksesoris Garmen</option>
             <option value="kemasan">Label &amp; Kemasan</option>
             <option value="sparepart">Sparepart Mesin</option>
-          </select>
+          </AloraSelect>
 
           <label className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]">
             <input
@@ -141,7 +142,7 @@ export const InventoryMasterTableCard: React.FC<
               items.map((item) => {
                 const isCritical = item.currentStock <= item.minStock;
                 return (
-                  <tr key={item.id} className="hover:bg-alora-linen/70">
+                  <tr key={item.id} className="hover:bg-alora-linen">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
                         <EntityThumbnail

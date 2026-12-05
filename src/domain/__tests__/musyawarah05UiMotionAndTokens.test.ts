@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { AloraSelect } from '../../components/shared/AloraSelect';
 import { EmptyState } from '../../components/shared/EmptyState';
 import { MetricCard } from '../../components/shared/MetricCard';
 import { StatusBadge } from '../../components/shared/StatusBadge';
@@ -349,5 +350,47 @@ describe('Musyawarah 05 — Bagian B2 Unified Motion System & B4 EmptyState', ()
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('border-dashed');
     expect(html.match(RAW_STATUS_CLASS_REGEX)).toBeNull();
+  });
+});
+
+describe('Musyawarah 06 — C2–C5 Typography, Single-Language Tabs & AloraSelect', () => {
+  it('declares 7-role --text-alora-* tokens in src/index.css and removes stacked underline in TopNavHeader', async () => {
+    const { fs, path, srcRoot } = await resolveSrcRoot();
+    const indexCss = fs.readFileSync(path.join(srcRoot, 'index.css'), 'utf8');
+    const roles = ['display', 'heading', 'subheading', 'body', 'label', 'caption', 'meta'] as const;
+    for (const role of roles) {
+      expect(indexCss, `Missing --text-alora-${role}`).toContain(`--text-alora-${role}:`);
+    }
+    const topNav = fs.readFileSync(path.join(srcRoot, 'features/auth/TopNavHeader.tsx'), 'utf8');
+    expect(topNav).not.toContain('bottom-1 h-0.5 bg-alora-gold-light');
+    expect(topNav).not.toMatch(/bottom-1[^"'\n]*bg-alora-gold-light/);
+  });
+
+  it('renders AloraSelect with accessible combobox SSR markup and zero raw status classes', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(AloraSelect, {
+        value: 'a',
+        onChange: () => undefined,
+        'aria-label': 'Status SPK',
+        options: [{ value: 'a', label: 'Berjalan' }, { value: 'b', label: 'Selesai' }],
+      })
+    );
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-haspopup="listbox"');
+    expect(html).toContain('Berjalan');
+    expect(html.match(RAW_STATUS_CLASS_REGEX)).toBeNull();
+  });
+
+  it('enforces zero native <select> elements across all non-test src/features/ files', async () => {
+    const { fs, path, srcRoot } = await resolveSrcRoot();
+    const files = walkSourceFiles(fs, path, path.join(srcRoot, 'features'));
+    const hits: string[] = [];
+    for (const filePath of files) {
+      const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+      lines.forEach((line, i) => {
+        if (/<select\b/.test(line)) hits.push(`${path.relative(srcRoot, filePath)}:${i + 1}`);
+      });
+    }
+    expect(hits).toEqual([]);
   });
 });

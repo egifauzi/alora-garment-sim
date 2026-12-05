@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Flame, RotateCcw, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import {
   getRemainingSewingQuota,
@@ -9,7 +9,7 @@ import { formatQty, hasRoleCapability } from '../../utils/formatters';
 import {
   FeedbackBanner,
   MetricCard,
-  StatusBadge,
+  ReadOnlyTag,
   ThermalLabelModal,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -20,6 +20,13 @@ import { TabFinalQcSortir } from './TabFinalQcSortir';
 import { TabSteamSerahTerima } from './TabSteamSerahTerima';
 
 type FloorSubTab = 'cutting' | 'sewing_button' | 'final_qc' | 'steam_fg';
+
+const VALID_FLOOR_SUBTABS = new Set<FloorSubTab>([
+  'cutting',
+  'sewing_button',
+  'final_qc',
+  'steam_fg',
+]);
 
 export const ProduksiWipPage: React.FC = () => {
   const {
@@ -39,6 +46,8 @@ export const ProduksiWipPage: React.FC = () => {
     fgBatches,
     fgUnits,
     customerReturns,
+    navIntent,
+    clearNavIntent,
     flagDefectiveRollAtCutting,
     saveSpkCuttingBreakdown,
     logRemnantPermakManual,
@@ -55,9 +64,35 @@ export const ProduksiWipPage: React.FC = () => {
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const [subTab, setSubTab] = useState<FloorSubTab>('cutting');
+  const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [workerModalOpen, setWorkerModalOpen] = useState(false);
   const [thermalLabelItems, setThermalLabelItems] = useState<ThermalLabelItem[] | null>(null);
+
+  useEffect(() => {
+    if (navIntent?.tab !== 'produksi_cutting_jahit') return;
+    if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
+      setSubTab(navIntent.subTab as FloorSubTab);
+    }
+    if (navIntent.focusSection === 'buttoning') {
+      setSubTab('sewing_button');
+      setFocusButtoningSeq((seq) => seq + 1);
+    }
+    clearNavIntent();
+  }, [navIntent, clearNavIntent]);
+
+  useEffect(() => {
+    if (focusButtoningSeq === 0 || subTab !== 'sewing_button') return;
+    const timer = window.setTimeout(() => {
+      const panel = document.getElementById('alora-buttoning-panel');
+      if (panel) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        panel.focus({ preventScroll: true });
+      }
+      setFocusButtoningSeq(0);
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [focusButtoningSeq, subTab]);
 
   const floorMetrics = useMemo(() => {
     const rollsAtCutting = fabricRolls.filter((r) => r.status === 'issued_to_cutting').length;
@@ -118,21 +153,19 @@ export const ProduksiWipPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Concise Atelier Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-lg font-bold text-[#14171A]">
-              Produksi &amp; Kontrol Kualitas (QC)
-            </h1>
-            <StatusBadge
-              label={canWriteFloor ? 'Admin Produksi' : 'Mode Baca'}
-              tone={canWriteFloor ? 'navy' : 'neutral'}
-            />
-          </div>
-          <p className="mt-0.5 text-xs text-[#334155]">
+          <span className="alora-type-overline">Lantai Produksi &amp; WIP</span>
+          <h1 className="alora-type-heading mt-0.5">
+            Produksi &amp; Kontrol Kualitas (QC)
+          </h1>
+          <p className="alora-type-caption mt-1">
             Kontrol kuota fisik produksi dari meja gelar hingga serah terima barang jadi
           </p>
         </div>
+        {!canWriteFloor ? (
+          <ReadOnlyTag title="Input khusus Admin Produksi" />
+        ) : null}
       </div>
 
       {/* Physical Floor KPI Strip */}
@@ -175,46 +208,37 @@ export const ProduksiWipPage: React.FC = () => {
         />
       </div>
 
-      {/* Scrollable Mobile-First Sub-Tab Switcher */}
-      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="overflow-x-auto no-scrollbar px-2">
-          <div className="flex min-w-max items-center gap-1">
-            {tabItems.map((tab) => {
-              const active = subTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setSubTab(tab.id);
-                    setFeedback(null);
-                  }}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
-                    active
-                      ? 'border-alora-gold text-alora-navy'
-                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
+      {/* Single-Language Segmented Sub-Tab Switcher */}
+      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Produksi dan QC">
+        {tabItems.map((tab) => {
+          const active = subTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-active={active}
+              onClick={() => {
+                setSubTab(tab.id);
+                setFeedback(null);
+              }}
+              className="alora-subtab-btn shrink-0"
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-alora-navy text-white' : 'bg-[#ECE8DD] text-[#334155]'
                   }`}
                 >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                  {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                        active ? 'bg-alora-navy text-white' : 'bg-alora-linen text-[#14171A]'
-                      }`}
-                    >
-                      {tab.badgeCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
-        />
+                  {tab.badgeCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />

@@ -14,7 +14,7 @@ import type {
   SteamEntry,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { buildSpkMonitoringRows } from './spkMetricsHelper';
 
 export interface SpkMonitoringTableProps {
@@ -79,8 +79,8 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
         <div>
-          <h2 className="font-display text-sm font-bold text-[#14171A]">Daftar SPK &amp; Progres Lini</h2>
-          <p className="text-xs text-[#334155]">Klik baris SPK untuk rincian per motif kain</p>
+          <h2 className="alora-type-subheading">Daftar SPK &amp; Progres Lini</h2>
+          <p className="alora-type-caption mt-0.5">Klik baris SPK untuk rincian per motif kain</p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           <div className="relative flex-1 sm:w-56">
@@ -91,21 +91,21 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari SPK, model, motif..."
-              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-3 pl-9 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none sm:min-h-9"
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-3 pl-9 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none sm:min-h-10"
             />
           </div>
-          <select
+          <AloraSelect
             aria-label="Filter status SPK"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | SpkStatus)}
-            className="min-h-11 min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A] sm:min-h-10"
+            className="w-full min-w-0 font-semibold sm:w-44"
           >
             <option value="all">Semua Status</option>
             <option value="planned">Rencana</option>
             <option value="cutting">Meja Gelar</option>
             <option value="in_progress">Berjalan</option>
             <option value="completed">Selesai</option>
-          </select>
+          </AloraSelect>
         </div>
       </div>
 
@@ -129,7 +129,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                   : 0;
 
               return (
-                <div key={spk.id} className={`border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-[#ECE9DF]/45 p-4 space-y-3`}>
+                <div key={spk.id} className={`border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-alora-linen p-4 space-y-3`}>
                   <button
                     type="button"
                     onClick={() => setExpandedSpkIds((prev) => ({ ...prev, [spk.id]: !isOpen }))}
@@ -304,7 +304,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         motifs.map((m) => {
                           const fgTotal = m.fgScannedInA + m.fgScannedInB;
                           return (
-                            <tr key={m.spkMotif.id} className="bg-white hover:bg-alora-stone/60">
+                            <tr key={m.spkMotif.id} className="bg-white hover:bg-alora-linen">
                               <td className="py-2.5 pr-3 pl-8">
                                 <div className="flex items-center gap-2.5 border-l-2 border-alora-gold/80 pl-3">
                                   <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />

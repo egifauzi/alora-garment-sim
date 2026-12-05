@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -141,11 +141,15 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
   return (
     <>
-      <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
+      <div
+        id="alora-buttoning-panel"
+        tabIndex={-1}
+        className="rounded-2xl border border-alora-border bg-white shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-alora-navy lg:col-span-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2">
             <CircleDot className="h-4 w-4 text-alora-navy" />
-            <h3 className="font-display text-sm font-bold text-[#14171A]">Proses Kancing</h3>
+            <h3 className="alora-type-subheading">Proses Kancing</h3>
           </div>
           {currentBtnSpk && (
             <div className="flex items-center gap-1.5">
@@ -183,10 +187,11 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
           >
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif</label>
-              <select
+              <AloraSelect
+                aria-label="SPK dan Motif Proses Kancing"
                 value={currentBtnMotif?.id ?? ''}
                 onChange={(e) => setBtnSpkMotifId(e.target.value)}
-                className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A]"
+                className="min-w-0 w-full font-semibold"
               >
                 {buttonEligibleMotifs.map((sm) => {
                   const s = spks.find((x) => x.id === sm.spkId);
@@ -198,9 +203,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                     </option>
                   );
                 })}
-              </select>
+              </AloraSelect>
               {currentBtnMotif ? (
-                <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3 py-2">
+                <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
                   <EntityThumbnail
                     src={currentBtnModel?.samplePhotoUrl}
                     alt={currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? ''}
@@ -252,38 +257,41 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
             {btnMode === 'combined' ? (
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Operator Kancing</label>
-                <select
+                <AloraSelect
+                  aria-label="Operator Kancing"
                   value={lubangWorkerId}
                   onChange={(e) => setLubangWorkerId(e.target.value)}
                   disabled={!canWrite}
-                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-medium text-[#14171A]"
+                  className="min-w-0 w-full font-medium"
                 >
                   {renderOperatorOptions()}
-                </select>
+                </AloraSelect>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Lubang</label>
-                  <select
+                  <AloraSelect
+                    aria-label="Operator Lubang Kancing"
                     value={lubangWorkerId}
                     onChange={(e) => setLubangWorkerId(e.target.value)}
                     disabled={!canWrite}
-                    className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs text-[#14171A]"
+                    className="min-w-0 w-full"
                   >
                     {renderOperatorOptions()}
-                  </select>
+                  </AloraSelect>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Pasang</label>
-                  <select
+                  <AloraSelect
+                    aria-label="Operator Pasang Kancing"
                     value={pasangWorkerId}
                     onChange={(e) => setPasangWorkerId(e.target.value)}
                     disabled={!canWrite}
-                    className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs text-[#14171A]"
+                    className="min-w-0 w-full"
                   >
                     {renderOperatorOptions()}
-                  </select>
+                  </AloraSelect>
                 </div>
               </div>
             )}
@@ -299,7 +307,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   showStepper
                   disabled={!canWrite || availableForButtoning <= 0}
                   ariaLabel="Qty Baju Kancing (Pcs)"
-                  inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
+                  inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
               </div>
               <div className="flex min-h-11 items-center justify-between rounded-xl border border-alora-gold/40 bg-alora-gold-muted px-3.5 py-2 font-mono text-xs tabular-nums text-alora-gold-ink">

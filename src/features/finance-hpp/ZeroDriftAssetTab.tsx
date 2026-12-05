@@ -108,7 +108,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-sm font-bold text-[#14171A] sm:text-base">
+                <h2 className="alora-type-subheading">
                   Rekonsiliasi Valuasi Persediaan &amp; HPP Produksi
                 </h2>
                 <StatusBadge
@@ -121,7 +121,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   mono
                 />
               </div>
-              <p className="mt-0.5 text-xs text-[#334155]">
+              <p className="alora-type-caption mt-0.5">
                 Seluruh kain keluar SPK, aksesoris seri, dan upah lolos QC tercatat seimbang hingga barang terkirim.
               </p>
             </div>
@@ -208,7 +208,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
             {assetRows.map((row) => (
               <div
                 key={row.bucket}
-                className="rounded-xl border border-alora-border bg-alora-linen/60 p-3.5"
+                className="rounded-xl border border-alora-border bg-alora-linen p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-[#14171A]">{row.bucket}</span>
@@ -247,7 +247,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </thead>
               <tbody className="divide-y divide-alora-border bg-white">
                 {assetRows.map((row) => (
-                  <tr key={row.bucket} className="transition-colors duration-150 hover:bg-alora-linen/50">
+                  <tr key={row.bucket} className="transition-colors duration-150 hover:bg-alora-linen">
                     <td className="px-4 py-3 font-semibold text-[#14171A]">{row.bucket}</td>
                     <td className="px-4 py-3 text-[#334155]">{row.category}</td>
                     <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-[#334155]">

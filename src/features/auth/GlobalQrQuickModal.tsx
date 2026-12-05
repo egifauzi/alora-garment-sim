@@ -7,6 +7,7 @@ import type {
   FgBatchStatus,
   FgUnitStatus,
   InventoryCategory,
+  NavIntent,
   NavTabId,
 } from '../../types';
 import {
@@ -31,7 +32,7 @@ interface ResolvedQrEntity {
   thumbnailSecondarySrc?: string;
   thumbnailSecondaryAlt?: string;
   thumbnailFallbackCode?: string;
-  recommendedTabs: Array<{ tab: NavTabId; label: string }>;
+  recommendedTabs: Array<{ tab: NavTabId; label: string; intent?: NavIntent }>;
 }
 
 const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
@@ -105,6 +106,14 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       const spk = matchedRoll.spkId
         ? spks.find((s) => s.id === matchedRoll.spkId)
         : undefined;
+      const fabricIntent: NavIntent =
+        matchedRoll.status === 'karantina_retur' ||
+        matchedRoll.status === 'dikirim_ke_supplier' ||
+        matchedRoll.status === 'selesai_retur'
+          ? { subTab: 'retur_supplier' }
+          : matchedRoll.status === 'pending_scan_in'
+            ? { subTab: 'scan_spk' }
+            : { subTab: 'stok_masuk' };
       setScannedResult({
         code: matchedRoll.qrCode,
         kindLabel: 'Roll Kain Mentah',
@@ -118,7 +127,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         thumbnailSrc: motif?.photoUrl,
         thumbnailFallbackCode: motif?.motifCode ?? matchedRoll.qrCode,
         recommendedTabs: [
-          { tab: 'gudang_kain', label: 'Buka Gudang Kain' },
+          { tab: 'gudang_kain', label: 'Buka Gudang Kain', intent: fabricIntent },
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
         ],
       });
@@ -147,6 +156,14 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       const spkMotif = spkMotifs.find((sm) => sm.id === parentBatch.spkMotifId);
       const motif = spkMotif ? fabricMotifs.find((m) => m.id === spkMotif.motifId) : undefined;
       const rawFgStatus = matchedUnit ? matchedUnit.status : parentBatch.status;
+      const fgIntent: NavIntent =
+        rawFgStatus === 'pending_scan_in'
+          ? { subTab: 'scan_masuk_uap' }
+          : rawFgStatus === 'return_pending_qc'
+            ? { subTab: 'retur_pelanggan' }
+            : { subTab: 'stok_ready' };
+      const prodIntent: NavIntent | undefined =
+        rawFgStatus === 'return_pending_qc' ? { subTab: 'final_qc' } : undefined;
       setScannedResult({
         code: matchedUnit ? matchedUnit.unitQr : parentBatch.batchQr,
         kindLabel: matchedUnit ? 'Unit Barang Jadi (Polybag)' : 'Batch Barang Jadi',
@@ -158,8 +175,8 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         thumbnailSecondaryAlt: motif?.motifName,
         thumbnailFallbackCode: model?.modelCode ?? parentBatch.batchQr,
         recommendedTabs: [
-          { tab: 'gudang_jadi', label: 'Buka Gudang Jadi' },
-          { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
+          { tab: 'gudang_jadi', label: 'Buka Gudang Jadi', intent: fgIntent },
+          { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC', intent: prodIntent },
         ],
       });
       return;
@@ -178,7 +195,9 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         thumbnailSrc: matchedInv.photoUrl,
         thumbnailFallbackSrc: getInventoryCategoryIconUri(matchedInv.category),
         thumbnailFallbackCode: matchedInv.skuCode,
-        recommendedTabs: [{ tab: 'aksesoris_sparepart', label: 'Buka Aksesoris' }],
+        recommendedTabs: [
+          { tab: 'aksesoris_sparepart', label: 'Buka Aksesoris', intent: { subTab: 'daftar_barang' } },
+        ],
       });
       return;
     }
@@ -267,7 +286,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                       key={target.tab}
                       type="button"
                       onClick={() => {
-                        navigateToTab(target.tab);
+                        navigateToTab(target.tab, target.intent);
                         handleCloseAll();
                       }}
                       className="inline-flex min-h-11 w-full items-center justify-between rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
@@ -299,7 +318,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             <button
               type="button"
               onClick={handleCloseAll}
-              className="min-h-11 rounded-xl border border-alora-border bg-alora-stone px-4 py-2 text-xs font-medium text-[#334155] hover:bg-alora-border/40"
+              className="min-h-11 rounded-xl border border-alora-border bg-alora-stone px-4 py-2 text-xs font-medium text-[#334155] hover:bg-alora-linen"
             >
               Selesai
             </button>

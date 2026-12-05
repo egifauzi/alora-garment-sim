@@ -203,9 +203,9 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                     onClick={() => onSelectTab(tab.id)}
                     onPointerEnter={() => onPrefetchTab?.(tab.id)}
                     onFocus={() => onPrefetchTab?.(tab.id)}
-                    className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                       isActive
-                        ? 'border border-alora-gold/45 bg-alora-navy text-white shadow-2xs'
+                        ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
                         : 'border border-transparent text-alora-muted hover:bg-[#ECE8DD] hover:text-[#14171A]'
                     }`}
                   >
@@ -221,12 +221,6 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                         {badgeCount}
                       </span>
                     )}
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-alora-gold-light transition-opacity duration-150 ${
-                        isActive ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
                   </button>
                 );
               })}

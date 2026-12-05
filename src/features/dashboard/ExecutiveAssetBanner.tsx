@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
-import type { NavTabId, UserProfile } from '../../types';
+import type { NavIntent, NavTabId, UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
 export interface ExecutiveAssetBannerProps {
@@ -25,7 +25,7 @@ export interface ExecutiveAssetBannerProps {
   fgGradeB: number;
   shippedPcs: number;
   unitBalanced: boolean;
-  onNavigateTab: (tab: NavTabId) => void;
+  onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
 export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => {
@@ -40,6 +40,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
     shareClass: string;
     subClass: string;
     targetTab: NavTabId;
+    targetIntent?: NavIntent;
   }> = [
     {
       title: '1. Aset Kain Gudang',
@@ -49,6 +50,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       shareClass: 'text-alora-gold-light',
       subClass: 'text-slate-200',
       targetTab: 'gudang_kain',
+      targetIntent: { subTab: 'stok_masuk' },
     },
     {
       title: '2. Aksesoris & Part',
@@ -58,6 +60,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       shareClass: 'text-alora-gold-light',
       subClass: 'text-slate-200',
       targetTab: 'aksesoris_sparepart',
+      targetIntent: { subTab: 'daftar_barang' },
     },
     {
       title: '3. WIP & Transit Produksi',
@@ -67,6 +70,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       shareClass: 'text-alora-gold-light',
       subClass: 'text-slate-200',
       targetTab: 'produksi_cutting_jahit',
+      targetIntent: { subTab: 'sewing_button' },
     },
     {
       title: '4. Barang Jadi Ready',
@@ -76,6 +80,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       shareClass: 'text-alora-success-on-dark',
       subClass: 'text-alora-success-on-dark',
       targetTab: 'gudang_jadi',
+      targetIntent: { subTab: 'stok_ready' },
     },
   ];
 
@@ -117,7 +122,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
         {p.allowedTabs.includes('laporan_valuasi') && (
           <button
             type="button"
-            onClick={() => p.onNavigateTab('laporan_valuasi')}
+            onClick={() => p.onNavigateTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
             className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-alora-gold/50 bg-alora-navy-light px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-alora-gold sm:w-auto sm:self-start lg:self-auto"
           >
             <span>Buka Laporan Valuasi &amp; HPP</span>
@@ -146,7 +151,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
             <button
               key={pillar.title}
               type="button"
-              onClick={() => p.onNavigateTab(pillar.targetTab)}
+              onClick={() => p.onNavigateTab(pillar.targetTab, pillar.targetIntent)}
               className="alora-glass-dark alora-glass-dark-interactive rounded-xl p-3.5 text-left"
             >
               {inner}

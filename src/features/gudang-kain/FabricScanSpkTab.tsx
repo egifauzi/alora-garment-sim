@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, QrCode } from 'lucide-react';
-import { EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
+import { AloraSelect, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
 import type { StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
@@ -9,11 +9,13 @@ import { padRollNum } from './fabricUiHelpers';
 interface FabricScanSpkTabProps {
   canWrite: boolean;
   onNotify: (ok: boolean, text: string) => void;
+  autoOpenScanInSeq?: number;
 }
 
 export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   canWrite,
   onNotify,
+  autoOpenScanInSeq,
 }) => {
   const {
     fabricMotifs,
@@ -37,6 +39,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const [scanOutOpen, setScanOutOpen] = useState(false);
 
   useEffect(() => {
+    if (autoOpenScanInSeq && autoOpenScanInSeq > 0 && canWrite) setScanInOpen(true);
+  }, [autoOpenScanInSeq, canWrite]);
+
+  useEffect(() => {
     if (activeSpks.length === 0) {
       if (selectedSpkId !== '') setSelectedSpkId('');
     } else if (!activeSpks.some((s) => s.id === selectedSpkId)) {
@@ -44,18 +50,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     }
   }, [activeSpks, selectedSpkId]);
 
-  const motifMap = useMemo(
-    () => new Map(fabricMotifs.map((m) => [m.id, m])),
-    [fabricMotifs]
-  );
-  const modelMap = useMemo(
-    () => new Map(models.map((m) => [m.id, m])),
-    [models]
-  );
-  const rollByQr = useMemo(
-    () => new Map(fabricRolls.map((r) => [r.qrCode, r])),
-    [fabricRolls]
-  );
+  const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
+  const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
+  const rollByQr = useMemo(() => new Map(fabricRolls.map((r) => [r.qrCode, r])), [fabricRolls]);
 
   const pendingScanInRolls = useMemo(
     () => fabricRolls.filter((r) => r.status === 'pending_scan_in'),
@@ -148,9 +145,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
           <div className="flex items-center gap-2">
             <ArrowDownToLine className="h-4 w-4 text-alora-navy" />
-            <h3 className="font-display text-sm font-bold text-[#14171A]">
-              Scan Masuk Roll ke Rak
-            </h3>
+            <h3 className="alora-type-subheading">Scan Masuk Roll ke Rak</h3>
           </div>
           <StatusBadge
             label={`${pendingScanInRolls.length} Menunggu`}
@@ -171,7 +166,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 value={rackTarget}
                 onChange={(e) => setRackTarget(e.target.value.toUpperCase())}
                 placeholder="Contoh: RAK-A1"
-                className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs uppercase text-[#14171A] disabled:opacity-60"
+                className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
               />
             </div>
             {canWrite ? (
@@ -237,9 +232,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
           <div className="flex items-center gap-2">
             <ArrowUpRight className="h-4 w-4 text-alora-navy" />
-            <h3 className="font-display text-sm font-bold text-[#14171A]">
-              Scan Keluar ke Meja Cutting (SPK)
-            </h3>
+            <h3 className="alora-type-subheading">Scan Keluar ke Meja Cutting (SPK)</h3>
           </div>
           <StatusBadge label={`${activeSpks.length} SPK Aktif`} tone="navy" mono />
         </div>
@@ -250,10 +243,11 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
               <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                 Pilih SPK Produksi
               </label>
-              <select
+              <AloraSelect
+                aria-label="Pilih SPK Produksi"
                 value={selectedSpkId}
                 onChange={(e) => setSelectedSpkId(e.target.value)}
-                className="appearance-none min-h-11 sm:min-h-10 min-w-0 w-full rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A]"
+                className="min-w-0 w-full font-semibold"
               >
                 {activeSpks.length === 0 ? (
                   <option value="">— Belum ada data tersedia —</option>
@@ -267,7 +261,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                     );
                   })
                 )}
-              </select>
+              </AloraSelect>
             </div>
             {canWrite && selectedSpk ? (
               <button
@@ -284,7 +278,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
           {selectedSpk ? (
             <div className="divide-y divide-alora-border rounded-xl border border-alora-border">
               {selectedModel ? (
-                <div className="flex items-center gap-2.5 bg-alora-linen/60 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2.5 bg-alora-linen px-3.5 py-2.5 text-xs">
                   <EntityThumbnail
                     src={selectedModel.samplePhotoUrl}
                     alt={selectedModel.modelName}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pencil, Plus, Users, X } from 'lucide-react';
 import type { ActionResult, Worker, WorkerType } from '../../types';
-import { EmptyState, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, StatusBadge } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 
 export const WORKER_TYPE_LABEL: Record<WorkerType, string> = {
@@ -104,13 +104,15 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
       className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Master Pekerja"
+      aria-label={canWrite ? 'Master Pekerja' : 'Daftar Pekerja'}
     >
       <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-alora-gold" />
-            <h3 className="font-display text-sm font-semibold">Master Pekerja ({workers.length})</h3>
+            <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">
+              {canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}
+            </h3>
           </div>
           <button
             type="button"
@@ -167,7 +169,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                     setWorkerCode(e.target.value.toUpperCase());
                     setCodeManuallyEdited(true);
                   }}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
 
@@ -181,13 +183,14 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                     setLocalFeedback(null);
                     setFullName(e.target.value);
                   }}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
-                <select
+                <AloraSelect
+                  aria-label="Kategori Pekerja"
                   value={workerType}
                   onChange={(e) => {
                     const nextType = e.target.value as WorkerType;
@@ -196,12 +199,12 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                       setWorkerCode(suggestNextWorkerCode(workers, nextType));
                     }
                   }}
-                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-medium"
+                  className="min-w-0 w-full font-medium"
                 >
                   <option value="penjahit_internal">Penjahit Internal</option>
                   <option value="cmt_maklon">CMT / Maklon</option>
                   <option value="operator_kancing">Operator Kancing</option>
-                </select>
+                </AloraSelect>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -211,7 +214,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                     type="text"
                     value={mandorGroup}
                     onChange={(e) => setMandorGroup(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                   />
                 </div>
                 <div>
@@ -221,7 +224,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                     inputMode="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                   />
                 </div>
               </div>
@@ -251,7 +254,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
             ) : (
               <div className="space-y-2">
                 {workers.map((w) => (
-                  <div key={w.id} className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen/60 p-3 text-xs">
+                  <div key={w.id} className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen p-3 text-xs">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-alora-navy">{w.workerCode}</span>

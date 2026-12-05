@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Plus, Shield } from 'lucide-react';
-import { ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
 import type { ActionResult, CompanySettings, UserProfile, UserRole } from '../../types';
 import { ROLE_PERMISSIONS, getEffectiveAllowedTabs } from '../../utils/formatters';
 
@@ -125,10 +125,10 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
         <div className="flex items-center gap-2.5">
           <Shield className="h-4 w-4 text-alora-navy" />
           <div>
-            <h2 className="font-display text-sm font-bold text-[#14171A]">
+            <h2 className="alora-type-subheading">
               Manajemen Akun Staf &amp; Wewenang Divisi
             </h2>
-            <p className="text-xs text-[#334155]">
+            <p className="alora-type-caption mt-0.5">
               Atur jabatan utama dan wewenang tambahan (misal: Admin Gudang merangkap Aksesoris).
             </p>
           </div>
@@ -188,8 +188,9 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                 <label htmlFor={`role-mobile-${u.id}`} className="mb-1 block text-[11px] font-semibold text-[#334155]">
                   Jabatan Utama ({effectiveCount} modul terbuka)
                 </label>
-                <select
+                <AloraSelect
                   id={`role-mobile-${u.id}`}
+                  aria-label={`Jabatan utama ${u.fullName}`}
                   disabled={isSelfOwner}
                   value={u.role}
                   onChange={(e) => {
@@ -202,14 +203,14 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                       `Ubah jabatan utama ${u.fullName} menjadi ${ROLE_PERMISSIONS[nextRole].label}`
                     );
                   }}
-                  className="min-h-11 w-full min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-alora-linen pl-3 pr-9 py-2 text-xs font-semibold text-[#14171A] disabled:opacity-60"
+                  className="w-full min-w-0 font-semibold"
                 >
                   {ALL_ROLES.map((r) => (
                     <option key={r} value={r}>
                       {ROLE_PERMISSIONS[r].label}
                     </option>
                   ))}
-                </select>
+                </AloraSelect>
               </div>
 
               <div>
@@ -244,7 +245,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               ).filter((t) => t !== 'pengaturan' || u.role === 'owner');
 
               return (
-                <tr key={u.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
+                <tr key={u.id} className="transition-colors duration-150 hover:bg-alora-linen">
                   <td className="px-4 py-3 align-top">
                     <div className="font-semibold text-[#14171A]">{u.fullName}</div>
                     <div className="mt-0.5 font-mono text-[11px] text-[#334155]">
@@ -253,7 +254,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                   </td>
 
                   <td className="px-4 py-3 align-top">
-                    <select
+                    <AloraSelect
                       aria-label={`Jabatan utama ${u.fullName}`}
                       disabled={isSelfOwner}
                       value={u.role}
@@ -267,14 +268,14 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                           `Ubah jabatan utama ${u.fullName} menjadi ${ROLE_PERMISSIONS[nextRole].label}`
                         );
                       }}
-                      className="min-h-10 w-full min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-alora-linen pl-3 pr-9 py-1.5 text-xs font-medium text-[#14171A] disabled:opacity-60"
+                      className="w-full min-w-0 font-medium"
                     >
                       {ALL_ROLES.map((r) => (
                         <option key={r} value={r}>
                           {ROLE_PERMISSIONS[r].label}
                         </option>
                       ))}
-                    </select>
+                    </AloraSelect>
                   </td>
 
                   <td className="px-4 py-3 align-top">{renderCapabilityButtons(u)}</td>

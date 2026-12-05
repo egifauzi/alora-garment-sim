@@ -210,9 +210,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <ShieldCheck className="h-4 w-4 text-alora-navy" />
               )}
               <div>
-                <h2 className="font-display text-sm font-bold text-[#14171A]">Sortir Grade A / B &amp; Permak</h2>
+                <h2 className="alora-type-subheading">Sortir Grade A / B &amp; Permak</h2>
                 {activeSpk && (
-                  <p className="text-[11px] text-[#334155]">{activeSpk.spkCode} • {activeWorker?.fullName} • {activeMotif?.motifName}</p>
+                  <p className="alora-type-caption">{activeSpk.spkCode} • {activeWorker?.fullName} • {activeMotif?.motifName}</p>
                 )}
               </div>
             </div>
@@ -260,7 +260,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             className="space-y-4 p-4 sm:p-5"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-alora-success-border bg-alora-success-soft/40 p-3.5">
+              <div className="rounded-xl border border-alora-success-border bg-alora-success-soft p-3.5">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label className="block text-xs font-bold text-alora-success-ink">Lolos Grade A (Pcs)</label>
                   {canWrite && uninspectedCap > 0 && (
@@ -277,7 +277,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft/40 p-3.5 space-y-2.5">
+            <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-alora-warning-ink">Rework Ganti Panel (&gt;0m)</span>
                 <span className="font-mono text-[11px] font-semibold tabular-nums text-alora-warning-ink">Saldo: {formatQty(permakBalanceMeters, 'm')}</span>
@@ -318,11 +318,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft/30 p-3.5">
+              <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-3.5">
                 <label className="mb-1 block text-xs font-bold text-alora-danger-ink">Grade B — Cacat Kain</label>
                 <NumericInput value={gradeBKainPcs} onChange={(v) => patchDraft({ gradeBKainPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Grade B Cacat Kain (Pcs)" inputClassName="rounded-xl border-alora-danger-border font-bold text-[#14171A]" />
               </div>
-              <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft/30 p-3.5">
+              <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-3.5">
                 <label className="mb-1 block text-xs font-bold text-alora-danger-ink">Grade B — Cacat Jahit</label>
                 <NumericInput value={gradeBJahitPcs} onChange={(v) => patchDraft({ gradeBJahitPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Grade B Cacat Jahit (Pcs)" inputClassName="rounded-xl border-alora-danger-border font-bold text-[#14171A]" />
               </div>
@@ -330,7 +330,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan QC (Opsional)</label>
-              <input type="text" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs" />
+              <input type="text" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
             </div>
 
             {inlineSavedSummary && (

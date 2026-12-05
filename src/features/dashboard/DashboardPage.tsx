@@ -128,7 +128,7 @@ export const DashboardPage: React.FC = () => {
           </svg>
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-alora-gold-light">
+              <div className="alora-type-overline !text-alora-gold-light">
                 Pantauan Alur Unit Lintas Divisi
               </div>
               <h2 className="font-editorial mt-1 text-2xl font-bold text-alora-linen">

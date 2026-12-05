@@ -30,7 +30,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
-        <h3 className="font-display text-sm font-bold text-[#14171A]">
+        <h3 className="alora-type-subheading">
           Riwayat Pengiriman Barang Jadi ({outboundLogs.length})
         </h3>
       </div>
@@ -137,7 +137,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                 const mtf = sm ? motifMap.get(sm.motifId) : undefined;
 
                 return (
-                  <tr key={out.id} className="hover:bg-alora-linen/70">
+                  <tr key={out.id} className="hover:bg-alora-linen">
                     <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
                       {formatDateWib(out.shippedAt, true)}
                     </td>

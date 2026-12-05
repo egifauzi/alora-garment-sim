@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBlankAloraState, createInitialAloraState } from '../../data/seedIndex';
-import type { UserRole } from '../../types';
+import type { UserProfile, UserRole } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import { computeMinStockAlerts } from '../../store/inventoryActions';
 import { buildOperationalInsights } from '../operationalInsights';
@@ -72,7 +72,7 @@ describe('A2UI + EGM Operational Insights Engine & Financial Privacy Guard', () 
     }
   });
 
-  it('surfaces critical financial & operational bottlenecks for Owner and Admin Finance (capped at top 4)', () => {
+  it('enforces B2 role honesty: Owner and Admin Finance receive only executable financial cards unless granted extraCapabilities', () => {
     const state = createInitialAloraState();
     state.fabricRolls[0] = { ...state.fabricRolls[0], priceStatus: 'pending_finance' };
     state.models[0] = { ...state.models[0], sewingRateRp: 0 };
@@ -96,12 +96,38 @@ describe('A2UI + EGM Operational Insights Engine & Financial Privacy Guard', () 
       enablePayrollModule: true,
     });
 
-    expect(ownerCards.length).toBe(4);
+    expect(ownerCards.map((c) => c.id)).toEqual([
+      'ins-nota-kain',
+      'ins-tarif-kosong',
+      'ins-upah-belum-lunas',
+    ]);
     expect(ownerCards[0].severity).toBe('critical');
-    expect(ownerCards.some((c) => c.id === 'ins-nota-kain' && c.isFinancial)).toBe(true);
-    expect(ownerCards.some((c) => c.id === 'ins-tarif-kosong' && c.isFinancial)).toBe(true);
+    expect(ownerCards.every((c) => c.isFinancial)).toBe(true);
 
-    // Admin Finance only sees tabs in admin_finance.allowedTabs (no produksi_cutting_jahit cards)
+    // Granting extraCapabilities unlocks warehouse/production write cards cleanly
+    const ownerWithGudang: UserProfile = {
+      ...owner,
+      extraCapabilities: ['admin_gudang'],
+    };
+    const elevatedCards = buildOperationalInsights({
+      viewer: ownerWithGudang,
+      allowedTabs: getEffectiveAllowedTabs(ownerWithGudang, true),
+      fabricRolls: state.fabricRolls,
+      spks: state.spks,
+      spkMotifs: state.spkMotifs,
+      models: state.models,
+      sewingAssignments: state.sewingAssignments,
+      buttoningAssignments: state.buttoningAssignments,
+      qcInspections: state.qcInspections,
+      steamEntries: state.steamEntries,
+      fgBatches: state.fgBatches,
+      minStockAlerts: computeMinStockAlerts(state),
+      pieceRateLedger: state.pieceRateLedger,
+      enablePayrollModule: true,
+    });
+    expect(elevatedCards.some((c) => c.id === 'ins-karantina-kain')).toBe(true);
+
+    // Admin Finance only sees executable financial cards within allowedTabs
     const finance = state.users.find((u) => u.role === 'admin_finance')!;
     const finTabs = getEffectiveAllowedTabs(finance, true);
     const finCards = buildOperationalInsights({
@@ -121,7 +147,11 @@ describe('A2UI + EGM Operational Insights Engine & Financial Privacy Guard', () 
       enablePayrollModule: true,
     });
     expect(finCards.every((c) => finTabs.includes(c.targetTab))).toBe(true);
-    expect(finCards.some((c) => c.isFinancial)).toBe(true);
+    expect(finCards.map((c) => c.id)).toEqual([
+      'ins-nota-kain',
+      'ins-tarif-kosong',
+      'ins-upah-belum-lunas',
+    ]);
   });
 
   it('returns 1 calm healthy card on a blank operational dataset', () => {

@@ -39,7 +39,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
 }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
     <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-      <h2 className="font-display text-sm font-bold text-[#14171A]">Pilih Garapan Penjahit</h2>
+      <h2 className="alora-type-subheading">Pilih Garapan Penjahit</h2>
     </div>
     {rows.length === 0 ? (
       <div className="p-4">
@@ -64,7 +64,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
               type="button"
               onClick={() => onSelect(assignment.id)}
               className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
-                isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
+                isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen'
               }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -115,7 +115,7 @@ export const QcInspectionHistoryTable: React.FC<{
 }> = ({ qcInspections, spks, spkMotifs, fabricMotifs, sewingAssignments, workers }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
     <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-      <h3 className="font-display text-sm font-bold text-[#14171A]">
+      <h3 className="alora-type-subheading">
         Riwayat Pemeriksaan QC ({qcInspections.length})
       </h3>
     </div>
@@ -189,7 +189,7 @@ export const QcInspectionHistoryTable: React.FC<{
                 const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
 
                 return (
-                  <tr key={q.id} className="hover:bg-alora-linen/40">
+                  <tr key={q.id} className="hover:bg-alora-linen">
                     <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(q.inspectedAt, true)}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">

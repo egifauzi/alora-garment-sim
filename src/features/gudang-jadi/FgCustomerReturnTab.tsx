@@ -125,7 +125,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
       {/* Daftar Retur Pelanggan */}
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-          <h3 className="font-display text-sm font-bold text-[#14171A]">
+          <h3 className="alora-type-subheading">
             Daftar Paket Retur &amp; Status Pemeriksaan QC ({customerReturns.length})
           </h3>
         </div>
@@ -225,7 +225,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                   const mtf = sm ? motifMap.get(sm.motifId) : undefined;
 
                   return (
-                    <tr key={cr.id} className="hover:bg-alora-linen/70">
+                    <tr key={cr.id} className="hover:bg-alora-linen">
                       <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
                         {formatDateWib(cr.returnedAt, true)}
                       </td>

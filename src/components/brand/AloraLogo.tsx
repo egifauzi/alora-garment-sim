@@ -152,12 +152,23 @@ export const AloraLogo: React.FC<AloraLogoProps> = ({
         {/* 4. Surgical knockout gap where diagonal needle crosses over twin silk ribbons */}
         <path d={ALORA_EMBLEM_PATHS.needleRibbonKnockout} fill={knockout} />
 
-        {/* 5. Sharp tapered diagonal sewing needle + elongated slender needle eye */}
+        {/* 5. Sharp tapered diagonal sewing needle with true even-odd transparent eye cutout */}
         <path
-          d={ALORA_EMBLEM_PATHS.needleBody}
+          d={`${ALORA_EMBLEM_PATHS.needleBody} ${ALORA_EMBLEM_PATHS.needleEye}`}
           fill={isMono ? '#000000' : `url(#${gradIds.needle})`}
+          fillRule="evenodd"
+          clipRule="evenodd"
         />
-        <path d={ALORA_EMBLEM_PATHS.needleEye} fill={knockout} />
+
+        {/* 6. Outgoing thread overpass emerging from eye center over lower-right eye wall */}
+        <path
+          d={ALORA_EMBLEM_PATHS.threadEyeOverpass}
+          stroke={isMono ? '#000000' : `url(#${gradIds.thread})`}
+          strokeWidth={isMono ? 2.8 : 2.25}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
       </svg>
 
       {showWordmark && (

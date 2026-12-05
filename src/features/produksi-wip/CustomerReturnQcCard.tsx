@@ -59,7 +59,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <div className="flex items-center gap-2">
           <RotateCcw className="h-4 w-4 text-alora-navy" />
-          <h3 className="font-display text-sm font-bold text-[#14171A]">Antrean QC Retur Pelanggan</h3>
+          <h3 className="alora-type-subheading">Antrean QC Retur Pelanggan</h3>
         </div>
         {pendingCount > 0 && (
           <span className="rounded-full bg-alora-warning px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
@@ -164,7 +164,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                   const sm = spkMotifs.find((m) => m.id === cr.spkMotifId);
                   const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
                   return (
-                    <tr key={cr.id} className="hover:bg-alora-linen/40">
+                    <tr key={cr.id} className="hover:bg-alora-linen">
                       <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(cr.returnedAt)}</td>
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">

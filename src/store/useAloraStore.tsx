@@ -15,7 +15,7 @@ import {
   type TransitionMode,
 } from '../features/auth/moduleTransition';
 import { supabase } from '../services/supabaseClient';
-import type { ActionResult, NavTabId, UserProfile, UserRole } from '../types';
+import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
 import {
   measureLocalStorageQuota,
@@ -66,8 +66,12 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
   const [activeTab, setActiveTabState] = useState<NavTabId>('dashboard');
   const [tabTransitionMode, setTabTransitionMode] = useState<TransitionMode>('none');
+  const [navIntent, setNavIntent] = useState<ActiveNavIntent | null>(null);
+  const intentSeqRef = useRef<number>(0);
   const activeTabRef = useRef<NavTabId>(activeTab);
   activeTabRef.current = activeTab;
+
+  const clearNavIntent = useCallback(() => setNavIntent(null), []);
 
   const commitTab = useCallback((tab: NavTabId, mode: TransitionMode) => {
     activeTabRef.current = tab;
@@ -96,9 +100,15 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [currentUser, dataset.companySettings.enablePayrollModule]);
 
   const navigateToTab = useCallback(
-    (nextTab: NavTabId) => {
+    (nextTab: NavTabId, intent?: NavIntent) => {
       if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) {
         return;
+      }
+      if (intent) {
+        intentSeqRef.current += 1;
+        setNavIntent({ tab: nextTab, seq: intentSeqRef.current, ...intent });
+      } else {
+        setNavIntent(null);
       }
       void runModuleTransition({
         nextTab,
@@ -175,6 +185,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
         }
         setIsDevSession(true);
         setCurrentUserId(ownerUser.id);
+        setNavIntent(null);
         setActiveTab('dashboard');
         return { ok: true, message: 'Mode DEV diaktifkan.', data: ownerUser };
       }
@@ -191,6 +202,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
       setIsDevSession(false);
       setCurrentUserId(matched.id);
+      setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(
         matched,
         dataset.companySettings.enablePayrollModule
@@ -210,6 +222,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
         return { ok: false, message: 'Akun pengguna tidak ditemukan atau nonaktif.' };
       }
       setCurrentUserId(target.id);
+      setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(
         target,
         dataset.companySettings.enablePayrollModule
@@ -231,6 +244,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       setIsDevSession(true);
       setCurrentUserId(target.id);
+      setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(
         target,
         dataset.companySettings.enablePayrollModule
@@ -256,6 +270,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const logout = useCallback(() => {
     setCurrentUserId(null);
     setIsDevSession(false);
+    setNavIntent(null);
     setTabTransitionMode('none');
   }, []);
 
@@ -309,8 +324,10 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       splashReplayCount,
       activeTab,
       tabTransitionMode,
+      navIntent,
       setActiveTab,
       navigateToTab,
+      clearNavIntent,
       loginWithCredentials,
       loginAsRole,
       devSwitchRole,
@@ -333,8 +350,10 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       splashReplayCount,
       activeTab,
       tabTransitionMode,
+      navIntent,
       setActiveTab,
       navigateToTab,
+      clearNavIntent,
       loginWithCredentials,
       loginAsRole,
       devSwitchRole,

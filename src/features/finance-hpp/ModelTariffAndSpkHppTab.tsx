@@ -100,10 +100,10 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
       <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div>
-            <h2 className="font-display text-sm font-bold text-[#14171A]">
+            <h2 className="alora-type-subheading">
               Daftar Tarif Jasa Jahit, Kancing &amp; Harga Jual Model
             </h2>
-            <p className="text-xs text-[#334155]">
+            <p className="alora-type-caption mt-0.5">
               Pembaruan tarif langsung berlaku bagi catatan upah yang belum lunas.
             </p>
           </div>
@@ -212,7 +212,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
             </thead>
             <tbody className="divide-y divide-alora-border">
               {models.map((m) => (
-                <tr key={m.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
+                <tr key={m.id} className="transition-colors duration-150 hover:bg-alora-linen">
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <EntityThumbnail

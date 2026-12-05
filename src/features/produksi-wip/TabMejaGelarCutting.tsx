@@ -13,7 +13,7 @@ import type {
   WasteLog,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
 import { PermakStockCard } from './PermakStockCard';
@@ -89,11 +89,12 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                 size="sm"
               />
             )}
-            <select
+            <AloraSelect
+              aria-label="Pilih SPK Meja Gelar"
               value={activeSpk?.id ?? ''}
               onChange={(e) => setSelectedSpkId(e.target.value)}
               disabled={spks.length === 0}
-              className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3.5 font-mono text-xs font-bold text-[#14171A] sm:w-auto"
+              className="min-w-0 w-full font-mono font-bold sm:w-auto sm:min-w-64"
             >
               {spks.length === 0 ? (
                 <option value="">— Belum ada SPK aktif —</option>
@@ -107,7 +108,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                   );
                 })
               )}
-            </select>
+            </AloraSelect>
 
             {activeSpk && (
               <StatusBadge
@@ -207,7 +208,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                     const canFlag = r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk';
                     const isRetur = r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur';
                     return (
-                      <tr key={r.id} className="hover:bg-alora-linen/40">
+                      <tr key={r.id} className="hover:bg-alora-linen">
                         <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">
                           {r.qrCode} <span className="text-[#526071]">#R{r.rollNumber}</span>
                         </td>

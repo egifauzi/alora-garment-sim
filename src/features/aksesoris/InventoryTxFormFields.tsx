@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AloraSelect,
   EntityThumbnail,
   getInventoryCategoryIconUri,
   NumericInput,
@@ -14,7 +15,7 @@ import type {
 import { formatQty } from '../../utils/formatters';
 
 const INPUT_CLS =
-  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none';
 
 interface InventoryTxFormFieldsProps {
   txType: InventoryTxType;
@@ -115,10 +116,11 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           <label className="mb-1.5 block font-semibold text-[#14171A]">
             Pilih Seri SPK Produksi
           </label>
-          <select
+          <AloraSelect
             value={spkId}
             onChange={(e) => onChangeSpkId(e.target.value)}
-            className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+            aria-label="Pilih Seri SPK Produksi"
+            className="w-full min-w-0 font-medium"
           >
             {activeSpks.length === 0 ? (
               <option value="">— Belum ada data tersedia —</option>
@@ -129,7 +131,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
                 </option>
               ))
             )}
-          </select>
+          </AloraSelect>
         </div>
       ) : null}
 
@@ -147,7 +149,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             ariaLabel={txType === 'opname' ? 'Stok Fisik Aktual' : 'Jumlah Mutasi'}
             value={qty}
             onChange={onChangeQty}
-            inputClassName="rounded-xl bg-alora-linen px-2 text-xs font-bold text-[#14171A] focus:bg-white"
+            inputClassName="rounded-xl bg-white px-2 text-xs font-bold text-[#14171A]"
           />
         </div>
 
@@ -166,7 +168,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
                 onChangeInUnitPriceInput(next === null ? '' : String(next))
               }
               placeholder="Kosongkan jika tetap"
-              inputClassName="rounded-xl bg-alora-linen text-xs text-[#14171A] focus:bg-white"
+              inputClassName="rounded-xl bg-white text-xs text-[#14171A]"
             />
           </div>
         ) : null}

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDownUp, Lock, Plus } from 'lucide-react';
+import { ArrowDownUp, Plus } from 'lucide-react';
 import {
+  AloraSelect,
   EntityThumbnail,
   FeedbackBanner,
   getInventoryCategoryIconUri,
   MetricCard,
+  ReadOnlyTag,
   StatusBadge,
 } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -22,9 +24,17 @@ import { InventoryTxLogTable } from './InventoryTxLogTable';
 
 type AksesorisSubTab = 'daftar_barang' | 'mutasi' | 'opname';
 
+const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>([
+  'daftar_barang',
+  'mutasi',
+  'opname',
+]);
+
 export const AksesorisPage: React.FC = () => {
   const {
     currentUser,
+    navIntent,
+    clearNavIntent,
     inventoryItems,
     inventoryTransactions,
     valuationReport,
@@ -42,6 +52,17 @@ export const AksesorisPage: React.FC = () => {
 
   const canWrite = hasRoleCapability(currentUser, 'admin_inventory');
   const showFinancials = canViewFinancials(currentUser);
+
+  useEffect(() => {
+    if (navIntent?.tab !== 'aksesoris_sparepart') return;
+    if (
+      navIntent.subTab &&
+      VALID_AKSESORIS_SUBTABS.has(navIntent.subTab as AksesorisSubTab)
+    ) {
+      setSubTab(navIntent.subTab as AksesorisSubTab);
+    }
+    clearNavIntent();
+  }, [navIntent, clearNavIntent]);
 
   useEffect(() => {
     if (inventoryItems.length === 0) {
@@ -86,29 +107,30 @@ export const AksesorisPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
-          <span className="font-display text-[11px] font-bold uppercase tracking-[0.08em] text-alora-gold-ink">
-            Gudang Pendukung Produksi
-          </span>
-          <h1 className="mt-0.5 font-display text-lg font-bold text-[#14171A] sm:text-xl">
+          <span className="alora-type-overline">Gudang Pendukung Produksi</span>
+          <h1 className="alora-type-heading mt-0.5">
             Persediaan Aksesoris, Label &amp; Sparepart Mesin
           </h1>
+          <p className="alora-type-caption mt-1">
+            Pemantauan stok minimum, alokasi seri SPK, retur sisa produksi, dan penyesuaian stock opname.
+          </p>
         </div>
         {canWrite ? (
           <button
             type="button"
             onClick={() => setModal({ kind: 'add_item' })}
-            className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            className="inline-flex min-h-11 sm:min-h-10 sm:self-center items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
           >
             <Plus className="h-4 w-4 text-alora-gold" />
             <span>Tambah Barang Baru</span>
           </button>
         ) : (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-medium text-[#334155]">
-            <Lock className="h-3.5 w-3.5 text-[#334155]" />
-            <span>Mode Pantau — Input khusus Admin Inventory</span>
-          </div>
+          <ReadOnlyTag
+            title="Input khusus Admin Inventory"
+            className="self-start sm:self-start"
+          />
         )}
       </div>
 
@@ -153,45 +175,36 @@ export const AksesorisPage: React.FC = () => {
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
-      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="overflow-x-auto no-scrollbar px-2">
-          <div className="flex min-w-max items-center gap-1">
-            {(
-              [
-                {
-                  id: 'daftar_barang',
-                  label: 'Daftar Barang',
-                  badge: criticalCount > 0 ? `${criticalCount} Menipis` : undefined,
-                },
-                { id: 'mutasi', label: 'Mutasi Masuk/Keluar' },
-                { id: 'opname', label: 'Stock Opname' },
-              ] as const
-            ).map((tab) => {
-              const active = subTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSubTab(tab.id)}
-                  className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
-                    active
-                      ? 'border-alora-gold text-alora-navy'
-                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {'badge' in tab && tab.badge ? (
-                    <StatusBadge label={tab.badge} tone="danger" />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
-        />
+      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Aksesoris dan Sparepart">
+        {(
+          [
+            {
+              id: 'daftar_barang',
+              label: 'Daftar Barang',
+              badge: criticalCount > 0 ? `${criticalCount} Menipis` : undefined,
+            },
+            { id: 'mutasi', label: 'Mutasi Masuk/Keluar' },
+            { id: 'opname', label: 'Stock Opname' },
+          ] as const
+        ).map((tab) => {
+          const active = subTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-active={active ? 'true' : 'false'}
+              onClick={() => setSubTab(tab.id)}
+              className="alora-subtab-btn"
+            >
+              <span>{tab.label}</span>
+              {'badge' in tab && tab.badge ? (
+                <StatusBadge label={tab.badge} tone="danger" />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       <div key={subTab} className="alora-surface-enter space-y-5">
@@ -199,7 +212,7 @@ export const AksesorisPage: React.FC = () => {
           <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
             <div className="mb-3 flex items-center gap-2">
               <ArrowDownUp className="h-4 w-4 text-alora-navy" />
-              <h3 className="font-display text-sm font-bold text-[#14171A]">
+              <h3 className="alora-type-subheading">
                 Catat Mutasi Masuk, Keluar Produksi, atau Retur SPK
               </h3>
             </div>
@@ -221,11 +234,11 @@ export const AksesorisPage: React.FC = () => {
                       size="md"
                     />
                   ) : null}
-                  <select
+                  <AloraSelect
                     id="aksesoris-quick-item"
                     value={selectedQuickItem?.id ?? ''}
                     onChange={(e) => setQuickItemId(e.target.value)}
-                    className="appearance-none min-h-11 sm:min-h-10 min-w-0 flex-1 rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A]"
+                    className="min-w-0 flex-1 font-semibold"
                   >
                     {inventoryItems.length === 0 ? (
                       <option value="">— Belum ada data tersedia —</option>
@@ -236,7 +249,7 @@ export const AksesorisPage: React.FC = () => {
                         </option>
                       ))
                     )}
-                  </select>
+                  </AloraSelect>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

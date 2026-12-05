@@ -1,6 +1,6 @@
 import React from 'react';
 import { ImagePlus } from 'lucide-react';
-import { NumericInput } from '../../components/shared';
+import { AloraSelect, NumericInput } from '../../components/shared';
 import type { FabricMotif, FabricType } from '../../types';
 
 interface FabricGrnFieldsGridProps {
@@ -29,7 +29,7 @@ interface FabricGrnFieldsGridProps {
 }
 
 const INPUT_CLS =
-  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none';
 
 export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   fabricTypes,
@@ -68,10 +68,11 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             + Bahan Baru
           </button>
         </div>
-        <select
+        <AloraSelect
+          aria-label="Jenis Bahan"
           value={fabricTypeId}
           onChange={(e) => onChangeFabricTypeId(e.target.value)}
-          className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+          className="min-w-0 w-full font-medium"
         >
           {fabricTypes.length === 0 ? (
             <option value="">— Belum ada data tersedia —</option>
@@ -82,7 +83,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
               </option>
             ))
           )}
-        </select>
+        </AloraSelect>
       </div>
 
       <div>
@@ -151,7 +152,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           ariaLabel="Batas Stok Minimum Yard"
           value={minStockYards}
           onChange={onChangeMinStockYards}
-          inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white"
+          inputClassName="rounded-xl text-xs font-semibold text-[#14171A]"
         />
       </div>
 
@@ -178,7 +179,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           ariaLabel="Harga Beli per Yard Rp"
           value={pendingFinance ? null : pricePerYardRp}
           onChange={onChangePricePerYardRp}
-          inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white disabled:opacity-50"
+          inputClassName="rounded-xl text-xs font-semibold text-[#14171A] disabled:opacity-50"
         />
       </div>
 

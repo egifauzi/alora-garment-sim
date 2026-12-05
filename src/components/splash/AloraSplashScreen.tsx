@@ -63,7 +63,7 @@ const SPLASH_V3_STYLES = `
     color: transparent;
     animation:
       aloraSplashWordmarkReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 780ms both,
-      aloraSplashWordmarkShimmer 620ms cubic-bezier(0.42, 0, 0.58, 1) 1400ms 1 forwards;
+      aloraSplashWordmarkShimmer 460ms cubic-bezier(0.42, 0, 0.58, 1) 1580ms 1 forwards;
   }
 }
 .alora-splash-subtitle {

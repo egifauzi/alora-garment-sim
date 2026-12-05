@@ -104,10 +104,10 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
           <div className="flex items-center gap-2.5">
             <ClipboardList className="h-4 w-4 text-alora-navy" />
             <div>
-              <h2 className="font-display text-sm font-bold text-[#14171A]">
+              <h2 className="alora-type-subheading">
                 Pantauan Progres SPK Produksi
               </h2>
-              <p className="text-xs text-[#334155]">
+              <p className="alora-type-caption mt-0.5">
                 Alur fisik dari potong kain, jahit, lolos QC hingga siap jual.
               </p>
             </div>
@@ -212,7 +212,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                 </thead>
                 <tbody className="divide-y divide-alora-border">
                   {enrichedSpks.map((row) => (
-                    <tr key={row.spk.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
+                    <tr key={row.spk.id} className="transition-colors duration-150 hover:bg-alora-linen">
                       <td
                         className={`border-l-4 px-4 py-2.5 ${SPK_STATUS_ACCENT[row.spk.status]}`}
                       >
@@ -271,10 +271,10 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
           <div className="flex items-center gap-2.5">
             <Activity className="h-4 w-4 text-alora-navy" />
             <div>
-              <h2 className="font-display text-sm font-bold text-[#14171A]">
+              <h2 className="alora-type-subheading">
                 Aktivitas Terbaru Pabrik
               </h2>
-              <p className="text-xs text-[#334155]">Catatan waktu Indonesia Barat (WIB).</p>
+              <p className="alora-type-caption mt-0.5">Catatan waktu Indonesia Barat (WIB).</p>
             </div>
           </div>
           <StatusBadge label={`${auditLogs.length} Catatan`} tone="neutral" mono />
@@ -291,7 +291,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
         ) : (
           <div className="divide-y divide-alora-border">
             {recentLogs.map((log) => (
-              <div key={log.id} className="space-y-1 px-4 py-3 transition-colors duration-150 hover:bg-alora-linen/50 sm:px-5">
+              <div key={log.id} className="space-y-1 px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-[#14171A]">

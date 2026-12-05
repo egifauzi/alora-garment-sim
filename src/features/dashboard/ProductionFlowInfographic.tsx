@@ -1,6 +1,6 @@
 import React from 'react';
 import { Layers, PackageCheck, Scissors, ShieldCheck, Shirt } from 'lucide-react';
-import type { NavTabId } from '../../types';
+import type { NavIntent, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
 
 export interface ProductionFlowInfographicProps {
@@ -17,7 +17,7 @@ export interface ProductionFlowInfographicProps {
   fgGradeB: number;
   shippedPcs: number;
   allowedTabs: NavTabId[];
-  onNavigateTab: (tab: NavTabId) => void;
+  onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
 interface StageSpec {
@@ -28,6 +28,7 @@ interface StageSpec {
   suffix: string;
   sublabel: string;
   targetTab: NavTabId;
+  targetIntent: NavIntent;
   icon: React.ComponentType<{ className?: string }>;
 }
 
@@ -52,26 +53,26 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   if (quarantineRollCount > 0) rollNotes.push(`${quarantineRollCount} retur`);
 
   const stages: StageSpec[] = [
-    { id: 'stg-kain', stepNum: '01', label: 'Gudang Kain', value: readyRollCount, suffix: ' Roll', sublabel: rollNotes.join(' • '), targetTab: 'gudang_kain', icon: Layers },
-    { id: 'stg-cutting', stepNum: '02', label: 'Meja Cutting', value: cutPcs, suffix: ' Pcs', sublabel: `${activeSpkCount} SPK aktif`, targetTab: 'produksi_cutting_jahit', icon: Scissors },
-    { id: 'stg-jahit', stepNum: '03', label: 'Jahit & Kancing', value: preQcPcs, suffix: ' Pcs', sublabel: 'WIP lantai produksi', targetTab: 'produksi_cutting_jahit', icon: Shirt },
-    { id: 'stg-qc-uap', stepNum: '04', label: 'Final QC & Uap', value: transitPcs, suffix: ' Pcs', sublabel: 'Lolos QC & transit uap', targetTab: 'produksi_cutting_jahit', icon: ShieldCheck },
-    { id: 'stg-fg', stepNum: '05', label: 'Gudang Jadi', value: fgTotalPcs, suffix: ' Pcs', sublabel: `A: ${fgGradeA} • B: ${fgGradeB} • Kirim ${shippedPcs}`, targetTab: 'gudang_jadi', icon: PackageCheck },
+    { id: 'stg-kain', stepNum: '01', label: 'Gudang Kain', value: readyRollCount, suffix: ' Roll', sublabel: rollNotes.join(' • '), targetTab: 'gudang_kain', targetIntent: { subTab: 'stok_masuk' }, icon: Layers },
+    { id: 'stg-cutting', stepNum: '02', label: 'Meja Cutting', value: cutPcs, suffix: ' Pcs', sublabel: `${activeSpkCount} SPK aktif`, targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'cutting' }, icon: Scissors },
+    { id: 'stg-jahit', stepNum: '03', label: 'Jahit & Kancing', value: preQcPcs, suffix: ' Pcs', sublabel: 'WIP lantai produksi', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'sewing_button' }, icon: Shirt },
+    { id: 'stg-qc-uap', stepNum: '04', label: 'Final QC & Uap', value: transitPcs, suffix: ' Pcs', sublabel: 'Lolos QC & transit uap', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'final_qc' }, icon: ShieldCheck },
+    { id: 'stg-fg', stepNum: '05', label: 'Gudang Jadi', value: fgTotalPcs, suffix: ' Pcs', sublabel: `A: ${fgGradeA} • B: ${fgGradeB} • Kirim ${shippedPcs}`, targetTab: 'gudang_jadi', targetIntent: { subTab: 'stok_ready' }, icon: PackageCheck },
   ];
 
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7A5326]">
+          <div className="alora-type-overline">
             Alur Produksi 5 Tahap
           </div>
-          <h2 className="font-display text-sm font-bold text-[#14171A]">
+          <h2 className="alora-type-subheading mt-0.5">
             Peta Pergerakan Fisik Bahan hingga Barang Jadi
           </h2>
         </div>
 
-        <span className="text-xs font-medium text-[#334155]">
+        <span className="alora-type-caption">
           Klik kartu tahap untuk menuju modul
         </span>
       </div>
@@ -109,8 +110,8 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                 {canJump ? (
                   <button
                     type="button"
-                    onClick={() => onNavigateTab(stage.targetTab)}
-                    className={`alora-card-interactive flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/60 p-3 text-left hover:border-alora-gold hover:bg-alora-linen sm:p-3.5 ${
+                    onClick={() => onNavigateTab(stage.targetTab, stage.targetIntent)}
+                    className={`alora-card-interactive flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 text-left hover:border-alora-gold hover:bg-white sm:p-3.5 ${
                       isLast ? 'col-span-2 lg:col-span-1' : ''
                     }`}
                   >
@@ -118,7 +119,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                   </button>
                 ) : (
                   <div
-                    className={`flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/40 p-3 sm:p-3.5 ${
+                    className={`flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 sm:p-3.5 ${
                       isLast ? 'col-span-2 lg:col-span-1' : ''
                     }`}
                   >

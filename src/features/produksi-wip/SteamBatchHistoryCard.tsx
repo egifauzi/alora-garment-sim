@@ -71,7 +71,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
 }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
     <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
-      <h3 className="font-display text-sm font-bold text-[#14171A]">
+      <h3 className="alora-type-subheading">
         Batch Serah Terima Gudang Jadi ({fgBatches.length})
       </h3>
     </div>
@@ -153,7 +153,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
                 return (
-                  <tr key={b.id} className="hover:bg-alora-linen/40">
+                  <tr key={b.id} className="hover:bg-alora-linen">
                     <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(b.createdAt, true)}</td>
                     <td className="px-4 py-2.5 font-mono font-bold tabular-nums text-[#14171A]">
                       {b.batchQr}{' '}

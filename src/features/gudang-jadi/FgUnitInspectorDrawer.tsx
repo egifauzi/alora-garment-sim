@@ -1,6 +1,6 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { AloraSelect, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FgTrackingMode,
   FinishedGoodsBatch,
@@ -46,27 +46,27 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
         />
       </div>
 
-      <select
+      <AloraSelect
         value={gradeFilter}
         onChange={(e) => onChangeGradeFilter(e.target.value as GarmentGrade | 'ALL')}
         aria-label="Filter grade barang jadi"
-        className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+        className="min-w-0 font-medium"
       >
         <option value="ALL">Semua Grade (A &amp; B)</option>
         <option value="A">Grade A (Utama)</option>
         <option value="B">Grade B (Turun Kelas)</option>
-      </select>
+      </AloraSelect>
 
-      <select
+      <AloraSelect
         value={modeFilter}
         onChange={(e) => onChangeModeFilter(e.target.value as FgTrackingMode | 'ALL')}
         aria-label="Filter metode pelacakan"
-        className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
+        className="min-w-0 font-medium"
       >
         <option value="ALL">Per Batch &amp; Per Pcs</option>
         <option value="batch">Mode Per Batch (Karung)</option>
         <option value="per_pcs">Mode Per Pcs (Polybag)</option>
-      </select>
+      </AloraSelect>
     </div>
 
     {canWrite ? (
@@ -128,13 +128,13 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
               size="sm"
             />
             <div className="min-w-0">
-              <div className="font-display text-xs font-bold text-[#14171A] sm:text-sm">
+              <div className="alora-type-subheading">
                 Daftar Polybag Satuan —{' '}
                 <span className="font-mono text-alora-navy">{batch.batchQr}</span> (
                 {units.length} Pcs)
               </div>
               {modelName || motifName ? (
-                <div className="truncate text-[11px] text-[#334155]">
+                <div className="alora-type-caption truncate">
                   {[modelName, motifName].filter(Boolean).join(' • ')}
                 </div>
               ) : null}

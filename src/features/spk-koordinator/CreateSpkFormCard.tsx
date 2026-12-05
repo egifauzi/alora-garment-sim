@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, ReadOnlyTag, StatusBadge } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 
 export interface CreateSpkFormCardProps {
@@ -174,10 +174,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-center gap-2">
           <FilePlus2 className="h-4 w-4 text-alora-navy" />
-          <h2 className="font-display text-sm font-bold text-[#14171A]">Buat SPK Cutting Multi-Motif</h2>
-          {!canWrite && <StatusBadge label="Mode Baca" tone="neutral" />}
+          <h2 className="alora-type-subheading">Buat SPK Cutting Multi-Motif</h2>
         </div>
-        {canWrite && (
+        {canWrite ? (
           <button
             type="button"
             onClick={onOpenNewModelModal}
@@ -185,6 +184,8 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           >
             <Plus className="h-3.5 w-3.5" /> Model Baru
           </button>
+        ) : (
+          <ReadOnlyTag title="Penerbitan SPK khusus Koordinator Produksi" />
         )}
       </div>
 
@@ -204,17 +205,18 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="md:col-span-5">
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Model Pakaian</label>
-              <select
+              <AloraSelect
+                aria-label="Model Pakaian"
                 value={selectedModel?.id ?? ''}
                 onChange={(e) => handleModelChange(e.target.value)}
-                className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                className="w-full min-w-0 font-semibold"
               >
                 {activeModels.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.modelCode} — {m.modelName} ({CLOSURE_LABEL[m.closureType]})
                   </option>
                 ))}
-              </select>
+              </AloraSelect>
               {selectedModel && (
                 <div className="mt-2 flex items-center gap-2">
                   <EntityThumbnail
@@ -239,7 +241,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 ariaLabel="Titik Kancing per Pcs"
                 value={selectedModel?.closureType === 'button' ? titikKancing : 0}
                 onChange={setTitikKancing}
-                inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A] disabled:opacity-50"
+                inputClassName="rounded-xl bg-white font-bold text-[#14171A] disabled:opacity-50"
               />
             </div>
 
@@ -250,7 +252,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Prioritas seri ukuran / PO..."
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
               />
             </div>
           </div>
@@ -294,19 +296,20 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                           fallbackCode={selectedMotif?.motifCode}
                           size="md"
                         />
-                        <select
+                        <AloraSelect
+                          aria-label="Motif Kain"
                           value={row.motifId}
                           onChange={(e) =>
                             setMotifRows((prev) => prev.map((r) => (r.rowKey === row.rowKey ? { ...r, motifId: e.target.value } : r)))
                           }
-                          className="min-h-11 min-w-0 flex-1 appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A]"
+                          className="min-w-0 flex-1 font-semibold"
                         >
                           {activeMotifs.map((m) => (
                             <option key={m.id} value={m.id}>
                               {m.motifCode} — {m.motifName} ({m.colorVariant})
                             </option>
                           ))}
-                        </select>
+                        </AloraSelect>
                       </div>
                     </div>
 
@@ -336,7 +339,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                           }
                           className="w-40"
                           inputClassName={`rounded-xl px-2 text-xs font-bold ${
-                            overStock ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink' : 'bg-alora-linen text-[#14171A]'
+                            overStock ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink' : 'bg-white text-[#14171A]'
                           }`}
                         />
                         <button

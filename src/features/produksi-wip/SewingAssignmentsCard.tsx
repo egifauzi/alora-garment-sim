@@ -35,7 +35,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
 }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
     <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
-      <h3 className="font-display text-sm font-bold text-[#14171A]">
+      <h3 className="alora-type-subheading">
         Garapan Penjahit Aktif ({sewingAssignments.length})
       </h3>
     </div>
@@ -120,7 +120,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                 const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
 
                 return (
-                  <tr key={sa.id} className="hover:bg-alora-linen/40">
+                  <tr key={sa.id} className="hover:bg-alora-linen">
                     <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(sa.assignedAt)}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">

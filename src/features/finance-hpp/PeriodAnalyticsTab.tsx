@@ -167,7 +167,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
               />
             </div>
             <div className="min-w-0">
@@ -182,7 +182,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
               />
             </div>
           </div>
@@ -241,7 +241,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
           <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-alora-navy" />
-              <h3 className="font-display text-sm font-bold text-[#14171A]">
+              <h3 className="alora-type-subheading">
                 Volume Pengiriman per Model
               </h3>
             </div>
@@ -300,7 +300,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
 
         <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
           <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-            <h3 className="font-display text-sm font-bold text-[#14171A]">
+            <h3 className="alora-type-subheading">
               Rincian Kanal Pengiriman Pesanan
             </h3>
           </div>
@@ -343,7 +343,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                   </thead>
                   <tbody className="divide-y divide-alora-border">
                     {channelStats.map((ch) => (
-                      <tr key={ch.channel} className="hover:bg-alora-linen/50">
+                      <tr key={ch.channel} className="hover:bg-alora-linen">
                         <td className="px-4 py-2.5 font-semibold text-[#14171A]">{ch.channel}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                           {ch.shipmentCount}x

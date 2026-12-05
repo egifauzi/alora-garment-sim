@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { ScannerModal, StatusBadge } from '../../components/shared';
 import type { StagedScanValidation } from '../../components/shared';
@@ -19,6 +19,7 @@ import {
 interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
   canWrite: boolean;
+  autoOpenScanInSeq?: number;
   onNotify: (ok: boolean, text: string) => void;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
@@ -27,6 +28,7 @@ interface FgStockScanInTabProps {
 export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   viewMode,
   canWrite,
+  autoOpenScanInSeq,
   onNotify,
   onPrintBatch,
   onPrintUnits,
@@ -49,6 +51,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const [scanTargetBatch, setScanTargetBatch] =
     useState<FinishedGoodsBatch | null>(null);
   const [rackInput, setRackInput] = useState('FG-A1');
+  const lastAutoOpenSeqRef = useRef(0);
 
   useEffect(() => {
     if (inspectBatchId && !fgBatches.some((b) => b.id === inspectBatchId)) {
@@ -175,23 +178,58 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     if (res.ok) setScanTargetBatch(null);
   };
 
-  const handleOpenScanIn = (batch: FinishedGoodsBatch) => {
+  const handleOpenScanIn = useCallback((batch: FinishedGoodsBatch) => {
     setRackInput(batch.rackLocation || 'FG-A1');
     setScanTargetBatch(batch);
-  };
+  }, []);
+
+  const firstPendingBatch = useMemo(
+    () =>
+      [...fgBatches]
+        .reverse()
+        .find((b) =>
+          b.trackingMode === 'batch'
+            ? b.status === 'pending_scan_in'
+            : (pendingUnitCountByBatch.get(b.id) ?? 0) > 0
+        ) ?? null,
+    [fgBatches, pendingUnitCountByBatch]
+  );
+
+  useEffect(() => {
+    if (
+      !autoOpenScanInSeq ||
+      autoOpenScanInSeq <= 0 ||
+      autoOpenScanInSeq === lastAutoOpenSeqRef.current ||
+      !canWrite
+    ) {
+      return;
+    }
+    lastAutoOpenSeqRef.current = autoOpenScanInSeq;
+    if (firstPendingBatch) {
+      handleOpenScanIn(firstPendingBatch);
+    }
+  }, [autoOpenScanInSeq, canWrite, firstPendingBatch, handleOpenScanIn]);
 
   return (
     <div className="space-y-4">
       {/* Catatan Operasional Tempel Stiker Pasca Uap */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink">
-        <div className="flex items-center gap-2.5">
-          <Flame className="h-4 w-4 shrink-0 text-alora-warning" />
-          <span>
-            <strong className="font-semibold">Prosedur Pasca Uap:</strong>{' '}
-            Tempel stiker QR pada polybag atau karung{' '}
-            <strong className="underline">setelah lolos uap &amp; dingin</strong>{' '}
-            agar kertas label tidak menghitam terkena panas.
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
+        <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-warning-border bg-alora-warning-soft">
+            <Flame className="h-4 w-4 text-alora-warning" />
+          </div>
+          <div className="min-w-0">
+            <div className="font-display text-[13px] font-bold text-[#14171A]">
+              Prosedur Pasca Uap
+            </div>
+            <p className="alora-type-caption mt-0.5">
+              Tempel stiker QR pada polybag atau karung{' '}
+              <strong className="font-semibold text-[#14171A]">
+                setelah lolos uap &amp; dingin
+              </strong>{' '}
+              agar kertas label tidak menghitam terkena panas.
+            </p>
+          </div>
         </div>
         <StatusBadge label="Tempel Setelah Dingin" tone="warning" />
       </div>

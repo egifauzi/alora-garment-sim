@@ -195,7 +195,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                   setModelCode(e.target.value.toUpperCase());
                 }}
                 placeholder="MDL-MLS"
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
               />
             </div>
             <div>
@@ -206,7 +206,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="Oneset / Gamis / Tunik"
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
               />
             </div>
           </div>
@@ -223,7 +223,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 setModelName(e.target.value);
               }}
               placeholder="Contoh: Melisa Oneset Kancing"
-              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] focus:border-alora-navy focus:outline-none"
             />
           </div>
 
@@ -260,7 +260,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 value={closureType === 'button' ? titikKancing : 0}
                 onChange={setTitikKancing}
                 className="w-44"
-                inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A] disabled:opacity-50"
+                inputClassName="rounded-xl bg-white font-bold text-[#14171A] disabled:opacity-50"
               />
               <span className="text-xs text-[#334155]">
                 {closureType === 'button' ? 'Titik lubang & pasang' : '0 titik (non-kancing)'}

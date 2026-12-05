@@ -14,6 +14,7 @@ import type {
   SteamEntry,
 } from '../../types';
 import {
+  AloraSelect,
   ConfirmDialog,
   EmptyState,
   EntityThumbnail,
@@ -136,7 +137,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
           <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-            <h2 className="font-display text-sm font-bold text-[#14171A]">Antrean Grade A Siap Uap</h2>
+            <h2 className="alora-type-subheading">Antrean Grade A Siap Uap</h2>
           </div>
 
           {motifSteamRows.length === 0 ? (
@@ -156,7 +157,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                     type="button"
                     onClick={() => setSelectedSpkMotifId(row.spkMotif.id)}
                     className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
-                      isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
+                      isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -196,7 +197,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2">
               <Flame className="h-4 w-4 text-alora-navy" />
-              <h2 className="font-display text-sm font-bold text-[#14171A]">Serah Terima Gudang Jadi</h2>
+              <h2 className="alora-type-subheading">Serah Terima Gudang Jadi</h2>
             </div>
             <span className="rounded-full bg-alora-navy px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
               Siap Uap: {selectedRow?.available ?? 0} Pcs
@@ -236,7 +237,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                 showStepper
                 disabled={!canWrite || (selectedRow?.available ?? 0) <= 0}
                 ariaLabel="Jumlah Selesai Uap (Pcs)"
-                inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
+                inputClassName="rounded-xl font-bold text-[#14171A]"
               />
             </div>
 
@@ -277,16 +278,17 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Ukuran</label>
-                <select
+                <AloraSelect
+                  aria-label="Ukuran Barang Jadi"
                   value={sizeLabel}
                   onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')}
                   disabled={!canWrite}
-                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 font-mono text-xs font-bold text-[#14171A]"
+                  className="min-w-0 w-full font-mono font-bold"
                 >
                   {SIZE_LABELS.map((sz) => (
                     <option key={sz} value={sz}>{sz === 'MIX' ? 'MIX (Campur)' : `Size ${sz}`}</option>
                   ))}
-                </select>
+                </AloraSelect>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Rak Tujuan</label>
@@ -296,12 +298,12 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   value={rackLocation}
                   onChange={(e) => setRackLocation(e.target.value.toUpperCase())}
                   placeholder="FG-A1"
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A]"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                 />
               </div>
             </div>
 
-            <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft/70 px-3.5 py-2.5 text-xs font-medium text-alora-warning-ink">
+            <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs font-medium text-alora-warning-ink">
               Tempel stiker QR pada polybag/karung <strong>setelah baju dingin dari uap</strong>.
             </div>
 

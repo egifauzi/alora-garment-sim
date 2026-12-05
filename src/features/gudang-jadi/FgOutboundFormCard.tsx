@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckSquare, QrCode, Truck } from 'lucide-react';
-import { EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -35,7 +35,7 @@ export interface FgOutboundFormCardProps {
 }
 
 const INPUT_CLS =
-  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none';
 
 export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
   readyBatches,
@@ -64,7 +64,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 text-alora-navy" />
-          <h3 className="font-display text-sm font-bold text-[#14171A]">
+          <h3 className="alora-type-subheading">
             Form Pengiriman Barang Jadi
           </h3>
         </div>
@@ -97,11 +97,11 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               >
                 Pilih Batch Siap Jual
               </label>
-              <select
+              <AloraSelect
                 id="fg-outbound-batch"
                 value={selectedBatchId}
                 onChange={(e) => onSelectBatch(e.target.value)}
-                className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+                className="w-full min-w-0 font-medium"
               >
                 {readyBatches.map((b) => {
                   const spk = spkMap.get(b.spkId);
@@ -116,7 +116,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                     </option>
                   );
                 })}
-              </select>
+              </AloraSelect>
             </div>
 
             <div>
@@ -126,18 +126,18 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               >
                 Saluran Penjualan
               </label>
-              <select
+              <AloraSelect
                 id="fg-outbound-channel"
                 value={channel}
                 onChange={(e) => onChangeChannel(e.target.value)}
-                className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+                className="w-full min-w-0 font-medium"
               >
                 {OUTBOUND_CHANNELS.map((ch) => (
                   <option key={ch} value={ch}>
                     {ch}
                   </option>
                 ))}
-              </select>
+              </AloraSelect>
             </div>
 
             <div>
@@ -159,7 +159,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
           </div>
 
           {selectedBatch ? (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <EntityThumbnail
                   src={selectedModel?.samplePhotoUrl}

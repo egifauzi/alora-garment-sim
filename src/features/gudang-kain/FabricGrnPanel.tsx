@@ -162,10 +162,10 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
-          <h3 className="font-display text-sm font-bold text-[#14171A]">
+          <h3 className="alora-type-subheading">
             Registrasi Kain Masuk &amp; Label QR Roll
           </h3>
-          <p className="text-xs text-[#334155]">
+          <p className="alora-type-caption mt-0.5">
             Catat yard tiap roll kain baru atau repeat order beserta stiker QR.
           </p>
         </div>

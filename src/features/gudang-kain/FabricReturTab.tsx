@@ -118,10 +118,10 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h3 className="font-display text-sm font-bold text-[#14171A]">
+            <h3 className="alora-type-subheading">
               Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
             </h3>
-            <p className="text-xs text-[#334155]">
+            <p className="alora-type-caption mt-0.5">
               Pilih roll dari supplier yang sama untuk menerbitkan Surat Jalan Retur.
             </p>
           </div>
@@ -173,10 +173,10 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
       {/* Section 2: Daftar Surat Jalan Retur */}
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-          <h3 className="font-display text-sm font-bold text-[#14171A]">
+          <h3 className="alora-type-subheading">
             Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
           </h3>
-          <p className="mt-0.5 text-[11px] text-[#334155]">
+          <p className="alora-type-caption mt-0.5">
             Karantina -&gt; Dikirim ke Supplier -&gt; Selesai Retur
           </p>
         </div>

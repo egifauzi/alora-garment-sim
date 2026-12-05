@@ -1,5 +1,5 @@
 import React from 'react';
-import { NumericInput } from '../../components/shared';
+import { AloraSelect, NumericInput } from '../../components/shared';
 import type { InventoryCategory } from '../../types';
 import type { StorageQuotaSnapshot } from '../../utils/storageQuota';
 import { InventorySamplePhotoField } from './InventorySamplePhotoField';
@@ -21,7 +21,7 @@ const ITEM_PRESETS: Array<{
 ];
 
 const INPUT_CLS =
-  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none';
 
 interface AddInventoryItemFieldsProps {
   isEditMode?: boolean;
@@ -112,15 +112,16 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Kategori
           </label>
-          <select
+          <AloraSelect
             value={category}
             onChange={(e) => onChangeCategory(e.target.value as InventoryCategory)}
-            className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+            aria-label="Kategori Barang"
+            className="w-full min-w-0 font-medium"
           >
             <option value="aksesoris">Aksesoris Garmen</option>
             <option value="kemasan">Label, Hangtag &amp; Kemasan</option>
             <option value="sparepart">Sparepart Mesin Jahit</option>
-          </select>
+          </AloraSelect>
         </div>
       </div>
 
@@ -159,7 +160,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
             ariaLabel="Batas Stok Minimum"
             value={minStock}
             onChange={onChangeMinStock}
-            inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white"
+            inputClassName="rounded-xl bg-white text-xs font-semibold text-[#14171A]"
           />
         </div>
         <div>
@@ -172,7 +173,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
             ariaLabel="Harga Beli per Satuan Rp"
             value={unitPriceRp}
             onChange={onChangeUnitPriceRp}
-            inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white"
+            inputClassName="rounded-xl bg-white text-xs font-semibold text-[#14171A]"
           />
         </div>
       </div>

@@ -8,7 +8,7 @@ import {
   formatRp,
   toWibDateKey,
 } from '../../utils/formatters';
-import { ConfirmDialog, EmptyState, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, NumericInput, StatusBadge } from '../../components/shared';
 
 export interface WasteMajunCardProps {
   canWrite: boolean;
@@ -110,7 +110,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <div className="flex items-center gap-2">
           <Scale className="h-4 w-4 text-alora-navy" />
-          <h3 className="font-display text-sm font-bold text-[#14171A]">Waste / Majun (Kg)</h3>
+          <h3 className="alora-type-subheading">Waste / Majun (Kg)</h3>
         </div>
         <span className="rounded-full border border-alora-gold/40 bg-alora-gold-muted px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums text-alora-gold-ink">
           Karung Siap Jual: {formatQty(storedTotalKg, 'Kg')}
@@ -120,7 +120,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
       {canWrite && (
         <form
           onSubmit={handleAddWaste}
-          className="grid grid-cols-1 gap-2.5 border-b border-alora-border bg-alora-stone/50 p-4 sm:grid-cols-12"
+          className="grid grid-cols-1 gap-2.5 border-b border-alora-border bg-alora-linen p-4 sm:grid-cols-12"
         >
           <div className="sm:col-span-3">
             <NumericInput
@@ -138,17 +138,17 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
             />
           </div>
           <div className="sm:col-span-3">
-            <select
+            <AloraSelect
               aria-label="Pilih SPK untuk waste"
               value={wasteSpkId}
               onChange={(e) => setWasteSpkId(e.target.value)}
-              className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs text-[#14171A]"
+              className="min-w-0 w-full"
             >
               <option value="">Tanpa SPK</option>
               {spks.map((s) => (
                 <option key={s.id} value={s.id}>{s.spkCode}</option>
               ))}
-            </select>
+            </AloraSelect>
           </div>
           <div className="sm:col-span-4">
             <input
@@ -229,7 +229,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                 {wasteLogs.map((w) => {
                   const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
                   return (
-                    <tr key={w.id} className="hover:bg-alora-linen/40">
+                    <tr key={w.id} className="hover:bg-alora-linen">
                       <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(w.createdAt)}</td>
                       <td className="px-4 py-2.5">
                         {spk && <span className="mr-1.5 font-mono font-semibold text-alora-navy">{spk.spkCode}</span>}
@@ -281,7 +281,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
         >
           <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-sm font-semibold">Catat Penjualan Waste / Majun</h3>
+              <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Catat Penjualan Waste / Majun</h3>
               <button
                 type="button"
                 onClick={() => setSellingWaste(null)}
@@ -308,7 +308,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   required
                   value={soldDate}
                   onChange={(e) => setSoldDate(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs text-[#14171A]"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
               <div>
@@ -320,7 +320,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   step={500}
                   required
                   ariaLabel="Setoran Tunai ke Finance (Rp)"
-                  inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
+                  inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
               </div>
               <div>
@@ -330,7 +330,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   value={soldBuyerNotes}
                   onChange={(e) => setSoldBuyerNotes(e.target.value)}
                   placeholder="Contoh: Pengepul Majun Kawalu"
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A]"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">

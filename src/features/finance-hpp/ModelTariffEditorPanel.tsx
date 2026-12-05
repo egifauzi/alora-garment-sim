@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Save, X } from 'lucide-react';
-import { NumericInput } from '../../components/shared';
+import { AloraSelect, NumericInput } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type { ClosureType } from '../../types';
 
@@ -31,7 +31,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
   };
 
   return (
-    <div className="border-b border-alora-border bg-alora-stone/70 p-4 sm:p-5">
+    <div className="border-b border-alora-border bg-alora-linen p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-alora-navy">
           {addingNew ? 'Tambah Model Pakaian Baru' : `Ubah Tarif: ${draft.modelName}`}
@@ -96,7 +96,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             Tipe Bukaan
           </label>
-          <select
+          <AloraSelect
             value={draft.closureType}
             onChange={(e) => {
               const nextClosure = e.target.value as ClosureType;
@@ -106,12 +106,13 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
                 titikKancing: nextClosure === 'button' ? Math.max(1, draft.titikKancing) : 0,
               });
             }}
-            className="min-h-11 w-full min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-white pl-3 pr-9 py-2 text-xs text-[#14171A]"
+            aria-label="Tipe Bukaan Model"
+            className="w-full min-w-0 font-medium"
           >
             <option value="button">Kancing</option>
             <option value="zipper">Resleting</option>
             <option value="none">Polos</option>
-          </select>
+          </AloraSelect>
         </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">

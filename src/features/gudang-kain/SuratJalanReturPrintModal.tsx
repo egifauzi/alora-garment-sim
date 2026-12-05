@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ConfirmDialog, PrintA4Modal } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, PrintA4Modal } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -171,10 +171,10 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
         <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-4 shadow-lg sm:rounded-2xl sm:p-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="font-display text-base font-bold text-[#14171A]">
+              <h3 className="alora-type-subheading">
                 Penyelesaian Retur — {target.sjNumber}
               </h3>
-              <p className="mt-1 text-xs text-[#334155]">
+              <p className="alora-type-caption mt-1">
                 Pilih bentuk penyelesaian dari {target.supplierName}.
               </p>
             </div>
@@ -191,18 +191,19 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
             <label htmlFor="alora-settle-retur-type" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
               Skema Penyelesaian Supplier
             </label>
-            <select
+            <AloraSelect
               id="alora-settle-retur-type"
+              aria-label="Skema Penyelesaian Supplier"
               value={settlementType}
               onChange={(e) =>
                 setSettlementType(e.target.value as SupplierSettlementType)
               }
-              className="appearance-none min-h-11 sm:min-h-10 min-w-0 w-full rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A]"
+              className="min-w-0 w-full font-semibold"
             >
               <option value="replacement_roll">Ganti Roll Baru</option>
               <option value="credit_note">Potong Faktur / Nota Kredit</option>
               <option value="refund">Pengembalian Dana</option>
-            </select>
+            </AloraSelect>
           </div>
           <div className="mt-5 flex justify-end gap-2">
             <button

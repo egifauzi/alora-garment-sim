@@ -25,10 +25,10 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
       <div>
-        <h2 className="font-display text-sm font-bold text-[#14171A]">
+        <h2 className="alora-type-subheading">
           Katalog Model Pakaian ({models.length})
         </h2>
-        <p className="text-xs text-[#334155]">Spesifikasi fisik model, foto sampel &amp; titik kancing</p>
+        <p className="alora-type-caption mt-0.5">Spesifikasi fisik model, foto sampel &amp; titik kancing</p>
       </div>
       {canWrite && (
         <button
@@ -54,7 +54,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
           {models.map((m) => (
             <div
               key={m.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen/60 p-3.5"
+              className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen p-3.5"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <EntityThumbnail
@@ -102,7 +102,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
             </thead>
             <tbody className="divide-y divide-alora-border bg-white">
               {models.map((m) => (
-                <tr key={m.id} className="hover:bg-alora-linen/50">
+                <tr key={m.id} className="hover:bg-alora-linen">
                   <td className="px-5 py-3 font-mono font-bold tabular-nums text-alora-navy">{m.modelCode}</td>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2.5">

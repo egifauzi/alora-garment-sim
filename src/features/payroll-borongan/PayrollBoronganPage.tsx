@@ -95,10 +95,10 @@ export const PayrollBoronganPage: React.FC = () => {
             <Lock className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="font-display text-base font-bold text-[#14171A]">
+            <h2 className="alora-type-subheading">
               Khusus Owner &amp; Admin Finance
             </h2>
-            <p className="mt-1 text-xs text-[#334155]">
+            <p className="alora-type-caption mt-1">
               Rekap upah borongan penjahit, mitra CMT, dan operator kancing dikelola oleh Owner dan Admin Finance.
             </p>
             <button
@@ -117,10 +117,10 @@ export const PayrollBoronganPage: React.FC = () => {
   if (!companySettings.enablePayrollModule) {
     return (
       <div className="rounded-2xl border border-alora-border bg-white p-6">
-        <h2 className="font-display text-base font-bold text-[#14171A]">
+        <h2 className="alora-type-subheading">
           Modul Payroll Borongan Sedang Disembunyikan
         </h2>
-        <p className="mt-1 text-xs text-[#334155]">
+        <p className="alora-type-caption mt-1">
           Aktifkan kembali sakelar modul Payroll melalui Pengaturan &amp; User.
         </p>
         {hasRoleCapability(currentUser, 'owner') && (
@@ -188,6 +188,12 @@ export const PayrollBoronganPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
+        <span className="alora-type-overline">Payroll &amp; Upah Borongan</span>
+        <h1 className="alora-type-heading mt-0.5">Rekap Upah Penjahit, CMT &amp; Operator Kancing</h1>
+        <p className="alora-type-caption mt-1">Pilih rentang tanggal fleksibel WIB, koreksi tarif per baris, cetak slip A4, dan kunci pembayaran lunas.</p>
+      </div>
+
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       <section className="space-y-4 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
@@ -203,7 +209,7 @@ export const PayrollBoronganPage: React.FC = () => {
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
                 />
               </div>
               <div className="min-w-0">
@@ -213,7 +219,7 @@ export const PayrollBoronganPage: React.FC = () => {
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
                 />
               </div>
             </div>
@@ -274,7 +280,7 @@ export const PayrollBoronganPage: React.FC = () => {
             value={runNotes}
             onChange={(e) => setRunNotes(e.target.value)}
             placeholder="Catatan pembayaran opsional (cth: Kas & Transfer Minggu Pertama Desember)"
-            className="min-h-11 flex-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs focus:border-alora-navy focus:bg-white focus:outline-none"
+            className="min-h-11 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs focus:border-alora-navy focus:outline-none"
           />
           <button
             type="button"
