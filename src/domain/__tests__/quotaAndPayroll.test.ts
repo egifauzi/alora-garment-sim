@@ -86,6 +86,66 @@ describe('Repeat-Order Motif Coding & Production Stage Quota Guards', () => {
     });
     expect(resForceNewLot.mode).toBe('new_motif_code');
     expect(resForceNewLot.startRollNumber).toBe(1);
+    expect(resForceNewLot.hasActiveMatch).toBe(true);
+    expect(resForceNewLot.activeRollCount).toBe(1);
+  });
+
+  it('strictly matches (fabricTypeId, motifName, colorVariant) for repeat-order continuation', () => {
+    const motif: FabricMotif = {
+      id: 'm1',
+      fabricTypeId: 'ft-rtwl',
+      motifCode: 'MTF-RTWL-001',
+      motifName: 'Polkadot Klasik',
+      colorVariant: 'Navy',
+      photoUrl: '',
+      minStockYards: 100,
+      isActive: true,
+      createdAt: '2026-11-01',
+    };
+    const activeRolls: FabricRoll[] = [
+      { id: 'r1', qrCode: 'ALR-R-000001', motifId: 'm1', rollNumber: 2, supplierName: 'S', rackLocation: 'A', yardInitial: 100, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 21000, priceStatus: 'confirmed', status: 'in_stock', receivedAt: '2026-11-10' },
+    ];
+
+    const diffColor = resolveRepeatOrderMotif({
+      motifName: 'Polkadot Klasik',
+      fabricTypeCode: 'RTWL',
+      fabricTypeId: 'ft-rtwl',
+      colorVariant: 'Sage',
+      incomingRollCount: 2,
+      existingMotifs: [motif],
+      existingRolls: activeRolls,
+    });
+    expect(diffColor.mode).toBe('new_motif_code');
+    expect(diffColor.hasActiveMatch).toBe(false);
+    expect(diffColor.activeRollCount).toBe(0);
+
+    const diffType = resolveRepeatOrderMotif({
+      motifName: 'Polkadot Klasik',
+      fabricTypeCode: 'CRKL',
+      fabricTypeId: 'ft-crkl',
+      colorVariant: 'Navy',
+      incomingRollCount: 2,
+      existingMotifs: [motif],
+      existingRolls: activeRolls,
+    });
+    expect(diffType.mode).toBe('new_motif_code');
+    expect(diffType.hasActiveMatch).toBe(false);
+
+    const sameTrio = resolveRepeatOrderMotif({
+      motifName: '  polkadot klasik ',
+      fabricTypeCode: 'RTWL',
+      fabricTypeId: 'ft-rtwl',
+      colorVariant: ' navy ',
+      incomingRollCount: 2,
+      existingMotifs: [motif],
+      existingRolls: activeRolls,
+    });
+    expect(sameTrio.mode).toBe('continue_existing_code');
+    expect(sameTrio.motifCode).toBe('MTF-RTWL-001');
+    expect(sameTrio.startRollNumber).toBe(3);
+    expect(sameTrio.endRollNumber).toBe(4);
+    expect(sameTrio.hasActiveMatch).toBe(true);
+    expect(sameTrio.activeRollCount).toBe(1);
   });
 
   it('strictly enforces Cutting -> Sewing -> Buttoning -> QC (+Cadangan Permak) -> Steam -> Per-Pcs Outbound caps', () => {

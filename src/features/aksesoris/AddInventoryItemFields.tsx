@@ -169,6 +169,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           </label>
           <NumericInput
             min={0}
+            formatThousands
             placeholder="0"
             ariaLabel="Harga Beli per Satuan Rp"
             value={unitPriceRp}

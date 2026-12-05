@@ -30,12 +30,15 @@ export interface ActiveNavIntent extends NavIntent {
 
 export interface UserProfile {
   id: string;
+  username?: string;
   email: string;
   fullName: string;
   role: UserRole;
   extraCapabilities: UserRole[];
   isActive: boolean;
   pinCode?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CompanySettings {

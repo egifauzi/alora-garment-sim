@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  commitNumericDraft, formatNumericValue, sanitizeNumericDraft,
+  commitNumericDraft, computeFormattedCaretIndex, formatNumericValue, sanitizeNumericDraft,
   shouldSyncNumericDraft, stepNumericValue, toggleNumericSign,
 } from './numericInputLogic';
 export * from './numericInputLogic';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface NumericInputProps {
   id?: string;
@@ -19,6 +21,7 @@ export interface NumericInputProps {
   allowNegative?: boolean;
   allowEmpty?: boolean;
   emptyFallback?: number;
+  formatThousands?: boolean;
   showStepper?: boolean;
   showSignToggle?: boolean;
   unitSuffix?: string;
@@ -36,21 +39,35 @@ export interface NumericInputProps {
 export const NumericInput: React.FC<NumericInputProps> = ({
   id, name, value, onChange, onChangeNullable,
   min, max, step, allowDecimal = false, maxDecimals = 2, allowNegative = false,
-  allowEmpty = false, emptyFallback, showStepper = false, showSignToggle = false,
+  allowEmpty = false, emptyFallback, formatThousands = false, showStepper = false, showSignToggle = false,
   unitSuffix, placeholder, disabled = false, readOnly = false, required = false,
   ariaLabel, ariaDescribedBy, className = '', inputClassName = '', align,
 }) => {
-  const [draft, setDraft] = useState<string>(() => formatNumericValue(value));
+  const useThousands = Boolean(formatThousands && !allowDecimal);
+  const [draft, setDraft] = useState<string>(() =>
+    formatNumericValue(value, { formatThousands: useThousands }),
+  );
+  const [caretTick, setCaretTick] = useState<number>(0);
   const isFocusedRef = useRef<boolean>(false);
   const lastCommittedRef = useRef<number | null>(value);
+  const pendingCaretRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (shouldSyncNumericDraft(isFocusedRef.current, value, lastCommittedRef.current)) {
-      setDraft(formatNumericValue(value));
+      setDraft(formatNumericValue(value, { formatThousands: useThousands }));
       lastCommittedRef.current = value;
     }
-  }, [value]);
+  }, [value, useThousands]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (pendingCaretRef.current === null) return;
+    const pos = pendingCaretRef.current;
+    pendingCaretRef.current = null;
+    if (isFocusedRef.current && inputRef.current) {
+      inputRef.current.setSelectionRange(pos, pos);
+    }
+  }, [draft, caretTick]);
 
   const emitValue = (next: number | null) => {
     if (next === null) {
@@ -70,29 +87,54 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { draft: nextDraft, parsed } = sanitizeNumericDraft(e.target.value, { allowDecimal, maxDecimals, allowNegative });
+    const rawValue = e.target.value;
+    const rawCursor = e.target.selectionStart ?? rawValue.length;
+    const { draft: nextDraft, parsed } = sanitizeNumericDraft(rawValue, {
+      allowDecimal,
+      maxDecimals,
+      allowNegative,
+      formatThousands,
+    });
+    if (useThousands) {
+      pendingCaretRef.current = computeFormattedCaretIndex(
+        rawValue.slice(0, rawCursor),
+        nextDraft,
+        allowNegative,
+      );
+      if (nextDraft === draft) {
+        setCaretTick((t) => t + 1);
+      }
+    }
     setDraft(nextDraft);
     emitValue(parsed);
   };
 
   const handleBlur = () => {
     isFocusedRef.current = false;
-    const committed = commitNumericDraft(draft, { min, max, allowDecimal, maxDecimals, allowNegative, allowEmpty, emptyFallback });
+    const committed = commitNumericDraft(draft, {
+      min, max, allowDecimal, maxDecimals, allowNegative, allowEmpty, emptyFallback, formatThousands,
+    });
     setDraft(committed.draft);
     emitValue(committed.value);
   };
 
   const handleStep = (direction: 1 | -1) => {
     if (disabled || readOnly) return;
-    const base = draft.trim() !== '' && Number.isFinite(Number(draft)) ? Number(draft) : value;
-    const next = stepNumericValue(base, direction, { min, max, step, allowDecimal, maxDecimals, allowNegative });
-    setDraft(formatNumericValue(next));
+    const rawDraft = useThousands ? draft.replace(/rp/gi, '').replace(/[\s.]/g, '') : draft.trim();
+    const parsedDraft = rawDraft !== '' && rawDraft !== '-' ? Number(rawDraft) : Number.NaN;
+    const base = Number.isFinite(parsedDraft) ? parsedDraft : value;
+    const next = stepNumericValue(base, direction, {
+      min, max, step, allowDecimal, maxDecimals, allowNegative, formatThousands,
+    });
+    setDraft(formatNumericValue(next, { formatThousands: useThousands }));
     emitValue(next);
   };
 
   const handleToggleSign = () => {
     if (disabled || readOnly || !allowNegative) return;
-    const toggled = toggleNumericSign(draft, value, { min, max, allowDecimal, maxDecimals, allowEmpty });
+    const toggled = toggleNumericSign(draft, value, {
+      min, max, allowDecimal, maxDecimals, allowEmpty, formatThousands,
+    });
     setDraft(toggled.draft);
     emitValue(toggled.value);
     if (toggled.draft === '-') inputRef.current?.focus();

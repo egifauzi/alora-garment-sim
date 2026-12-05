@@ -318,6 +318,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   onChange={setSoldAmountRp}
                   min={0}
                   step={500}
+                  formatThousands
                   required
                   ariaLabel="Setoran Tunai ke Finance (Rp)"
                   inputClassName="rounded-xl font-bold text-[#14171A]"

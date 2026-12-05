@@ -73,7 +73,7 @@ export function createBlankAloraState(
     companySettings: existingSettings ?? SEED_COMPANY_SETTINGS,
     models: [],
     workers: [],
-    fabricTypes: SEED_FABRIC_TYPES,
+    fabricTypes: [],
     fabricMotifs: [],
     fabricRolls: [],
     suratJalanReturs: [],

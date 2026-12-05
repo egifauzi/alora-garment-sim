@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createBlankAloraState } from '../../data/seedIndex';
 import { applyAdminAndPayrollHelpers } from '../../store/adminAndPayrollActions';
 import {
+  applyAddFabricType,
   applyReceiveFabricRolls,
   applyScanInFabricRolls,
   applyScanOutRollsToSpk,
@@ -65,8 +66,12 @@ function buildReadyForQcFixture() {
   state = btnRes.data!.next;
   const btnWorker = btnRes.data!.worker!;
 
+  const ftRes = applyAddFabricType(state, 'RTWL', 'Rayon Twill Uji');
+  expect(ftRes.ok).toBe(true);
+  state = ftRes.data!.next;
+
   const grn = applyReceiveFabricRolls(state, gudang, {
-    fabricTypeId: state.fabricTypes[0].id,
+    fabricTypeId: ftRes.data!.fabricType.id,
     motifName: 'Bunga Uji',
     colorVariant: 'Navy',
     supplierName: 'PT Tekstil Uji',

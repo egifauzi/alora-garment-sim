@@ -134,6 +134,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             Harga Jual / Pcs (Rp)
           </label>
           <NumericInput
+            formatThousands
             min={0}
             ariaLabel="Harga Jual per Pcs Rp"
             value={draft.sellingPriceEstimateRp}
@@ -149,6 +150,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             Jahit Internal / Pcs (Rp)
           </label>
           <NumericInput
+            formatThousands
             min={0}
             ariaLabel="Jahit Internal per Pcs Rp"
             value={draft.sewingRateRp}
@@ -161,6 +163,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             CMT Maklon / Pcs (Rp)
           </label>
           <NumericInput
+            formatThousands
             min={0}
             ariaLabel="CMT Maklon per Pcs Rp"
             value={draft.cmtRateRp}
@@ -173,6 +176,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             Lubang Kancing / Titik (Rp)
           </label>
           <NumericInput
+            formatThousands
             min={0}
             ariaLabel="Lubang Kancing per Titik Rp"
             value={draft.lubangRatePerTitikRp}
@@ -185,6 +189,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             Pasang Kancing / Titik (Rp)
           </label>
           <NumericInput
+            formatThousands
             min={0}
             ariaLabel="Pasang Kancing per Titik Rp"
             value={draft.pasangRatePerTitikRp}

@@ -6,17 +6,17 @@ import {
   EyeOff,
   Layers,
   Lock,
-  Mail,
   Phone,
   QrCode,
   ShieldCheck,
+  User,
 } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { useAloraStore } from '../../store/useAloraStore';
 
 export const LoginPage: React.FC = () => {
   const { companySettings, loginWithCredentials } = useAloraStore();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [pinOrPassword, setPinOrPassword] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -29,12 +29,12 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!email.trim() || !pinOrPassword.trim()) {
-      setErrorMsg('Email kerja dan PIN / kata sandi wajib diisi.');
+    if (!identifier.trim() || !pinOrPassword.trim()) {
+      setErrorMsg('Username / email kerja dan PIN / kata sandi wajib diisi.');
       return;
     }
 
-    const res = loginWithCredentials(email, pinOrPassword);
+    const res = loginWithCredentials(identifier, pinOrPassword);
     if (!res.ok) {
       setErrorMsg(res.message);
     }
@@ -162,7 +162,7 @@ export const LoginPage: React.FC = () => {
                 Masuk ke Sistem Kerja
               </h2>
               <p className="mt-1 text-xs text-alora-muted">
-                Gunakan alamat email dan PIN / kata sandi resmi divisi Anda.
+                Gunakan username atau email kerja dan PIN / kata sandi resmi divisi Anda.
               </p>
             </div>
 
@@ -179,17 +179,18 @@ export const LoginPage: React.FC = () => {
                   htmlFor="alora-login-email"
                   className="mb-1.5 block text-xs font-semibold text-[#14171A]"
                 >
-                  Email Kerja
+                  Username atau Email Kerja
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
                   <input
                     id="alora-login-email"
-                    type="email"
+                    type="text"
+                    inputMode="email"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nama@aloragarment.id"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="cth: gudang atau nama@aloragarment.id"
                     autoComplete="username"
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-3.5 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
                   />

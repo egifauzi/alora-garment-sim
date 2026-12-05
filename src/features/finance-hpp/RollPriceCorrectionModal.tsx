@@ -1,0 +1,201 @@
+import React, { useEffect, useId, useState } from 'react';
+import { AlertCircle, Edit3, X } from 'lucide-react';
+import { ConfirmDialog, NumericInput } from '../../components/shared';
+import type { ActionResult, UserProfile } from '../../types';
+import { formatRp } from '../../utils/formatters';
+
+export interface RollPriceCorrectionTarget {
+  label: string;
+  supplierName: string;
+  arrivalDateLabel: string;
+  rollIds: string[];
+  currentPriceRp: number;
+}
+
+interface RollPriceCorrectionModalProps {
+  target: RollPriceCorrectionTarget | null;
+  currentUser: UserProfile;
+  onCorrect: (params: { rollIds: string[]; newPricePerYardRp: number; reason?: string }) => ActionResult;
+  onFeedback: (res: ActionResult<unknown>) => void;
+  onClose: () => void;
+}
+
+export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> = ({
+  target, currentUser, onCorrect, onFeedback, onClose,
+}) => {
+  const titleId = useId();
+  const [newPriceRp, setNewPriceRp] = useState<number | null>(null);
+  const [reason, setReason] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (!target) return;
+    setNewPriceRp(null);
+    setReason('');
+    setErrorMsg(null);
+    setConfirmOpen(false);
+  }, [target]);
+
+  useEffect(() => {
+    if (!target || confirmOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [target, confirmOpen, onClose]);
+
+  if (!target) return null;
+
+  const handleRequestConfirm = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (newPriceRp === null || !Number.isFinite(newPriceRp) || newPriceRp <= 0) {
+      setErrorMsg('Masukkan harga koreksi per yard lebih dari Rp 0.');
+      return;
+    }
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmExecute = () => {
+    if (newPriceRp === null || !Number.isFinite(newPriceRp) || newPriceRp <= 0) return;
+    const res = onCorrect({
+      rollIds: target.rollIds,
+      newPricePerYardRp: newPriceRp,
+      reason: reason.trim() || undefined,
+    });
+    setConfirmOpen(false);
+    if (!res.ok) {
+      setErrorMsg(res.message);
+      return;
+    }
+    onFeedback(res);
+    onClose();
+  };
+
+  const confirmDetails = [
+    { label: 'Motif Kain', value: target.label },
+    { label: 'Supplier & Tgl Masuk', value: `${target.supplierName} • ${target.arrivalDateLabel}` },
+    { label: 'Jumlah Roll', value: `${target.rollIds.length} Roll` },
+    { label: 'Harga Lama', value: `${formatRp(target.currentPriceRp, currentUser)} / yd` },
+    { label: 'Harga Baru', value: `${formatRp(newPriceRp ?? 0, currentUser)} / yd` },
+    ...(reason.trim() ? [{ label: 'Alasan Koreksi', value: reason.trim() }] : []),
+  ];
+
+  return (
+    <>
+      <div
+        className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+          <div className="flex items-start justify-between gap-3 border-b border-alora-border bg-alora-linen px-5 py-4">
+            <div className="flex items-start gap-2.5">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-alora-navy">
+                <Edit3 className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 id={titleId} className="font-display text-base font-bold text-[#14171A]">Koreksi Harga Faktur Kain</h3>
+                <p className="mt-0.5 text-xs text-alora-muted">
+                  Perbarui harga per yard untuk kiriman roll terkonfirmasi beserta catatan audit.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup modal koreksi harga"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-[#334155] hover:bg-alora-stone"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleRequestConfirm} className="space-y-4 p-5">
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
+              <div className="font-semibold text-[#14171A]">{target.label}</div>
+              <div className="mt-1 font-mono text-[11px] tabular-nums text-[#334155]">
+                Supplier: {target.supplierName} • Tgl Masuk: {target.arrivalDateLabel} • {target.rollIds.length} roll
+              </div>
+              <div className="mt-2 flex items-center justify-between border-t border-alora-border pt-2">
+                <span className="text-alora-muted">Harga Lama / Yard</span>
+                <span className="font-mono font-bold tabular-nums text-alora-navy">
+                  {formatRp(target.currentPriceRp, currentUser)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="roll-correction-price" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Harga Baru / Yard (Rp) *
+              </label>
+              <NumericInput
+                id="roll-correction-price"
+                formatThousands min={1} allowEmpty
+                value={newPriceRp}
+                onChange={(next) => { setErrorMsg(null); setNewPriceRp(next); }}
+                onChangeNullable={(next) => { setErrorMsg(null); setNewPriceRp(next); }}
+                placeholder="Masukkan harga baru per yard"
+                ariaLabel="Harga Baru per Yard Rp"
+                inputClassName="rounded-xl bg-white px-3.5 text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="roll-correction-reason" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Alasan Koreksi (Opsional)
+              </label>
+              <input
+                id="roll-correction-reason"
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="cth: Revisi nota supplier / salah ketik faktur awal"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                Lanjut Konfirmasi
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Terapkan Koreksi Harga Faktur?"
+        description={`Harga roll akan diubah dari ${formatRp(target.currentPriceRp, currentUser)} menjadi ${formatRp(newPriceRp ?? 0, currentUser)} per yard dan otomatis memperbarui valuasi serta HPP seri terkait.`}
+        confirmLabel="Simpan Koreksi"
+        details={confirmDetails}
+        onConfirm={handleConfirmExecute}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+};

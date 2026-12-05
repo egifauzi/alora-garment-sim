@@ -86,17 +86,28 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
 
   const saveEdit = () => {
     if (!draft) return;
-    const parsedRate = Number(draft.unitRateRp);
-    const parsedAdj = Number(draft.adjustmentRp || 0);
-    if (!Number.isFinite(parsedRate) || parsedRate < 0 || !Number.isFinite(parsedAdj)) {
-      onFeedback({ ok: false, message: 'Masukkan angka tarif atau koreksi yang valid.' });
+    const trimmedRate = draft.unitRateRp.trim();
+    const parsedRate = Number(trimmedRate);
+    if (trimmedRate === '' || !Number.isFinite(parsedRate) || parsedRate < 0) {
+      onFeedback({ ok: false, message: 'Masukkan angka tarif satuan yang valid.' });
+      return;
+    }
+    const trimmedAdj = draft.adjustmentRp.trim();
+    const parsedAdj = trimmedAdj === '' ? 0 : Number(trimmedAdj);
+    if (!Number.isFinite(parsedAdj)) {
+      onFeedback({ ok: false, message: 'Masukkan angka penyesuaian upah yang valid.' });
+      return;
+    }
+    const cleanNote = draft.adjustmentNote.trim();
+    if (parsedAdj === 0 && cleanNote.length > 0) {
+      onFeedback({ ok: false, message: 'Catatan penyesuaian wajib disertai nominal (bukan Rp 0).' });
       return;
     }
     const res = onAdjustRow({
       rowId: draft.rowId,
       unitRateRp: parsedRate,
       adjustmentRp: parsedAdj,
-      adjustmentNote: draft.adjustmentNote.trim() || undefined,
+      adjustmentNote: cleanNote.length > 0 ? cleanNote : undefined,
     });
     onFeedback(res);
     if (res.ok) setDraft(null);
@@ -236,6 +247,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                             {isEditing ? (
                               <NumericInput
                                 allowEmpty
+                                formatThousands
                                 min={0}
                                 align="right"
                                 ariaLabel="Tarif satuan Rp"
@@ -257,6 +269,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                                 <NumericInput
                                   allowEmpty
                                   allowNegative
+                                  formatThousands
                                   align="right"
                                   ariaLabel="Penyesuaian upah Rp"
                                   value={draft.adjustmentRp === '' || !Number.isFinite(Number(draft.adjustmentRp)) ? null : Number(draft.adjustmentRp)}
@@ -294,7 +307,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                                     ? 'Rp 0'
                                     : `${row.adjustmentRp > 0 ? '+' : ''}${formatRp(row.adjustmentRp, currentUser)}`}
                                 </div>
-                                {row.adjustmentNote && (
+                                {row.adjustmentRp !== 0 && row.adjustmentNote && (
                                   <div className="text-[11px] text-[#334155]">
                                     {row.adjustmentNote}
                                   </div>

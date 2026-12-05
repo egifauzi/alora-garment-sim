@@ -22,6 +22,7 @@ import {
   persistLocalStorageJson,
   type StorageQuotaSnapshot,
 } from '../utils/storageQuota';
+import { matchHybridUserLogin } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
 import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
@@ -172,43 +173,27 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const loginWithCredentials = useCallback(
-    (email: string, pinOrPassword: string): ActionResult<UserProfile> => {
-      const normEmail = email.trim().toLowerCase();
-      const normPin = pinOrPassword.trim();
-
-      if (normEmail === 'dev@aloragarment.id' && normPin === '9999') {
-        const ownerUser =
-          dataset.users.find((u) => u.id === 'usr-owner-salas' && u.isActive) ??
-          dataset.users.find((u) => u.role === 'owner' && u.isActive);
-        if (!ownerUser) {
-          return { ok: false, message: 'Akun Owner aktif tidak ditemukan.' };
-        }
+    (identifier: string, pinOrPassword: string): ActionResult<UserProfile> => {
+      const matched = matchHybridUserLogin(dataset.users, identifier, pinOrPassword);
+      if (matched.kind === 'error') {
+        return { ok: false, message: matched.message };
+      }
+      if (matched.kind === 'dev') {
         setIsDevSession(true);
-        setCurrentUserId(ownerUser.id);
+        setCurrentUserId(matched.ownerUser.id);
         setNavIntent(null);
         setActiveTab('dashboard');
-        return { ok: true, message: 'Mode DEV diaktifkan.', data: ownerUser };
+        return { ok: true, message: 'Mode DEV diaktifkan.', data: matched.ownerUser };
       }
-
-      const matched = dataset.users.find(
-        (u) => u.email.trim().toLowerCase() === normEmail && u.pinCode === normPin
-      );
-      if (!matched) {
-        return { ok: false, message: 'Email atau PIN salah. Periksa kembali kredensial Anda.' };
-      }
-      if (!matched.isActive) {
-        return { ok: false, message: 'Akun ini sedang dinonaktifkan oleh Owner.' };
-      }
-
       setIsDevSession(false);
-      setCurrentUserId(matched.id);
+      setCurrentUserId(matched.user.id);
       setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(
-        matched,
+        matched.user,
         dataset.companySettings.enablePayrollModule
       );
       setActiveTab(allowed[0] ?? 'dashboard');
-      return { ok: true, message: `Masuk sebagai ${matched.fullName}`, data: matched };
+      return { ok: true, message: `Masuk sebagai ${matched.user.fullName}`, data: matched.user };
     },
     [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );

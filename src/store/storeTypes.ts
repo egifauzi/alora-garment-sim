@@ -126,7 +126,7 @@ export interface AloraStoreContextValue extends AloraDataset {
   setActiveTab: (tab: NavTabId) => void;
   navigateToTab: (tab: NavTabId, intent?: NavIntent) => void;
   clearNavIntent: () => void;
-  loginWithCredentials: (email: string, pinOrPassword: string) => ActionResult<UserProfile>;
+  loginWithCredentials: (identifier: string, pinOrPassword: string) => ActionResult<UserProfile>;
   loginAsRole: (roleOrUserId: UserRole | string) => ActionResult<UserProfile>;
   devSwitchRole: (role: UserRole) => ActionResult<UserProfile>;
   resetSimulationData: () => void;
@@ -144,6 +144,8 @@ export interface AloraStoreContextValue extends AloraDataset {
 
   // 1. Gudang Kain & Retur Supplier
   addFabricType: (code: string, name: string, description?: string) => ActionResult<FabricType>;
+  deleteFabricType: (fabricTypeId: string) => ActionResult;
+  setFabricTypeActive: (fabricTypeId: string, isActive: boolean) => ActionResult;
   receiveFabricRolls: (payload: ReceiveFabricRollsPayload) => ActionResult<{ motif: FabricMotif; rolls: FabricRoll[] }>;
   scanInFabricRolls: (qrCodes: string[], rackLocation?: string) => ActionResult<{ count: number }>;
   scanOutRollsToSpk: (spkId: string, qrCodes: string[]) => ActionResult<{ count: number }>;
@@ -159,6 +161,11 @@ export interface AloraStoreContextValue extends AloraDataset {
     settlementAmountRp?: number;
   }) => ActionResult;
   settleRollFinancePrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
+  correctConfirmedRollPrice: (params: {
+    rollIds: string[];
+    newPricePerYardRp: number;
+    reason?: string;
+  }) => ActionResult;
 
   // 2. Perencanaan SPK & Cutting / Meja Gelar
   createMultiMotifSpk: (payload: CreateSpkPayload) => ActionResult<ProductionSpk>;
@@ -298,6 +305,19 @@ export interface AloraStoreContextValue extends AloraDataset {
     extraCapabilities: UserRole[];
     isActive: boolean;
   }) => ActionResult;
+  createUserAccount: (params: {
+    fullName: string;
+    identifier: string;
+    role: UserRole;
+    extraCapabilities?: UserRole[];
+    pinCode: string;
+  }) => ActionResult<UserProfile>;
+  updateUserIdentity: (params: {
+    userId: string;
+    fullName: string;
+    identifier: string;
+  }) => ActionResult<UserProfile>;
+  resetUserPin: (params: { userId: string; newPinCode: string }) => ActionResult;
   adjustPieceRateLedgerRow: (params: {
     rowId: string;
     unitRateRp?: number;

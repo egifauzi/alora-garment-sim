@@ -1,4 +1,5 @@
 import { resolveRepeatOrderMotif } from '../domain/quotaGuards';
+import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
 import type {
   ActionResult,
   AuditLogEntry,
@@ -11,7 +12,6 @@ import type {
   UserProfile,
 } from '../types';
 import {
-  formatFabricRollStatus,
   formatSupplierReturnStatus,
   normalizeQrPayload,
 } from '../utils/formatters';
@@ -59,7 +59,10 @@ export function applyAddFabricType(
   if (duplicate) {
     return {
       ok: false,
-      message: `Kode jenis bahan ${cleanCode} sudah digunakan oleh ${duplicate.name}.`,
+      message:
+        duplicate.isActive === false
+          ? `Kode jenis bahan ${cleanCode} sudah terdaftar di Arsip (${duplicate.name}). Pulihkan melalui Kelola Bahan.`
+          : `Kode jenis bahan ${cleanCode} sudah digunakan oleh ${duplicate.name}.`,
     };
   }
   const ft: FabricType = {
@@ -67,12 +70,60 @@ export function applyAddFabricType(
     code: cleanCode,
     name: cleanName,
     description,
+    isActive: true,
     createdAt: new Date().toISOString(),
   };
   return {
     ok: true,
     message: `Jenis kain ${ft.name} ditambahkan.`,
     data: { fabricType: ft, next: { ...state, fabricTypes: [...state.fabricTypes, ft] } },
+  };
+}
+
+export function applyDeleteFabricType(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  fabricTypeId: string
+): ActionResult<AloraDataset> {
+  const ft = state.fabricTypes.find((t) => t.id === fabricTypeId);
+  if (!ft) return { ok: false, message: 'Jenis bahan tidak ditemukan.' };
+  const usedCount = state.fabricMotifs.filter((m) => m.fabricTypeId === fabricTypeId).length;
+  if (usedCount > 0) {
+    return {
+      ok: false,
+      message: `Jenis bahan ${ft.code} (${ft.name}) tidak dapat dihapus karena digunakan oleh ${usedCount} motif. Arsipkan bila tidak dipakai lagi.`,
+    };
+  }
+  const log = makeAuditLog(actor, 'DELETE_FABRIC_TYPE', 'fabric_types', ft.id, `Hapus jenis bahan ${ft.code} (${ft.name})`);
+  return {
+    ok: true,
+    message: `Jenis bahan ${ft.name} (${ft.code}) berhasil dihapus permanen.`,
+    data: {
+      ...state,
+      fabricTypes: state.fabricTypes.filter((t) => t.id !== fabricTypeId),
+      auditLogs: [log, ...state.auditLogs],
+    },
+  };
+}
+
+export function applySetFabricTypeActive(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  fabricTypeId: string,
+  isActive: boolean
+): ActionResult<AloraDataset> {
+  const ft = state.fabricTypes.find((t) => t.id === fabricTypeId);
+  if (!ft) return { ok: false, message: 'Jenis bahan tidak ditemukan.' };
+  const nextTypes = state.fabricTypes.map((t) => (t.id === fabricTypeId ? { ...t, isActive } : t));
+  const actionCode = isActive ? 'RESTORE_FABRIC_TYPE' : 'ARCHIVE_FABRIC_TYPE';
+  const summary = `${isActive ? 'Pulihkan' : 'Arsipkan'} jenis bahan ${ft.code} (${ft.name})`;
+  const log = makeAuditLog(actor, actionCode, 'fabric_types', ft.id, summary);
+  return {
+    ok: true,
+    message: isActive
+      ? `Jenis bahan ${ft.name} (${ft.code}) berhasil dipulihkan ke daftar aktif.`
+      : `Jenis bahan ${ft.name} (${ft.code}) berhasil diarsipkan.`,
+    data: { ...state, fabricTypes: nextTypes, auditLogs: [log, ...state.auditLogs] },
   };
 }
 
@@ -83,6 +134,9 @@ export function applyReceiveFabricRolls(
 ): ActionResult<{ next: AloraDataset; motif: FabricMotif; rolls: FabricRoll[] }> {
   const fType = state.fabricTypes.find((t) => t.id === payload.fabricTypeId);
   if (!fType) return { ok: false, message: 'Jenis kain tidak ditemukan.' };
+  if (fType.isActive === false) {
+    return { ok: false, message: 'Jenis bahan ini sedang diarsipkan. Pulihkan dari Kelola Bahan untuk input kain baru.' };
+  }
   if (!payload.motifName.trim()) return { ok: false, message: 'Nama motif wajib diisi.' };
 
   const hasCustomYards = Array.isArray(payload.rollYards) && payload.rollYards.length > 0;
@@ -97,6 +151,8 @@ export function applyReceiveFabricRolls(
   const res = resolveRepeatOrderMotif({
     motifName: payload.motifName,
     fabricTypeCode: fType.code,
+    fabricTypeId: fType.id,
+    colorVariant: payload.colorVariant,
     incomingRollCount: yardList.length,
     existingMotifs: state.fabricMotifs,
     existingRolls: state.fabricRolls,
@@ -133,8 +189,8 @@ export function applyReceiveFabricRolls(
   const maxQrSeq = state.fabricRolls.reduce((mx, r) => {
     const num = Number.parseInt(r.qrCode.replace(/\D/g, ''), 10);
     return Number.isFinite(num) ? Math.max(mx, num) : mx;
-  }, 100);
-  const baseSeq = Math.max(state.fabricRolls.length + 101, maxQrSeq + 1);
+  }, 0);
+  const baseSeq = Math.max(state.fabricRolls.length + 1, maxQrSeq + 1);
   const uidSalt = Math.random().toString(36).slice(2, 5);
   const newRolls: FabricRoll[] = yardList.map((yardVal, i) => ({
     id: `roll-${Date.now()}-${uidSalt}-${i}`,
@@ -193,7 +249,7 @@ export function applyScanInFabricRolls(
   if (invalid) {
     return {
       ok: false,
-      message: `Roll ${invalid.qrCode} berstatus "${formatFabricRollStatus(invalid.status)}".`,
+      message: describeFabricRollState(invalid, state.spks, state.suratJalanReturs),
     };
   }
 
@@ -228,7 +284,9 @@ export function applyScanOutRollsToSpk(
   if (matching.length !== normalized.length) return { ok: false, message: 'Sebagian kode QR roll tidak ditemukan.' };
 
   for (const r of matching) {
-    if (r.status !== 'in_stock') return { ok: false, message: `Roll ${r.qrCode} tidak berstatus In-Stock.` };
+    if (r.status !== 'in_stock') {
+      return { ok: false, message: describeFabricRollState(r, state.spks, state.suratJalanReturs) };
+    }
     if (!allowedMotifs.has(r.motifId)) return { ok: false, message: `Motif roll ${r.qrCode} di luar daftar motif ${spk.spkCode}.` };
   }
 

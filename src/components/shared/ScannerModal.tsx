@@ -1,7 +1,13 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, QrCode, Trash2, X } from 'lucide-react';
 import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
+import {
+  ScannerSelectableList,
+  type ScannerSelectableItem,
+} from './ScannerSelectableList';
+
+export type { ScannerSelectableItem };
 
 const LazyQrCamera = React.lazy(() => import('./LazyQrCamera'));
 
@@ -18,6 +24,8 @@ export interface ScannerModalProps {
   mode?: 'staged_batch' | 'single';
   expectedCount?: number;
   validateCode?: (qrCode: string) => StagedScanValidation;
+  selectableItems?: ScannerSelectableItem[];
+  selectableEmptyText?: string;
   onCommitBatch: (qrCodes: string[]) => void;
   onClose: () => void;
 }
@@ -34,6 +42,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   mode = 'staged_batch',
   expectedCount,
   validateCode,
+  selectableItems,
+  selectableEmptyText,
   onCommitBatch,
   onClose,
 }) => {
@@ -41,7 +51,10 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   const [cameraOpen, setCameraOpen] = useState(false);
   const [staged, setStaged] = useState<StagedEntry[]>([]);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [openSession, setOpenSession] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const stagedQrs = useMemo(() => new Set(staged.map((s) => s.qrCode)), [staged]);
 
   useEffect(() => {
     if (open) {
@@ -49,6 +62,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       setStaged([]);
       setFeedback(null);
       setCameraOpen(false);
+      setOpenSession((prev) => prev + 1);
       setTimeout(() => {
         if (
           typeof window !== 'undefined' &&
@@ -190,6 +204,16 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 onCameraError={(msg) => setFeedback({ ok: false, text: msg })}
               />
             </Suspense>
+          )}
+
+          {selectableItems !== undefined && (
+            <ScannerSelectableList
+              key={openSession}
+              items={selectableItems}
+              stagedQrs={stagedQrs}
+              emptyText={selectableEmptyText}
+              onSelect={handleIngestCode}
+            />
           )}
 
           {feedback && (

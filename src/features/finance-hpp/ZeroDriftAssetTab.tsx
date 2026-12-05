@@ -25,6 +25,11 @@ interface ZeroDriftAssetTabProps {
   wasteLogs: WasteLog[];
   currentUser: UserProfile;
   onSettleRollPrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
+  onCorrectRollPrice: (params: {
+    rollIds: string[];
+    newPricePerYardRp: number;
+    reason?: string;
+  }) => ActionResult;
   onFeedback: (res: ActionResult<unknown>) => void;
 }
 
@@ -36,6 +41,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   wasteLogs,
   currentUser,
   onSettleRollPrice,
+  onCorrectRollPrice,
   onFeedback,
 }) => {
   const [printOpen, setPrintOpen] = useState(false);
@@ -310,6 +316,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         printOpen={printOpen}
         onClosePrint={() => setPrintOpen(false)}
         onSettleRollPrice={onSettleRollPrice}
+        onCorrectRollPrice={onCorrectRollPrice}
         onFeedback={onFeedback}
       />
     </div>

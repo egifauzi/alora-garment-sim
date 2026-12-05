@@ -1,84 +1,17 @@
 import type {
   ActionResult,
   ButtoningAssignment,
-  FabricMotif,
-  FabricRoll,
   FinishedGoodsBatch,
   FinishedGoodsUnit,
   QcInspection,
   RemnantPermakStock,
-  RepeatOrderResolution,
   SewingAssignment,
   SpkMotifItem,
   SteamEntry,
 } from '../types';
 import { normalizeQrPayload } from '../utils/formatters';
 
-/**
- * Repeat-Order Motif Rule (Pak Salas & Pak Amin):
- * - Active warehouse stock (in_stock + pending_scan_in) === 0 -> force NEW motif code & R01..Rn.
- * - Active warehouse stock > 0 -> continue existing motif code & MAX(rollNumber)+1..Rn
- *   UNLESS forceNewLot ("Pisahkan Kode Lot Baru / Beda Celupan") is checked.
- */
-export function resolveRepeatOrderMotif(params: {
-  motifName: string;
-  fabricTypeCode: string;
-  incomingRollCount: number;
-  existingMotifs: FabricMotif[];
-  existingRolls: FabricRoll[];
-  forceNewLot?: boolean;
-}): RepeatOrderResolution {
-  const count = Math.max(1, Math.floor(params.incomingRollCount));
-  const cleanName = params.motifName.trim().toLowerCase();
-  const matching = params.existingMotifs.filter(
-    (m) => m.isActive && m.motifName.trim().toLowerCase() === cleanName
-  );
-
-  // Latest matching motif by creation order
-  const latestMotif = matching[matching.length - 1];
-
-  if (latestMotif && !params.forceNewLot) {
-    const motifRolls = params.existingRolls.filter(
-      (r) => r.motifId === latestMotif.id
-    );
-    const activeStockRolls = motifRolls.filter(
-      (r) => r.status === 'in_stock' || r.status === 'pending_scan_in'
-    );
-
-    if (activeStockRolls.length > 0) {
-      const maxRoll = motifRolls.reduce(
-        (mx, r) => Math.max(mx, r.rollNumber),
-        0
-      );
-      const startRollNumber = maxRoll + 1;
-      return {
-        mode: 'continue_existing_code',
-        motifCode: latestMotif.motifCode,
-        motifId: latestMotif.id,
-        startRollNumber,
-        endRollNumber: startRollNumber + count - 1,
-        reason: `Stok motif aktif (${activeStockRolls.length} roll). Melanjutkan kode ${latestMotif.motifCode} mulai R${String(startRollNumber).padStart(2, '0')}.`,
-      };
-    }
-  }
-
-  const nextLotSeq = params.existingMotifs.length + 1;
-  const prefix = params.fabricTypeCode
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 4) || 'KAIN';
-  const motifCode = `MTF-${prefix}-${String(nextLotSeq).padStart(3, '0')}`;
-
-  return {
-    mode: 'new_motif_code',
-    motifCode,
-    startRollNumber: 1,
-    endRollNumber: count,
-    reason: params.forceNewLot
-      ? `Pisah lot celupan baru diminta: membuat kode ${motifCode} (R01–R${String(count).padStart(2, '0')}).`
-      : `Stok lama habis (0 roll di gudang): wajib kode motif baru ${motifCode} (R01–R${String(count).padStart(2, '0')}).`,
-  };
-}
+export { resolveRepeatOrderMotif } from './repeatOrderMotif';
 
 /**
  * Real-time Remaining Sewing Quota for an SPK Motif:

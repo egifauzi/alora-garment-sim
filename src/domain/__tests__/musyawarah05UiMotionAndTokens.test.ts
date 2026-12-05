@@ -381,14 +381,16 @@ describe('Musyawarah 06 — C2–C5 Typography, Single-Language Tabs & AloraSele
     expect(html.match(RAW_STATUS_CLASS_REGEX)).toBeNull();
   });
 
-  it('enforces zero native <select> elements across all non-test src/features/ files', async () => {
+  it('enforces zero native <select>, legacy scan text, and hardcoded supplier in src/features/', async () => {
     const { fs, path, srcRoot } = await resolveSrcRoot();
     const files = walkSourceFiles(fs, path, path.join(srcRoot, 'features'));
     const hits: string[] = [];
     for (const filePath of files) {
       const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
       lines.forEach((line, i) => {
-        if (/<select\b/.test(line)) hits.push(`${path.relative(srcRoot, filePath)}:${i + 1}`);
+        if (/<select\b/.test(line)) hits.push(`${path.relative(srcRoot, filePath)}:${i + 1} <select>`);
+        if (line.includes('sudah berada di rak atau terpakai')) hits.push(`${path.relative(srcRoot, filePath)}:${i + 1} legacy-scan-msg`);
+        if (line.includes('PT Tekstil Bandung Jaya')) hits.push(`${path.relative(srcRoot, filePath)}:${i + 1} hardcoded-supplier`);
       });
     }
     expect(hits).toEqual([]);

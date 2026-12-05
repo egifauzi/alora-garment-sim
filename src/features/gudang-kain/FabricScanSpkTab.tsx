@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, QrCode } from 'lucide-react';
 import { AloraSelect, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
-import type { StagedScanValidation } from '../../components/shared';
+import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { padRollNum } from './fabricUiHelpers';
+import { describeFabricRollState, padRollNum } from './fabricUiHelpers';
 
 interface FabricScanSpkTabProps {
   canWrite: boolean;
@@ -13,18 +13,11 @@ interface FabricScanSpkTabProps {
 }
 
 export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
-  canWrite,
-  onNotify,
-  autoOpenScanInSeq,
+  canWrite, onNotify, autoOpenScanInSeq,
 }) => {
   const {
-    fabricMotifs,
-    fabricRolls,
-    models,
-    spks,
-    spkMotifs,
-    scanInFabricRolls,
-    scanOutRollsToSpk,
+    fabricMotifs, fabricRolls, suratJalanReturs, models, spks, spkMotifs,
+    scanInFabricRolls, scanOutRollsToSpk,
   } = useAloraStore();
 
   const activeSpks = useMemo(
@@ -34,7 +27,6 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
 
   const [rackTarget, setRackTarget] = useState('RAK-A1');
   const [scanInOpen, setScanInOpen] = useState(false);
-
   const [selectedSpkId, setSelectedSpkId] = useState(activeSpks[0]?.id ?? '');
   const [scanOutOpen, setScanOutOpen] = useState(false);
 
@@ -53,76 +45,63 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
   const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
   const rollByQr = useMemo(() => new Map(fabricRolls.map((r) => [r.qrCode, r])), [fabricRolls]);
+  const pendingScanInRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'pending_scan_in'), [fabricRolls]);
+  const selectedSpk = useMemo(() => activeSpks.find((s) => s.id === selectedSpkId) ?? null, [activeSpks, selectedSpkId]);
+  const selectedModel = useMemo(() => (selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined), [selectedSpk, modelMap]);
+  const selectedSpkMotifRows = useMemo(() => (selectedSpk ? spkMotifs.filter((sm) => sm.spkId === selectedSpk.id) : []), [spkMotifs, selectedSpk]);
+  const allowedSpkMotifIds = useMemo(() => new Set(selectedSpkMotifRows.map((sm) => sm.motifId)), [selectedSpkMotifRows]);
 
-  const pendingScanInRolls = useMemo(
-    () => fabricRolls.filter((r) => r.status === 'pending_scan_in'),
-    [fabricRolls]
+  const scanInSelectableItems = useMemo<ScannerSelectableItem[]>(
+    () => pendingScanInRolls.map((roll) => {
+      const motif = motifMap.get(roll.motifId);
+      return {
+        qrCode: roll.qrCode,
+        title: `${motif?.motifCode ?? roll.motifId} — ${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
+        subtitle: `${motif?.colorVariant ?? 'Standar'} • Posisi: ${roll.rackLocation}`,
+        metaRight: formatQty(roll.yardInitial, 'Yd'),
+      };
+    }),
+    [pendingScanInRolls, motifMap]
   );
 
-  const selectedSpk = useMemo(
-    () => activeSpks.find((s) => s.id === selectedSpkId) ?? null,
-    [activeSpks, selectedSpkId]
-  );
-
-  const selectedModel = useMemo(
-    () => (selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined),
-    [selectedSpk, modelMap]
-  );
-
-  const selectedSpkMotifRows = useMemo(
-    () => (selectedSpk ? spkMotifs.filter((sm) => sm.spkId === selectedSpk.id) : []),
-    [spkMotifs, selectedSpk]
-  );
-
-  const allowedSpkMotifIds = useMemo(
-    () => new Set(selectedSpkMotifRows.map((sm) => sm.motifId)),
-    [selectedSpkMotifRows]
+  const scanOutSelectableItems = useMemo<ScannerSelectableItem[]>(
+    () => fabricRolls
+      .filter((r) => r.status === 'in_stock' && allowedSpkMotifIds.has(r.motifId))
+      .map((roll) => {
+        const motif = motifMap.get(roll.motifId);
+        return {
+          qrCode: roll.qrCode,
+          title: `${motif?.motifCode ?? roll.motifId} — ${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
+          subtitle: `Rak ${roll.rackLocation} • ${motif?.colorVariant ?? 'Standar'}`,
+          metaRight: formatQty(roll.yardInitial, 'Yd'),
+        };
+      }),
+    [fabricRolls, allowedSpkMotifIds, motifMap]
   );
 
   const validateScanIn = (qrCode: string): StagedScanValidation => {
     const roll = rollByQr.get(qrCode);
-    if (!roll) {
-      return { valid: false, errorMessage: `Kode QR ${qrCode} tidak terdaftar.` };
-    }
+    if (!roll) return { valid: false, errorMessage: `Kode QR ${qrCode} tidak terdaftar.` };
     if (roll.status !== 'pending_scan_in') {
-      return {
-        valid: false,
-        errorMessage: `Roll ${qrCode} sudah berada di rak atau terpakai.`,
-      };
+      return { valid: false, errorMessage: describeFabricRollState(roll, spks, suratJalanReturs) };
     }
     const motif = motifMap.get(roll.motifId);
-    return {
-      valid: true,
-      label: `${motif?.motifCode ?? roll.motifId} ${padRollNum(roll.rollNumber)} (${roll.yardInitial} Yd)`,
-    };
+    return { valid: true, label: `${motif?.motifCode ?? roll.motifId} ${padRollNum(roll.rollNumber)} (${roll.yardInitial} Yd)` };
   };
 
   const validateScanOut = (qrCode: string): StagedScanValidation => {
-    if (!selectedSpk) {
-      return { valid: false, errorMessage: 'Pilih SPK tujuan terlebih dahulu.' };
-    }
+    if (!selectedSpk) return { valid: false, errorMessage: 'Pilih SPK tujuan terlebih dahulu.' };
     const roll = rollByQr.get(qrCode);
-    if (!roll) {
-      return { valid: false, errorMessage: `Kode QR ${qrCode} tidak ditemukan.` };
-    }
+    if (!roll) return { valid: false, errorMessage: `Kode QR ${qrCode} tidak ditemukan.` };
     if (roll.status !== 'in_stock') {
-      return {
-        valid: false,
-        errorMessage: `Roll ${qrCode} belum tersedia di rak.`,
-      };
+      return { valid: false, errorMessage: describeFabricRollState(roll, spks, suratJalanReturs) };
     }
     if (!allowedSpkMotifIds.has(roll.motifId)) {
       const motif = motifMap.get(roll.motifId);
-      return {
-        valid: false,
-        errorMessage: `Motif ${motif?.motifName ?? roll.motifId} tidak termasuk dalam ${selectedSpk.spkCode}.`,
-      };
+      return { valid: false, errorMessage: `Motif ${motif?.motifName ?? roll.motifId} tidak termasuk dalam ${selectedSpk.spkCode}.` };
     }
     const motif = motifMap.get(roll.motifId);
-    return {
-      valid: true,
-      label: `${motif?.motifName ?? roll.motifId} ${padRollNum(roll.rollNumber)} • ${roll.yardInitial} Yd`,
-    };
+    return { valid: true, label: `${motif?.motifName ?? roll.motifId} ${padRollNum(roll.rollNumber)} • ${roll.yardInitial} Yd` };
   };
 
   const handleCommitScanIn = (qrCodes: string[]) => {
@@ -360,6 +339,8 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         title="Scan Masuk Roll Kain ke Rak"
         subtitle={`Lokasi rak tujuan: ${rackTarget || 'Sesuai data awal'}`}
         mode="staged_batch"
+        selectableItems={scanInSelectableItems}
+        selectableEmptyText="Tidak ada roll kain yang menunggu Scan-In ke rak."
         validateCode={validateScanIn}
         onCommitBatch={handleCommitScanIn}
         onClose={() => setScanInOpen(false)}
@@ -370,6 +351,8 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         title={`Scan Roll Kain ke ${selectedSpk?.spkCode ?? 'SPK'}`}
         subtitle="Scan label QR roll yang tersedia di rak sesuai motif SPK"
         mode="staged_batch"
+        selectableItems={scanOutSelectableItems}
+        selectableEmptyText="Tidak ada roll tersedia di rak untuk motif SPK ini."
         validateCode={validateScanOut}
         onCommitBatch={handleCommitScanOut}
         onClose={() => setScanOutOpen(false)}

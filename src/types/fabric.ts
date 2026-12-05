@@ -25,6 +25,7 @@ export interface FabricType {
   code: string;
   name: string;
   description?: string;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -52,6 +53,7 @@ export interface FabricRoll {
   yardReturned: number;
   pricePerYardRp: number;
   priceStatus: RollPriceStatus;
+  priceCorrectionNote?: string;
   status: FabricRollStatus;
   spkId?: string;
   defectReason?: string;
@@ -82,5 +84,7 @@ export interface RepeatOrderResolution {
   motifId?: string;
   startRollNumber: number;
   endRollNumber: number;
+  hasActiveMatch?: boolean;
+  activeRollCount?: number;
   reason: string;
 }

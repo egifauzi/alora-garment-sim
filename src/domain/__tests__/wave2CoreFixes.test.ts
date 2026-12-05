@@ -3,6 +3,7 @@ import { createBlankAloraState } from '../../data/seedIndex';
 import { buildUnitThermalLabel } from '../../features/gudang-jadi/fgUiHelpers';
 import { buildThermalLabelsForBatch } from '../../features/produksi-wip/SteamBatchHistoryCard';
 import { applyAdminAndPayrollHelpers } from '../../store/adminAndPayrollActions';
+import { applyAddFabricType } from '../../store/fabricActions';
 import { applyRecordSteamHandover } from '../../store/qcAndSteamActions';
 import type { Worker } from '../../types';
 import {
@@ -142,7 +143,9 @@ describe('Wave 2 Core Fixes', () => {
 
   describe('6(c): Per-pcs steam handover with sizeLabel MIX', () => {
     it('stores sizeLabel MIX on fgUnits and prints MIX (never Size ALL) on thermal labels', () => {
-      const state0 = createBlankAloraState();
+      const ftRes = applyAddFabricType(createBlankAloraState(), 'RTWL', 'Rayon Twill');
+      expect(ftRes.ok).toBe(true);
+      const state0 = ftRes.data!.next;
       const produksi = state0.users.find((u) => u.role === 'admin_produksi')!;
       const stateWithQc = {
         ...state0,
@@ -153,7 +156,7 @@ describe('Wave 2 Core Fixes', () => {
           sellingPriceEstimateRp: 90000, isActive: true, createdAt: NOW, updatedAt: NOW,
         }],
         fabricMotifs: [{
-          id: 'mtf-1', fabricTypeId: state0.fabricTypes[0].id, motifCode: 'MTF-MIX',
+          id: 'mtf-1', fabricTypeId: ftRes.data!.fabricType.id, motifCode: 'MTF-MIX',
           motifName: 'Polkadot Navy', colorVariant: 'Navy', photoUrl: '', minStockYards: 50, isActive: true, createdAt: NOW,
         }],
         spks: [{ id: 'spk-1', spkCode: 'SPK-2612-MIX', modelId: 'mdl-1', titikKancing: 0, status: 'in_progress' as const, createdBy: 'Owner', createdAt: NOW, updatedAt: NOW }],

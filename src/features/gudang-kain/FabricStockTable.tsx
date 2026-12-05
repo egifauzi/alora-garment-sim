@@ -85,7 +85,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   return (
     <div className="space-y-5">
       {/* Katalog Ringkas per Motif */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,265px),1fr))] gap-3.5">
         {fabricMotifs.map((motif) => {
           const { rollCount, totalYards } = getActiveMotifYards(
             motif.id,
@@ -114,30 +114,34 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                   setMotifFilter((prev) => (prev === motif.id ? 'ALL' : motif.id))
                 }
                 aria-pressed={isSelected}
-                className="block w-full rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-alora-navy"
+                className="alora-card-overlay-btn block w-full rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <EntityThumbnail
-                      src={motif.photoUrl}
-                      alt={motif.motifName}
-                      fallbackCode={motif.motifCode}
-                      size="lg"
-                    />
-                    <div className="min-w-0">
-                      <div className="font-mono text-[11px] font-semibold text-[#334155]">
-                        {motif.motifCode}
-                      </div>
-                      <div className="mt-0.5 truncate font-display text-sm font-bold text-[#14171A]">
-                        {motif.motifName}
-                      </div>
-                      <div className="text-xs text-[#334155]">{motif.colorVariant}</div>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="whitespace-nowrap font-mono text-[11px] font-bold text-alora-navy">
+                    {motif.motifCode}
+                  </span>
                   <StatusBadge
                     label={isLow ? 'Stok Menipis' : 'Aman'}
                     tone={isLow ? 'danger' : 'success'}
+                    size="sm"
+                    className="shrink-0"
                   />
+                </div>
+                <div className="mt-2.5 flex min-w-0 items-center gap-3">
+                  <EntityThumbnail
+                    src={motif.photoUrl}
+                    alt={motif.motifName}
+                    fallbackCode={motif.motifCode}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-display text-sm font-bold text-[#14171A]">
+                      {motif.motifName}
+                    </div>
+                    <div className="truncate text-xs text-[#334155]">
+                      {motif.colorVariant}
+                    </div>
+                  </div>
                 </div>
               </button>
 
@@ -328,7 +332,14 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                           {roll.priceStatus === 'pending_finance' ? (
                             <StatusBadge label="Menunggu Nota" tone="warning" />
                           ) : (
-                            formatRp(roll.pricePerYardRp, currentUser)
+                            <div>
+                              <div>{formatRp(roll.pricePerYardRp, currentUser)}</div>
+                              {roll.priceCorrectionNote ? (
+                                <div className="mt-0.5 font-sans text-[10px] font-normal text-[#526071]">
+                                  {roll.priceCorrectionNote}
+                                </div>
+                              ) : null}
+                            </div>
                           )}
                         </td>
                       ) : null}

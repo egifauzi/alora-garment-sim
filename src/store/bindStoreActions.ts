@@ -3,9 +3,11 @@ import { applyAdminAndPayrollHelpers } from './adminAndPayrollActions';
 import {
   applyAddFabricType,
   applyCreateSuratJalanRetur,
+  applyDeleteFabricType,
   applyReceiveFabricRolls,
   applyScanInFabricRolls,
   applyScanOutRollsToSpk,
+  applySetFabricTypeActive,
   applyUpdateSuratJalanStatus,
 } from './fabricActions';
 import {
@@ -29,6 +31,11 @@ import {
   applyTransferSewingWork,
   applyWasteAndPermakHelpers,
 } from './spkAndSewingActions';
+import {
+  applyCreateUserAccount,
+  applyResetUserPin,
+  applyUpdateUserIdentity,
+} from './userManagementActions';
 import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
 
 type BoundMethods = Omit<
@@ -72,6 +79,16 @@ export function bindStoreActions(
       }
       return { ok: false, message: res.message };
     },
+    deleteFabricType: (fabricTypeId) => {
+      const res = applyDeleteFabricType(dataset, currentUser, fabricTypeId);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    setFabricTypeActive: (fabricTypeId, isActive) => {
+      const res = applySetFabricTypeActive(dataset, currentUser, fabricTypeId, isActive);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
     receiveFabricRolls: (payload) => {
       const res = applyReceiveFabricRolls(dataset, currentUser, payload);
       if (res.ok && res.data) {
@@ -111,6 +128,11 @@ export function bindStoreActions(
     },
     settleRollFinancePrice: (rollIds, pricePerYardRp) => {
       const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settle_roll_price', rollIds, pricePerYardRp });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    correctConfirmedRollPrice: (params) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'correct_roll_price', ...params });
       if (res.ok && res.data) commit(res.data.next);
       return { ok: res.ok, message: res.message };
     },
@@ -264,6 +286,27 @@ export function bindStoreActions(
     updateUserRoleCapabilities: (params) => {
       const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'update_user', ...params });
       if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    createUserAccount: (params) => {
+      const res = applyCreateUserAccount(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.user };
+      }
+      return { ok: false, message: res.message };
+    },
+    updateUserIdentity: (params) => {
+      const res = applyUpdateUserIdentity(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.user };
+      }
+      return { ok: false, message: res.message };
+    },
+    resetUserPin: (params) => {
+      const res = applyResetUserPin(dataset, currentUser, params);
+      if (res.ok && res.data) commit(res.data);
       return { ok: res.ok, message: res.message };
     },
     adjustPieceRateLedgerRow: (params) => {

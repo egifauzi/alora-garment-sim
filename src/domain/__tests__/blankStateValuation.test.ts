@@ -3,12 +3,12 @@ import { createBlankAloraState } from '../../data/seedIndex';
 import { calculateFactoryValuation } from '../valuationEngine';
 
 describe('Blank Operational State (Day-1 Go-Live)', () => {
-  it('preserves users, companySettings, and fabricTypes while clearing operational data with Rp 0 valuation and 0 drift', () => {
+  it('preserves users and companySettings while clearing operational data and fabricTypes with Rp 0 valuation and 0 drift', () => {
     const blank = createBlankAloraState();
 
     expect(blank.users.length).toBe(6);
     expect(blank.companySettings.companyName).toBe('Alora Garment');
-    expect(blank.fabricTypes.length).toBeGreaterThan(0);
+    expect(blank.fabricTypes).toEqual([]);
 
     expect(blank.models).toEqual([]);
     expect(blank.workers).toEqual([]);

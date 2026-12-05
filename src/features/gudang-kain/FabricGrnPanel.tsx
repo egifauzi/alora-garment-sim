@@ -7,10 +7,8 @@ import type { FabricMotif, FabricRoll } from '../../types';
 import { canViewFinancials, formatQty } from '../../utils/formatters';
 import { compressImageFile } from '../../utils/imageCompressor';
 import { FabricGrnFieldsGrid } from './FabricGrnFieldsGrid';
-import {
-  FabricGrnRollEditor,
-  NewFabricTypeForm,
-} from './FabricGrnRollEditor';
+import { FabricGrnRollEditor, NewFabricTypeForm } from './FabricGrnRollEditor';
+import { ManageFabricTypesModal } from './ManageFabricTypesModal';
 import { padRollNum } from './fabricUiHelpers';
 
 interface FabricGrnPanelProps {
@@ -18,80 +16,74 @@ interface FabricGrnPanelProps {
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
 }
 
-export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
-  onNotify,
-  onPrintRolls,
-}) => {
+export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrintRolls }) => {
   const {
-    currentUser,
-    fabricTypes,
-    fabricMotifs,
-    fabricRolls,
-    addFabricType,
-    receiveFabricRolls,
+    currentUser, fabricTypes, fabricMotifs, fabricRolls,
+    addFabricType, deleteFabricType, setFabricTypeActive, receiveFabricRolls,
   } = useAloraStore();
+
+  const activeFabricTypes = useMemo(() => fabricTypes.filter((t) => t.isActive !== false), [fabricTypes]);
 
   const [expanded, setExpanded] = useState(true);
   const [showNewType, setShowNewType] = useState(false);
-
-  const [fabricTypeId, setFabricTypeId] = useState(fabricTypes[0]?.id ?? '');
+  const [manageTypesOpen, setManageTypesOpen] = useState(false);
+  const [fabricTypeId, setFabricTypeId] = useState(activeFabricTypes[0]?.id ?? '');
   const [motifName, setMotifName] = useState('');
   const [colorVariant, setColorVariant] = useState('');
-  const [supplierName, setSupplierName] = useState('PT Tekstil Bandung Jaya');
+  const [supplierName, setSupplierName] = useState('');
   const [rackLocation, setRackLocation] = useState('AREA-TERIMA');
   const [minStockYards, setMinStockYards] = useState(120);
-  const [pendingFinance, setPendingFinance] = useState(
-    () => !canViewFinancials(currentUser)
-  );
+  const [pendingFinance, setPendingFinance] = useState(() => !canViewFinancials(currentUser));
   const [pricePerYardRp, setPricePerYardRp] = useState(0);
   const [forceNewLot, setForceNewLot] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [photoMeta, setPhotoMeta] = useState('');
-  const [rollYards, setRollYards] = useState<number[]>([100, 100]);
+  const [rollYards, setRollYards] = useState<Array<number | null>>([null]);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [lastSaved, setLastSaved] = useState<{
-    motif: FabricMotif;
-    rolls: FabricRoll[];
-  } | null>(null);
+  const [lastSaved, setLastSaved] = useState<{ motif: FabricMotif; rolls: FabricRoll[] } | null>(null);
 
   useEffect(() => {
     setPendingFinance(!canViewFinancials(currentUser));
   }, [currentUser]);
 
   useEffect(() => {
-    if (fabricTypes.length === 0) {
+    if (activeFabricTypes.length === 0) {
       if (fabricTypeId !== '') setFabricTypeId('');
-    } else if (!fabricTypes.some((t) => t.id === fabricTypeId)) {
-      setFabricTypeId(fabricTypes[0].id);
+    } else if (!activeFabricTypes.some((t) => t.id === fabricTypeId)) {
+      setFabricTypeId(activeFabricTypes[0].id);
     }
-  }, [fabricTypes, fabricTypeId]);
+  }, [activeFabricTypes, fabricTypeId]);
 
   useEffect(() => {
-    if (lastSaved && !fabricMotifs.some((m) => m.id === lastSaved.motif.id)) {
-      setLastSaved(null);
-    }
+    if (lastSaved && !fabricMotifs.some((m) => m.id === lastSaved.motif.id)) setLastSaved(null);
   }, [fabricMotifs, lastSaved]);
 
   const selectedType = useMemo(
-    () => fabricTypes.find((t) => t.id === fabricTypeId),
-    [fabricTypes, fabricTypeId]
+    () => activeFabricTypes.find((t) => t.id === fabricTypeId),
+    [activeFabricTypes, fabricTypeId]
   );
 
   const resolution = useMemo(
     () =>
       resolveRepeatOrderMotif({
+        fabricTypeId,
         motifName: motifName.trim() || 'Motif Baru',
+        colorVariant,
         fabricTypeCode: selectedType?.code ?? 'KAIN',
         incomingRollCount: Math.max(1, rollYards.length),
         existingMotifs: fabricMotifs,
         existingRolls: fabricRolls,
         forceNewLot,
       }),
-    [motifName, selectedType, rollYards.length, fabricMotifs, fabricRolls, forceNewLot]
+    [fabricTypeId, motifName, colorVariant, selectedType, rollYards.length, fabricMotifs, fabricRolls, forceNewLot]
   );
 
+  useEffect(() => {
+    if (!resolution.hasActiveMatch && forceNewLot) setForceNewLot(false);
+  }, [resolution.hasActiveMatch, forceNewLot]);
+
   const totalYards = useMemo(
-    () => rollYards.reduce((sum, y) => sum + (Number.isFinite(y) ? y : 0), 0),
+    () => rollYards.reduce<number>((sum, y) => sum + (y !== null && Number.isFinite(y) ? y : 0), 0),
     [rollYards]
   );
 
@@ -101,9 +93,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
     try {
       const compressed = await compressImageFile(file);
       setPhotoUrl(compressed.dataUrl);
-      setPhotoMeta(
-        `${compressed.width}x${compressed.height}px • ${(compressed.sizeBytes / 1024).toFixed(0)} KB`
-      );
+      setPhotoMeta(`${compressed.width}x${compressed.height}px • ${(compressed.sizeBytes / 1024).toFixed(0)} KB`);
     } catch (err) {
       onNotify(false, err instanceof Error ? err.message : 'Gagal kompresi foto.');
     }
@@ -113,8 +103,10 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
     e.preventDefault();
     if (!fabricTypeId) return onNotify(false, 'Pilih jenis bahan terlebih dahulu.');
     if (!motifName.trim()) return onNotify(false, 'Nama motif wajib diisi.');
-    if (rollYards.length === 0 || rollYards.some((y) => !Number.isFinite(y) || y <= 0)) {
-      return onNotify(false, 'Setiap roll wajib memiliki panjang yard lebih dari 0.');
+    if (rollYards.length === 0) return onNotify(false, 'Tambahkan minimal 1 roll kain.');
+    const emptyIdx = rollYards.findIndex((y) => y === null || !Number.isFinite(y) || y <= 0);
+    if (emptyIdx !== -1) {
+      return onNotify(false, `Panjang yard untuk ${padRollNum(resolution.startRollNumber + emptyIdx)} belum diisi.`);
     }
     if (!pendingFinance && pricePerYardRp <= 0) {
       return onNotify(false, 'Isi harga beli per yard atau centang Menunggu Nota.');
@@ -124,11 +116,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
 
   const handleExecuteGrn = () => {
     setConfirmOpen(false);
-    const validYards = rollYards.filter((y) => Number.isFinite(y) && y > 0);
-    if (validYards.length === 0) return;
-
-    const effectivePrice = pendingFinance ? 0 : pricePerYardRp;
-    const effectiveStatus = pendingFinance ? 'pending_finance' : 'confirmed';
+    const validYards = rollYards.filter((y): y is number => y !== null && Number.isFinite(y) && y > 0);
+    if (validYards.length !== rollYards.length || validYards.length === 0) return;
 
     const res = receiveFabricRolls({
       fabricTypeId,
@@ -136,13 +125,13 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
       colorVariant: colorVariant.trim() || 'Standar',
       photoUrl: photoUrl || undefined,
       minStockYards,
-      supplierName: supplierName.trim() || 'Supplier Kain',
+      supplierName: supplierName.trim() || 'Supplier Umum',
       rackLocation: rackLocation.trim() || 'AREA-TERIMA',
       rollYards: validYards,
       rollCount: validYards.length,
       yardPerRoll: validYards[0],
-      pricePerYardRp: effectivePrice,
-      priceStatus: effectiveStatus,
+      pricePerYardRp: pendingFinance ? 0 : pricePerYardRp,
+      priceStatus: pendingFinance ? 'pending_finance' : 'confirmed',
       forceNewLot,
     });
 
@@ -154,6 +143,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
       setPricePerYardRp(0);
       setPendingFinance(!canViewFinancials(currentUser));
       setForceNewLot(false);
+      setRollYards([null]);
       onPrintRolls(res.data.rolls, res.data.motif);
     }
   };
@@ -162,9 +152,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
-          <h3 className="alora-type-subheading">
-            Registrasi Kain Masuk &amp; Label QR Roll
-          </h3>
+          <h3 className="alora-type-subheading">Registrasi Kain Masuk &amp; Label QR Roll</h3>
           <p className="alora-type-caption mt-0.5">
             Catat yard tiap roll kain baru atau repeat order beserta stiker QR.
           </p>
@@ -210,15 +198,20 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
 
           <form onSubmit={handleValidateBeforeConfirm} className="space-y-4">
             <FabricGrnFieldsGrid
-              fabricTypes={fabricTypes}
+              fabricTypes={activeFabricTypes}
               fabricMotifs={fabricMotifs}
+              fabricRolls={fabricRolls}
               fabricTypeId={fabricTypeId}
               onChangeFabricTypeId={setFabricTypeId}
               onToggleNewType={() => setShowNewType((v) => !v)}
+              onOpenManageTypes={() => setManageTypesOpen(true)}
               motifName={motifName}
               onChangeMotifName={setMotifName}
               colorVariant={colorVariant}
               onChangeColorVariant={setColorVariant}
+              resolution={resolution}
+              forceNewLot={forceNewLot}
+              onChangeForceNewLot={setForceNewLot}
               supplierName={supplierName}
               onChangeSupplierName={setSupplierName}
               rackLocation={rackLocation}
@@ -235,10 +228,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
             />
 
             <FabricGrnRollEditor
-              selectedType={selectedType}
               resolution={resolution}
-              forceNewLot={forceNewLot}
-              onChangeForceNewLot={setForceNewLot}
               rollYards={rollYards}
               onChangeRollYards={setRollYards}
               totalYards={totalYards}
@@ -263,6 +253,17 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
         </div>
       ) : null}
 
+      <ManageFabricTypesModal
+        open={manageTypesOpen}
+        fabricTypes={fabricTypes}
+        fabricMotifs={fabricMotifs}
+        onDeleteFabricType={deleteFabricType}
+        onSetFabricTypeActive={setFabricTypeActive}
+        onAddFabricType={addFabricType}
+        onNotify={onNotify}
+        onClose={() => setManageTypesOpen(false)}
+      />
+
       <ConfirmDialog
         open={confirmOpen}
         title="Simpan Registrasi Kain Masuk"
@@ -270,10 +271,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
         confirmLabel="Simpan & Cetak QR"
         details={[
           { label: 'Motif & Warna', value: `${motifName.trim()} (${colorVariant.trim() || 'Standar'})` },
-          {
-            label: 'Kode Motif & Roll',
-            value: `${resolution.motifCode} (${padRollNum(resolution.startRollNumber)}–${padRollNum(resolution.endRollNumber)})`,
-          },
+          { label: 'Kode Motif & Roll', value: `${resolution.motifCode} (${padRollNum(resolution.startRollNumber)}–${padRollNum(resolution.endRollNumber)})` },
           { label: 'Total Roll / Yard', value: `${rollYards.length} Roll • ${formatQty(totalYards, 'Yard')}` },
           { label: 'Status Harga Beli', value: pendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },
         ]}

@@ -13,6 +13,7 @@ import type {
   Worker,
   WorkerType,
 } from '../types';
+import { canViewFinancials, formatRp } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, UpsertModelPayload } from './storeTypes';
 
@@ -22,6 +23,7 @@ export function applyAdminAndPayrollHelpers(
   op:
     | { kind: 'settings'; patch: Partial<Omit<CompanySettings, 'id' | 'updatedAt'>> }
     | { kind: 'settle_roll_price'; rollIds: string[]; pricePerYardRp: number }
+    | { kind: 'correct_roll_price'; rollIds: string[]; newPricePerYardRp: number; reason?: string }
     | { kind: 'upsert_model'; payload: UpsertModelPayload }
     | {
         kind: 'upsert_worker';
@@ -76,6 +78,55 @@ export function applyAdminAndPayrollHelpers(
           fabricRolls: state.fabricRolls.map((r) =>
             idSet.has(r.id) ? { ...r, pricePerYardRp: op.pricePerYardRp, priceStatus: 'confirmed' as const } : r
           ),
+        },
+      },
+    };
+  }
+
+  if (op.kind === 'correct_roll_price') {
+    if (!actor || !canViewFinancials(actor)) {
+      return { ok: false, message: 'Koreksi harga roll kain khusus untuk Owner atau Admin Finance.' };
+    }
+    if (op.rollIds.length === 0) {
+      return { ok: false, message: 'Pilih minimal 1 roll kain untuk koreksi harga.' };
+    }
+    if (!Number.isFinite(op.newPricePerYardRp) || op.newPricePerYardRp <= 0) {
+      return { ok: false, message: 'Harga koreksi per yard harus lebih besar dari Rp 0.' };
+    }
+    const idSet = new Set(op.rollIds);
+    const targetRolls = state.fabricRolls.filter((r) => idSet.has(r.id));
+    if (targetRolls.length === 0) {
+      return { ok: false, message: 'Roll kain yang dipilih tidak ditemukan.' };
+    }
+    const nextPrice = Math.round(op.newPricePerYardRp);
+    const reason = op.reason?.trim();
+    const buildCorrectionNote = (oldPrice: number): string =>
+      `Dikoreksi ${formatRp(oldPrice)} -> ${formatRp(nextPrice)}${reason ? ` (${reason})` : ''}`;
+    const summaryNote = buildCorrectionNote(targetRolls[0].pricePerYardRp);
+    const log = makeAuditLog(
+      actor,
+      'CORRECT_ROLL_PRICE',
+      'fabric_rolls',
+      targetRolls[0].qrCode,
+      summaryNote
+    );
+    return {
+      ok: true,
+      message: `Harga ${targetRolls.length} roll kain berhasil dikoreksi menjadi ${formatRp(nextPrice)}/yard.`,
+      data: {
+        next: {
+          ...state,
+          fabricRolls: state.fabricRolls.map((r) =>
+            idSet.has(r.id)
+              ? {
+                  ...r,
+                  pricePerYardRp: nextPrice,
+                  priceStatus: 'confirmed' as const,
+                  priceCorrectionNote: buildCorrectionNote(r.pricePerYardRp),
+                }
+              : r
+          ),
+          auditLogs: [log, ...state.auditLogs],
         },
       },
     };
@@ -153,6 +204,21 @@ export function applyAdminAndPayrollHelpers(
   }
 
   if (op.kind === 'update_user') {
+    const target = state.users.find((u) => u.id === op.userId);
+    if (!target) return { ok: false, message: 'Akun pengguna tidak ditemukan.' };
+    const activeOwners = state.users.filter((u) => u.role === 'owner' && u.isActive);
+    if (
+      activeOwners.length <= 1 &&
+      target.role === 'owner' &&
+      target.isActive &&
+      (!op.isActive || op.role !== 'owner')
+    ) {
+      return {
+        ok: false,
+        message: 'Tidak dapat menonaktifkan atau mengubah peran satu-satunya Owner aktif.',
+      };
+    }
+    const cleanExtras = Array.from(new Set(op.extraCapabilities.filter((cap) => cap !== op.role)));
     return {
       ok: true,
       message: 'Hak akses pengguna berhasil diperbarui.',
@@ -160,7 +226,9 @@ export function applyAdminAndPayrollHelpers(
         next: {
           ...state,
           users: state.users.map((u) =>
-            u.id === op.userId ? { ...u, role: op.role, extraCapabilities: op.extraCapabilities, isActive: op.isActive } : u
+            u.id === op.userId
+              ? { ...u, role: op.role, extraCapabilities: cleanExtras, isActive: op.isActive, updatedAt: now }
+              : u
           ),
         },
       },
@@ -171,13 +239,22 @@ export function applyAdminAndPayrollHelpers(
     const row = state.pieceRateLedger.find((r) => r.id === op.rowId);
     if (!row) return { ok: false, message: 'Baris upah borongan tidak ditemukan.' };
     if (row.status === 'paid') return { ok: false, message: 'Baris yang sudah Dibayar terkunci.' };
+    const cleanNote = op.adjustmentNote?.trim() || undefined;
+    if ((!Number.isFinite(op.adjustmentRp) || op.adjustmentRp === 0) && cleanNote) {
+      return {
+        ok: false,
+        message: 'Catatan penyesuaian wajib disertai nominal (bukan Rp 0).',
+      };
+    }
+    const safeAdjustmentRp = Number.isFinite(op.adjustmentRp) ? op.adjustmentRp : 0;
+    const storedNote = safeAdjustmentRp === 0 ? undefined : cleanNote;
     const unitRate = op.unitRateRp !== undefined ? Math.max(0, op.unitRateRp) : row.unitRateRp;
     const gross = computePieceRateGrossRp({
       roleCategory: row.roleCategory,
       qtyPcs: row.qtyPcs,
       titikKancing: row.titikKancing,
       unitRateRp: unitRate,
-      adjustmentRp: op.adjustmentRp,
+      adjustmentRp: safeAdjustmentRp,
     });
     return {
       ok: true,
@@ -186,7 +263,15 @@ export function applyAdminAndPayrollHelpers(
         next: {
           ...state,
           pieceRateLedger: state.pieceRateLedger.map((r) =>
-            r.id === row.id ? { ...r, unitRateRp: unitRate, adjustmentRp: op.adjustmentRp, adjustmentNote: op.adjustmentNote, grossPayRp: gross } : r
+            r.id === row.id
+              ? {
+                  ...r,
+                  unitRateRp: unitRate,
+                  adjustmentRp: safeAdjustmentRp,
+                  adjustmentNote: storedNote,
+                  grossPayRp: gross,
+                }
+              : r
           ),
         },
       },

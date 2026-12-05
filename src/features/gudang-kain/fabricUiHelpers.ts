@@ -4,8 +4,10 @@ import type {
   FabricRoll,
   FabricRollStatus,
   FabricType,
+  ProductionSpk,
   SupplierReturnStatus,
   SupplierSettlementType,
+  SuratJalanRetur,
 } from '../../types';
 
 export const FABRIC_STATUS_META: Record<
@@ -74,4 +76,34 @@ export function getActiveMotifYards(
     rollCount: active.length,
     totalYards: active.reduce((sum, r) => sum + r.yardInitial, 0),
   };
+}
+
+export function describeFabricRollState(
+  roll: FabricRoll,
+  spks: ProductionSpk[],
+  suratJalanReturs: SuratJalanRetur[] = []
+): string {
+  const spkCode = roll.spkId
+    ? spks.find((s) => s.id === roll.spkId)?.spkCode
+    : undefined;
+  const sjNumber = roll.sjReturId
+    ? suratJalanReturs.find((sj) => sj.id === roll.sjReturId)?.sjNumber
+    : undefined;
+
+  switch (roll.status) {
+    case 'pending_scan_in':
+      return `Roll ${roll.qrCode} belum di-scan masuk ke rak (masih di ${roll.rackLocation || 'AREA-TERIMA'}).`;
+    case 'in_stock':
+      return `Roll ${roll.qrCode} sudah berada di rak ${roll.rackLocation || 'Gudang'} (Tersedia di Rak).`;
+    case 'issued_to_cutting':
+      return `Roll ${roll.qrCode} sedang di Meja Cutting untuk ${spkCode ?? 'SPK'}.`;
+    case 'consumed_in_spk':
+      return `Roll ${roll.qrCode} sudah terpakai produksi pada ${spkCode ?? 'SPK'}.`;
+    case 'karantina_retur':
+      return `Roll ${roll.qrCode} berada di Karantina Retur${spkCode ? ` (${spkCode})` : ''}${sjNumber ? ` — ${sjNumber}` : ''}.`;
+    case 'dikirim_ke_supplier':
+      return `Roll ${roll.qrCode} sedang dikirim ke supplier (${sjNumber ?? roll.supplierName}).`;
+    case 'selesai_retur':
+      return `Roll ${roll.qrCode} sudah selesai diretur ke supplier${sjNumber ? ` (${sjNumber})` : ''}.`;
+  }
 }

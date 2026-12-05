@@ -129,7 +129,7 @@ textarea:focus-visible {
   outline-offset: 1px;
 }
 
-button:focus-visible,
+button:not(.alora-card-overlay-btn):focus-visible,
 [role="button"]:focus-visible,
 a:focus-visible {
   outline: 2px solid #0B1D3A;
@@ -326,6 +326,11 @@ input[type="number"] {
 
 .alora-card-interactive:active {
   transform: scale(0.992);
+}
+
+.alora-card-interactive:has(> .alora-card-overlay-btn:focus-visible) {
+  outline: 2px solid #0B1D3A;
+  outline-offset: 2px;
 }
 
 .alora-stagger > * {

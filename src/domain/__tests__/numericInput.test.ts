@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   NumericInput,
   commitNumericDraft,
+  computeFormattedCaretIndex,
   formatNumericValue,
   sanitizeNumericDraft,
   shouldSyncNumericDraft,
@@ -213,5 +214,124 @@ describe('NumericInput state machine & pure helpers', () => {
     expect(signedHtml).toContain('±');
     expect(signedHtml).toContain('Ubah tanda Koreksi Upah');
     expect(signedHtml).toContain('value="-15000"');
+
+    const rupiahHtml = renderToStaticMarkup(
+      React.createElement(NumericInput, {
+        value: 1250000,
+        onChange: () => {},
+        formatThousands: true,
+        ariaLabel: 'Harga per Yard',
+      }),
+    );
+    expect(rupiahHtml).toContain('value="1.250.000"');
+    expect(rupiahHtml).toContain('aria-valuenow="1250000"');
+  });
+
+  it('formats and sanitizes Indonesian thousand separators when formatThousands is enabled', () => {
+    expect(formatNumericValue(10000, { formatThousands: true })).toBe('10.000');
+    expect(formatNumericValue(1250000, { formatThousands: true })).toBe('1.250.000');
+    expect(formatNumericValue(-15000, { formatThousands: true })).toBe('-15.000');
+    expect(formatNumericValue(0, { formatThousands: true })).toBe('0');
+    expect(formatNumericValue(-0, { formatThousands: true })).toBe('0');
+    expect(formatNumericValue(null, { formatThousands: true })).toBe('');
+
+    // Non-Rupiah fields stay 100% unchanged
+    expect(formatNumericValue(10000)).toBe('10000');
+    expect(formatNumericValue(10000, { formatThousands: false })).toBe('10000');
+    expect(sanitizeNumericDraft('10000', { formatThousands: false })).toEqual({
+      draft: '10000',
+      parsed: 10000,
+    });
+
+    // Live typing & Rupiah paste handling
+    expect(sanitizeNumericDraft('10000', { formatThousands: true })).toEqual({
+      draft: '10.000',
+      parsed: 10000,
+    });
+    expect(sanitizeNumericDraft('1250000', { formatThousands: true })).toEqual({
+      draft: '1.250.000',
+      parsed: 1250000,
+    });
+    expect(sanitizeNumericDraft('Rp 22.500', { formatThousands: true })).toEqual({
+      draft: '22.500',
+      parsed: 22500,
+    });
+    expect(sanitizeNumericDraft('rp 1.250.000', { formatThousands: true })).toEqual({
+      draft: '1.250.000',
+      parsed: 1250000,
+    });
+    expect(sanitizeNumericDraft('0045000', { formatThousands: true })).toEqual({
+      draft: '45.000',
+      parsed: 45000,
+    });
+    expect(sanitizeNumericDraft('', { formatThousands: true })).toEqual({
+      draft: '',
+      parsed: null,
+    });
+  });
+
+  it('handles negative thousand-formatted drafts, commit, stepping, and sign toggle cleanly', () => {
+    expect(
+      sanitizeNumericDraft('-15000', { formatThousands: true, allowNegative: true }),
+    ).toEqual({ draft: '-15.000', parsed: -15000 });
+    expect(
+      sanitizeNumericDraft('-Rp 15.000', { formatThousands: true, allowNegative: true }),
+    ).toEqual({ draft: '-15.000', parsed: -15000 });
+    expect(
+      sanitizeNumericDraft('-', { formatThousands: true, allowNegative: true }),
+    ).toEqual({ draft: '-', parsed: null });
+    expect(
+      sanitizeNumericDraft('-0', { formatThousands: true, allowNegative: true }),
+    ).toEqual({ draft: '-0', parsed: 0 });
+    expect(
+      sanitizeNumericDraft('-15000', { formatThousands: true, allowNegative: false }),
+    ).toEqual({ draft: '15.000', parsed: 15000 });
+
+    expect(
+      commitNumericDraft('10.000', { formatThousands: true, min: 0 }),
+    ).toEqual({ value: 10000, draft: '10.000' });
+    expect(
+      commitNumericDraft('-15.000', { formatThousands: true, allowNegative: true }),
+    ).toEqual({ value: -15000, draft: '-15.000' });
+    expect(
+      commitNumericDraft('', { formatThousands: true, emptyFallback: 25000 }),
+    ).toEqual({ value: 25000, draft: '25.000' });
+    expect(
+      commitNumericDraft('...', { formatThousands: true, allowEmpty: true }),
+    ).toEqual({ value: null, draft: '' });
+
+    expect(
+      toggleNumericSign('15.000', 15000, { formatThousands: true, allowEmpty: true }),
+    ).toEqual({ value: -15000, draft: '-15.000' });
+    expect(
+      toggleNumericSign('-15.000', -15000, { formatThousands: true, allowEmpty: true }),
+    ).toEqual({ value: 15000, draft: '15.000' });
+
+    expect(
+      stepNumericValue(10000, 1, { step: 500, formatThousands: true }),
+    ).toBe(10500);
+  });
+
+  it('preserves caret position accurately across thousand separator insertions and deletions', () => {
+    // Inserting "5" after "10" in "10.000" -> "105.000" (caret right after "105")
+    expect(computeFormattedCaretIndex('105', '105.000')).toBe(3);
+    // Inserting "2" after "1" in "100.000" -> "1.200.000" (jumps over newly added dot)
+    expect(computeFormattedCaretIndex('12', '1.200.000')).toBe(3);
+    // Deleting "0" after "1" in "10.000" -> "1.000"
+    expect(computeFormattedCaretIndex('1', '1.000')).toBe(1);
+    // Deleting digit after dot in "10.000" ("10." before cursor) -> "1.000" (after "1.0")
+    expect(computeFormattedCaretIndex('10.', '1.000')).toBe(3);
+    // Typing at end of string
+    expect(computeFormattedCaretIndex('10.0000', '100.000')).toBe(7);
+    // Leading-zero replacement ("05" -> "5", "0" -> "0", leading "0" before "500")
+    expect(computeFormattedCaretIndex('05', '5')).toBe(1);
+    expect(computeFormattedCaretIndex('0', '0')).toBe(1);
+    expect(computeFormattedCaretIndex('0', '500')).toBe(0);
+    // Paste with Rp prefix
+    expect(computeFormattedCaretIndex('Rp 22.5', '22.500')).toBe(4);
+    // Negative formatting caret preservation
+    expect(computeFormattedCaretIndex('-15', '-15.000', true)).toBe(3);
+    expect(computeFormattedCaretIndex('-12', '-1.200.000', true)).toBe(4);
+    expect(computeFormattedCaretIndex('-', '-15.000', true)).toBe(1);
   });
 });

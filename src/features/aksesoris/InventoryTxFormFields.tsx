@@ -161,6 +161,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             <NumericInput
               allowEmpty
               min={0}
+              formatThousands
               ariaLabel="Harga Beli Satuan Baru Rp"
               value={inUnitPriceInput === '' ? null : Number(inUnitPriceInput)}
               onChange={(next) => onChangeInUnitPriceInput(String(next))}

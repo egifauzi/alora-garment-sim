@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBlankAloraState } from '../../data/seedIndex';
 import { applyAdminAndPayrollHelpers } from '../../store/adminAndPayrollActions';
 import {
+  applyAddFabricType,
   applyCreateSuratJalanRetur,
   applyReceiveFabricRolls,
   applyScanInFabricRolls,
@@ -69,7 +70,10 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
     const model = modelRes.data!.model!;
 
     // 2. Multi-roll `rollYards` GRN + Repeat-Order Motif continuation
-    const fabricTypeId = state.fabricTypes[0].id;
+    const ftRes = applyAddFabricType(state, 'RTWL', 'Rayon Twill Premium');
+    expect(ftRes.ok).toBe(true);
+    state = ftRes.data!.next;
+    const fabricTypeId = ftRes.data!.fabricType.id;
     const grn1 = applyReceiveFabricRolls(state, gudang, {
       fabricTypeId,
       motifName: 'Polkadot Klasik',

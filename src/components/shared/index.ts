@@ -6,6 +6,10 @@ export * from './EmptyState';
 export * from './EntityThumbnail';
 export * from './inventoryCategoryIcons';
 export * from './ScannerModal';
+export {
+  ScannerSelectableList,
+  type ScannerSelectableListProps,
+} from './ScannerSelectableList';
 export * from './ThermalLabelModal';
 export * from './PrintA4Modal';
 export * from './NumericInput';

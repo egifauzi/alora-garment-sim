@@ -14,13 +14,16 @@ export const PengaturanPage: React.FC = () => {
     navigateToTab,
     updateCompanySettings,
     updateUserRoleCapabilities,
+    createUserAccount,
+    updateUserIdentity,
+    resetUserPin,
   } = useAloraStore();
 
   const [companyName, setCompanyName] = useState(companySettings.companyName);
   const [address, setAddress] = useState(companySettings.address);
   const [phone, setPhone] = useState(companySettings.phone);
   const [confirmPayrollToggle, setConfirmPayrollToggle] = useState(false);
-  const [feedback, setFeedback] = useState<ActionResult | null>(null);
+  const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
 
   useEffect(() => {
     setCompanyName(companySettings.companyName);
@@ -233,6 +236,9 @@ export const PengaturanPage: React.FC = () => {
         currentUser={currentUser}
         companySettings={companySettings}
         onUpdateUser={updateUserRoleCapabilities}
+        onCreateUser={createUserAccount}
+        onUpdateIdentity={updateUserIdentity}
+        onResetPin={resetUserPin}
         onFeedback={setFeedback}
       />
 

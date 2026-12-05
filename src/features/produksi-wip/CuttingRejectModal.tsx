@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertOctagon, QrCode, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { ConfirmDialog, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
+import type { ScannerSelectableItem } from '../../components/shared';
+import { describeFabricRollState, padRollNum } from '../gudang-kain/fabricUiHelpers';
 
 export interface CuttingRejectModalProps {
   canWrite: boolean;
@@ -55,11 +57,28 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
     const roll = fabricRolls.find((r) => r.qrCode === qr);
     if (!roll) return { valid: false, errorMessage: `QR Roll ${qr} tidak terdaftar.` };
     if (roll.status !== 'issued_to_cutting' && roll.status !== 'consumed_in_spk') {
-      return { valid: false, errorMessage: `Roll ${qr} berstatus "${roll.status}" (bukan roll Meja Gelar).` };
+      return { valid: false, errorMessage: describeFabricRollState(roll, spks, []) };
     }
     const mtf = fabricMotifs.find((m) => m.id === roll.motifId);
     return { valid: true, label: `${mtf?.motifName ?? roll.motifId} (${roll.yardInitial} yd)` };
   };
+
+  const selectableCuttingRolls = useMemo<ScannerSelectableItem[]>(
+    () =>
+      fabricRolls
+        .filter((r) => r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk')
+        .map((r) => {
+          const mtf = fabricMotifs.find((m) => m.id === r.motifId);
+          const spkObj = r.spkId ? spks.find((s) => s.id === r.spkId) : undefined;
+          return {
+            qrCode: r.qrCode,
+            title: `${mtf?.motifCode ?? r.motifId} — ${mtf?.motifName ?? r.motifId} (${padRollNum(r.rollNumber)})`,
+            subtitle: `${spkObj?.spkCode ?? 'Meja Gelar'} • ${r.supplierName}`,
+            metaRight: `${formatQty(r.yardInitial, 'Yd')}`,
+          };
+        }),
+    [fabricRolls, fabricMotifs, spks],
+  );
 
   const handleScannedSingle = (qrCodes: string[]) => {
     const code = normalizeQrPayload(qrCodes[0] ?? '');
@@ -106,6 +125,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
         subtitle="Khusus roll cacat di Meja Gelar (Kain Oke tidak perlu scan ulang)"
         mode="single"
         validateCode={validateCuttingRollQr}
+        selectableItems={selectableCuttingRolls}
         onCommitBatch={handleScannedSingle}
         onClose={onCloseScanner}
       />

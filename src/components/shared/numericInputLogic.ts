@@ -2,6 +2,7 @@ export interface NumericSanitizeOptions {
   allowDecimal?: boolean;
   maxDecimals?: number;
   allowNegative?: boolean;
+  formatThousands?: boolean;
 }
 
 export interface NumericCommitOptions {
@@ -12,6 +13,7 @@ export interface NumericCommitOptions {
   allowNegative?: boolean;
   allowEmpty?: boolean;
   emptyFallback?: number;
+  formatThousands?: boolean;
 }
 
 export interface NumericStepOptions {
@@ -21,11 +23,54 @@ export interface NumericStepOptions {
   allowDecimal?: boolean;
   maxDecimals?: number;
   allowNegative?: boolean;
+  formatThousands?: boolean;
 }
 
-export function formatNumericValue(value: number | null): string {
+const idThousandFormatter = new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 0,
+});
+
+export function formatNumericValue(
+  value: number | null,
+  opts?: { formatThousands?: boolean },
+): string {
   if (value === null || !Number.isFinite(value)) return '';
-  return Object.is(value, -0) ? '0' : String(value);
+  const normalized = Object.is(value, -0) ? 0 : value;
+  if (opts?.formatThousands) {
+    const rounded = Math.round(normalized);
+    const safe = Object.is(rounded, -0) ? 0 : rounded;
+    const absFormatted = idThousandFormatter.format(Math.abs(safe));
+    return safe < 0 ? `-${absFormatted}` : absFormatted;
+  }
+  return String(normalized);
+}
+
+export function computeFormattedCaretIndex(
+  rawBeforeCursor: string,
+  nextFormattedDraft: string,
+  allowNegative = false,
+): number {
+  const stripped = rawBeforeCursor.replace(/rp/gi, '').replace(/\s+/g, '');
+  const hasNegative = allowNegative && stripped.startsWith('-');
+  const unsigned = hasNegative ? stripped.slice(1) : stripped;
+  let digits = unsigned.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+  if (digits === '0' && nextFormattedDraft !== '0' && nextFormattedDraft !== '-0') {
+    digits = '';
+  }
+  const targetCount = (hasNegative ? 1 : 0) + digits.length;
+  if (targetCount === 0) return 0;
+
+  let seen = 0;
+  for (let i = 0; i < nextFormattedDraft.length; i += 1) {
+    const ch = nextFormattedDraft[i];
+    if ((ch >= '0' && ch <= '9') || (allowNegative && i === 0 && ch === '-')) {
+      seen += 1;
+      if (seen === targetCount) {
+        return i + 1;
+      }
+    }
+  }
+  return nextFormattedDraft.length;
 }
 
 export function shouldSyncNumericDraft(
@@ -64,6 +109,28 @@ export function sanitizeNumericDraft(
   const allowDecimal = Boolean(opts.allowDecimal);
   const maxDecimals = Math.max(0, opts.maxDecimals ?? 2);
   const allowNegative = Boolean(opts.allowNegative);
+  const useThousands = Boolean(opts.formatThousands && !allowDecimal);
+
+  if (useThousands) {
+    const stripped = raw.replace(/rp/gi, '').replace(/\s+/g, '');
+    const isNegative = allowNegative && stripped.startsWith('-');
+    const unsigned = isNegative ? stripped.slice(1) : stripped;
+    let body = unsigned.replace(/[^0-9]/g, '');
+    body = body.replace(/^0+(?=\d)/, '');
+
+    if (body === '') {
+      return { draft: isNegative ? '-' : '', parsed: null };
+    }
+    const absNum = Number(body);
+    if (!Number.isFinite(absNum)) {
+      return { draft: isNegative ? '-' : '', parsed: null };
+    }
+    const formatted = idThousandFormatter.format(absNum);
+    return {
+      draft: isNegative ? `-${formatted}` : formatted,
+      parsed: isNegative ? (absNum === 0 ? 0 : -absNum) : absNum,
+    };
+  }
 
   const normalized = allowDecimal ? raw.replace(/,/g, '.') : raw;
   const trimmedStart = normalized.trimStart();
@@ -102,6 +169,8 @@ export function commitNumericDraft(
   opts: NumericCommitOptions = {},
 ): { value: number | null; draft: string } {
   const allowDecimal = Boolean(opts.allowDecimal);
+  const useThousands = Boolean(opts.formatThousands && !allowDecimal);
+  const formatOpts = { formatThousands: useThousands };
   const trimmed = draft.trim();
   const isBlankOrPartial =
     trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.';
@@ -117,11 +186,15 @@ export function commitNumericDraft(
           ? Math.max(0, opts.min)
           : 0;
     const committed = roundAndClamp(fallback, opts);
-    return { value: committed, draft: formatNumericValue(committed) };
+    return { value: committed, draft: formatNumericValue(committed, formatOpts) };
   }
 
-  const normalized = allowDecimal ? trimmed.replace(/,/g, '.') : trimmed;
-  const parsed = Number(normalized);
+  const normalized = useThousands
+    ? trimmed.replace(/rp/gi, '').replace(/[\s.]/g, '')
+    : allowDecimal
+      ? trimmed.replace(/,/g, '.')
+      : trimmed;
+  const parsed = normalized === '' || normalized === '-' ? Number.NaN : Number(normalized);
   if (!Number.isFinite(parsed)) {
     if (opts.allowEmpty) {
       return { value: null, draft: '' };
@@ -133,11 +206,11 @@ export function commitNumericDraft(
           ? Math.max(0, opts.min)
           : 0;
     const committed = roundAndClamp(fallback, opts);
-    return { value: committed, draft: formatNumericValue(committed) };
+    return { value: committed, draft: formatNumericValue(committed, formatOpts) };
   }
 
   const committed = roundAndClamp(parsed, opts);
-  return { value: committed, draft: formatNumericValue(committed) };
+  return { value: committed, draft: formatNumericValue(committed, formatOpts) };
 }
 
 export function stepNumericValue(
@@ -162,8 +235,16 @@ export function stepNumericValue(
 export function toggleNumericSign(
   draft: string,
   currentValue: number | null,
-  opts: { min?: number; max?: number; allowDecimal?: boolean; maxDecimals?: number; allowEmpty?: boolean } = {},
+  opts: {
+    min?: number;
+    max?: number;
+    allowDecimal?: boolean;
+    maxDecimals?: number;
+    allowEmpty?: boolean;
+    formatThousands?: boolean;
+  } = {},
 ): { value: number | null; draft: string } {
+  const useThousands = Boolean(opts.formatThousands && !opts.allowDecimal);
   const trimmed = draft.trim();
   if (trimmed === '' || trimmed === '0') {
     return { value: opts.allowEmpty ? null : 0, draft: '-' };
@@ -171,8 +252,12 @@ export function toggleNumericSign(
   if (trimmed === '-') {
     return { value: opts.allowEmpty ? null : 0, draft: '' };
   }
-  const normalized = opts.allowDecimal ? trimmed.replace(/,/g, '.') : trimmed;
-  const parsed = Number(normalized);
+  const normalized = useThousands
+    ? trimmed.replace(/rp/gi, '').replace(/[\s.]/g, '')
+    : opts.allowDecimal
+      ? trimmed.replace(/,/g, '.')
+      : trimmed;
+  const parsed = normalized === '' || normalized === '-' ? Number.NaN : Number(normalized);
   const base = Number.isFinite(parsed) ? parsed : currentValue;
   if (base === null || !Number.isFinite(base) || base === 0) {
     return { value: opts.allowEmpty ? null : 0, draft: trimmed.startsWith('-') ? '' : '-' };
@@ -181,5 +266,5 @@ export function toggleNumericSign(
     ...opts,
     allowNegative: true,
   });
-  return { value: negated, draft: formatNumericValue(negated) };
+  return { value: negated, draft: formatNumericValue(negated, { formatThousands: useThousands }) };
 }

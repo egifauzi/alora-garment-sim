@@ -12,6 +12,8 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT NOT NULL UNIQUE,
+  -- Hybrid account identifier: short username mapped to synthetic <username>@internal.aloragarment.id for future Supabase Auth cutover
+  username TEXT UNIQUE,
   full_name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (
     role IN (

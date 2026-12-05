@@ -32,6 +32,7 @@ export const LaporanValuasiPage: React.FC = () => {
     valuationReport,
     getValuationByPeriod,
     settleRollFinancePrice,
+    correctConfirmedRollPrice,
     upsertMasterModel,
     navigateToTab,
   } = useAloraStore();
@@ -151,6 +152,7 @@ export const LaporanValuasiPage: React.FC = () => {
             wasteLogs={wasteLogs}
             currentUser={currentUser}
             onSettleRollPrice={settleRollFinancePrice}
+            onCorrectRollPrice={correctConfirmedRollPrice}
             onFeedback={setFeedback}
           />
         )}

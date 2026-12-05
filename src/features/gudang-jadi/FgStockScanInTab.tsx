@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { ScannerModal, StatusBadge } from '../../components/shared';
-import type { StagedScanValidation } from '../../components/shared';
+import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
   FgTrackingMode,
@@ -167,6 +167,28 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     };
   };
 
+  const selectableScanInItems = useMemo<ScannerSelectableItem[]>(() => {
+    if (!scanTargetBatch) return [];
+    if (scanTargetBatch.trackingMode === 'batch') {
+      return [
+        {
+          qrCode: scanTargetBatch.batchQr,
+          title: `Master Batch ${scanTargetBatch.batchQr}`,
+          subtitle: `Grade ${scanTargetBatch.grade} • Rak ${rackInput}`,
+          metaRight: `${scanTargetBatch.initialPcs} Pcs`,
+        },
+      ];
+    }
+    return fgUnits
+      .filter((u) => u.batchId === scanTargetBatch.id && u.status === 'pending_scan_in')
+      .map((u) => ({
+        qrCode: u.unitQr,
+        title: `Polybag Ukuran ${u.sizeLabel}`,
+        subtitle: `Batch ${scanTargetBatch.batchQr} • Grade ${scanTargetBatch.grade}`,
+        metaRight: '1 Pcs',
+      }));
+  }, [scanTargetBatch, rackInput, fgUnits]);
+
   const handleCommitScanIn = (qrCodes: string[]) => {
     if (!scanTargetBatch) return;
     const res = scanInFgBatchOrUnits({
@@ -303,6 +325,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         }
         mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
         validateCode={validateScanInCode}
+        selectableItems={selectableScanInItems}
         onCommitBatch={handleCommitScanIn}
         onClose={() => setScanTargetBatch(null)}
       />

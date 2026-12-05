@@ -103,13 +103,20 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                 </div>
               ) : null}
               {showFinancials ? (
-                <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-[11px]">
+                <div className="col-span-2 flex items-start justify-between gap-2 border-t border-alora-border pt-1.5 text-[11px]">
                   <span className="text-[#334155]">Harga Beli / Yard</span>
-                  <span className="font-mono font-semibold text-[#14171A]">
-                    {roll.priceStatus === 'pending_finance'
-                      ? 'Menunggu Nota'
-                      : formatRp(roll.pricePerYardRp, currentUser)}
-                  </span>
+                  <div className="text-right">
+                    <span className="font-mono font-semibold text-[#14171A]">
+                      {roll.priceStatus === 'pending_finance'
+                        ? 'Menunggu Nota'
+                        : formatRp(roll.pricePerYardRp, currentUser)}
+                    </span>
+                    {roll.priceStatus !== 'pending_finance' && roll.priceCorrectionNote ? (
+                      <div className="mt-0.5 font-sans text-[10px] font-normal text-[#526071]">
+                        {roll.priceCorrectionNote}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
             </div>

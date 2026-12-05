@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, ScannerModal } from '../../components/shared';
-import type { StagedScanValidation } from '../../components/shared';
+import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { FgOutboundFormCard } from './FgOutboundFormCard';
 import { FgOutboundHistoryTable } from './FgOutboundHistoryTable';
@@ -74,6 +74,17 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
       (u) => u.batchId === selectedBatch.id && u.status === 'in_stock'
     );
   }, [fgUnits, selectedBatch]);
+
+  const selectableOutboundUnits = useMemo<ScannerSelectableItem[]>(
+    () =>
+      inStockUnitsForSelected.map((u) => ({
+        qrCode: u.unitQr,
+        title: `Polybag Ukuran ${u.sizeLabel}`,
+        subtitle: `Batch ${selectedBatch?.batchQr ?? ''} • Rak ${selectedBatch?.rackLocation ?? ''}`,
+        metaRight: 'Siap Kirim',
+      })),
+    [inStockUnitsForSelected, selectedBatch],
+  );
 
   const fullDestination = useMemo(() => {
     const extra = channelNote.trim();
@@ -194,6 +205,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         subtitle={`Tujuan: ${fullDestination}`}
         mode="staged_batch"
         validateCode={validateOutboundUnit}
+        selectableItems={selectableOutboundUnits}
         onCommitBatch={(qrs) => {
           setScannerOpen(false);
           setStagedUnitQrs(qrs);
