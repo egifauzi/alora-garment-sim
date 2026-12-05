@@ -111,7 +111,7 @@ export const DevFloatingPanel: React.FC = () => {
                   className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-alora-gold/45 bg-alora-navy-dark px-3 py-2 text-xs font-semibold text-alora-gold-light hover:bg-alora-navy-light"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  Putar Ulang 3D Splash
+                  Putar Ulang Splash
                 </button>
               </div>
             </div>

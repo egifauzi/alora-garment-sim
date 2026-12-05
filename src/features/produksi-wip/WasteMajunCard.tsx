@@ -160,7 +160,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
       )}
 
       {wasteLogs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada catatan karung Waste / Majun.</div>
+        <div className="p-6 text-center text-xs text-[#334155]">Belum ada catatan karung Waste / Majun.</div>
       ) : (
         <>
           <div className="divide-y divide-alora-border md:hidden">
@@ -173,7 +173,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                       <span className="font-mono font-bold tabular-nums text-[#14171A]">{formatQty(w.weightKg, 'Kg')}</span>
                       {spk && <span className="font-mono text-[11px] font-semibold text-alora-navy">({spk.spkCode})</span>}
                     </div>
-                    <div className="mt-0.5 text-[#5A6065]">{w.buyerNotes || 'Karung Majun'}</div>
+                    <div className="mt-0.5 text-[#334155]">{w.buyerNotes || 'Karung Majun'}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       {w.status === 'sold' ? (
                         <StatusBadge label={`Terjual ${w.soldDate ?? ''}`} tone="success" mono />
@@ -202,7 +202,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-2.5">Tanggal</th>
                   <th className="px-4 py-2.5">SPK / Catatan</th>
                   <th className="px-4 py-2.5 text-right">Berat</th>
@@ -216,7 +216,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
                   return (
                     <tr key={w.id} className="hover:bg-alora-linen/40">
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(w.createdAt)}</td>
+                      <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(w.createdAt)}</td>
                       <td className="px-4 py-2.5">
                         {spk && <span className="mr-1.5 font-mono font-semibold text-alora-navy">{spk.spkCode}</span>}
                         <span className="text-[#14171A]">{w.buyerNotes || 'Karung Majun'}</span>
@@ -245,7 +245,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                               Catat Terjual
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#8C9298]">Selesai</span>
+                            <span className="text-[11px] text-[#526071]">Selesai</span>
                           )}
                         </td>
                       )}

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { History, Printer } from 'lucide-react';
 import { StatusBadge } from '../../components/shared';
+import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
 
 interface QuickAddWorkerFormProps {
+  workers: Worker[];
   onUpsertWorker: (params: {
     id?: string;
     workerCode: string;
@@ -18,12 +20,16 @@ interface QuickAddWorkerFormProps {
 }
 
 export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
+  workers,
   onUpsertWorker,
   onDone,
 }) => {
-  const [workerCode, setWorkerCode] = useState('');
-  const [workerName, setWorkerName] = useState('');
   const [workerType, setWorkerType] = useState<WorkerType>('penjahit_internal');
+  const [workerCode, setWorkerCode] = useState(() =>
+    suggestNextWorkerCode(workers, 'penjahit_internal')
+  );
+  const [codeManuallyEdited, setCodeManuallyEdited] = useState(false);
+  const [workerName, setWorkerName] = useState('');
   const [mandorGroup, setMandorGroup] = useState('Mandor Blok A');
   const [workerPhone, setWorkerPhone] = useState('');
 
@@ -39,7 +45,9 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
     });
     onDone(res);
     if (res.ok) {
-      setWorkerCode('');
+      const nextList = res.data ? [...workers, res.data] : workers;
+      setWorkerCode(suggestNextWorkerCode(nextList, workerType));
+      setCodeManuallyEdited(false);
       setWorkerName('');
       setWorkerPhone('');
     }
@@ -59,7 +67,10 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           required
           placeholder="JHT-004"
           value={workerCode}
-          onChange={(e) => setWorkerCode(e.target.value)}
+          onChange={(e) => {
+            setWorkerCode(e.target.value.toUpperCase());
+            setCodeManuallyEdited(true);
+          }}
           className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase"
         />
       </div>
@@ -82,7 +93,13 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         </label>
         <select
           value={workerType}
-          onChange={(e) => setWorkerType(e.target.value as WorkerType)}
+          onChange={(e) => {
+            const nextType = e.target.value as WorkerType;
+            setWorkerType(nextType);
+            if (!codeManuallyEdited) {
+              setWorkerCode(suggestNextWorkerCode(workers, nextType));
+            }
+          }}
           className="min-h-11 w-full min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-white pl-3 pr-9 py-2 text-xs text-[#14171A]"
         >
           <option value="penjahit_internal">Penjahit Internal</option>

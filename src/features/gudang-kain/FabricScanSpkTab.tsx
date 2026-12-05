@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, QrCode } from 'lucide-react';
-import { ScannerModal, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
 import type { StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
@@ -65,6 +65,11 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const selectedSpk = useMemo(
     () => activeSpks.find((s) => s.id === selectedSpkId) ?? null,
     [activeSpks, selectedSpkId]
+  );
+
+  const selectedModel = useMemo(
+    () => (selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined),
+    [selectedSpk, modelMap]
   );
 
   const selectedSpkMotifRows = useMemo(
@@ -182,7 +187,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
           </div>
 
           {pendingScanInRolls.length === 0 ? (
-            <div className="rounded-xl border border-alora-border bg-alora-linen py-7 text-center text-xs text-[#5A6065]">
+            <div className="rounded-xl border border-alora-border bg-alora-linen py-7 text-center text-xs text-[#334155]">
               Seluruh roll kain sudah tersimpan di rak gudang.
             </div>
           ) : (
@@ -194,18 +199,26 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                     key={roll.id}
                     className="flex items-center justify-between gap-3 p-3.5 text-xs"
                   >
-                    <div>
-                      <div className="font-mono font-bold text-[#14171A]">
-                        {roll.qrCode}{' '}
-                        <span className="text-alora-navy">
-                          ({padRollNum(roll.rollNumber)})
-                        </span>
-                      </div>
-                      <div className="mt-0.5 font-medium text-[#14171A]">
-                        {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
-                      </div>
-                      <div className="text-[11px] text-[#5A6065]">
-                        Terima {formatDateWib(roll.receivedAt, true)}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={motif?.photoUrl}
+                        alt={motif?.motifName ?? roll.motifId}
+                        fallbackCode={motif?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-mono font-bold text-[#14171A]">
+                          {roll.qrCode}{' '}
+                          <span className="text-alora-navy">
+                            ({padRollNum(roll.rollNumber)})
+                          </span>
+                        </div>
+                        <div className="mt-0.5 font-medium text-[#14171A]">
+                          {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
+                        </div>
+                        <div className="text-[11px] text-[#334155]">
+                          Terima {formatDateWib(roll.receivedAt, true)}
+                        </div>
                       </div>
                     </div>
                     <div className="text-right font-mono text-sm font-extrabold tabular-nums text-alora-navy">
@@ -270,6 +283,24 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
 
           {selectedSpk ? (
             <div className="divide-y divide-alora-border rounded-xl border border-alora-border">
+              {selectedModel ? (
+                <div className="flex items-center gap-2.5 bg-alora-linen/60 px-3.5 py-2.5 text-xs">
+                  <EntityThumbnail
+                    src={selectedModel.samplePhotoUrl}
+                    alt={selectedModel.modelName}
+                    fallbackCode={selectedModel.modelCode}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-[#14171A]">
+                      {selectedModel.modelName}
+                    </div>
+                    <div className="font-mono text-[11px] text-[#334155]">
+                      {selectedSpk.spkCode} • {selectedModel.modelCode}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
               {selectedSpkMotifRows.map((sm) => {
                 const motif = motifMap.get(sm.motifId);
                 const issuedCount = fabricRolls.filter(
@@ -287,12 +318,20 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 return (
                   <div key={sm.id} className="space-y-2 p-3.5 text-xs">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="font-semibold text-[#14171A]">
-                          {motif?.motifName ?? sm.motifId} ({motif?.colorVariant})
-                        </div>
-                        <div className="font-mono text-[11px] text-[#5A6065]">
-                          {motif?.motifCode}
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <EntityThumbnail
+                          src={motif?.photoUrl}
+                          alt={motif?.motifName ?? sm.motifId}
+                          fallbackCode={motif?.motifCode}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#14171A]">
+                            {motif?.motifName ?? sm.motifId} ({motif?.colorVariant})
+                          </div>
+                          <div className="font-mono text-[11px] text-[#334155]">
+                            {motif?.motifCode}
+                          </div>
                         </div>
                       </div>
                       <div className="font-mono text-xs font-bold tabular-nums text-alora-navy">

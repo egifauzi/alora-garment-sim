@@ -107,21 +107,6 @@ export const SpkKoordinatorPage: React.FC = () => {
         )}
       </div>
 
-      {feedback && (
-        <div
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-medium ${
-            feedback.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.text}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="rounded-lg p-1 hover:bg-black/5">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       <MinStockBannerDrawer alerts={minStockAlerts} />
 
       {/* Physical KPI Strip */}
@@ -164,7 +149,10 @@ export const SpkKoordinatorPage: React.FC = () => {
             <button
               key={item.id}
               type="button"
-              onClick={() => setSubTab(item.id)}
+              onClick={() => {
+                setSubTab(item.id);
+                setFeedback(null);
+              }}
               className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                 active
                   ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
@@ -186,6 +174,21 @@ export const SpkKoordinatorPage: React.FC = () => {
           );
         })}
       </div>
+
+      {feedback && (
+        <div
+          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-medium ${
+            feedback.ok
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              : 'border-red-300 bg-red-50 text-red-900'
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <button type="button" onClick={() => setFeedback(null)} className="rounded-lg p-1 hover:bg-black/5">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {subTab === 'daftar_spk' && (
         <SpkMonitoringTable

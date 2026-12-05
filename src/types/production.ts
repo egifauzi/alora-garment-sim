@@ -98,6 +98,7 @@ export interface QcInspection {
   permakMetersUsed: number;
   gradeBKainPcs: number;
   gradeBJahitPcs: number;
+  idempotencyKey?: string;
   notes?: string;
   inspectedAt: string;
 }

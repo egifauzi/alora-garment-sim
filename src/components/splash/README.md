@@ -1,22 +1,35 @@
-# Alora Garment Reusable 3D Splash Screen (`src/components/splash`)
+# Alora Garment Lottie Logo Reveal Splash Screen (`src/components/splash`)
 
-Standalone WebGL Three.js intro featuring a procedural 3D silk cloth wave on Alora Deep Navy (`#0B1D3A`) and an extruded brushed-gold Alora Garment monogram with animated specular light sweep and graceful SVG fallback.
+Ringan, tajam di segala resolusi, dan ramah aksesibilitas: splash screen ini menggantikan adegan WebGL Three.js dengan animasi vektor Bodymovin/Lottie murni (`aloraLogoRevealLottie.json`, `< 20 KB`) yang mengikuti geometri resmi emblem `AloraLogo.tsx` (`viewBox="0 0 64 64"`).
 
-## Copy-Paste Reuse (AI Automation Webapp / Company Profile)
-1. Install dependencies in the target React + Vite project:
+## Arsitektur Animasi (`aloraLogoRevealLottie.json`)
+- **Format**: Bodymovin `5.9.6`, `60 fps`, `0..126` frame (`2.1s`), kanvas `320×320`, 100% vector shape layers tanpa raster, ekspresi, atau efek berat.
+- **Palet Resmi**: Deep Navy `#0B1D3A`, Brushed Gold `#B5895A` / `#DFC198`, Warm Silk `#F6EFE2`.
+- **Urutan Reveal**:
+  1. Cincin hairline atelier emas (`#B5895A`) trim-path `0% → 100%` (frame `0..44`).
+  2. Benang emas di belakang monogram trim-path (frame `10..52`).
+  3. Pilar monogram Serif `A` (`#B5895A` + highlight `#DFC198`) dengan build-on scale uniform `88% → 103% → 100%` (frame `16..56`, tanpa skew/distorsi).
+  4. Pita kain sutra `#F6EFE2` + aksen jahitan `#B5895A` (frame `32..70`).
+  5. Jarum jahit diagonal `#DFC198` + mata jarum `#0B1D3A` (frame `42..80`).
+  6. Settled hold stabil sampai frame `126` (`~0.76s` hold utuh).
+
+## Aksesibilitas & Fallback
+- `prefers-reduced-motion: reduce` dipantau via `window.matchMedia` + listener `change`: animasi langsung berhenti di frame akhir utuh (`goToAndStop(110, true)`) dan transisi keluar beralih dari slide ke fade opacity `200ms`.
+- Dilengkapi `SplashLottieBoundary` dan listener `error` yang fallback otomatis ke `<AloraLogo variant="navy" size="lg" showWordmark={false} />`.
+
+## Penggunaan Ulang
+1. Instal dependensi di proyek React + Vite target:
    ```bash
-   npm install three
-   npm install -D @types/three
+   npm install lottie-react
    ```
-2. Copy the `src/components/splash/` folder and `src/components/brand/AloraLogo.tsx`.
-3. Ensure `Cormorant Garamond` and `JetBrains Mono` fonts + `#0B1D3A` / `#D4AF7A` tokens are loaded.
-4. Lazy-mount in your root `App.tsx`:
+2. Salin folder `src/components/splash/` dan `src/components/brand/AloraLogo.tsx`.
+3. Lazy-mount di root `App.tsx`:
    ```tsx
    const AloraSplashScreen = React.lazy(() => import('./components/splash/AloraSplashScreen'));
 
    <Suspense fallback={null}>
      <AloraSplashScreen
-       subtitle="AI PRODUCT MODELLING STUDIO"
+       subtitle="ATELIER & MANUFACTURING SYSTEM"
        oncePerSession
        durationMs={2400}
      />

@@ -285,6 +285,7 @@ CREATE TABLE IF NOT EXISTS public.qc_inspections (
   permak_meters_used NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (permak_meters_used >= 0),
   grade_b_kain_pcs INTEGER NOT NULL DEFAULT 0 CHECK (grade_b_kain_pcs >= 0),
   grade_b_jahit_pcs INTEGER NOT NULL DEFAULT 0 CHECK (grade_b_jahit_pcs >= 0),
+  idempotency_key TEXT UNIQUE,
   notes TEXT,
   inspected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

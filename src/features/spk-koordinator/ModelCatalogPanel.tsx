@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import type { ClosureType, MasterModel } from '../../types';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export const CLOSURE_LABEL: Record<ClosureType, string> = {
   button: 'Kancing',
@@ -28,7 +28,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
         <h2 className="font-display text-sm font-bold text-[#14171A]">
           Katalog Model Pakaian ({models.length})
         </h2>
-        <p className="text-xs text-[#5A6065]">Spesifikasi fisik model, foto sampel &amp; titik kancing</p>
+        <p className="text-xs text-[#334155]">Spesifikasi fisik model, foto sampel &amp; titik kancing</p>
       </div>
       {canWrite && (
         <button
@@ -42,7 +42,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
     </div>
 
     {models.length === 0 ? (
-      <div className="p-8 text-center text-xs text-[#5A6065]">Belum ada Master Model terdaftar.</div>
+      <div className="p-8 text-center text-xs text-[#334155]">Belum ada Master Model terdaftar.</div>
     ) : (
       <>
         <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
@@ -52,17 +52,12 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
               className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen/60 p-3.5"
             >
               <div className="flex min-w-0 items-center gap-3">
-                {m.samplePhotoUrl ? (
-                  <img
-                    src={m.samplePhotoUrl}
-                    alt={m.modelName}
-                    className="h-12 w-12 shrink-0 rounded-lg border border-alora-border object-cover"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-alora-border bg-white font-mono text-[10px] font-bold text-[#5A6065]">
-                    {m.modelCode.slice(0, 6)}
-                  </div>
-                )}
+                <EntityThumbnail
+                  src={m.samplePhotoUrl}
+                  alt={m.modelName}
+                  fallbackCode={m.modelCode}
+                  size="lg"
+                />
                 <div className="min-w-0">
                   <div className="font-mono text-[11px] font-bold text-alora-navy">{m.modelCode}</div>
                   <div className="truncate text-xs font-semibold text-[#14171A]">{m.modelName}</div>
@@ -91,7 +86,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="px-5 py-3">Kode</th>
                 <th className="px-5 py-3">Nama Model</th>
                 <th className="px-5 py-3">Kategori</th>
@@ -106,17 +101,16 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                   <td className="px-5 py-3 font-mono font-bold tabular-nums text-alora-navy">{m.modelCode}</td>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2.5">
-                      {m.samplePhotoUrl && (
-                        <img
-                          src={m.samplePhotoUrl}
-                          alt={m.modelName}
-                          className="h-8 w-8 shrink-0 rounded-md border border-alora-border object-cover"
-                        />
-                      )}
+                      <EntityThumbnail
+                        src={m.samplePhotoUrl}
+                        alt={m.modelName}
+                        fallbackCode={m.modelCode}
+                        size="md"
+                      />
                       <span className="font-semibold text-[#14171A]">{m.modelName}</span>
                     </div>
                   </td>
-                  <td className="px-5 py-3 text-[#5A6065]">{m.category}</td>
+                  <td className="px-5 py-3 text-[#334155]">{m.category}</td>
                   <td className="px-5 py-3">
                     <StatusBadge
                       label={CLOSURE_LABEL[m.closureType]}

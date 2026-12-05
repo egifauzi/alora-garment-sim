@@ -1,10 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckSquare, QrCode, Truck } from 'lucide-react';
-import {
-  ConfirmDialog,
-  ScannerModal,
-  StatusBadge,
-} from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
 import type { StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { FgOutboundHistoryTable } from './FgOutboundHistoryTable';
@@ -70,6 +66,10 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
     () => readyBatches.find((b) => b.id === selectedBatchId) ?? null,
     [readyBatches, selectedBatchId]
   );
+  const selectedSpk = selectedBatch ? spkMap.get(selectedBatch.spkId) : undefined;
+  const selectedModel = selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined;
+  const selectedSpkMotif = selectedBatch ? spkMotifMap.get(selectedBatch.spkMotifId) : undefined;
+  const selectedMotif = selectedSpkMotif ? motifMap.get(selectedSpkMotif.motifId) : undefined;
 
   const inStockUnitsForSelected = useMemo(() => {
     if (!selectedBatch || selectedBatch.trackingMode !== 'per_pcs') return [];
@@ -175,7 +175,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
           </div>
 
           {readyBatches.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#5A6065]">
+            <div className="p-6 text-center text-xs text-[#334155]">
               Belum ada stok barang jadi siap jual di rak.
             </div>
           ) : (
@@ -245,6 +245,33 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
                 </div>
               </div>
 
+              {selectedBatch ? (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3.5 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={selectedModel?.samplePhotoUrl}
+                      alt={selectedModel?.modelName ?? selectedBatch.spkId}
+                      secondarySrc={selectedMotif?.photoUrl}
+                      secondaryAlt={selectedMotif?.motifName}
+                      fallbackCode={selectedModel?.modelCode}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-bold text-[#14171A]">
+                        {selectedModel?.modelName ?? selectedBatch.spkId}
+                      </div>
+                      <div className="truncate text-[11px] text-[#334155]">
+                        {selectedMotif ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})` : selectedBatch.spkMotifId} • Rak {selectedBatch.rackLocation}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                    <StatusBadge label={`Grade ${selectedBatch.grade}`} tone={selectedBatch.grade === 'A' ? 'navy' : 'warning'} />
+                    <span className="font-extrabold text-alora-navy">{selectedBatch.inStockPcs} Pcs</span>
+                  </div>
+                </div>
+              ) : null}
+
               {selectedBatch?.trackingMode === 'batch' ? (
                 <form
                   onSubmit={handleOpenBatchConfirm}
@@ -264,7 +291,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
                         className="min-h-11 sm:min-h-10 w-36 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums text-[#14171A]"
                       />
                     </div>
-                    <span className="pb-2 font-mono text-xs text-[#5A6065]">
+                    <span className="pb-2 font-mono text-xs text-[#334155]">
                       Sisa di rak:{' '}
                       <strong className="text-[#14171A]">
                         {Math.max(0, selectedBatch.inStockPcs - batchQty)} Pcs
@@ -362,21 +389,8 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         confirmLabel="Konfirmasi Kirim"
         details={[
           { label: 'Kode Batch', value: selectedBatch?.batchQr ?? '-' },
-          {
-            label: 'Metode Lacak',
-            value:
-              selectedBatch?.trackingMode === 'per_pcs'
-                ? 'Per Pcs (QR Polybag)'
-                : 'Per Batch',
-          },
-          {
-            label: 'Jumlah Dikirim',
-            value: `${
-              selectedBatch?.trackingMode === 'per_pcs'
-                ? stagedUnitQrs.length
-                : batchQty
-            } Pcs`,
-          },
+          { label: 'Metode Lacak', value: selectedBatch?.trackingMode === 'per_pcs' ? 'Per Pcs (QR Polybag)' : 'Per Batch' },
+          { label: 'Jumlah Dikirim', value: `${selectedBatch?.trackingMode === 'per_pcs' ? stagedUnitQrs.length : batchQty} Pcs` },
           { label: 'Tujuan', value: fullDestination },
         ]}
         onConfirm={handleExecuteOutbound}

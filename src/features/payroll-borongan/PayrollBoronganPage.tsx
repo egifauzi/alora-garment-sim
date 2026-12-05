@@ -297,6 +297,7 @@ export const PayrollBoronganPage: React.FC = () => {
 
         {showAddWorker && (
           <QuickAddWorkerForm
+            workers={workers}
             onUpsertWorker={upsertWorker}
             onDone={(res) => {
               setFeedback(res);

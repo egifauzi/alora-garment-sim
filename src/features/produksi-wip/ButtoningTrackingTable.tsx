@@ -34,7 +34,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
     </div>
 
     {buttoningAssignments.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada pencatatan Proses Kancing.</div>
+      <div className="p-6 text-center text-xs text-[#334155]">Belum ada pencatatan Proses Kancing.</div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">
@@ -76,7 +76,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
                 <th className="px-4 py-2.5">Mode</th>
                 <th className="px-4 py-2.5">Operator</th>

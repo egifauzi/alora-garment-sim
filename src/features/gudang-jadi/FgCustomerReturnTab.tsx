@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 
@@ -110,13 +110,13 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                 Catat Paket Retur Pelanggan / COD
               </h3>
             </div>
-            <span className="text-xs text-[#5A6065]">
+            <span className="text-xs text-[#334155]">
               Barang retur diperiksa ulang di modul Produksi QC sebelum siap jual kembali
             </span>
           </div>
 
           {shippedBatches.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#5A6065]">
+            <div className="p-6 text-center text-xs text-[#334155]">
               Belum ada batch terkirim yang dapat dicatat retur.
             </div>
           ) : (
@@ -220,7 +220,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
 
         {/* Mobile Cards (< 768px) */}
         {customerReturns.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+          <div className="py-8 text-center text-xs text-[#334155] md:hidden">
             Belum ada catatan retur pelanggan.
           </div>
         ) : (
@@ -235,15 +235,25 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
               return (
                 <div key={cr.id} className="space-y-2 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="font-mono text-xs font-bold text-[#14171A]">
-                        {batch?.batchQr ?? cr.batchId} • {spk?.spkCode}
-                      </div>
-                      <div className="text-sm font-bold text-[#14171A]">
-                        {mdl?.modelName ?? cr.spkId}
-                      </div>
-                      <div className="text-xs text-[#5A6065]">
-                        {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <EntityThumbnail
+                        src={mdl?.samplePhotoUrl}
+                        alt={mdl?.modelName ?? cr.spkId}
+                        secondarySrc={mtf?.photoUrl}
+                        secondaryAlt={mtf?.motifName}
+                        fallbackCode={mdl?.modelCode}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-bold text-[#14171A]">
+                          {batch?.batchQr ?? cr.batchId} • {spk?.spkCode}
+                        </div>
+                        <div className="text-sm font-bold text-[#14171A]">
+                          {mdl?.modelName ?? cr.spkId}
+                        </div>
+                        <div className="text-xs text-[#334155]">
+                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                        </div>
                       </div>
                     </div>
                     <span className="font-mono text-sm font-extrabold tabular-nums text-alora-navy">
@@ -271,7 +281,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs tabular-nums">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="py-3 px-4">Waktu Retur</th>
                 <th className="py-3 px-4">Batch &amp; SPK</th>
                 <th className="py-3 px-4">Model &amp; Motif</th>
@@ -284,7 +294,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
             <tbody className="divide-y divide-alora-border">
               {customerReturns.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#5A6065]">
+                  <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#334155]">
                     Belum ada catatan retur pelanggan.
                   </td>
                 </tr>
@@ -298,21 +308,33 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
 
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen/70">
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#5A6065]">
+                      <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
                         {formatDateWib(cr.returnedAt, true)}
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-mono font-bold text-[#14171A]">
                           {batch?.batchQr ?? cr.batchId}
                         </div>
-                        <div className="text-[11px] text-[#5A6065]">{spk?.spkCode}</div>
+                        <div className="text-[11px] text-[#334155]">{spk?.spkCode}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-[#14171A]">
-                          {mdl?.modelName ?? cr.spkId}
-                        </div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={mdl?.samplePhotoUrl}
+                            alt={mdl?.modelName ?? cr.spkId}
+                            secondarySrc={mtf?.photoUrl}
+                            secondaryAlt={mtf?.motifName}
+                            fallbackCode={mdl?.modelCode}
+                            size="md"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#14171A]">
+                              {mdl?.modelName ?? cr.spkId}
+                            </div>
+                            <div className="text-[11px] text-[#334155]">
+                              {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-[#14171A]">

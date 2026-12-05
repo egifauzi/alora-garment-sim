@@ -9,7 +9,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { StatusBadge, type ThermalLabelItem } from '../../components/shared';
+import { EntityThumbnail, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 
 export function buildThermalLabelsForBatch(params: {
   batch: FinishedGoodsBatch;
@@ -27,13 +27,16 @@ export function buildThermalLabelsForBatch(params: {
   const title = `${model?.modelName ?? 'Alora'} — ${motif?.motifName ?? ''}`;
 
   if (batch.trackingMode === 'per_pcs' && units.length > 0) {
-    return units.map((u) => ({
-      qrCode: u.unitQr,
-      title,
-      subtitle: `${spk?.spkCode ?? ''} • Size ${u.sizeLabel} • Grade ${batch.grade}`,
-      metaRight: u.sizeLabel,
-      isFinishedGoods: true,
-    }));
+    return units.map((u) => {
+      const sizeText = u.sizeLabel === 'MIX' ? 'Ukuran MIX' : `Size ${u.sizeLabel}`;
+      return {
+        qrCode: u.unitQr,
+        title,
+        subtitle: `${spk?.spkCode ?? ''} • ${sizeText} • Grade ${batch.grade}`,
+        metaRight: u.sizeLabel,
+        isFinishedGoods: true,
+      };
+    });
   }
 
   return [
@@ -74,26 +77,37 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
     </div>
 
     {fgBatches.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada batch serah terima Gudang Jadi.</div>
+      <div className="p-6 text-center text-xs text-[#334155]">Belum ada batch serah terima Gudang Jadi.</div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">
           {fgBatches.map((b) => {
             const spk = spks.find((s) => s.id === b.spkId);
+            const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
             const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
             const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
             const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
             return (
               <div key={b.id} className="flex items-center justify-between gap-3 p-4 text-xs">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
-                    <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} mono />
-                  </div>
-                  <div className="text-[#474D52]">{spk?.spkCode} — {mtf?.motifName}</div>
-                  <div className="font-mono text-[11px] tabular-nums text-[#5A6065]">
-                    {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'} • {b.rackLocation}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <EntityThumbnail
+                    src={mdl?.samplePhotoUrl}
+                    alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
+                    secondarySrc={mtf?.photoUrl}
+                    secondaryAlt={mtf?.motifName}
+                    fallbackCode={mdl?.modelCode}
+                    size="md"
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
+                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} mono />
+                    </div>
+                    <div className="text-[#334155]">{spk?.spkCode} — {mtf?.motifName}</div>
+                    <div className="font-mono text-[11px] tabular-nums text-[#334155]">
+                      {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'} • {b.rackLocation}
+                    </div>
                   </div>
                 </div>
                 <button
@@ -115,7 +129,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="px-4 py-2.5">Waktu</th>
                 <th className="px-4 py-2.5">QR Batch</th>
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
@@ -128,22 +142,35 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
             <tbody className="divide-y divide-alora-border">
               {fgBatches.map((b) => {
                 const spk = spks.find((s) => s.id === b.spkId);
+                const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
                 return (
                   <tr key={b.id} className="hover:bg-alora-linen/40">
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(b.createdAt, true)}</td>
+                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(b.createdAt, true)}</td>
                     <td className="px-4 py-2.5 font-mono font-bold tabular-nums text-[#14171A]">
                       {b.batchQr}{' '}
                       <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} mono />
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
-                      <span className="text-[#14171A]">{mtf?.motifName}</span>
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mdl?.samplePhotoUrl}
+                          alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
+                          secondarySrc={mtf?.photoUrl}
+                          secondaryAlt={mtf?.motifName}
+                          fallbackCode={mdl?.modelCode}
+                          size="md"
+                        />
+                        <div>
+                          <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
+                          <span className="text-[#14171A]">{mtf?.motifName}</span>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-[#474D52]">
+                    <td className="px-4 py-2.5 font-mono text-[11px] text-[#334155]">
                       {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} • {b.rackLocation} ({b.sizeLabel})
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{b.initialPcs} Pcs</td>

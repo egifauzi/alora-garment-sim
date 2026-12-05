@@ -15,6 +15,7 @@ export interface MotifMetrics {
   spkMotif: SpkMotifItem;
   motifCode: string;
   motifLabel: string;
+  motifPhotoUrl: string;
   targetRolls: number;
   rollsScannedOut: number;
   yardsIssuedGross: number;
@@ -123,6 +124,7 @@ export function buildSpkMonitoringRows(params: {
           spkMotif: sm,
           motifCode: mtf?.motifCode ?? sm.motifId,
           motifLabel: mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId,
+          motifPhotoUrl: mtf?.photoUrl ?? '',
           targetRolls: sm.targetRolls,
           rollsScannedOut: rollsForMotif.length,
           yardsIssuedGross,

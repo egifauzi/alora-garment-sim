@@ -16,12 +16,12 @@ export interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'border-alora-border bg-alora-linen text-[#474D52]',
+  neutral: 'border-[#94A3B8] bg-[#E2E8F0] text-[#1E293B]',
   navy: 'border-alora-navy bg-alora-navy text-white',
-  gold: 'border-alora-gold/45 bg-alora-gold-muted text-[#7A562D]',
-  success: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-  warning: 'border-amber-300 bg-amber-50 text-amber-900',
-  danger: 'border-red-300 bg-red-50 text-red-800',
+  gold: 'border-[#B5895A]/65 bg-[#F2E4D0] text-[#5C3A16]',
+  success: 'border-emerald-600/55 bg-emerald-100 text-emerald-950',
+  warning: 'border-amber-600/55 bg-amber-100 text-amber-950',
+  danger: 'border-red-600/55 bg-red-100 text-red-950',
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
@@ -32,7 +32,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-[11px] font-medium leading-tight ${
+      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-[11px] font-semibold leading-tight ${
         mono ? 'font-mono tabular-nums' : ''
       } ${TONE_CLASSES[tone]} ${className}`}
     >

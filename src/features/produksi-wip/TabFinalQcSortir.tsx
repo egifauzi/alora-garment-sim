@@ -17,7 +17,7 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { QcInspectionHistoryTable, QcQueueSidebar } from './QcQueueSidebar';
 
@@ -43,28 +43,19 @@ export interface TabFinalQcSortirProps {
     permakMetersUsed: number;
     gradeBKainPcs: number;
     gradeBJahitPcs: number;
+    idempotencyKey?: string;
     notes?: string;
   }) => ActionResult<QcInspection>;
   onResolveCustomerReturnQc: (params: { returnId: string; finalGrade: GarmentGrade }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
 }
 
+const EMPTY_DRAFT = { passedGradeAPcs: 0, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 0, gradeBJahitPcs: 0, notes: '' };
+
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
-  canWrite,
-  spks,
-  spkMotifs,
-  models,
-  fabricMotifs,
-  workers,
-  sewingAssignments,
-  buttoningAssignments,
-  qcInspections,
-  remnantPermakStocks,
-  customerReturns,
-  fgBatches,
-  onRecordQcInspection,
-  onResolveCustomerReturnQc,
-  onFeedback,
+  canWrite, spks, spkMotifs, models, fabricMotifs, workers,
+  sewingAssignments, buttoningAssignments, qcInspections, remnantPermakStocks,
+  customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onFeedback,
 }) => {
   const inspectableRows = useMemo(
     () => sewingAssignments.map((sa) => ({ assignment: sa, uninspectedPcs: getUninspectedAssignmentPcs(sa, qcInspections) })),
@@ -74,19 +65,26 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
     () => inspectableRows.find((r) => r.uninspectedPcs > 0)?.assignment.id ?? sewingAssignments[0]?.id ?? ''
   );
-  const [passedGradeAPcs, setPassedGradeAPcs] = useState<number>(0);
-  const [reworkSeamPcs, setReworkSeamPcs] = useState<number>(0);
-  const [reworkPanelPcs, setReworkPanelPcs] = useState<number>(0);
-  const [permakMetersUsed, setPermakMetersUsed] = useState<number>(0);
-  const [gradeBKainPcs, setGradeBKainPcs] = useState<number>(0);
-  const [gradeBJahitPcs, setGradeBJahitPcs] = useState<number>(0);
-  const [notes, setNotes] = useState<string>('');
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const { passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs, notes } = draft;
   const [confirmQcOpen, setConfirmQcOpen] = useState(false);
+  const [draftSeq, setDraftSeq] = useState<number>(1);
+  const [inlineSavedSummary, setInlineSavedSummary] = useState<string | null>(null);
 
   const selectedEntry = useMemo(
     () => inspectableRows.find((r) => r.assignment.id === selectedAssignmentId) ?? inspectableRows[0],
     [inspectableRows, selectedAssignmentId]
   );
+
+  const patchDraft = (patch: Partial<typeof EMPTY_DRAFT>) => {
+    if (inlineSavedSummary) setInlineSavedSummary(null);
+    setDraft((prev) => ({ ...prev, ...patch }));
+  };
+
+  const resetDraftInputs = () => {
+    setDraft(EMPTY_DRAFT);
+    setDraftSeq((s) => s + 1);
+  };
 
   useEffect(() => {
     if (!inspectableRows.some((r) => r.assignment.id === selectedAssignmentId)) {
@@ -100,18 +98,18 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
   useEffect(() => {
     if (!selectedEntry) return;
-    setPassedGradeAPcs(Math.max(0, selectedEntry.uninspectedPcs));
-    setReworkSeamPcs(0);
-    setReworkPanelPcs(0);
-    setPermakMetersUsed(0);
-    setGradeBKainPcs(0);
-    setGradeBJahitPcs(0);
-    setNotes('');
+    resetDraftInputs();
+    setInlineSavedSummary(null);
   }, [selectedEntry?.assignment.id]);
 
   const activeSa = selectedEntry?.assignment;
   const uninspectedCap = selectedEntry?.uninspectedPcs ?? 0;
+  const nextPendingRow = useMemo(
+    () => inspectableRows.find((r) => r.uninspectedPcs > 0 && r.assignment.id !== activeSa?.id),
+    [inspectableRows, activeSa?.id]
+  );
   const activeSpk = activeSa ? spks.find((s) => s.id === activeSa.spkId) : undefined;
+  const activeModel = activeSpk ? models.find((m) => m.id === activeSpk.modelId) : undefined;
   const activeSm = activeSa ? spkMotifs.find((m) => m.id === activeSa.spkMotifId) : undefined;
   const activeMotif = activeSm ? fabricMotifs.find((f) => f.id === activeSm.motifId) : undefined;
   const activeWorker = activeSa ? workers.find((w) => w.id === activeSa.workerId) : undefined;
@@ -155,10 +153,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
   const routePanelReworkToGradeB = (kind: 'kain' | 'jahit') => {
     const qty = reworkPanelPcs;
-    setReworkPanelPcs(0);
-    setPermakMetersUsed(0);
-    if (kind === 'kain') setGradeBKainPcs((prev) => prev + qty);
-    else setGradeBJahitPcs((prev) => prev + qty);
+    patchDraft(
+      kind === 'kain'
+        ? { reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: gradeBKainPcs + qty }
+        : { reworkPanelPcs: 0, permakMetersUsed: 0, gradeBJahitPcs: gradeBJahitPcs + qty }
+    );
   };
 
   const handleConfirmQc = () => {
@@ -173,8 +172,18 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
       permakMetersUsed: reworkPanelPcs > 0 ? permakMetersUsed : 0,
       gradeBKainPcs,
       gradeBJahitPcs,
+      idempotencyKey: `qc-draft-${activeSa.id}-${draftSeq}`,
       notes: notes.trim() || undefined,
     });
+    if (res.ok) {
+      const parts: string[] = [];
+      if (passedGradeAPcs > 0) parts.push(`Lolos Grade A ${passedGradeAPcs} Pcs`);
+      if (reworkSeamPcs + reworkPanelPcs > 0) parts.push(`Rework ${reworkSeamPcs + reworkPanelPcs} Pcs`);
+      if (gradeBKainPcs + gradeBJahitPcs > 0) parts.push(`Grade B ${gradeBKainPcs + gradeBJahitPcs} Pcs`);
+      const nextRem = Math.max(0, uninspectedCap - (passedGradeAPcs + gradeBKainPcs + gradeBJahitPcs));
+      resetDraftInputs();
+      setInlineSavedSummary(`Tersimpan: ${parts.join(', ')} • Sisa Belum QC: ${nextRem} Pcs`);
+    }
     onFeedback({ ok: res.ok, text: res.message });
   };
 
@@ -196,12 +205,16 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-alora-navy" />
+            <div className="flex items-center gap-2.5">
+              {activeSpk ? (
+                <EntityThumbnail src={activeModel?.samplePhotoUrl} alt={activeModel?.modelName ?? activeSpk.spkCode} secondarySrc={activeMotif?.photoUrl} secondaryAlt={activeMotif?.motifName} fallbackCode={activeModel?.modelCode} size="md" />
+              ) : (
+                <ShieldCheck className="h-4 w-4 text-alora-navy" />
+              )}
               <div>
                 <h2 className="font-display text-sm font-bold text-[#14171A]">Sortir Grade A / B &amp; Permak</h2>
                 {activeSpk && (
-                  <p className="text-[11px] text-[#5A6065]">{activeSpk.spkCode} • {activeWorker?.fullName} • {activeMotif?.motifName}</p>
+                  <p className="text-[11px] text-[#334155]">{activeSpk.spkCode} • {activeWorker?.fullName} • {activeMotif?.motifName}</p>
                 )}
               </div>
             </div>
@@ -214,8 +227,23 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           </div>
 
           {inspectableRows.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#5A6065]">
+            <div className="p-8 text-center text-xs text-[#334155]">
               Belum ada garapan penjahit yang siap diperiksa Final QC.
+            </div>
+          ) : uninspectedCap <= 0 ? (
+            <div className="space-y-3 p-6 text-center">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <p className="text-sm font-semibold text-[#14171A]">Seluruh garapan penjahit ini telah selesai diperiksa Final QC.</p>
+              {inlineSavedSummary && (
+                <div className="mx-auto max-w-md rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900">{inlineSavedSummary}</div>
+              )}
+              {nextPendingRow && (
+                <button type="button" onClick={() => setSelectedAssignmentId(nextPendingRow.assignment.id)} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                  Pilih Garapan Berikutnya
+                </button>
+              )}
             </div>
           ) : (
           <form
@@ -231,12 +259,19 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-3.5">
-                <label className="mb-1 block text-xs font-bold text-emerald-950">Lolos Grade A (Pcs)</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={passedGradeAPcs} onChange={(e) => setPassedGradeAPcs(toInt(e.target.value))} className="min-h-11 w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-xs font-bold text-emerald-950">Lolos Grade A (Pcs)</label>
+                  {canWrite && uninspectedCap > 0 && (
+                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="rounded-lg border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50">
+                      Isi Sisa ({uninspectedCap})
+                    </button>
+                  )}
+                </div>
+                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={passedGradeAPcs} onChange={(e) => patchDraft({ passedGradeAPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
               </div>
               <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5">
                 <label className="mb-1 block text-xs font-bold text-[#14171A]">Rework Jahitan (0m)</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={reworkSeamPcs} onChange={(e) => setReworkSeamPcs(toInt(e.target.value))} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={reworkSeamPcs} onChange={(e) => patchDraft({ reworkSeamPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
               </div>
             </div>
 
@@ -248,11 +283,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[#474D52]">Baju Ganti Panel (Pcs)</label>
-                  <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={reworkPanelPcs} onChange={(e) => setReworkPanelPcs(toInt(e.target.value))} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums" />
+                  <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={reworkPanelPcs} onChange={(e) => patchDraft({ reworkPanelPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums" />
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[#474D52]">Meter Kain Permak (m)</label>
-                  <input type="number" step="0.1" min={0} disabled={!canWrite || reworkPanelPcs <= 0} value={reworkPanelPcs > 0 ? permakMetersUsed : 0} onChange={(e) => setPermakMetersUsed(Math.max(0, Number(e.target.value) || 0))} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums disabled:opacity-50" />
+                  <input type="number" step="0.1" min={0} disabled={!canWrite || reworkPanelPcs <= 0} value={reworkPanelPcs > 0 ? permakMetersUsed : 0} onChange={(e) => patchDraft({ permakMetersUsed: Math.max(0, Number(e.target.value) || 0) })} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums disabled:opacity-50" />
                 </div>
               </div>
 
@@ -283,18 +318,25 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-red-200 bg-red-50/30 p-3.5">
                 <label className="mb-1 block text-xs font-bold text-red-950">Grade B — Cacat Kain</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={gradeBKainPcs} onChange={(e) => setGradeBKainPcs(toInt(e.target.value))} className="min-h-11 w-full rounded-xl border border-red-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={gradeBKainPcs} onChange={(e) => patchDraft({ gradeBKainPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-red-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
               </div>
               <div className="rounded-xl border border-red-200 bg-red-50/30 p-3.5">
                 <label className="mb-1 block text-xs font-bold text-red-950">Grade B — Cacat Jahit</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={gradeBJahitPcs} onChange={(e) => setGradeBJahitPcs(toInt(e.target.value))} className="min-h-11 w-full rounded-xl border border-red-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={gradeBJahitPcs} onChange={(e) => patchDraft({ gradeBJahitPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-red-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
               </div>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan QC (Opsional)</label>
-              <input type="text" disabled={!canWrite} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs" />
+              <input type="text" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs" />
             </div>
+
+            {inlineSavedSummary && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span>{inlineSavedSummary}</span>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-alora-border pt-3">
               <div className="font-mono text-xs tabular-nums">
@@ -317,23 +359,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         </div>
       </div>
 
-      <CustomerReturnQcCard
-        canWrite={canWrite}
-        spks={spks}
-        customerReturns={customerReturns}
-        fgBatches={fgBatches}
-        onResolveCustomerReturnQc={onResolveCustomerReturnQc}
-        onFeedback={onFeedback}
-      />
+      <CustomerReturnQcCard canWrite={canWrite} spks={spks} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
 
-      <QcInspectionHistoryTable
-        qcInspections={qcInspections}
-        spks={spks}
-        spkMotifs={spkMotifs}
-        fabricMotifs={fabricMotifs}
-        sewingAssignments={sewingAssignments}
-        workers={workers}
-      />
+      <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 
       <ConfirmDialog
         open={confirmQcOpen}

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { AlertTriangle, Boxes, CheckCircle2, ClipboardCheck, Layers, RotateCcw, Scissors } from 'lucide-react';
 import { MetricCard } from '../../components/shared';
 import { buildOperationalInsights } from '../../domain/operationalInsights';
+import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import { canViewFinancials, formatQty, getEffectiveAllowedTabs } from '../../utils/formatters';
 import { ExecutiveAssetBanner } from './ExecutiveAssetBanner';
@@ -82,11 +83,10 @@ export const DashboardPage: React.FC = () => {
     ]
   );
 
-  const fabricAssetRp = valuationReport.rawFabricInStockRp + valuationReport.quarantineAndSupplierClaimRp;
-  const accAssetRp = valuationReport.accessoriesInStockRp;
-  const wipAssetRp = valuationReport.preQcWipRp + valuationReport.postQcTransitAndReturnRp;
-  const fgAssetRp = valuationReport.fgReadyTotalRp;
-  const totalFactoryAssetRp = fabricAssetRp + accAssetRp + wipAssetRp + fgAssetRp;
+  const displayBuckets = useMemo(
+    () => getReconciledAssetDisplayBuckets(valuationReport),
+    [valuationReport]
+  );
 
   return (
     <div className="space-y-6">
@@ -95,13 +95,13 @@ export const DashboardPage: React.FC = () => {
           companyName={companySettings.companyName}
           currentUser={currentUser}
           allowedTabs={allowedTabs}
-          totalFactoryAssetRp={totalFactoryAssetRp}
-          fabricAssetRp={fabricAssetRp}
-          quarantineClaimRp={valuationReport.quarantineAndSupplierClaimRp}
-          accAssetRp={accAssetRp}
-          wipAssetRp={wipAssetRp}
-          fgAssetRp={fgAssetRp}
-          netShippedCogsRp={valuationReport.netShippedCogsRp}
+          totalFactoryAssetRp={displayBuckets.totalFactoryAssetRp}
+          fabricAssetRp={displayBuckets.fabricAssetRp}
+          quarantineClaimRp={displayBuckets.quarantineClaimRp}
+          accAssetRp={displayBuckets.accAssetRp}
+          wipAssetRp={displayBuckets.wipAssetRp}
+          fgAssetRp={displayBuckets.fgAssetRp}
+          netShippedCogsRp={displayBuckets.shippedCogsRp}
           readyRollCount={stats.readyRollCount}
           readyYards={stats.readyYards}
           inventoryCount={inventoryItems.length}

@@ -13,7 +13,7 @@ import type {
   WasteLog,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
 import { PermakStockCard } from './PermakStockCard';
@@ -81,6 +81,14 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
       <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            {activeSpk && (
+              <EntityThumbnail
+                src={activeModel?.samplePhotoUrl}
+                alt={activeModel?.modelName ?? activeSpk.spkCode}
+                fallbackCode={activeModel?.modelCode}
+                size="sm"
+              />
+            )}
             <select
               value={activeSpk?.id ?? ''}
               onChange={(e) => setSelectedSpkId(e.target.value)}
@@ -122,7 +130,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
 
         {/* SPK Rolls List */}
         {spkRolls.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#5A6065]">
+          <div className="p-6 text-center text-xs text-[#334155]">
             Belum ada roll kain yang di-Scan-Out Gudang untuk SPK ini.
           </div>
         ) : (
@@ -135,17 +143,25 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
 
                 return (
                   <div key={r.id} className="flex items-center justify-between gap-3 p-4 text-xs">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#14171A]">{r.qrCode}</span>
-                        <span className="font-mono text-[11px] text-[#5A6065]">#R{r.rollNumber}</span>
-                      </div>
-                      <div className="mt-0.5 font-medium text-[#14171A]">
-                        {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : r.motifId}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-[#5A6065]">
-                        <span>Pakai: <strong className="text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</strong></span>
-                        {r.yardReturned > 0 && <span className="font-bold text-red-700">Retur: {formatQty(r.yardReturned, 'yd')}</span>}
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <EntityThumbnail
+                        src={mtf?.photoUrl}
+                        alt={mtf?.motifName ?? r.motifId}
+                        fallbackCode={mtf?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-bold text-[#14171A]">{r.qrCode}</span>
+                          <span className="font-mono text-[11px] text-[#334155]">#R{r.rollNumber}</span>
+                        </div>
+                        <div className="mt-0.5 font-medium text-[#14171A]">
+                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : r.motifId}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-[#334155]">
+                          <span>Pakai: <strong className="text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</strong></span>
+                          {r.yardReturned > 0 && <span className="font-bold text-red-700">Retur: {formatQty(r.yardReturned, 'yd')}</span>}
+                        </div>
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
@@ -172,7 +188,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                     <th className="px-4 py-2.5">QR Roll</th>
                     <th className="px-4 py-2.5">Motif Kain</th>
                     <th className="px-4 py-2.5 text-right">Awal</th>
@@ -190,13 +206,23 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                     return (
                       <tr key={r.id} className="hover:bg-alora-linen/40">
                         <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">
-                          {r.qrCode} <span className="text-[#8C9298]">#R{r.rollNumber}</span>
+                          {r.qrCode} <span className="text-[#526071]">#R{r.rollNumber}</span>
                         </td>
-                        <td className="px-4 py-2.5 text-[#14171A]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : r.motifId}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">{formatQty(r.yardInitial, 'yd')}</td>
+                        <td className="px-4 py-2.5 text-[#14171A]">
+                          <div className="flex items-center gap-2.5">
+                            <EntityThumbnail
+                              src={mtf?.photoUrl}
+                              alt={mtf?.motifName ?? r.motifId}
+                              fallbackCode={mtf?.motifCode}
+                              size="sm"
+                            />
+                            <span>{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : r.motifId}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{formatQty(r.yardInitial, 'yd')}</td>
                         <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums">
-                          {r.yardReturned > 0 ? <span className="font-bold text-red-700">{formatQty(r.yardReturned, 'yd')}</span> : <span className="text-[#8C9298]">0 yd</span>}
+                          {r.yardReturned > 0 ? <span className="font-bold text-red-700">{formatQty(r.yardReturned, 'yd')}</span> : <span className="text-[#526071]">0 yd</span>}
                         </td>
                         <td className="px-4 py-2.5">
                           {isRetur ? (
@@ -221,7 +247,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                                 Retur Cacat
                               </button>
                             ) : (
-                              <span className="text-[11px] text-[#8C9298]">Terkunci</span>
+                              <span className="text-[11px] text-[#526071]">Terkunci</span>
                             )}
                           </td>
                         )}

@@ -60,7 +60,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
       </div>
 
       {customerReturns.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada antrean retur pelanggan.</div>
+        <div className="p-6 text-center text-xs text-[#334155]">Belum ada antrean retur pelanggan.</div>
       ) : (
         <>
           <div className="divide-y divide-alora-border md:hidden">
@@ -109,7 +109,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-2.5">Tanggal</th>
                   <th className="px-4 py-2.5">Batch &amp; SPK</th>
                   <th className="px-4 py-2.5">Alasan</th>
@@ -125,9 +125,9 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                   const spk = spks.find((s) => s.id === cr.spkId);
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen/40">
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(cr.returnedAt)}</td>
+                      <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(cr.returnedAt)}</td>
                       <td className="px-4 py-2.5 font-mono font-semibold text-[#14171A]">
-                        {batch?.batchQr ?? cr.batchId} <span className="text-[#5A6065]">({spk?.spkCode})</span>
+                        {batch?.batchQr ?? cr.batchId} <span className="text-[#334155]">({spk?.spkCode})</span>
                       </td>
                       <td className="px-4 py-2.5 text-[#14171A]">{cr.reason}</td>
                       <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</td>
@@ -159,7 +159,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#8C9298]">Selesai</span>
+                            <span className="text-[11px] text-[#526071]">Selesai</span>
                           )}
                         </td>
                       )}

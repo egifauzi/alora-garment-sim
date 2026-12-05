@@ -28,9 +28,15 @@ export function applyRecordQcInspection(
     permakMetersUsed: number;
     gradeBKainPcs: number;
     gradeBJahitPcs: number;
+    idempotencyKey?: string;
     notes?: string;
   }
 ): ActionResult<{ next: AloraDataset; qc: QcInspection }> {
+  const cleanKey = params.idempotencyKey?.trim();
+  if (cleanKey && state.qcInspections.some((q) => q.idempotencyKey === cleanKey)) {
+    return { ok: false, message: 'Pemeriksaan QC ini sudah tersimpan sebelumnya (cegah simpan ganda).' };
+  }
+
   const sa = state.sewingAssignments.find((s) => s.id === params.sewingAssignmentId);
   if (!sa) return { ok: false, message: 'Garapan jahit tidak ditemukan.' };
   const sm = state.spkMotifs.find((m) => m.id === sa.spkMotifId);
@@ -63,6 +69,7 @@ export function applyRecordQcInspection(
     permakMetersUsed: params.permakMetersUsed,
     gradeBKainPcs: params.gradeBKainPcs,
     gradeBJahitPcs: params.gradeBJahitPcs,
+    ...(cleanKey ? { idempotencyKey: cleanKey } : {}),
     notes: params.notes,
     inspectedAt: now,
   };
@@ -313,7 +320,7 @@ export function applyRecordSteamHandover(
         id: `fgu-${Date.now()}-${i}`,
         unitQr: normalizeQrPayload(`ALR-U-${String(bSeq).padStart(3, '0')}${String(uBase + i).padStart(4, '0')}`),
         batchId: batch.id,
-        sizeLabel: params.sizeLabel === 'MIX' || !params.sizeLabel ? 'ALL' : params.sizeLabel,
+        sizeLabel: params.sizeLabel ?? 'MIX',
         status: 'pending_scan_in',
       });
     }

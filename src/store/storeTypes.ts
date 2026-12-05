@@ -206,6 +206,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     permakMetersUsed: number;
     gradeBKainPcs: number;
     gradeBJahitPcs: number;
+    idempotencyKey?: string;
     notes?: string;
   }) => ActionResult<QcInspection>;
   recordSteamHandover: (params: {

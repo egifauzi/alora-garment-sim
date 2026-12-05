@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Printer, Scale } from 'lucide-react';
 import { MetricCard, StatusBadge } from '../../components/shared';
+import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import type {
   ActionResult,
   FabricMotif,
@@ -27,23 +28,6 @@ interface ZeroDriftAssetTabProps {
   onFeedback: (res: ActionResult<unknown>) => void;
 }
 
-function reconcileRoundedBuckets(exactValues: number[], exactTotal: number): number[] {
-  const rounded = exactValues.map((v) => Math.round(v));
-  const targetTotal = Math.round(exactTotal);
-  const currentSum = rounded.reduce((s, v) => s + v, 0);
-  const diff = targetTotal - currentSum;
-  if (diff !== 0 && rounded.length > 0) {
-    let maxIdx = 0;
-    for (let i = 1; i < rounded.length; i++) {
-      if (Math.abs(exactValues[i]) > Math.abs(exactValues[maxIdx])) {
-        maxIdx = i;
-      }
-    }
-    rounded[maxIdx] += diff;
-  }
-  return rounded;
-}
-
 export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   report,
   fabricRolls,
@@ -57,28 +41,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   const [printOpen, setPrintOpen] = useState(false);
 
   const isBalanced = Math.abs(report.conservationDriftExactRp) < 0.01;
-
-  const [inGrossKain, inNetAcc, inLabor] = reconcileRoundedBuckets(
-    [
-      report.grossFabricIssuedToSpkRp,
-      report.netAllocatedSpkAccessoriesRp,
-      report.totalEarnedPieceRateLaborRp,
-    ],
-    report.totalSpkInputsExactRp
-  );
-
-  const [outQuarantine, outPreQc, outTransit, outFgA, outFgB, outShippedCogs] =
-    reconcileRoundedBuckets(
-      [
-        report.quarantineAndSupplierClaimRp,
-        report.preQcWipRp,
-        report.postQcTransitAndReturnRp,
-        report.fgReadyGradeARp,
-        report.fgReadyGradeBRp,
-        report.netShippedCogsRp,
-      ],
-      report.totalSpkAccountedExactRp
-    );
+  const display = getReconciledAssetDisplayBuckets(report);
 
   const readyRolls = fabricRolls.filter(
     (r) => r.status === 'in_stock' || r.status === 'pending_scan_in'
@@ -94,50 +57,43 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
     .filter((w) => w.status === 'sold')
     .reduce((s, w) => s + w.weightKg, 0);
 
-  const totalOnHandAndClaimRp =
-    Math.round(report.rawFabricInStockRp) +
-    Math.round(report.accessoriesInStockRp) +
-    outQuarantine +
-    outPreQc +
-    outTransit +
-    outFgA +
-    outFgB;
+  const totalOnHandAndClaimRp = display.totalFactoryAssetRp;
 
   const assetRows: AssetDisplayRow[] = [
     {
       bucket: 'Kain Ready di Rak & Area Terima',
       physicalNote: `${readyRolls.length} roll (${formatQty(readyYards, 'yd')})`,
-      amountRp: Math.round(report.rawFabricInStockRp),
+      amountRp: display.rawFabricInStockRp,
       category: 'Persediaan Kain',
     },
     {
       bucket: 'Kain Karantina / Klaim Retur Supplier',
       physicalNote: `${claimRolls.length} roll klaim (${formatQty(claimYards, 'yd')})`,
-      amountRp: outQuarantine,
+      amountRp: display.quarantineClaimRp,
       category: 'Klaim Supplier',
     },
     {
       bucket: 'Aksesoris, Kemasan & Sparepart',
       physicalNote: `${inventoryItems.length} item aktif`,
-      amountRp: Math.round(report.accessoriesInStockRp),
+      amountRp: display.accessoriesInStockRp,
       category: 'Bahan Pembantu',
     },
     {
       bucket: 'WIP Lantai & Transit Uap / Retur',
-      physicalNote: `Lantai ${formatRp(outPreQc)} • Transit ${formatRp(outTransit)}`,
-      amountRp: outPreQc + outTransit,
+      physicalNote: `Lantai ${formatRp(display.preQcWipRp)} • Transit ${formatRp(display.postQcTransitRp)}`,
+      amountRp: display.wipAssetRp,
       category: 'Dalam Proses',
     },
     {
       bucket: 'Barang Jadi Siap Jual (Grade A & B)',
-      physicalNote: `Grade A ${formatRp(outFgA)} • Grade B ${formatRp(outFgB)}`,
-      amountRp: outFgA + outFgB,
+      physicalNote: `Grade A ${formatRp(display.fgReadyGradeARp)} • Grade B ${formatRp(display.fgReadyGradeBRp)}`,
+      amountRp: display.fgAssetRp,
       category: 'Barang Jadi',
     },
     {
       bucket: 'HPP Pesanan Terkirim Bersih',
       physicalNote: 'Otomatis disesuaikan saat ada retur pelanggan',
-      amountRp: outShippedCogs,
+      amountRp: display.shippedCogsRp,
       category: 'Beban Pokok Terjual',
     },
   ];
@@ -190,26 +146,26 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   Total Biaya Masuk ke SPK
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-alora-navy">
-                  {formatRp(report.totalSpkInputsExactRp, currentUser)}
+                  {formatRp(display.totalSpkInputsRp, currentUser)}
                 </span>
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#5A6065]">1. Kain Keluar ke SPK</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
-                    {formatRp(inGrossKain, currentUser)}
+                    {formatRp(display.inGrossKainRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#5A6065]">2. Pemakaian Aksesoris Bersih SPK</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
-                    {formatRp(inNetAcc, currentUser)}
+                    {formatRp(display.inNetAccRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#5A6065]">3. Upah Borongan Lolos QC</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
-                    {formatRp(inLabor, currentUser)}
+                    {formatRp(display.inLaborRp, currentUser)}
                   </dd>
                 </div>
               </dl>
@@ -221,26 +177,26 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   Total Posisi Persediaan &amp; HPP SPK
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-emerald-800">
-                  {formatRp(report.totalSpkAccountedExactRp, currentUser)}
+                  {formatRp(display.totalSpkAccountedRp, currentUser)}
                 </span>
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#5A6065]">1. Klaim Retur Kain Cacat</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
-                    {formatRp(outQuarantine, currentUser)}
+                    {formatRp(display.quarantineClaimRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#5A6065]">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
-                    {formatRp(outPreQc + outTransit, currentUser)}
+                    {formatRp(display.wipAssetRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#5A6065]">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
-                    {formatRp(outFgA + outFgB + outShippedCogs, currentUser)}
+                    {formatRp(display.fgAssetRp + display.shippedCogsRp, currentUser)}
                   </dd>
                 </div>
               </dl>

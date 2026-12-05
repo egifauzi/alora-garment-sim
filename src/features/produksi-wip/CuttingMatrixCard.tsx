@@ -10,7 +10,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
 
 const SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
 
@@ -87,7 +87,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
       </div>
 
       {motifsInSpk.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#5A6065]">Pilih SPK untuk mengisi realisasi potong.</div>
+        <div className="p-6 text-center text-xs text-[#334155]">Pilih SPK untuk mengisi realisasi potong.</div>
       ) : (
         <>
           {/* Mobile Cards (< md) */}
@@ -101,12 +101,20 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
               return (
                 <div key={sm.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="font-semibold text-xs text-[#14171A]">
-                        {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}
-                      </div>
-                      <div className="font-mono text-[11px] text-[#5A6065]">
-                        {mtf?.motifCode} • Permak {formatQty(currentPermak, 'm')}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={mtf?.photoUrl}
+                        alt={mtf?.motifName ?? sm.motifId}
+                        fallbackCode={mtf?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-semibold text-xs text-[#14171A]">
+                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}
+                        </div>
+                        <div className="font-mono text-[11px] text-[#334155]">
+                          {mtf?.motifCode} • Permak {formatQty(currentPermak, 'm')}
+                        </div>
                       </div>
                     </div>
                     <span className="rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
@@ -117,7 +125,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                   <div className="grid grid-cols-5 gap-1.5">
                     {SIZES.map((sz) => (
                       <div key={sz} className="rounded-xl border border-alora-border bg-alora-linen p-1.5 text-center">
-                        <label className="block font-mono text-[10px] font-bold text-[#5A6065]">{sz}</label>
+                        <label className="block font-mono text-[10px] font-bold text-[#334155]">{sz}</label>
                         <input
                           type="number"
                           min={0}
@@ -167,7 +175,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-2.5">Motif Kain</th>
                   {SIZES.map((sz) => <th key={sz} className="px-2 py-2.5 text-center font-mono">{sz}</th>)}
                   <th className="px-4 py-2.5 text-right">Total Potong</th>
@@ -185,9 +193,19 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                   return (
                     <tr key={sm.id} className="hover:bg-alora-linen/40">
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-[#14171A]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}</div>
-                        <div className="font-mono text-[11px] tabular-nums text-[#5A6065]">
-                          {mtf?.motifCode} • Target {sm.targetRolls} Roll • Permak {formatQty(currentPermak, 'm')}
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={mtf?.photoUrl}
+                            alt={mtf?.motifName ?? sm.motifId}
+                            fallbackCode={mtf?.motifCode}
+                            size="sm"
+                          />
+                          <div>
+                            <div className="font-semibold text-[#14171A]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}</div>
+                            <div className="font-mono text-[11px] tabular-nums text-[#334155]">
+                              {mtf?.motifCode} • Target {sm.targetRolls} Roll • Permak {formatQty(currentPermak, 'm')}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       {SIZES.map((sz) => (

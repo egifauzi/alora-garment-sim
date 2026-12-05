@@ -86,10 +86,20 @@ export function applyAdminAndPayrollHelpers(
     if (!p.modelCode.trim() || !p.modelName.trim()) {
       return { ok: false, message: 'Kode dan nama model wajib diisi.' };
     }
+    const normalizedCode = p.modelCode.trim().toUpperCase();
     const existing = p.id ? state.models.find((m) => m.id === p.id) : undefined;
+    const duplicateModel = state.models.find(
+      (m) => m.id !== existing?.id && m.modelCode.trim().toUpperCase() === normalizedCode
+    );
+    if (duplicateModel) {
+      return {
+        ok: false,
+        message: `Kode model ${normalizedCode} sudah digunakan oleh ${duplicateModel.modelName}.`,
+      };
+    }
     const model: MasterModel = {
       id: existing?.id ?? `mdl-${Date.now()}`,
-      modelCode: p.modelCode.trim().toUpperCase(),
+      modelCode: normalizedCode,
       modelName: p.modelName.trim(),
       category: p.category.trim() || 'Reguler',
       samplePhotoUrl: p.samplePhotoUrl ?? existing?.samplePhotoUrl ?? '',
@@ -117,10 +127,20 @@ export function applyAdminAndPayrollHelpers(
     if (!op.workerCode.trim() || !op.fullName.trim()) {
       return { ok: false, message: 'Kode dan nama pekerja wajib diisi.' };
     }
+    const normalizedCode = op.workerCode.trim().toUpperCase();
     const existing = op.id ? state.workers.find((w) => w.id === op.id) : undefined;
+    const duplicateWorker = state.workers.find(
+      (w) => w.id !== existing?.id && w.workerCode.trim().toUpperCase() === normalizedCode
+    );
+    if (duplicateWorker) {
+      return {
+        ok: false,
+        message: `Kode pekerja ${normalizedCode} sudah digunakan oleh ${duplicateWorker.fullName}.`,
+      };
+    }
     const worker: Worker = {
       id: existing?.id ?? `wrk-${Date.now()}`,
-      workerCode: op.workerCode.trim().toUpperCase(),
+      workerCode: normalizedCode,
       fullName: op.fullName.trim(),
       workerType: op.workerType,
       mandorGroup: op.mandorGroup.trim() || 'Mandor Blok A',

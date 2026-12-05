@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
+import { EntityThumbnail } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
 
 export interface PermakStockCardProps {
@@ -82,17 +83,25 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       </div>
 
       {fabricMotifs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada motif kain terdaftar.</div>
+        <div className="p-6 text-center text-xs text-[#334155]">Belum ada motif kain terdaftar.</div>
       ) : (
         <>
           <div className="divide-y divide-alora-border md:hidden">
             {fabricMotifs.map((m) => {
               const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
               return (
-                <div key={m.id} className="flex items-center justify-between px-4 py-3 text-xs">
-                  <div>
-                    <div className="font-semibold text-[#14171A]">{m.motifName} ({m.colorVariant})</div>
-                    <div className="font-mono text-[11px] text-[#5A6065]">{m.motifCode}</div>
+                <div key={m.id} className="flex items-center justify-between gap-2 px-4 py-3 text-xs">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={m.photoUrl}
+                      alt={m.motifName}
+                      fallbackCode={m.motifCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#14171A]">{m.motifName} ({m.colorVariant})</div>
+                      <div className="font-mono text-[11px] text-[#334155]">{m.motifCode}</div>
+                    </div>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
                     {formatQty(bal, 'm')}
@@ -105,7 +114,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-2.5">Kode</th>
                   <th className="px-4 py-2.5">Motif &amp; Warna</th>
                   <th className="px-4 py-2.5 text-right">Saldo</th>
@@ -118,7 +127,17 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                     <tr key={m.id} className="hover:bg-alora-linen/40">
                       <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-alora-navy">{m.motifCode}</td>
                       <td className="px-4 py-2.5 text-[#14171A]">
-                        {m.motifName} <span className="text-[#5A6065]">({m.colorVariant})</span>
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={m.photoUrl}
+                            alt={m.motifName}
+                            fallbackCode={m.motifCode}
+                            size="sm"
+                          />
+                          <span>
+                            {m.motifName} <span className="text-[#334155]">({m.colorVariant})</span>
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums">
                         <span className={bal <= 0 ? 'text-red-700' : 'text-emerald-800'}>{formatQty(bal, 'm')}</span>

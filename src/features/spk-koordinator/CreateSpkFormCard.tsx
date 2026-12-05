@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 
 export interface CreateSpkFormCardProps {
@@ -175,11 +175,11 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       </div>
 
       {!canWrite ? (
-        <div className="p-5 text-xs text-[#5A6065]">
+        <div className="p-5 text-xs text-[#334155]">
           Penerbitan SPK dikhususkan bagi <strong className="text-[#14171A]">Koordinator Produksi</strong>.
         </div>
       ) : activeModels.length === 0 || activeMotifs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#5A6065]">
+        <div className="p-6 text-center text-xs text-[#334155]">
           Pastikan minimal 1 <strong className="text-[#14171A]">Model Pakaian</strong> dan 1{' '}
           <strong className="text-[#14171A]">Motif Kain Gudang</strong> sudah terdaftar sebelum membuat SPK.
         </div>
@@ -201,9 +201,12 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               </select>
               {selectedModel && (
                 <div className="mt-2 flex items-center gap-2">
-                  {selectedModel.samplePhotoUrl && (
-                    <img src={selectedModel.samplePhotoUrl} alt={selectedModel.modelName} className="h-9 w-9 rounded-lg border border-alora-border object-cover" />
-                  )}
+                  <EntityThumbnail
+                    src={selectedModel.samplePhotoUrl}
+                    alt={selectedModel.modelName}
+                    fallbackCode={selectedModel.modelCode}
+                    size="md"
+                  />
                   <StatusBadge label={selectedModel.category} tone="neutral" />
                   <StatusBadge label={CLOSURE_LABEL[selectedModel.closureType]} tone={selectedModel.closureType === 'button' ? 'navy' : 'neutral'} />
                 </div>
@@ -258,6 +261,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             <div className="space-y-2.5">
               {motifRows.map((row) => {
                 const stat = motifStockStats.get(row.motifId);
+                const selectedMotif = activeMotifs.find((m) => m.id === row.motifId);
                 const overStock = stat && row.targetRolls > stat.inStockRolls;
                 return (
                   <div
@@ -265,29 +269,37 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                     className="grid grid-cols-1 items-center gap-3 rounded-xl border border-alora-border bg-white p-3 md:grid-cols-12"
                   >
                     <div className="md:col-span-6">
-                      <label className="mb-1 block text-[11px] font-semibold text-[#5A6065] md:hidden">Motif Kain</label>
-                      <select
-                        value={row.motifId}
-                        onChange={(e) =>
-                          setMotifRows((prev) => prev.map((r) => (r.rowKey === row.rowKey ? { ...r, motifId: e.target.value } : r)))
-                        }
-                        className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A]"
-                      >
-                        {activeMotifs.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.motifCode} — {m.motifName} ({m.colorVariant})
-                          </option>
-                        ))}
-                      </select>
+                      <label className="mb-1 block text-[11px] font-semibold text-[#334155] md:hidden">Motif Kain</label>
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={selectedMotif?.photoUrl}
+                          alt={selectedMotif?.motifName ?? row.motifId}
+                          fallbackCode={selectedMotif?.motifCode}
+                          size="md"
+                        />
+                        <select
+                          value={row.motifId}
+                          onChange={(e) =>
+                            setMotifRows((prev) => prev.map((r) => (r.rowKey === row.rowKey ? { ...r, motifId: e.target.value } : r)))
+                          }
+                          className="min-h-11 min-w-0 flex-1 appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A]"
+                        >
+                          {activeMotifs.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.motifCode} — {m.motifName} ({m.colorVariant})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between md:col-span-3 md:justify-end">
-                      <span className="text-[11px] text-[#5A6065] md:hidden">Stok Gudang:</span>
+                      <span className="text-[11px] text-[#334155] md:hidden">Stok Gudang:</span>
                       <div className="text-right font-mono text-xs tabular-nums">
                         <span className={(stat?.inStockRolls ?? 0) === 0 ? 'font-bold text-red-700' : 'font-bold text-[#14171A]'}>
                           {stat?.inStockRolls ?? 0} Roll
                         </span>{' '}
-                        <span className="text-[#5A6065]">({formatQty(stat?.inStockYards ?? 0, 'yd')})</span>
+                        <span className="text-[#334155]">({formatQty(stat?.inStockYards ?? 0, 'yd')})</span>
                       </div>
                     </div>
 
@@ -316,7 +328,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                           type="button"
                           disabled={motifRows.length <= 1}
                           onClick={() => setMotifRows((prev) => prev.filter((r) => r.rowKey !== row.rowKey))}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-alora-border text-[#5A6065] hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

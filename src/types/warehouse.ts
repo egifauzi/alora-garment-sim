@@ -30,7 +30,7 @@ export interface FinishedGoodsUnit {
   id: string;
   unitQr: string;
   batchId: string;
-  sizeLabel: GarmentSize;
+  sizeLabel: GarmentSize | 'MIX';
   status: FgUnitStatus;
   scannedInAt?: string;
   shippedAt?: string;

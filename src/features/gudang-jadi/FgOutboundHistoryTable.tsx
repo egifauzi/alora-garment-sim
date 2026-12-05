@@ -37,7 +37,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
 
       {/* Mobile Cards (< 768px) */}
       {outboundLogs.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+        <div className="py-8 text-center text-xs text-[#334155] md:hidden">
           Belum ada catatan pengiriman barang jadi.
         </div>
       ) : (
@@ -62,7 +62,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     <div className="mt-0.5 text-sm font-bold text-[#14171A]">
                       {mdl?.modelName ?? out.spkId}
                     </div>
-                    <div className="text-xs text-[#5A6065]">
+                    <div className="text-xs text-[#334155]">
                       {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
                     </div>
                   </div>
@@ -81,7 +81,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                   <div className="font-semibold text-[#14171A]">
                     Tujuan: {out.destination}
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[#5A6065]">
+                  <div className="mt-0.5 font-mono text-[11px] text-[#334155]">
                     {formatDateWib(out.shippedAt, true)}
                   </div>
                 </div>
@@ -95,7 +95,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs tabular-nums">
           <thead>
-            <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
               <th className="py-3 px-4">Waktu Kirim</th>
               <th className="py-3 px-4">Batch &amp; SPK</th>
               <th className="py-3 px-4">Model &amp; Motif</th>
@@ -108,7 +108,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
           <tbody className="divide-y divide-alora-border">
             {outboundLogs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#5A6065]">
+                <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#334155]">
                   Belum ada catatan pengiriman barang jadi.
                 </td>
               </tr>
@@ -122,20 +122,20 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
 
                 return (
                   <tr key={out.id} className="hover:bg-alora-linen/70">
-                    <td className="py-3 px-4 font-mono text-[11px] text-[#5A6065]">
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
                       {formatDateWib(out.shippedAt, true)}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-mono font-bold text-[#14171A]">
                         {batch?.batchQr ?? out.batchId}
                       </div>
-                      <div className="text-[11px] text-[#5A6065]">{spk?.spkCode}</div>
+                      <div className="text-[11px] text-[#334155]">{spk?.spkCode}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-[#14171A]">
                         {mdl?.modelName ?? out.spkId}
                       </div>
-                      <div className="text-[11px] text-[#5A6065]">
+                      <div className="text-[11px] text-[#334155]">
                         {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
                       </div>
                     </td>
@@ -153,7 +153,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     </td>
                     <td className="py-3 px-4">
                       {out.unitQrs.length === 0 ? (
-                        <span className="text-[11px] text-[#5A6065]">Per Batch</span>
+                        <span className="text-[11px] text-[#334155]">Per Batch</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {out.unitQrs.slice(0, 3).map((qr) => (
@@ -165,7 +165,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                             </span>
                           ))}
                           {out.unitQrs.length > 3 ? (
-                            <span className="text-[11px] text-[#5A6065]">
+                            <span className="text-[11px] text-[#334155]">
                               +{out.unitQrs.length - 3}
                             </span>
                           ) : null}

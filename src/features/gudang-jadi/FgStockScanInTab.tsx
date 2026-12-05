@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Flame, Printer, QrCode } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { ScannerModal, StatusBadge } from '../../components/shared';
 import type { StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -9,13 +9,12 @@ import type {
   FinishedGoodsUnit,
   GarmentGrade,
 } from '../../types';
-import { formatDateWib, formatQty } from '../../utils/formatters';
 import { FgBatchMobileCards } from './FgBatchMobileCards';
+import { FgStockDesktopTable } from './FgStockDesktopTable';
 import {
   FgStockFilterBar,
   FgUnitInspectorDrawer,
 } from './FgUnitInspectorDrawer';
-import { FG_BATCH_STATUS_META } from './fgUiHelpers';
 
 interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
@@ -222,156 +221,23 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           onOpenScanIn={handleOpenScanIn}
         />
 
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs tabular-nums">
-            <thead>
-              <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
-                <th className="py-3 px-4">Kode Batch &amp; SPK</th>
-                <th className="py-3 px-4">Model &amp; Motif</th>
-                <th className="py-3 px-4">Grade &amp; Mode</th>
-                <th className="py-3 px-4">Rak &amp; Ukuran</th>
-                <th className="py-3 px-4 text-right">Siap Jual / Awal</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Label QR &amp; Scan Masuk</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-alora-border">
-              {filteredBatches.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#5A6065]">
-                    {viewMode === 'scan_in'
-                      ? 'Seluruh pakaian selesai uap sudah di-scan masuk rak.'
-                      : 'Tidak ada batch barang jadi sesuai filter.'}
-                  </td>
-                </tr>
-              ) : (
-                filteredBatches.map((batch) => {
-                  const spk = spkMap.get(batch.spkId);
-                  const mdl = spk ? modelMap.get(spk.modelId) : undefined;
-                  const sm = spkMotifMap.get(batch.spkMotifId);
-                  const motif = sm ? motifMap.get(sm.motifId) : undefined;
-                  const stMeta = FG_BATCH_STATUS_META[batch.status];
-                  const batchUnits =
-                    batch.trackingMode === 'per_pcs'
-                      ? fgUnits.filter((u) => u.batchId === batch.id)
-                      : [];
-                  const pendingUnitCount = pendingUnitCountByBatch.get(batch.id) ?? 0;
-                  const needsScanIn =
-                    batch.trackingMode === 'batch'
-                      ? batch.status === 'pending_scan_in'
-                      : pendingUnitCount > 0;
-
-                  return (
-                    <tr key={batch.id} className="hover:bg-alora-linen/70">
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-[#14171A]">
-                          {batch.batchQr}
-                        </div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          {spk?.spkCode} • {formatDateWib(batch.createdAt)}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-[#14171A]">
-                          {mdl?.modelName ?? batch.spkId}
-                        </div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          {motif
-                            ? `${motif.motifName} (${motif.colorVariant})`
-                            : batch.spkMotifId}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <StatusBadge
-                            label={`Grade ${batch.grade}`}
-                            tone={batch.grade === 'A' ? 'navy' : 'warning'}
-                          />
-                          <StatusBadge
-                            label={
-                              batch.trackingMode === 'per_pcs'
-                                ? 'Per Pcs'
-                                : 'Per Batch'
-                            }
-                            tone={batch.trackingMode === 'per_pcs' ? 'gold' : 'neutral'}
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[#14171A]">
-                        <div className="font-bold text-alora-navy">
-                          {batch.rackLocation}
-                        </div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          Ukuran {batch.sizeLabel}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="font-mono text-sm font-extrabold text-[#14171A]">
-                          {formatQty(batch.inStockPcs, 'Pcs')}
-                        </div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          Awal {formatQty(batch.initialPcs)} • Kirim{' '}
-                          {formatQty(batch.shippedPcs)}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <StatusBadge label={stMeta.label} tone={stMeta.tone} />
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-1.5">
-                          {batch.trackingMode === 'batch' ? (
-                            <button
-                              type="button"
-                              onClick={() => onPrintBatch(batch)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
-                            >
-                              <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                              <span>Cetak QR</span>
-                            </button>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => onPrintUnits(batch, batchUnits)}
-                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
-                              >
-                                <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                                <span>QR ({batchUnits.length})</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setInspectBatchId((prev) =>
-                                    prev === batch.id ? null : batch.id
-                                  )
-                                }
-                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1.5 text-[11px] font-semibold text-[#474D52] hover:bg-white"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                <span>Unit</span>
-                              </button>
-                            </>
-                          )}
-
-                          {canWrite && needsScanIn ? (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenScanIn(batch)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
-                            >
-                              <QrCode className="h-3.5 w-3.5 text-alora-gold" />
-                              <span>Scan Masuk</span>
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <FgStockDesktopTable
+          viewMode={viewMode}
+          batches={filteredBatches}
+          fgUnits={fgUnits}
+          pendingUnitCountByBatch={pendingUnitCountByBatch}
+          spkMap={spkMap}
+          spkMotifMap={spkMotifMap}
+          modelMap={modelMap}
+          motifMap={motifMap}
+          canWrite={canWrite}
+          onPrintBatch={onPrintBatch}
+          onPrintUnits={onPrintUnits}
+          onToggleInspect={(id) =>
+            setInspectBatchId((prev) => (prev === id ? null : id))
+          }
+          onOpenScanIn={handleOpenScanIn}
+        />
       </div>
 
       <FgUnitInspectorDrawer

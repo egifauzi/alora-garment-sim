@@ -1,6 +1,6 @@
 import React from 'react';
 import { Eye, Printer, QrCode } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -41,7 +41,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
 }) => {
   if (batches.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
         Tidak ada batch barang jadi sesuai filter saat ini.
       </div>
     );
@@ -70,20 +70,30 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
         return (
           <div key={batch.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-mono text-xs font-bold text-[#14171A]">
-                  {batch.batchQr}{' '}
-                  <span className="text-alora-navy">
-                    • {spk?.spkCode ?? batch.spkId}
-                  </span>
-                </div>
-                <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
-                  {mdl?.modelName ?? batch.spkId}
-                </div>
-                <div className="text-xs text-[#5A6065]">
-                  {motif
-                    ? `${motif.motifName} (${motif.colorVariant})`
-                    : batch.spkMotifId}
+              <div className="flex min-w-0 items-start gap-2.5">
+                <EntityThumbnail
+                  src={mdl?.samplePhotoUrl}
+                  alt={mdl?.modelName ?? batch.spkId}
+                  secondarySrc={motif?.photoUrl}
+                  secondaryAlt={motif?.motifName}
+                  fallbackCode={mdl?.modelCode}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold text-[#14171A]">
+                    {batch.batchQr}{' '}
+                    <span className="text-alora-navy">
+                      • {spk?.spkCode ?? batch.spkId}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
+                    {mdl?.modelName ?? batch.spkId}
+                  </div>
+                  <div className="text-xs text-[#334155]">
+                    {motif
+                      ? `${motif.motifName} (${motif.colorVariant})`
+                      : batch.spkMotifId}
+                  </div>
                 </div>
               </div>
               <StatusBadge label={stMeta.label} tone={stMeta.tone} />
@@ -107,26 +117,26 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
 
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center text-xs tabular-nums">
               <div>
-                <div className="text-[10px] text-[#5A6065]">Awal</div>
-                <div className="font-mono font-semibold text-[#474D52]">
+                <div className="text-[10px] text-[#334155]">Awal</div>
+                <div className="font-mono font-semibold text-[#334155]">
                   {formatQty(batch.initialPcs)}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-[#5A6065]">Siap Jual</div>
+                <div className="text-[10px] text-[#334155]">Siap Jual</div>
                 <div className="font-mono text-sm font-extrabold text-alora-navy">
                   {formatQty(batch.inStockPcs, 'Pcs')}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-[#5A6065]">Terkirim</div>
-                <div className="font-mono font-semibold text-[#474D52]">
+                <div className="text-[10px] text-[#334155]">Terkirim</div>
+                <div className="font-mono font-semibold text-[#334155]">
                   {formatQty(batch.shippedPcs)}
                 </div>
               </div>
             </div>
 
-            <div className="text-[11px] text-[#5A6065]">
+            <div className="text-[11px] text-[#334155]">
               Dibuat {formatDateWib(batch.createdAt)}
             </div>
 

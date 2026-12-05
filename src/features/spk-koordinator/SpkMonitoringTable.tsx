@@ -14,7 +14,7 @@ import type {
   SteamEntry,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import { buildSpkMonitoringRows } from './spkMetricsHelper';
 
 export interface SpkMonitoringTableProps {
@@ -40,6 +40,16 @@ const STATUS_BADGE_MAP: Record<
   completed: { label: 'Selesai', tone: 'success' },
   cancelled: { label: 'Batal', tone: 'danger' },
 };
+
+const STATUS_BORDER_MAP: Record<SpkStatus, string> = {
+  planned: 'border-l-[#64748B]',
+  cutting: 'border-l-alora-gold',
+  in_progress: 'border-l-alora-navy',
+  completed: 'border-l-emerald-700',
+  cancelled: 'border-l-red-700',
+};
+
+const activeNumClass = (n: number) => (n > 0 ? 'font-bold text-alora-navy' : 'text-[#526071]');
 
 export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,11 +80,11 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
         <div>
           <h2 className="font-display text-sm font-bold text-[#14171A]">Daftar SPK &amp; Progres Lini</h2>
-          <p className="text-xs text-[#5A6065]">Klik baris SPK untuk rincian per motif kain</p>
+          <p className="text-xs text-[#334155]">Klik baris SPK untuk rincian per motif kain</p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           <div className="relative flex-1 sm:w-56">
-            <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#5A6065]" />
+            <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
             <input
               type="text"
               value={searchQuery}
@@ -98,7 +108,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
       </div>
 
       {rows.length === 0 ? (
-        <div className="p-8 text-center text-xs text-[#5A6065]">Belum ada SPK yang sesuai filter.</div>
+        <div className="p-8 text-center text-xs text-[#334155]">Belum ada SPK yang sesuai filter.</div>
       ) : (
         <>
           {/* Mobile Card List (< md) */}
@@ -112,65 +122,76 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                   : 0;
 
               return (
-                <div key={spk.id} className="p-4 space-y-3">
+                <div key={spk.id} className={`border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-[#ECE9DF]/45 p-4 space-y-3`}>
                   <button
                     type="button"
                     onClick={() => setExpandedSpkIds((prev) => ({ ...prev, [spk.id]: !isOpen }))}
                     className="flex w-full items-start justify-between gap-2 text-left"
                   >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
-                        <StatusBadge label={badge.label} tone={badge.tone} />
-                        {spk.titikKancing > 0 && (
-                          <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" mono />
-                        )}
-                      </div>
-                      <div className="mt-1 font-semibold text-sm text-[#14171A]">
-                        {model ? model.modelName : spk.modelId}
-                      </div>
-                      <div className="text-[11px] text-[#5A6065]">
-                        {motifs.length} Motif • {formatDateWib(spk.createdAt)}
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <EntityThumbnail
+                        src={model?.samplePhotoUrl}
+                        alt={model?.modelName ?? spk.modelId}
+                        fallbackCode={model?.modelCode ?? spk.spkCode}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
+                          <StatusBadge label={badge.label} tone={badge.tone} />
+                          {spk.titikKancing > 0 && (
+                            <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" mono />
+                          )}
+                        </div>
+                        <div className="mt-1 font-semibold text-sm text-[#14171A]">
+                          {model ? model.modelName : spk.modelId}
+                        </div>
+                        <div className="text-[11px] text-[#334155]">
+                          {motifs.length} Motif • {formatDateWib(spk.createdAt)}
+                        </div>
                       </div>
                     </div>
-                    <span className="rounded-lg border border-alora-border bg-alora-linen p-1.5 text-[#474D52]">
+                    <span className="rounded-lg border border-alora-border bg-white p-1.5 text-[#334155]">
                       {isOpen ? <ChevronUpIcon /> : <ChevronDown className="h-4 w-4" />}
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-4 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center font-mono text-[11px] tabular-nums">
+                  <div className="grid grid-cols-4 gap-2 rounded-xl border border-alora-border bg-white p-2.5 text-center font-mono text-[11px] tabular-nums">
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">Roll</div>
+                      <div className="text-[10px] text-[#334155]">Roll</div>
                       <div className="font-bold text-[#14171A]">{totals.rollsScannedOut}/{totals.targetRolls}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">Potong</div>
-                      <div className="font-bold text-[#14171A]">{totals.cutPcs}</div>
+                      <div className="text-[10px] text-[#334155]">Potong</div>
+                      <div className={activeNumClass(totals.cutPcs)}>{totals.cutPcs}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">QC A</div>
-                      <div className="font-bold text-emerald-700">{totals.passedGradeA}</div>
+                      <div className="text-[10px] text-[#334155]">QC A</div>
+                      <div className={totals.passedGradeA > 0 ? 'font-bold text-emerald-700' : 'text-[#526071]'}>{totals.passedGradeA}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">Uap/FG</div>
-                      <div className="font-bold text-alora-navy">{totals.steamedPcs} ({pct}%)</div>
+                      <div className="text-[10px] text-[#334155]">Uap/FG</div>
+                      <div className={activeNumClass(totals.steamedPcs)}>{totals.steamedPcs} ({pct}%)</div>
                     </div>
                   </div>
 
                   {isOpen && (
-                    <div className="space-y-2 pl-2 border-l-2 border-alora-gold/60">
+                    <div className="space-y-2 border-l-2 border-alora-gold/80 pl-2.5">
                       {motifs.map((m) => (
                         <div key={m.spkMotif.id} className="rounded-xl border border-alora-border bg-white p-3 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[#14171A]">{m.motifLabel}</span>
-                            <span className="font-mono text-[11px] text-[#5A6065]">{m.motifCode}</span>
+                            <div className="flex min-w-0 items-center gap-2">
+                              <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
+                              <span className="truncate font-semibold text-[#14171A]">{m.motifLabel}</span>
+                            </div>
+                            <span className="shrink-0 font-mono text-[11px] text-[#334155]">{m.motifCode}</span>
                           </div>
-                          <div className="mt-1.5 flex flex-wrap gap-2 font-mono text-[11px] tabular-nums text-[#474D52]">
-                            <span>Potong: <strong>{m.cutPcs}</strong></span>
-                            <span>• Jahit: <strong>{m.sewnAssignedNet}</strong></span>
-                            {spk.titikKancing > 0 && <span>• Kancing: <strong>{m.buttonedPcs}</strong></span>}
-                            <span>• A/Rwk/B: <strong className="text-emerald-700">{m.passedGradeA}</strong>/{m.reworkTotal}/<strong className="text-red-700">{m.gradeBTotal}</strong></span>
-                            {m.yardsReturned > 0 && <span className="text-red-700">• Retur {formatQty(m.yardsReturned, 'yd')}</span>}
+                          <div className="mt-1.5 flex flex-wrap gap-2 font-mono text-[11px] tabular-nums text-[#334155]">
+                            <span>Potong: <strong className={activeNumClass(m.cutPcs)}>{m.cutPcs}</strong></span>
+                            <span>• Jahit: <strong className={activeNumClass(m.sewnAssignedNet)}>{m.sewnAssignedNet}</strong></span>
+                            {spk.titikKancing > 0 && <span>• Kancing: <strong className={activeNumClass(m.buttonedPcs)}>{m.buttonedPcs}</strong></span>}
+                            <span>• A/Rwk/B: <strong className={m.passedGradeA > 0 ? 'text-emerald-700' : 'text-[#526071]'}>{m.passedGradeA}</strong>/<span className={m.reworkTotal > 0 ? 'font-semibold text-amber-700' : 'text-[#526071]'}>{m.reworkTotal}</span>/<strong className={m.gradeBTotal > 0 ? 'text-red-700' : 'text-[#526071]'}>{m.gradeBTotal}</strong></span>
+                            {m.yardsReturned > 0 && <span className="font-semibold text-red-700">• Retur {formatQty(m.yardsReturned, 'yd')}</span>}
                           </div>
                         </div>
                       ))}
@@ -185,7 +206,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/60 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-3">SPK / Motif Kain</th>
                   <th className="px-3 py-3 text-right">Roll (Out/Target)</th>
                   <th className="px-3 py-3 text-right">Retur Kain</th>
@@ -209,13 +230,19 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     <React.Fragment key={spk.id}>
                       <tr
                         onClick={() => setExpandedSpkIds((prev) => ({ ...prev, [spk.id]: !isOpen }))}
-                        className="cursor-pointer bg-alora-linen/70 hover:bg-alora-linen"
+                        className={`cursor-pointer border-t-2 border-t-[#B4AD9C] border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-[#ECE9DF] hover:bg-[#E4E0D3]`}
                       >
                         <td className="px-4 py-3">
-                          <div className="flex items-start gap-2">
-                            <span className="mt-0.5 text-[#5A6065]">
+                          <div className="flex items-start gap-2.5">
+                            <span className="mt-1 text-[#334155]">
                               {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                             </span>
+                            <EntityThumbnail
+                              src={model?.samplePhotoUrl}
+                              alt={model?.modelName ?? spk.modelId}
+                              fallbackCode={model?.modelCode ?? spk.spkCode}
+                              size="md"
+                            />
                             <div>
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-mono font-bold tabular-nums text-alora-navy">{spk.spkCode}</span>
@@ -226,7 +253,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                               </div>
                               <div className="mt-0.5 font-semibold text-[#14171A]">
                                 {model ? `${model.modelCode} — ${model.modelName}` : spk.modelId}
-                                <span className="ml-2 font-normal text-[#5A6065]">({motifs.length} motif)</span>
+                                <span className="ml-2 font-normal text-[#334155]">({motifs.length} motif)</span>
                               </div>
                             </div>
                           </div>
@@ -238,62 +265,84 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                           {totals.yardsReturned > 0 ? (
                             <span className="font-bold text-red-700">{formatQty(totals.yardsReturned, 'yd')}</span>
                           ) : (
-                            <span className="text-[#8C9298]">0 yd</span>
+                            <span className="text-[#526071]">0 yd</span>
                           )}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono font-bold tabular-nums text-[#14171A]">{totals.cutPcs} Pcs</td>
-                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-[#14171A]">{totals.sewnAssignedNet} Pcs</td>
+                        <td className={`px-3 py-3 text-right font-mono tabular-nums ${activeNumClass(totals.cutPcs)}`}>{totals.cutPcs} Pcs</td>
+                        <td className={`px-3 py-3 text-right font-mono tabular-nums ${activeNumClass(totals.sewnAssignedNet)}`}>{totals.sewnAssignedNet} Pcs</td>
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
-                          {spk.titikKancing > 0 ? <span className="font-semibold text-[#14171A]">{totals.buttonedPcs} Pcs</span> : <span className="text-[#8C9298]">—</span>}
+                          {spk.titikKancing > 0 ? <span className={activeNumClass(totals.buttonedPcs)}>{totals.buttonedPcs} Pcs</span> : <span className="text-[#526071]">—</span>}
                         </td>
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
-                          <span className="font-bold text-emerald-700">{totals.passedGradeA}</span>
-                          <span className="text-[#8C9298]"> / </span>
-                          <span className="font-semibold text-amber-700">{totals.reworkTotal}</span>
-                          <span className="text-[#8C9298]"> / </span>
-                          <span className="font-semibold text-red-700">{totals.gradeBTotal}</span>
+                          <span className={totals.passedGradeA > 0 ? 'font-bold text-emerald-700' : 'text-[#526071]'}>{totals.passedGradeA}</span>
+                          <span className="text-[#526071]"> / </span>
+                          <span className={totals.reworkTotal > 0 ? 'font-semibold text-amber-700' : 'text-[#526071]'}>{totals.reworkTotal}</span>
+                          <span className="text-[#526071]"> / </span>
+                          <span className={totals.gradeBTotal > 0 ? 'font-semibold text-red-700' : 'text-[#526071]'}>{totals.gradeBTotal}</span>
                         </td>
                         <td className="px-3 py-3 text-right">
                           <div className="font-mono font-bold tabular-nums text-alora-navy">
                             {totals.steamedPcs} Uap • {totals.fgScannedInA + totals.fgScannedInB} FG
                           </div>
                           <div className="mt-1 flex items-center justify-end gap-1.5">
-                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-alora-border">
+                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-alora-border-strong">
                               <div style={{ width: `${pct}%` }} className="h-full bg-alora-navy" />
                             </div>
-                            <span className="font-mono text-[10px] font-semibold tabular-nums text-[#5A6065]">{pct}%</span>
+                            <span className="font-mono text-[10px] font-semibold tabular-nums text-[#334155]">{pct}%</span>
                           </div>
                         </td>
                       </tr>
 
                       {isOpen &&
-                        motifs.map((m) => (
-                          <tr key={m.spkMotif.id} className="bg-white hover:bg-alora-stone/60">
-                            <td className="py-2.5 pr-3 pl-10">
-                              <div className="font-medium text-[#14171A]">{m.motifLabel}</div>
-                              <div className="font-mono text-[11px] tabular-nums text-[#5A6065]">
-                                {m.motifCode}{m.sizeSummary ? ` • [${m.sizeSummary}]` : ''}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
-                              {m.rollsScannedOut}/{m.targetRolls} <span className="text-[11px] text-[#8C9298]">({formatQty(m.yardsIssuedGross, 'yd')})</span>
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                              {m.yardsReturned > 0 ? <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">{formatQty(m.yardsReturned, 'yd')}</span> : <span className="text-[#8C9298]">0</span>}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums text-[#14171A]">{m.cutPcs}</td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#474D52]">{m.sewnAssignedNet}/{m.cutPcs}</td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
-                              {spk.titikKancing > 0 ? `${m.buttonedPcs} (${m.buttonedPcs * spk.titikKancing} ttk)` : '—'}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                              <span className="font-semibold text-emerald-700">{m.passedGradeA}</span> / <span className="text-amber-700">{m.reworkTotal}</span> / <span className="text-red-700">{m.gradeBTotal}</span>
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
-                              {m.steamedPcs} Uap • FG {m.fgScannedInA + m.fgScannedInB}
-                            </td>
-                          </tr>
-                        ))}
+                        motifs.map((m) => {
+                          const fgTotal = m.fgScannedInA + m.fgScannedInB;
+                          return (
+                            <tr key={m.spkMotif.id} className="bg-white hover:bg-alora-stone/60">
+                              <td className="py-2.5 pr-3 pl-8">
+                                <div className="flex items-center gap-2.5 border-l-2 border-alora-gold/80 pl-3">
+                                  <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
+                                  <div>
+                                    <div className="font-medium text-[#14171A]">{m.motifLabel}</div>
+                                    <div className="font-mono text-[11px] tabular-nums text-[#334155]">
+                                      {m.motifCode}{m.sizeSummary ? ` • [${m.sizeSummary}]` : ''}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <span className={activeNumClass(m.rollsScannedOut)}>{m.rollsScannedOut}</span>/{m.targetRolls}{' '}
+                                <span className="text-[11px] text-[#526071]">({formatQty(m.yardsIssuedGross, 'yd')})</span>
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                                {m.yardsReturned > 0 ? <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">{formatQty(m.yardsReturned, 'yd')}</span> : <span className="text-[#526071]">0</span>}
+                              </td>
+                              <td className={`px-3 py-2.5 text-right font-mono tabular-nums ${activeNumClass(m.cutPcs)}`}>{m.cutPcs}</td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <span className={activeNumClass(m.sewnAssignedNet)}>{m.sewnAssignedNet}</span>/{m.cutPcs}
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                {spk.titikKancing > 0 ? (
+                                  <span className={activeNumClass(m.buttonedPcs)}>
+                                    {m.buttonedPcs} <span className="font-normal text-[#526071]">({m.buttonedPcs * spk.titikKancing} ttk)</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[#526071]">—</span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                                <span className={m.passedGradeA > 0 ? 'font-bold text-emerald-700' : 'text-[#526071]'}>{m.passedGradeA}</span>
+                                <span className="text-[#526071]"> / </span>
+                                <span className={m.reworkTotal > 0 ? 'font-semibold text-amber-700' : 'text-[#526071]'}>{m.reworkTotal}</span>
+                                <span className="text-[#526071]"> / </span>
+                                <span className={m.gradeBTotal > 0 ? 'font-semibold text-red-700' : 'text-[#526071]'}>{m.gradeBTotal}</span>
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <span className={activeNumClass(m.steamedPcs)}>{m.steamedPcs}</span> Uap • FG{' '}
+                                <span className={activeNumClass(fgTotal)}>{fgTotal}</span>
+                              </td>
+                            </tr>
+                          );
+                        })}
                     </React.Fragment>
                   );
                 })}

@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, FileText, Printer } from 'lucide-react';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { FileText } from 'lucide-react';
+import { ConfirmDialog } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
+import { canViewFinancials, formatQty } from '../../utils/formatters';
 import {
-  canViewFinancials,
-  formatDateWib,
-  formatQty,
-  formatRp,
-} from '../../utils/formatters';
+  KarantinaDesktopTable,
+  SjReturDesktopTable,
+} from './FabricReturDesktopTables';
 import {
   KarantinaMobileList,
   SjReturMobileList,
@@ -17,11 +16,6 @@ import {
   SettleReturModal,
   SuratJalanReturPrintModal,
 } from './SuratJalanReturPrintModal';
-import {
-  SETTLEMENT_LABELS,
-  SJ_RETUR_STATUS_META,
-  padRollNum,
-} from './fabricUiHelpers';
 
 interface FabricReturTabProps {
   canWrite: boolean;
@@ -127,7 +121,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             <h3 className="font-display text-sm font-bold text-[#14171A]">
               Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
             </h3>
-            <p className="text-xs text-[#5A6065]">
+            <p className="text-xs text-[#334155]">
               Pilih roll dari supplier yang sama untuk menerbitkan Surat Jalan Retur.
             </p>
           </div>
@@ -164,85 +158,16 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           onToggleRoll={toggleRollSelection}
         />
 
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs tabular-nums">
-            <thead>
-              <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
-                {canWrite ? <th className="w-12 py-3 px-4">Pilih</th> : null}
-                <th className="py-3 px-4">Kode Roll</th>
-                <th className="py-3 px-4">Motif &amp; Supplier</th>
-                <th className="py-3 px-4 text-right">Awal / Terpakai</th>
-                <th className="py-3 px-4 text-right">Yard Diretur</th>
-                {showFinancials ? <th className="py-3 px-4 text-right">Nilai Klaim</th> : null}
-                <th className="py-3 px-4">Alasan Cacat</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-alora-border">
-              {karantinaRolls.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={(canWrite ? 1 : 0) + (showFinancials ? 6 : 5)}
-                    className="py-8 px-4 text-center text-xs text-[#5A6065]"
-                  >
-                    Tidak ada roll dalam Karantina Retur saat ini.
-                  </td>
-                </tr>
-              ) : (
-                karantinaRolls.map((roll) => {
-                  const motif = motifMap.get(roll.motifId);
-                  const checked = selectedRollIds.includes(roll.id);
-                  const disabledBySupplier =
-                    Boolean(lockedSupplier) &&
-                    lockedSupplier !== roll.supplierName &&
-                    !checked;
-
-                  return (
-                    <tr key={roll.id} className="hover:bg-alora-linen/70">
-                      {canWrite ? (
-                        <td className="py-3 px-4">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={disabledBySupplier}
-                            onChange={() => toggleRollSelection(roll.id, roll.supplierName)}
-                            className="h-4 w-4 rounded border-alora-border-strong"
-                          />
-                        </td>
-                      ) : null}
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-[#14171A]">{roll.qrCode}</div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          {padRollNum(roll.rollNumber)} •{' '}
-                          {formatDateWib(roll.returnedAt ?? roll.receivedAt)}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-[#14171A]">
-                          {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
-                        </div>
-                        <div className="text-[11px] text-[#5A6065]">{roll.supplierName}</div>
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-[#474D52]">
-                        {formatQty(roll.yardInitial)} / {formatQty(roll.yardUsedInSpk)} Yd
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-red-700">
-                        {formatQty(roll.yardReturned, 'Yd')}
-                      </td>
-                      {showFinancials ? (
-                        <td className="py-3 px-4 text-right font-mono font-semibold text-[#14171A]">
-                          {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
-                        </td>
-                      ) : null}
-                      <td className="py-3 px-4 text-[#474D52]">
-                        {roll.defectReason || 'Cacat kain di meja gelar'}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <KarantinaDesktopTable
+          rolls={karantinaRolls}
+          motifMap={motifMap}
+          canWrite={canWrite}
+          showFinancials={showFinancials}
+          currentUser={currentUser}
+          selectedRollIds={selectedRollIds}
+          lockedSupplier={lockedSupplier}
+          onToggleRoll={toggleRollSelection}
+        />
       </div>
 
       {/* Section 2: Daftar Surat Jalan Retur */}
@@ -251,7 +176,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           <h3 className="font-display text-sm font-bold text-[#14171A]">
             Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
           </h3>
-          <span className="text-xs text-[#5A6065]">
+          <span className="text-xs text-[#334155]">
             Karantina -&gt; Dikirim ke Supplier -&gt; Selesai Retur
           </span>
         </div>
@@ -266,89 +191,15 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           onSettle={setSettleTarget}
         />
 
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs tabular-nums">
-            <thead>
-              <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
-                <th className="py-3 px-4">No. Surat Jalan</th>
-                <th className="py-3 px-4">Supplier</th>
-                <th className="py-3 px-4 text-right">Total Diretur</th>
-                {showFinancials ? <th className="py-3 px-4 text-right">Nilai Klaim</th> : null}
-                <th className="py-3 px-4">Penyelesaian</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-alora-border">
-              {suratJalanReturs.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={showFinancials ? 7 : 6}
-                    className="py-8 px-4 text-center text-xs text-[#5A6065]"
-                  >
-                    Belum ada Surat Jalan Retur yang diterbitkan.
-                  </td>
-                </tr>
-              ) : (
-                suratJalanReturs.map((sj) => {
-                  const idSet = new Set(sj.rollIds);
-                  const rolls = fabricRolls.filter((r) => idSet.has(r.id));
-                  const yards = rolls.reduce((s, r) => s + r.yardReturned, 0);
-                  const stMeta = SJ_RETUR_STATUS_META[sj.status];
-
-                  return (
-                    <tr key={sj.id} className="hover:bg-alora-linen/70">
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-[#14171A]">{sj.sjNumber}</div>
-                        <div className="text-[11px] text-[#5A6065]">
-                          {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-[#14171A]">{sj.supplierName}</div>
-                        {sj.notes ? <div className="text-[11px] text-[#5A6065]">{sj.notes}</div> : null}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-[#14171A]">
-                        {sj.rollIds.length} Roll • {formatQty(yards, 'Yd')}
-                      </td>
-                      {showFinancials ? (
-                        <td className="py-3 px-4 text-right font-mono font-semibold text-[#14171A]">
-                          {formatRp(sj.settlementAmountRp, currentUser)}
-                        </td>
-                      ) : null}
-                      <td className="py-3 px-4 text-[#474D52]">{SETTLEMENT_LABELS[sj.settlementType]}</td>
-                      <td className="py-3 px-4">
-                        <StatusBadge label={stMeta.label} tone={stMeta.tone} />
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setPrintSj(sj)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
-                          >
-                            <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                            <span>Cetak A4</span>
-                          </button>
-                          {canWrite && sj.status === 'dikirim_ke_supplier' ? (
-                            <button
-                              type="button"
-                              onClick={() => setSettleTarget(sj)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Selesai Retur</span>
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <SjReturDesktopTable
+          suratJalans={suratJalanReturs}
+          fabricRolls={fabricRolls}
+          canWrite={canWrite}
+          showFinancials={showFinancials}
+          currentUser={currentUser}
+          onPrint={setPrintSj}
+          onSettle={setSettleTarget}
+        />
       </div>
 
       <ConfirmDialog

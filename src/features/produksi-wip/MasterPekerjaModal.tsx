@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pencil, Plus, Users, X } from 'lucide-react';
 import type { ActionResult, Worker, WorkerType } from '../../types';
 import { StatusBadge } from '../../components/shared';
+import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 
 export const WORKER_TYPE_LABEL: Record<WorkerType, string> = {
   penjahit_internal: 'Penjahit Internal',
@@ -36,16 +37,18 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 }) => {
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [workerCode, setWorkerCode] = useState('');
+  const [codeManuallyEdited, setCodeManuallyEdited] = useState(false);
   const [fullName, setFullName] = useState('');
   const [workerType, setWorkerType] = useState<WorkerType>('penjahit_internal');
   const [mandorGroup, setMandorGroup] = useState('Mandor Blok A');
   const [phone, setPhone] = useState('');
   const [isActive, setIsActive] = useState(true);
 
-  const loadWorker = (w?: Worker) => {
+  const loadWorker = (w?: Worker, sourceWorkers: Worker[] = workers) => {
     if (!w) {
       setEditingId(undefined);
-      setWorkerCode(`JHT-${String(workers.length + 1).padStart(3, '0')}`);
+      setWorkerCode(suggestNextWorkerCode(sourceWorkers, 'penjahit_internal'));
+      setCodeManuallyEdited(false);
       setFullName('');
       setWorkerType('penjahit_internal');
       setMandorGroup('Mandor Blok A');
@@ -55,6 +58,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
     }
     setEditingId(w.id);
     setWorkerCode(w.workerCode);
+    setCodeManuallyEdited(true);
     setFullName(w.fullName);
     setWorkerType(w.workerType);
     setMandorGroup(w.mandorGroup);
@@ -73,7 +77,15 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
     if (!canWrite) return;
     const res = onUpsertWorker({ id: editingId, workerCode, fullName, workerType, mandorGroup, phone, isActive });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) loadWorker(undefined);
+    if (res.ok) {
+      const saved = res.data;
+      const nextList = saved
+        ? editingId
+          ? workers.map((w) => (w.id === saved.id ? saved : w))
+          : [...workers, saved]
+        : workers;
+      loadWorker(undefined, nextList);
+    }
   };
 
   return (
@@ -113,7 +125,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                   type="text"
                   required
                   value={workerCode}
-                  onChange={(e) => setWorkerCode(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    setWorkerCode(e.target.value.toUpperCase());
+                    setCodeManuallyEdited(true);
+                  }}
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase"
                 />
               </div>
@@ -133,7 +148,13 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
                 <select
                   value={workerType}
-                  onChange={(e) => setWorkerType(e.target.value as WorkerType)}
+                  onChange={(e) => {
+                    const nextType = e.target.value as WorkerType;
+                    setWorkerType(nextType);
+                    if (!editingId && !codeManuallyEdited) {
+                      setWorkerCode(suggestNextWorkerCode(workers, nextType));
+                    }
+                  }}
                   className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-medium"
                 >
                   <option value="penjahit_internal">Penjahit Internal</option>

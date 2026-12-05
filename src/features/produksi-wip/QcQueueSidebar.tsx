@@ -8,6 +8,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
+import { EntityThumbnail } from '../../components/shared';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 
 export interface InspectableAssignmentRow {
@@ -41,7 +42,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
       <h2 className="font-display text-sm font-bold text-[#14171A]">Pilih Garapan Penjahit</h2>
     </div>
     {rows.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada garapan jahit untuk diperiksa.</div>
+      <div className="p-6 text-center text-xs text-[#334155]">Belum ada garapan jahit untuk diperiksa.</div>
     ) : (
       <div className="max-h-[460px] divide-y divide-alora-border overflow-y-auto">
         {rows.map(({ assignment, uninspectedPcs }) => {
@@ -61,14 +62,24 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                 isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
               }`}
             >
-              <div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono font-bold text-alora-navy">{s?.spkCode}</span>
-                  <span className="font-semibold text-[#14171A]">{mdl?.modelName}</span>
-                </div>
-                <div className="mt-0.5 text-[#474D52]">{mtf?.motifName} ({mtf?.colorVariant})</div>
-                <div className="mt-0.5 text-[11px] text-[#5A6065]">
-                  {wrk?.fullName} • {(s?.titikKancing ?? 0) > 0 ? `${s?.titikKancing} Titik` : 'Tanpa Kancing'}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <EntityThumbnail
+                  src={mdl?.samplePhotoUrl}
+                  alt={mdl?.modelName ?? s?.spkCode ?? ''}
+                  secondarySrc={mtf?.photoUrl}
+                  secondaryAlt={mtf?.motifName}
+                  fallbackCode={mdl?.modelCode}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono font-bold text-alora-navy">{s?.spkCode}</span>
+                    <span className="font-semibold text-[#14171A]">{mdl?.modelName}</span>
+                  </div>
+                  <div className="mt-0.5 text-[#334155]">{mtf?.motifName} ({mtf?.colorVariant})</div>
+                  <div className="mt-0.5 text-[11px] text-[#334155]">
+                    {wrk?.fullName} • {(s?.titikKancing ?? 0) > 0 ? `${s?.titikKancing} Titik` : 'Tanpa Kancing'}
+                  </div>
                 </div>
               </div>
               <div className="shrink-0 text-right">
@@ -79,7 +90,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                 >
                   {uninspectedPcs} Pcs
                 </span>
-                <div className="mt-0.5 text-[10px] text-[#5A6065]">Belum QC</div>
+                <div className="mt-0.5 text-[10px] text-[#334155]">Belum QC</div>
               </div>
             </button>
           );
@@ -105,7 +116,7 @@ export const QcInspectionHistoryTable: React.FC<{
     </div>
 
     {qcInspections.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada riwayat pemeriksaan QC.</div>
+      <div className="p-6 text-center text-xs text-[#334155]">Belum ada riwayat pemeriksaan QC.</div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">
@@ -119,7 +130,7 @@ export const QcInspectionHistoryTable: React.FC<{
               <div key={q.id} className="space-y-1.5 p-4 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold text-alora-navy">{spk?.spkCode} — {mtf?.motifName}</span>
-                  <span className="font-mono text-[11px] text-[#5A6065]">{formatDateWib(q.inspectedAt)}</span>
+                  <span className="font-mono text-[11px] text-[#334155]">{formatDateWib(q.inspectedAt)}</span>
                 </div>
                 <div className="font-medium text-[#14171A]">{wrk?.fullName ?? '-'}</div>
                 <div className="flex flex-wrap gap-2 font-mono text-[11px] tabular-nums">
@@ -135,7 +146,7 @@ export const QcInspectionHistoryTable: React.FC<{
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="px-4 py-2.5">Waktu</th>
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
                 <th className="px-4 py-2.5">Penjahit</th>
@@ -155,7 +166,7 @@ export const QcInspectionHistoryTable: React.FC<{
 
                 return (
                   <tr key={q.id} className="hover:bg-alora-linen/40">
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(q.inspectedAt, true)}</td>
+                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(q.inspectedAt, true)}</td>
                     <td className="px-4 py-2.5">
                       <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
                       <span className="text-[#14171A]">{mtf?.motifName}</span>
@@ -168,7 +179,7 @@ export const QcInspectionHistoryTable: React.FC<{
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-red-700">
                       {q.gradeBKainPcs} / {q.gradeBJahitPcs}
                     </td>
-                    <td className="px-4 py-2.5 text-[#5A6065]">{q.notes || '—'}</td>
+                    <td className="px-4 py-2.5 text-[#334155]">{q.notes || '—'}</td>
                   </tr>
                 );
               })}

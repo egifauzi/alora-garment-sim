@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Printer } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -37,7 +37,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
 }) => {
   if (rolls.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
         Tidak ada roll dalam Karantina Retur saat ini.
       </div>
     );
@@ -66,6 +66,12 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                     className="mt-0.5 h-5 w-5 rounded border-alora-border-strong"
                   />
                 ) : null}
+                <EntityThumbnail
+                  src={motif?.photoUrl}
+                  alt={motif?.motifName ?? roll.motifId}
+                  fallbackCode={motif?.motifCode}
+                  size="sm"
+                />
                 <div>
                   <div className="font-mono text-xs font-bold text-[#14171A]">
                     {roll.qrCode} • {padRollNum(roll.rollNumber)}
@@ -73,7 +79,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                   <div className="text-sm font-bold text-[#14171A]">
                     {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
                   </div>
-                  <div className="text-xs text-[#5A6065]">{roll.supplierName}</div>
+                  <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                 </div>
               </label>
               <span className="font-mono text-sm font-extrabold tabular-nums text-red-700">
@@ -82,7 +88,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
             </div>
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
-              <div className="flex justify-between font-mono text-[11px] text-[#5A6065]">
+              <div className="flex justify-between font-mono text-[11px] text-[#334155]">
                 <span>Awal: {formatQty(roll.yardInitial, 'Yd')}</span>
                 <span>Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}</span>
               </div>
@@ -123,7 +129,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
 }) => {
   if (suratJalans.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
         Belum ada Surat Jalan Retur yang diterbitkan.
       </div>
     );
@@ -147,7 +153,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                 <div className="text-sm font-bold text-[#14171A]">
                   {sj.supplierName}
                 </div>
-                <div className="text-[11px] text-[#5A6065]">
+                <div className="text-[11px] text-[#334155]">
                   {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
                 </div>
               </div>
@@ -158,7 +164,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
               <span className="font-mono font-bold text-[#14171A]">
                 {sj.rollIds.length} Roll • {formatQty(yards, 'Yd')}
               </span>
-              <span className="text-[#5A6065]">
+              <span className="text-[#334155]">
                 {SETTLEMENT_LABELS[sj.settlementType]}
               </span>
             </div>

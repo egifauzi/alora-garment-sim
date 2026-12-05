@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import {
@@ -112,14 +112,22 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-semibold text-[#5A6065]">
-                    {motif.motifCode}
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <EntityThumbnail
+                    src={motif.photoUrl}
+                    alt={motif.motifName}
+                    fallbackCode={motif.motifCode}
+                    size="lg"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono text-[11px] font-semibold text-[#334155]">
+                      {motif.motifCode}
+                    </div>
+                    <div className="mt-0.5 truncate font-display text-sm font-bold text-[#14171A]">
+                      {motif.motifName}
+                    </div>
+                    <div className="text-xs text-[#334155]">{motif.colorVariant}</div>
                   </div>
-                  <div className="mt-0.5 truncate font-display text-sm font-bold text-[#14171A]">
-                    {motif.motifName}
-                  </div>
-                  <div className="text-xs text-[#5A6065]">{motif.colorVariant}</div>
                 </div>
                 <StatusBadge
                   label={isLow ? 'Stok Menipis' : 'Aman'}
@@ -132,7 +140,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                   <div className="font-mono text-sm font-extrabold text-alora-navy">
                     {rollCount} Roll • {formatQty(totalYards, 'Yd')}
                   </div>
-                  <div className="text-[11px] text-[#5A6065]">
+                  <div className="text-[11px] text-[#334155]">
                     Min {formatQty(motif.minStockYards, 'Yd')}
                   </div>
                 </div>
@@ -160,7 +168,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#5A6065]" />
+              <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
               <input
                 type="text"
                 value={search}
@@ -210,7 +218,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                 <span>Cetak QR Motif ({selectedMotifActiveRolls.length})</span>
               </button>
             ) : null}
-            <span className="font-mono text-xs font-semibold tabular-nums text-[#5A6065]">
+            <span className="font-mono text-xs font-semibold tabular-nums text-[#334155]">
               {filteredRolls.length} Roll
             </span>
           </div>
@@ -231,7 +239,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs tabular-nums">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="py-3 px-4">Kode QR &amp; Tgl</th>
                 <th className="py-3 px-4">Motif &amp; Bahan</th>
                 <th className="py-3 px-4">Rak &amp; Supplier</th>
@@ -248,7 +256,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                 <tr>
                   <td
                     colSpan={showFinancials ? 7 : 6}
-                    className="py-8 px-4 text-center text-xs text-[#5A6065]"
+                    className="py-8 px-4 text-center text-xs text-[#334155]"
                   >
                     Tidak ada data roll kain sesuai filter.
                   </td>
@@ -266,24 +274,23 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                         <div className="font-mono font-bold text-[#14171A]">
                           {roll.qrCode}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[#5A6065]">
+                        <div className="mt-0.5 text-[11px] text-[#334155]">
                           {padRollNum(roll.rollNumber)} • {formatDateWib(roll.receivedAt)}
                         </div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          {motif?.photoUrl ? (
-                            <img
-                              src={motif.photoUrl}
-                              alt={motif.motifName}
-                              className="h-9 w-9 shrink-0 rounded-lg border border-alora-border object-cover"
-                            />
-                          ) : null}
+                          <EntityThumbnail
+                            src={motif?.photoUrl}
+                            alt={motif?.motifName ?? roll.motifId}
+                            fallbackCode={motif?.motifCode}
+                            size="md"
+                          />
                           <div>
                             <div className="font-semibold text-[#14171A]">
                               {motif?.motifName ?? roll.motifId}
                             </div>
-                            <div className="text-[11px] text-[#5A6065]">
+                            <div className="text-[11px] text-[#334155]">
                               {fType?.name ?? 'Kain'} • {motif?.colorVariant}
                             </div>
                           </div>
@@ -293,7 +300,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                         <div className="font-mono font-bold text-alora-navy">
                           {roll.rackLocation}
                         </div>
-                        <div className="text-[11px] text-[#5A6065]">
+                        <div className="text-[11px] text-[#334155]">
                           {roll.supplierName}
                         </div>
                       </td>
@@ -302,7 +309,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                           {formatQty(roll.yardInitial, 'Yd')}
                         </div>
                         {roll.yardUsedInSpk > 0 || roll.yardReturned > 0 ? (
-                          <div className="text-[11px] text-[#5A6065]">
+                          <div className="text-[11px] text-[#334155]">
                             Pakai {formatQty(roll.yardUsedInSpk)}
                             {roll.yardReturned > 0
                               ? ` • Retur ${formatQty(roll.yardReturned)}`
@@ -322,7 +329,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                       <td className="py-3 px-4">
                         <StatusBadge label={meta.label} tone={meta.tone} />
                         {linkedSpk ? (
-                          <div className="mt-1 font-mono text-[11px] text-[#5A6065]">
+                          <div className="mt-1 font-mono text-[11px] text-[#334155]">
                             {linkedSpk.spkCode}
                           </div>
                         ) : null}

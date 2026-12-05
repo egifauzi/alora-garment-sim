@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import {
   ConfirmDialog,
+  EntityThumbnail,
   ThermalLabelModal,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -137,7 +138,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
           </div>
 
           {motifSteamRows.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada antrean barang Lolos QC Grade A.</div>
+            <div className="p-6 text-center text-xs text-[#334155]">Belum ada antrean barang Lolos QC Grade A.</div>
           ) : (
             <div className="divide-y divide-alora-border">
               {motifSteamRows.map((row) => {
@@ -151,18 +152,28 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                       isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
                     }`}
                   >
-                    <div>
-                      <div className="font-mono font-bold text-alora-navy">
-                        {row.spk?.spkCode} <span className="font-sans font-semibold text-[#14171A]">— {row.model?.modelName}</span>
-                      </div>
-                      <div className="mt-0.5 text-[#474D52]">{row.motif?.motifName} ({row.motif?.colorVariant})</div>
-                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#5A6065]">
-                        Lolos A: {row.passedA} • Sudah Uap: {row.steamed}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={row.model?.samplePhotoUrl}
+                        alt={row.model?.modelName ?? row.spk?.spkCode ?? ''}
+                        secondarySrc={row.motif?.photoUrl}
+                        secondaryAlt={row.motif?.motifName}
+                        fallbackCode={row.model?.modelCode}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-mono font-bold text-alora-navy">
+                          {row.spk?.spkCode} <span className="font-sans font-semibold text-[#14171A]">— {row.model?.modelName}</span>
+                        </div>
+                        <div className="mt-0.5 text-[#334155]">{row.motif?.motifName} ({row.motif?.colorVariant})</div>
+                        <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                          Lolos A: {row.passedA} • Sudah Uap: {row.steamed}
+                        </div>
                       </div>
                     </div>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
-                        row.available > 0 ? 'bg-emerald-700 text-white' : 'bg-alora-linen text-[#5A6065]'
+                        row.available > 0 ? 'bg-emerald-700 text-white' : 'bg-alora-linen text-[#334155]'
                       }`}
                     >
                       Siap Uap: {row.available}
@@ -234,7 +245,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   }`}
                 >
                   <div className="font-bold">Per-Batch (Karung / PO)</div>
-                  <div className={`mt-0.5 text-[11px] ${trackingMode === 'batch' ? 'text-white/80' : 'text-[#5A6065]'}`}>
+                  <div className={`mt-0.5 text-[11px] ${trackingMode === 'batch' ? 'text-white/80' : 'text-[#334155]'}`}>
                     1 QR Master Batch
                   </div>
                 </button>
@@ -248,7 +259,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   }`}
                 >
                   <div className="font-bold">Per-Pcs (Polybag)</div>
-                  <div className={`mt-0.5 text-[11px] ${trackingMode === 'per_pcs' ? 'text-white/80' : 'text-[#5A6065]'}`}>
+                  <div className={`mt-0.5 text-[11px] ${trackingMode === 'per_pcs' ? 'text-white/80' : 'text-[#334155]'}`}>
                     QR unik tiap pcs
                   </div>
                 </button>

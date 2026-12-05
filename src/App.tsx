@@ -30,7 +30,7 @@ const PAGE_BY_TAB: Record<NavTabId, React.LazyExoticComponent<React.ComponentTyp
 
 const PageLoader: React.FC = () => (
   <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-alora-border bg-white p-8">
-    <div className="flex items-center gap-3 text-xs font-medium text-[#5A6065]">
+    <div className="flex items-center gap-3 text-xs font-medium text-[#334155]">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-alora-navy border-t-transparent" />
       <span>Memuat modul Alora Garment...</span>
     </div>

@@ -6,6 +6,7 @@ import {
   ThermalLabelModal,
 } from '../../components/shared';
 import type { ThermalLabelItem } from '../../components/shared';
+import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FinishedGoodsBatch, FinishedGoodsUnit } from '../../types';
 import {
@@ -84,6 +85,11 @@ export const GudangJadiPage: React.FC = () => {
       setThermalOpen(true);
     },
     [resolveBatchMeta]
+  );
+
+  const displayBuckets = useMemo(
+    () => getReconciledAssetDisplayBuckets(valuationReport),
+    [valuationReport]
   );
 
   const stats = useMemo(() => {
@@ -176,7 +182,7 @@ export const GudangJadiPage: React.FC = () => {
         {showFinancials ? (
           <MetricCard
             label="Valuasi Barang Jadi"
-            value={formatRp(valuationReport.fgReadyTotalRp, currentUser)}
+            value={formatRp(displayBuckets.fgAssetRp, currentUser)}
             sublabel="Total Grade A & Grade B"
             accent="gold"
           />

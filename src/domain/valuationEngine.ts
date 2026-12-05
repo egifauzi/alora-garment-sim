@@ -289,3 +289,96 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       .sort((a, b) => b.shippedPcs - a.shippedPcs),
   };
 }
+
+export interface ReconciledAssetDisplayBuckets {
+  inGrossKainRp: number;
+  inNetAccRp: number;
+  inLaborRp: number;
+  totalSpkInputsRp: number;
+  quarantineClaimRp: number;
+  preQcWipRp: number;
+  postQcTransitRp: number;
+  fgReadyGradeARp: number;
+  fgReadyGradeBRp: number;
+  shippedCogsRp: number;
+  totalSpkAccountedRp: number;
+  rawFabricInStockRp: number;
+  accessoriesInStockRp: number;
+  fabricAssetRp: number;
+  accAssetRp: number;
+  wipAssetRp: number;
+  fgAssetRp: number;
+  totalFactoryAssetRp: number;
+}
+
+function reconcileRoundedBuckets(exactValues: number[], exactTotal: number): number[] {
+  const rounded = exactValues.map((v) => Math.round(v));
+  const targetTotal = Math.round(exactTotal);
+  const diff = targetTotal - rounded.reduce((s, v) => s + v, 0);
+  if (diff !== 0 && rounded.length > 0) {
+    let maxIdx = 0;
+    for (let i = 1; i < rounded.length; i++) {
+      if (Math.abs(exactValues[i]) > Math.abs(exactValues[maxIdx])) maxIdx = i;
+    }
+    rounded[maxIdx] += diff;
+  }
+  return rounded;
+}
+
+export function getReconciledAssetDisplayBuckets(
+  report: FactoryValuationReport
+): ReconciledAssetDisplayBuckets {
+  const [inGrossKainRp, inNetAccRp, inLaborRp] = reconcileRoundedBuckets(
+    [
+      report.grossFabricIssuedToSpkRp,
+      report.netAllocatedSpkAccessoriesRp,
+      report.totalEarnedPieceRateLaborRp,
+    ],
+    report.totalSpkInputsExactRp
+  );
+  const [
+    quarantineClaimRp,
+    preQcWipRp,
+    postQcTransitRp,
+    fgReadyGradeARp,
+    fgReadyGradeBRp,
+    shippedCogsRp,
+  ] = reconcileRoundedBuckets(
+    [
+      report.quarantineAndSupplierClaimRp,
+      report.preQcWipRp,
+      report.postQcTransitAndReturnRp,
+      report.fgReadyGradeARp,
+      report.fgReadyGradeBRp,
+      report.netShippedCogsRp,
+    ],
+    report.totalSpkAccountedExactRp
+  );
+  const rawFabricInStockRp = Math.round(report.rawFabricInStockRp);
+  const accessoriesInStockRp = Math.round(report.accessoriesInStockRp);
+  const fabricAssetRp = rawFabricInStockRp + quarantineClaimRp;
+  const accAssetRp = accessoriesInStockRp;
+  const wipAssetRp = preQcWipRp + postQcTransitRp;
+  const fgAssetRp = fgReadyGradeARp + fgReadyGradeBRp;
+
+  return {
+    inGrossKainRp,
+    inNetAccRp,
+    inLaborRp,
+    totalSpkInputsRp: Math.round(report.totalSpkInputsExactRp),
+    quarantineClaimRp,
+    preQcWipRp,
+    postQcTransitRp,
+    fgReadyGradeARp,
+    fgReadyGradeBRp,
+    shippedCogsRp,
+    totalSpkAccountedRp: Math.round(report.totalSpkAccountedExactRp),
+    rawFabricInStockRp,
+    accessoriesInStockRp,
+    fabricAssetRp,
+    accAssetRp,
+    wipAssetRp,
+    fgAssetRp,
+    totalFactoryAssetRp: fabricAssetRp + accAssetRp + wipAssetRp + fgAssetRp,
+  };
+}

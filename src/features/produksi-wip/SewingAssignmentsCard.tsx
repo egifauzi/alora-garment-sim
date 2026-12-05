@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
 import { formatDateWib } from '../../utils/formatters';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface SewingAssignmentsCardProps {
   canWrite: boolean;
@@ -41,7 +41,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
     </div>
 
     {sewingAssignments.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada pembagian garapan jahit.</div>
+      <div className="p-6 text-center text-xs text-[#334155]">Belum ada pembagian garapan jahit.</div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">
@@ -55,17 +55,25 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
 
             return (
               <div key={sa.id} className="flex items-center justify-between gap-3 p-4 text-xs">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
-                    <span className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</span>
-                  </div>
-                  <div className="text-[#5A6065]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
-                    <span>Net: <strong>{net} Pcs</strong></span>
-                    <span className={uninspected > 0 ? 'font-bold text-alora-navy' : 'font-bold text-emerald-700'}>
-                      • Belum QC: {uninspected} Pcs
-                    </span>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <EntityThumbnail
+                    src={mtf?.photoUrl}
+                    alt={mtf?.motifName ?? sm?.motifId ?? sa.spkMotifId}
+                    fallbackCode={mtf?.motifCode}
+                    size="sm"
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
+                      <span className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</span>
+                    </div>
+                    <div className="text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+                      <span>Net: <strong>{net} Pcs</strong></span>
+                      <span className={uninspected > 0 ? 'font-bold text-alora-navy' : 'font-bold text-emerald-700'}>
+                        • Belum QC: {uninspected} Pcs
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -86,7 +94,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="px-4 py-2.5">Tanggal</th>
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
                 <th className="px-4 py-2.5">Penjahit / CMT</th>
@@ -108,18 +116,28 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
 
                 return (
                   <tr key={sa.id} className="hover:bg-alora-linen/40">
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(sa.assignedAt)}</td>
+                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(sa.assignedAt)}</td>
                     <td className="px-4 py-2.5">
-                      <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
-                      <div className="text-[11px] text-[#5A6065]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mtf?.photoUrl}
+                          alt={mtf?.motifName ?? sm?.motifId ?? sa.spkMotifId}
+                          fallbackCode={mtf?.motifCode}
+                          size="sm"
+                        />
+                        <div>
+                          <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
+                          <div className="text-[11px] text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</div>
-                      <div className="text-[11px] text-[#5A6065]">
+                      <div className="text-[11px] text-[#334155]">
                         {worker?.mandorGroup}{sa.transferredFromId ? ' • Hasil Oper' : ''}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">{sa.assignedPcs}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{sa.assignedPcs}</td>
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-700">
                       {sa.returnedUnsewnPcs > 0 ? `-${sa.returnedUnsewnPcs}` : '0'}
                     </td>
