@@ -198,8 +198,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               aria-live="polite"
               className={`rounded-xl border px-3.5 py-2.5 font-mono text-xs ${
                 feedback.ok
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-red-200 bg-red-50 text-red-800'
+                  ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
+                  : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
               }`}
             >
               {feedback.text}
@@ -237,7 +237,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                         onClick={() =>
                           setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
                         }
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#526071] hover:bg-red-50 hover:text-red-700"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#526071] hover:bg-alora-danger-soft hover:text-alora-danger"
                         aria-label={`Hapus ${item.qrCode}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import { EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -71,8 +71,11 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
       </div>
 
       {shippedBatches.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">
-          Belum ada batch terkirim yang dapat dicatat retur.
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada batch terkirim yang dapat dicatat retur."
+            description="Catat pengiriman barang jadi terlebih dahulu sebelum menerima retur pelanggan."
+          />
         </div>
       ) : (
         <div className="space-y-3.5 p-4 sm:p-5">

@@ -16,7 +16,7 @@ import {
 } from '../features/auth/moduleTransition';
 import { supabase } from '../services/supabaseClient';
 import type { ActionResult, NavTabId, UserProfile, UserRole } from '../types';
-import { getEffectiveAllowedTabs } from '../utils/formatters';
+import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
 import {
   measureLocalStorageQuota,
   persistLocalStorageJson,
@@ -224,7 +224,10 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     (role: UserRole): ActionResult<UserProfile> => {
       const target = dataset.users.find((u) => u.role === role && u.isActive);
       if (!target) {
-        return { ok: false, message: `Tidak ada akun aktif untuk peran ${role}.` };
+        return {
+          ok: false,
+          message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.`,
+        };
       }
       setIsDevSession(true);
       setCurrentUserId(target.id);

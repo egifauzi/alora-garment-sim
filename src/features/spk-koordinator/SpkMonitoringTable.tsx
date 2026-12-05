@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import type {
   ButtoningAssignment,
   FabricMotif,
@@ -14,7 +14,7 @@ import type {
   SteamEntry,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { buildSpkMonitoringRows } from './spkMetricsHelper';
 
 export interface SpkMonitoringTableProps {
@@ -45,8 +45,8 @@ const STATUS_BORDER_MAP: Record<SpkStatus, string> = {
   planned: 'border-l-[#64748B]',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
-  completed: 'border-l-emerald-700',
-  cancelled: 'border-l-red-700',
+  completed: 'border-l-alora-success',
+  cancelled: 'border-l-alora-danger',
 };
 
 const activeNumClass = (n: number) => (n > 0 ? 'font-bold text-alora-navy' : 'text-[#526071]');
@@ -110,7 +110,12 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
       </div>
 
       {rows.length === 0 ? (
-        <div className="p-8 text-center text-xs text-[#334155]">Belum ada SPK yang sesuai filter.</div>
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada SPK yang sesuai filter."
+            description="Ubah kata kunci pencarian, filter status SPK, atau buat SPK cutting baru."
+          />
+        </div>
       ) : (
         <>
           {/* Mobile Card List (< md) */}
@@ -154,7 +159,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                       </div>
                     </div>
                     <span className="rounded-lg border border-alora-border bg-white p-1.5 text-[#334155]">
-                      {isOpen ? <ChevronUpIcon /> : <ChevronDown className="h-4 w-4" />}
+                      <ChevronDown className="alora-chevron h-4 w-4" data-open={isOpen} />
                     </span>
                   </button>
 
@@ -169,7 +174,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     </div>
                     <div>
                       <div className="text-[10px] text-[#334155]">QC A</div>
-                      <div className={totals.passedGradeA > 0 ? 'font-bold text-emerald-700' : 'text-[#526071]'}>{totals.passedGradeA}</div>
+                      <div className={totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{totals.passedGradeA}</div>
                     </div>
                     <div>
                       <div className="text-[10px] text-[#334155]">Uap/FG</div>
@@ -192,8 +197,8 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                             <span>Potong: <strong className={activeNumClass(m.cutPcs)}>{m.cutPcs}</strong></span>
                             <span>• Jahit: <strong className={activeNumClass(m.sewnAssignedNet)}>{m.sewnAssignedNet}</strong></span>
                             {spk.titikKancing > 0 && <span>• Kancing: <strong className={activeNumClass(m.buttonedPcs)}>{m.buttonedPcs}</strong></span>}
-                            <span>• A/Rwk/B: <strong className={m.passedGradeA > 0 ? 'text-emerald-700' : 'text-[#526071]'}>{m.passedGradeA}</strong>/<span className={m.reworkTotal > 0 ? 'font-semibold text-amber-700' : 'text-[#526071]'}>{m.reworkTotal}</span>/<strong className={m.gradeBTotal > 0 ? 'text-red-700' : 'text-[#526071]'}>{m.gradeBTotal}</strong></span>
-                            {m.yardsReturned > 0 && <span className="font-semibold text-red-700">• Retur {formatQty(m.yardsReturned, 'yd')}</span>}
+                            <span>• A/Rwk/B: <strong className={m.passedGradeA > 0 ? 'text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</strong>/<span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning' : 'text-[#526071]'}>{m.reworkTotal}</span>/<strong className={m.gradeBTotal > 0 ? 'text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</strong></span>
+                            {m.yardsReturned > 0 && <span className="font-semibold text-alora-danger">• Retur {formatQty(m.yardsReturned, 'yd')}</span>}
                           </div>
                         </div>
                       ))}
@@ -237,7 +242,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         <td className="px-4 py-3">
                           <div className="flex items-start gap-2.5">
                             <span className="mt-1 text-[#334155]">
-                              {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                              <ChevronDown className="alora-chevron h-4 w-4" data-open={isOpen} />
                             </span>
                             <EntityThumbnail
                               src={model?.samplePhotoUrl}
@@ -265,7 +270,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         </td>
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
                           {totals.yardsReturned > 0 ? (
-                            <span className="font-bold text-red-700">{formatQty(totals.yardsReturned, 'yd')}</span>
+                            <span className="font-bold text-alora-danger">{formatQty(totals.yardsReturned, 'yd')}</span>
                           ) : (
                             <span className="text-[#526071]">0 yd</span>
                           )}
@@ -276,11 +281,11 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                           {spk.titikKancing > 0 ? <span className={activeNumClass(totals.buttonedPcs)}>{totals.buttonedPcs} Pcs</span> : <span className="text-[#526071]">—</span>}
                         </td>
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
-                          <span className={totals.passedGradeA > 0 ? 'font-bold text-emerald-700' : 'text-[#526071]'}>{totals.passedGradeA}</span>
+                          <span className={totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{totals.passedGradeA}</span>
                           <span className="text-[#526071]"> / </span>
-                          <span className={totals.reworkTotal > 0 ? 'font-semibold text-amber-700' : 'text-[#526071]'}>{totals.reworkTotal}</span>
+                          <span className={totals.reworkTotal > 0 ? 'font-semibold text-alora-warning' : 'text-[#526071]'}>{totals.reworkTotal}</span>
                           <span className="text-[#526071]"> / </span>
-                          <span className={totals.gradeBTotal > 0 ? 'font-semibold text-red-700' : 'text-[#526071]'}>{totals.gradeBTotal}</span>
+                          <span className={totals.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>{totals.gradeBTotal}</span>
                         </td>
                         <td className="px-3 py-3 text-right">
                           <div className="font-mono font-bold tabular-nums text-alora-navy">
@@ -316,7 +321,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                                 <span className="text-[11px] text-[#526071]">({formatQty(m.yardsIssuedGross, 'yd')})</span>
                               </td>
                               <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                                {m.yardsReturned > 0 ? <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">{formatQty(m.yardsReturned, 'yd')}</span> : <span className="text-[#526071]">0</span>}
+                                {m.yardsReturned > 0 ? <span className="rounded bg-alora-danger-soft px-1.5 py-0.5 font-semibold text-alora-danger">{formatQty(m.yardsReturned, 'yd')}</span> : <span className="text-[#526071]">0</span>}
                               </td>
                               <td className={`px-3 py-2.5 text-right font-mono tabular-nums ${activeNumClass(m.cutPcs)}`}>{m.cutPcs}</td>
                               <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155]">
@@ -332,11 +337,11 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                                 )}
                               </td>
                               <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                                <span className={m.passedGradeA > 0 ? 'font-bold text-emerald-700' : 'text-[#526071]'}>{m.passedGradeA}</span>
+                                <span className={m.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</span>
                                 <span className="text-[#526071]"> / </span>
-                                <span className={m.reworkTotal > 0 ? 'font-semibold text-amber-700' : 'text-[#526071]'}>{m.reworkTotal}</span>
+                                <span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning' : 'text-[#526071]'}>{m.reworkTotal}</span>
                                 <span className="text-[#526071]"> / </span>
-                                <span className={m.gradeBTotal > 0 ? 'font-semibold text-red-700' : 'text-[#526071]'}>{m.gradeBTotal}</span>
+                                <span className={m.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</span>
                               </td>
                               <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                                 <span className={activeNumClass(m.steamedPcs)}>{m.steamedPcs}</span> Uap • FG{' '}
@@ -356,5 +361,3 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
     </div>
   );
 };
-
-const ChevronUpIcon = () => <ChevronDown className="h-4 w-4 rotate-180" />;

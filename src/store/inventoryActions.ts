@@ -72,12 +72,27 @@ export function applyAddInventoryItem(
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
   const normalizedSku = params.skuCode.trim().toUpperCase();
   const trimmedName = params.name.trim();
-  if (!normalizedSku || !trimmedName) {
-    return { ok: false, message: 'Kode SKU dan nama item wajib diisi.' };
+  if (!normalizedSku && !trimmedName) {
+    return { ok: false, message: 'Kode barang dan nama barang wajib diisi.' };
+  }
+  if (!normalizedSku) {
+    return { ok: false, message: 'Kode barang wajib diisi.' };
+  }
+  if (!trimmedName) {
+    return { ok: false, message: 'Nama barang wajib diisi.' };
+  }
+  const duplicate = state.inventoryItems.find(
+    (i) => i.skuCode.trim().toUpperCase() === normalizedSku
+  );
+  if (duplicate) {
+    return {
+      ok: false,
+      message: `Kode SKU ${normalizedSku} sudah digunakan oleh ${duplicate.name}.`,
+    };
   }
   const cleanedPhoto = params.photoUrl?.trim();
   const item: InventoryItem = {
-    id: `inv-${Date.now()}`,
+    id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     skuCode: normalizedSku,
     name: trimmedName,
     category: params.category,
@@ -116,8 +131,14 @@ export function applyEditInventoryItem(
 
   const normalizedSku = params.skuCode.trim().toUpperCase();
   const trimmedName = params.name.trim();
-  if (!normalizedSku || !trimmedName) {
-    return { ok: false, message: 'Kode SKU dan nama item wajib diisi.' };
+  if (!normalizedSku && !trimmedName) {
+    return { ok: false, message: 'Kode barang dan nama barang wajib diisi.' };
+  }
+  if (!normalizedSku) {
+    return { ok: false, message: 'Kode barang wajib diisi.' };
+  }
+  if (!trimmedName) {
+    return { ok: false, message: 'Nama barang wajib diisi.' };
   }
 
   const duplicate = state.inventoryItems.find(
@@ -126,7 +147,7 @@ export function applyEditInventoryItem(
   if (duplicate) {
     return {
       ok: false,
-      message: `Kode SKU ${normalizedSku} sudah digunakan oleh barang lain.`,
+      message: `Kode SKU ${normalizedSku} sudah digunakan oleh ${duplicate.name}.`,
     };
   }
 

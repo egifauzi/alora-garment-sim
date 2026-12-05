@@ -111,7 +111,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
           </div>
 
           {hasFgNotice && (
-            <span className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
+            <span className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1 text-[11px] font-semibold text-alora-warning-ink">
               Wajib tempel di polybag SETELAH baju dingin dari Uap
             </span>
           )}

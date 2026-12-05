@@ -1,12 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { Flame, RotateCcw, Scissors, ShieldCheck, Shirt, X } from 'lucide-react';
+import { Flame, RotateCcw, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import {
   getRemainingSewingQuota,
   getUninspectedAssignmentPcs,
 } from '../../domain/quotaGuards';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
-import { MetricCard, StatusBadge } from '../../components/shared';
+import {
+  FeedbackBanner,
+  MetricCard,
+  StatusBadge,
+  ThermalLabelModal,
+  type ThermalLabelItem,
+} from '../../components/shared';
+import { MasterPekerjaModal } from './MasterPekerjaModal';
 import { TabMejaGelarCutting } from './TabMejaGelarCutting';
 import { TabBagiGarapanKancing } from './TabBagiGarapanKancing';
 import { TabFinalQcSortir } from './TabFinalQcSortir';
@@ -49,6 +56,8 @@ export const ProduksiWipPage: React.FC = () => {
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const [subTab, setSubTab] = useState<FloorSubTab>('cutting');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [workerModalOpen, setWorkerModalOpen] = useState(false);
+  const [thermalLabelItems, setThermalLabelItems] = useState<ThermalLabelItem[] | null>(null);
 
   const floorMetrics = useMemo(() => {
     const rollsAtCutting = fabricRolls.filter((r) => r.status === 'issued_to_cutting').length;
@@ -127,7 +136,7 @@ export const ProduksiWipPage: React.FC = () => {
       </div>
 
       {/* Physical Floor KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="alora-stagger grid grid-cols-2 gap-3 lg:grid-cols-5">
         <MetricCard
           label="Meja Gelar"
           value={`${floorMetrics.rollsAtCutting} Roll`}
@@ -168,37 +177,39 @@ export const ProduksiWipPage: React.FC = () => {
 
       {/* Scrollable Mobile-First Sub-Tab Switcher */}
       <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5">
-          {tabItems.map((tab) => {
-            const active = subTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setSubTab(tab.id);
-                  setFeedback(null);
-                }}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                  active
-                    ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
-                    : 'text-[#334155] hover:bg-alora-linen'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-                {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-alora-linen text-[#14171A]'
-                    }`}
-                  >
-                    {tab.badgeCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <div className="overflow-x-auto no-scrollbar px-2">
+          <div className="flex min-w-max items-center gap-1">
+            {tabItems.map((tab) => {
+              const active = subTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSubTab(tab.id);
+                    setFeedback(null);
+                  }}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
+                    active
+                      ? 'border-alora-gold text-alora-navy'
+                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                        active ? 'bg-alora-navy text-white' : 'bg-alora-linen text-[#14171A]'
+                      }`}
+                    >
+                      {tab.badgeCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div
           aria-hidden="true"
@@ -206,102 +217,101 @@ export const ProduksiWipPage: React.FC = () => {
         />
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-medium ${
-            feedback.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Tutup notifikasi"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      {subTab === 'cutting' && (
-        <TabMejaGelarCutting
-          canWrite={canWriteFloor}
-          currentUser={currentUser}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          fabricRolls={fabricRolls}
-          remnantPermakStocks={remnantPermakStocks}
-          wasteLogs={wasteLogs}
-          onFlagDefectiveRoll={flagDefectiveRollAtCutting}
-          onSaveCuttingBreakdown={saveSpkCuttingBreakdown}
-          onLogPermakManual={logRemnantPermakManual}
-          onLogWasteMajun={logWasteMajun}
-          onMarkWasteSold={markWasteSold}
-          onFeedback={setFeedback}
-        />
-      )}
+      <div key={subTab} className="alora-surface-enter">
+        {subTab === 'cutting' && (
+          <TabMejaGelarCutting
+            canWrite={canWriteFloor}
+            currentUser={currentUser}
+            spks={spks}
+            spkMotifs={spkMotifs}
+            models={models}
+            fabricMotifs={fabricMotifs}
+            fabricRolls={fabricRolls}
+            remnantPermakStocks={remnantPermakStocks}
+            wasteLogs={wasteLogs}
+            onFlagDefectiveRoll={flagDefectiveRollAtCutting}
+            onSaveCuttingBreakdown={saveSpkCuttingBreakdown}
+            onLogPermakManual={logRemnantPermakManual}
+            onLogWasteMajun={logWasteMajun}
+            onMarkWasteSold={markWasteSold}
+            onFeedback={setFeedback}
+          />
+        )}
 
-      {subTab === 'sewing_button' && (
-        <TabBagiGarapanKancing
-          canWrite={canWriteFloor}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          workers={workers}
-          sewingAssignments={sewingAssignments}
-          buttoningAssignments={buttoningAssignments}
-          qcInspections={qcInspections}
-          onUpsertWorker={upsertWorker}
-          onAssignSewing={assignSewingWork}
-          onTransferSewing={transferSewingWork}
-          onAssignButtoning={assignButtoningWork}
-          onFeedback={setFeedback}
-        />
-      )}
+        {subTab === 'sewing_button' && (
+          <TabBagiGarapanKancing
+            canWrite={canWriteFloor}
+            spks={spks}
+            spkMotifs={spkMotifs}
+            models={models}
+            fabricMotifs={fabricMotifs}
+            workers={workers}
+            sewingAssignments={sewingAssignments}
+            buttoningAssignments={buttoningAssignments}
+            qcInspections={qcInspections}
+            onOpenWorkerModal={() => setWorkerModalOpen(true)}
+            onAssignSewing={assignSewingWork}
+            onTransferSewing={transferSewingWork}
+            onAssignButtoning={assignButtoningWork}
+            onFeedback={setFeedback}
+          />
+        )}
 
-      {subTab === 'final_qc' && (
-        <TabFinalQcSortir
-          canWrite={canWriteFloor}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          workers={workers}
-          sewingAssignments={sewingAssignments}
-          buttoningAssignments={buttoningAssignments}
-          qcInspections={qcInspections}
-          remnantPermakStocks={remnantPermakStocks}
-          customerReturns={customerReturns}
-          fgBatches={fgBatches}
-          onRecordQcInspection={recordQcInspection}
-          onResolveCustomerReturnQc={resolveCustomerReturnQc}
-          onFeedback={setFeedback}
-        />
-      )}
+        {subTab === 'final_qc' && (
+          <TabFinalQcSortir
+            canWrite={canWriteFloor}
+            spks={spks}
+            spkMotifs={spkMotifs}
+            models={models}
+            fabricMotifs={fabricMotifs}
+            workers={workers}
+            sewingAssignments={sewingAssignments}
+            buttoningAssignments={buttoningAssignments}
+            qcInspections={qcInspections}
+            remnantPermakStocks={remnantPermakStocks}
+            customerReturns={customerReturns}
+            fgBatches={fgBatches}
+            onRecordQcInspection={recordQcInspection}
+            onResolveCustomerReturnQc={resolveCustomerReturnQc}
+            onFeedback={setFeedback}
+          />
+        )}
 
-      {subTab === 'steam_fg' && (
-        <TabSteamSerahTerima
-          canWrite={canWriteFloor}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          qcInspections={qcInspections}
-          steamEntries={steamEntries}
-          fgBatches={fgBatches}
-          fgUnits={fgUnits}
-          onRecordSteamHandover={recordSteamHandover}
-          onFeedback={setFeedback}
-        />
-      )}
+        {subTab === 'steam_fg' && (
+          <TabSteamSerahTerima
+            canWrite={canWriteFloor}
+            spks={spks}
+            spkMotifs={spkMotifs}
+            models={models}
+            fabricMotifs={fabricMotifs}
+            qcInspections={qcInspections}
+            steamEntries={steamEntries}
+            fgBatches={fgBatches}
+            fgUnits={fgUnits}
+            onRecordSteamHandover={recordSteamHandover}
+            onPrintThermalLabels={setThermalLabelItems}
+            onFeedback={setFeedback}
+          />
+        )}
+      </div>
+
+      <MasterPekerjaModal
+        open={workerModalOpen}
+        canWrite={canWriteFloor}
+        workers={workers}
+        onUpsertWorker={upsertWorker}
+        onFeedback={setFeedback}
+        onClose={() => setWorkerModalOpen(false)}
+      />
+
+      <ThermalLabelModal
+        open={Boolean(thermalLabelItems)}
+        heading="Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)"
+        items={thermalLabelItems ?? []}
+        onClose={() => setThermalLabelItems(null)}
+      />
     </div>
   );
 };

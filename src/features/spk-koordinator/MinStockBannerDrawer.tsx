@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, PackageSearch, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, PackageSearch, X } from 'lucide-react';
 import type { MinStockAlert } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
@@ -41,7 +41,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
     return (
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-3 text-xs text-[#14171A] shadow-2xs">
         <div className="flex items-center gap-2.5 font-medium">
-          <PackageSearch className="h-4 w-4 shrink-0 text-emerald-700" />
+          <PackageSearch className="h-4 w-4 shrink-0 text-alora-success" />
           <span>Stok fisik Kain, Aksesoris &amp; Sparepart aman di atas batas minimum.</span>
         </div>
         <StatusBadge label="Stok Aman" tone="success" />
@@ -86,10 +86,10 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
             </div>
             <div className="flex items-center justify-between rounded-lg bg-alora-linen px-3 py-1.5 font-mono text-[11px] tabular-nums">
               <span className="text-[#334155]">
-                Stok: <strong className="text-red-700">{formatQty(item.currentQty, item.unit)}</strong> / Min{' '}
+                Stok: <strong className="text-alora-danger">{formatQty(item.currentQty, item.unit)}</strong> / Min{' '}
                 {formatQty(item.minQty, item.unit)}
               </span>
-              <span className="font-bold text-red-800">-{formatQty(item.deficitQty, item.unit)}</span>
+              <span className="font-bold text-alora-danger-ink">-{formatQty(item.deficitQty, item.unit)}</span>
             </div>
           </div>
         ))}
@@ -134,13 +134,13 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                     <span className="min-w-0">{item.name}</span>
                   </div>
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
+                <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-danger">
                   {formatQty(item.currentQty, item.unit)}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                   {formatQty(item.minQty, item.unit)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-red-800">
+                <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-danger-ink">
                   -{formatQty(item.deficitQty, item.unit)}
                 </td>
               </tr>
@@ -153,10 +153,10 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
 
   return (
     <>
-      <div className="overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/75 px-4 py-3">
+      <div className="overflow-hidden rounded-2xl border border-alora-warning-border bg-white shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-alora-warning-soft/75 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-100 text-red-700">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-badge text-alora-danger">
               <AlertTriangle className="h-4 w-4" />
             </div>
             <div>
@@ -164,7 +164,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 <span className="font-display text-xs font-bold uppercase tracking-wide text-[#14171A]">
                   Peringatan Stok Minimum
                 </span>
-                <span className="rounded-full bg-red-700 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+                <span className="rounded-full bg-alora-danger px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
                   {alerts.length} Item
                 </span>
               </div>
@@ -192,13 +192,13 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:min-h-9"
             >
               <span>{inlineExpanded ? 'Tutup' : 'Lihat Daftar'}</span>
-              {inlineExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              <ChevronDown className="alora-chevron h-3.5 w-3.5" data-open={inlineExpanded} />
             </button>
           </div>
         </div>
 
         {inlineExpanded && (
-          <div className="border-t border-amber-200">
+          <div className="border-t border-alora-warning-border">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-alora-border bg-alora-linen px-4 py-2">
               {filterButtons.map((fb) => (
                 <button

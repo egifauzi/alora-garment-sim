@@ -6,7 +6,7 @@ import { formatQty } from '../../utils/formatters';
 import { padRollNum } from './fabricUiHelpers';
 
 interface NewFabricTypeFormProps {
-  onAdd: (code: string, name: string, desc?: string) => boolean;
+  onAdd: (code: string, name: string, desc?: string) => { ok: boolean; message: string };
   onClose: () => void;
 }
 
@@ -17,13 +17,18 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (onAdd(code, name, desc || undefined)) {
+    const res = onAdd(code, name, desc || undefined);
+    if (res.ok) {
+      setFormError(null);
       setCode('');
       setName('');
       setDesc('');
+    } else {
+      setFormError(res.message);
     }
   };
 
@@ -32,25 +37,44 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
       onSubmit={handleSubmit}
       className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 sm:grid-cols-4"
     >
+      {formError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink sm:col-span-4"
+        >
+          {formError}
+        </div>
+      ) : null}
       <input
         type="text"
+        aria-required="true"
         value={code}
-        onChange={(e) => setCode(e.target.value.toUpperCase())}
+        onChange={(e) => {
+          setFormError(null);
+          setCode(e.target.value.toUpperCase());
+        }}
         placeholder="Kode Bahan (mis: VOAL)"
         maxLength={6}
         className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase"
       />
       <input
         type="text"
+        aria-required="true"
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setFormError(null);
+          setName(e.target.value);
+        }}
         placeholder="Nama Jenis Bahan"
         className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
       />
       <input
         type="text"
         value={desc}
-        onChange={(e) => setDesc(e.target.value)}
+        onChange={(e) => {
+          setFormError(null);
+          setDesc(e.target.value);
+        }}
         placeholder="Keterangan singkat (opsional)"
         className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
       />
@@ -178,7 +202,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                         onChangeRollYards((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label={`Hapus roll ${padRollNum(rollNo)}`}
-                      className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-[#526071] hover:bg-red-50 hover:text-red-700"
+                      className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-[#526071] hover:bg-alora-danger-soft hover:text-alora-danger"
                     >
                       <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                     </button>

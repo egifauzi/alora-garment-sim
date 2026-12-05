@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, Lock, Printer, UserPlus } from 'lucide-react';
-import { ConfirmDialog, MetricCard } from '../../components/shared';
+import { ConfirmDialog, FeedbackBanner, MetricCard } from '../../components/shared';
 import { buildPayrollRangeSummary } from '../../domain/payrollEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, PayrollRangeSummary, PayrollRun } from '../../types';
@@ -91,7 +91,7 @@ export const PayrollBoronganPage: React.FC = () => {
     return (
       <div className="rounded-2xl border border-alora-border bg-white p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-soft text-alora-danger">
             <Lock className="h-4 w-4" />
           </div>
           <div>
@@ -188,20 +188,7 @@ export const PayrollBoronganPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {feedback && (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="ml-3 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold underline">
-            Tutup
-          </button>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       <section className="space-y-4 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -232,13 +219,13 @@ export const PayrollBoronganPage: React.FC = () => {
             </div>
 
             <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-alora-linen p-1 text-xs">
-              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white sm:min-h-10">
+              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">
                 Semua Belum Lunas
               </button>
-              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white sm:min-h-10">
+              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">
                 7 Hari
               </button>
-              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white sm:min-h-10">
+              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">
                 Bulan Ini
               </button>
             </div>
@@ -312,7 +299,7 @@ export const PayrollBoronganPage: React.FC = () => {
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="Pekerja Aktif Periode Ini"
           value={`${activeWorkerIds.size} Orang`}

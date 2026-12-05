@@ -93,7 +93,7 @@ export const InventorySamplePhotoField: React.FC<
             px. Kosongkan untuk ikon kategori otomatis (0 byte).
           </p>
           {sizeInfo ? (
-            <div className="font-mono text-[11px] font-semibold tabular-nums text-emerald-800">
+            <div className="font-mono text-[11px] font-semibold tabular-nums text-alora-success-ink">
               Tersimpan: {sizeInfo}
             </div>
           ) : photoUrl ? (
@@ -139,7 +139,7 @@ export const InventorySamplePhotoField: React.FC<
               setSizeInfo(null);
               setErrorMsg(null);
             }}
-            className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100"
+            className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>Hapus Foto</span>
@@ -148,14 +148,14 @@ export const InventorySamplePhotoField: React.FC<
       </div>
 
       {errorMsg ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] font-medium text-red-800">
+        <div className="rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-2 text-[11px] font-medium text-alora-danger-ink">
           {errorMsg}
         </div>
       ) : null}
 
       {isNearQuota ? (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-950">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+        <div className="flex items-start gap-2 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-2 text-[11px] text-alora-warning-ink">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-warning" />
           <span>
             {storageQuotaExceeded
               ? 'Penyimpanan lokal browser penuh. Hapus foto sampel yang tidak perlu atau aktifkan URL Supabase Storage.'
@@ -187,9 +187,9 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
           <HardDrive
             className={`h-4 w-4 shrink-0 ${
               isCritical
-                ? 'text-red-700'
+                ? 'text-alora-danger'
                 : isWarning
-                ? 'text-amber-700'
+                ? 'text-alora-warning'
                 : 'text-alora-navy'
             }`}
           />
@@ -201,9 +201,9 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
               style={{ width: `${barPercent}%` }}
               className={`h-full rounded-full transition-all ${
                 isCritical
-                  ? 'bg-red-600'
+                  ? 'bg-alora-danger'
                   : isWarning
-                  ? 'bg-amber-500'
+                  ? 'bg-alora-warning'
                   : 'bg-alora-navy'
               }`}
             />
@@ -220,8 +220,8 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
           role="alert"
           className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs ${
             isCritical
-              ? 'border-red-300 bg-red-50 text-red-900'
-              : 'border-amber-300 bg-amber-50 text-amber-950'
+              ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
+              : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
           }`}
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

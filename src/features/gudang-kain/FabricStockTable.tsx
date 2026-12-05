@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import {
@@ -102,7 +102,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           return (
             <div
               key={motif.id}
-              className={`relative rounded-2xl border bg-white p-4 transition ${
+              className={`alora-card-interactive relative rounded-2xl border bg-white p-4 shadow-2xs ${
                 isSelected
                   ? 'border-alora-navy ring-1 ring-alora-navy'
                   : 'border-alora-border hover:border-alora-border-strong'
@@ -260,11 +260,11 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
             <tbody className="divide-y divide-alora-border">
               {filteredRolls.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={showFinancials ? 7 : 6}
-                    className="py-8 px-4 text-center text-xs text-[#334155]"
-                  >
-                    Tidak ada data roll kain sesuai filter.
+                  <td colSpan={showFinancials ? 7 : 6} className="p-4">
+                    <EmptyState
+                      title="Tidak ada data roll kain sesuai filter."
+                      description="Ubah kata kunci pencarian, pilihan motif, atau filter status roll untuk melihat stok lainnya."
+                    />
                   </td>
                 </tr>
               ) : (

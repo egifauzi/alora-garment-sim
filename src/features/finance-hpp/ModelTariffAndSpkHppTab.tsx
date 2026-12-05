@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Edit3, Plus } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
+import { Edit3, Plus, SlidersHorizontal } from 'lucide-react';
+import { ConfirmDialog, EmptyState, EntityThumbnail } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type {
   ActionResult,
@@ -119,18 +119,24 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
         </div>
 
         {(addingNew || editingId) && (
-          <ModelTariffEditorPanel
-            addingNew={addingNew}
-            draft={draft}
-            onChangeDraft={setDraft}
-            onSaveClick={() => setConfirmSave(true)}
-            onCancel={cancelEditor}
-          />
+          <div className="alora-surface-enter">
+            <ModelTariffEditorPanel
+              addingNew={addingNew}
+              draft={draft}
+              onChangeDraft={setDraft}
+              onSaveClick={() => setConfirmSave(true)}
+              onCancel={cancelEditor}
+            />
+          </div>
         )}
 
         {models.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-[#334155]">
-            Belum ada master model pakaian terdaftar. Klik &ldquo;Tambah Model&rdquo; untuk mengisi model dan tarif jasa.
+          <div className="p-4 sm:p-5">
+            <EmptyState
+              icon={<SlidersHorizontal className="h-5 w-5 text-alora-navy" />}
+              title="Belum Ada Master Model Terdaftar"
+              description='Belum ada master model pakaian terdaftar. Klik "Tambah Model" untuk mengisi model dan tarif jasa.'
+            />
           </div>
         ) : (
           <>
@@ -206,7 +212,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
             </thead>
             <tbody className="divide-y divide-alora-border">
               {models.map((m) => (
-                <tr key={m.id} className="hover:bg-alora-linen/50">
+                <tr key={m.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <EntityThumbnail

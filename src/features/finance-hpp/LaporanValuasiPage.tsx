@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BarChart3, Lock, Scale, SlidersHorizontal } from 'lucide-react';
+import { FeedbackBanner } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
 import { canViewFinancials } from '../../utils/formatters';
@@ -34,7 +35,7 @@ export const LaporanValuasiPage: React.FC = () => {
     return (
       <div className="rounded-2xl border border-alora-border bg-white p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-soft text-alora-danger">
             <Lock className="h-4 w-4" />
           </div>
           <div>
@@ -79,15 +80,15 @@ export const LaporanValuasiPage: React.FC = () => {
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-150 ${
                   active
-                    ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                    : 'text-[#334155] hover:bg-white hover:text-[#14171A]'
+                    ? 'border border-alora-gold/45 bg-alora-navy text-white shadow-2xs'
+                    : 'border border-transparent text-alora-muted hover:bg-white hover:text-[#14171A]'
                 }`}
               >
                 <Icon
                   className={`h-3.5 w-3.5 ${
-                    active ? 'text-alora-gold-light' : 'text-[#334155]'
+                    active ? 'text-alora-gold-light' : 'text-alora-muted'
                   }`}
                 />
                 <span>{t.label}</span>
@@ -101,61 +102,46 @@ export const LaporanValuasiPage: React.FC = () => {
         />
       </div>
 
-      {feedback && (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="ml-3 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold underline"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      {subTab === 'rekonsiliasi_aset' && (
-        <ZeroDriftAssetTab
-          report={valuationReport}
-          fabricRolls={fabricRolls}
-          fabricMotifs={fabricMotifs}
-          inventoryItems={inventoryItems}
-          wasteLogs={wasteLogs}
-          currentUser={currentUser}
-          onSettleRollPrice={settleRollFinancePrice}
-          onFeedback={setFeedback}
-        />
-      )}
+      <div key={subTab} className="alora-surface-enter">
+        {subTab === 'rekonsiliasi_aset' && (
+          <ZeroDriftAssetTab
+            report={valuationReport}
+            fabricRolls={fabricRolls}
+            fabricMotifs={fabricMotifs}
+            inventoryItems={inventoryItems}
+            wasteLogs={wasteLogs}
+            currentUser={currentUser}
+            onSettleRollPrice={settleRollFinancePrice}
+            onFeedback={setFeedback}
+          />
+        )}
 
-      {subTab === 'hpp_tarif' && (
-        <ModelTariffAndSpkHppTab
-          models={models}
-          fabricMotifs={fabricMotifs}
-          spks={spks}
-          report={valuationReport}
-          currentUser={currentUser}
-          onUpsertModel={upsertMasterModel}
-          onFeedback={setFeedback}
-        />
-      )}
+        {subTab === 'hpp_tarif' && (
+          <ModelTariffAndSpkHppTab
+            models={models}
+            fabricMotifs={fabricMotifs}
+            spks={spks}
+            report={valuationReport}
+            currentUser={currentUser}
+            onUpsertModel={upsertMasterModel}
+            onFeedback={setFeedback}
+          />
+        )}
 
-      {subTab === 'analitik_periode' && (
-        <PeriodAnalyticsTab
-          outboundLogs={outboundLogs}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          currentUser={currentUser}
-          getValuationByPeriod={getValuationByPeriod}
-        />
-      )}
+        {subTab === 'analitik_periode' && (
+          <PeriodAnalyticsTab
+            outboundLogs={outboundLogs}
+            spks={spks}
+            spkMotifs={spkMotifs}
+            models={models}
+            fabricMotifs={fabricMotifs}
+            currentUser={currentUser}
+            getValuationByPeriod={getValuationByPeriod}
+          />
+        )}
+      </div>
     </div>
   );
 };

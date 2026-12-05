@@ -1,6 +1,7 @@
 import React from 'react';
 import { ClipboardCheck, Pencil, Search } from 'lucide-react';
 import {
+  EmptyState,
   EntityThumbnail,
   getInventoryCategoryIconUri,
   StatusBadge,
@@ -128,9 +129,12 @@ export const InventoryMasterTableCard: React.FC<
               <tr>
                 <td
                   colSpan={(showFinancials ? 2 : 0) + (canWrite ? 6 : 5)}
-                  className="py-8 px-4 text-center text-xs text-[#334155]"
+                  className="p-4"
                 >
-                  Tidak ada barang aksesoris atau sparepart sesuai filter.
+                  <EmptyState
+                    title="Tidak ada barang aksesoris atau sparepart sesuai filter."
+                    description="Ubah kata kunci pencarian, kategori, atau nonaktifkan filter stok menipis."
+                  />
                 </td>
               </tr>
             ) : (
@@ -162,7 +166,7 @@ export const InventoryMasterTableCard: React.FC<
                     </td>
                     <td
                       className={`py-3 px-4 text-right font-mono text-sm font-extrabold ${
-                        isCritical ? 'text-red-700' : 'text-[#14171A]'
+                        isCritical ? 'text-alora-danger' : 'text-[#14171A]'
                       }`}
                     >
                       {formatQty(item.currentStock, item.unit)}
@@ -233,7 +237,7 @@ export const InventoryMasterTableCard: React.FC<
                               onClick={() =>
                                 onOpenModal({ kind: 'tx', txType: 'in', item })
                               }
-                              className="min-h-11 sm:min-h-9 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+                              className="min-h-11 sm:min-h-9 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-[11px] font-semibold text-alora-success-ink hover:bg-alora-success-badge"
                             >
                               + Masuk
                             </button>

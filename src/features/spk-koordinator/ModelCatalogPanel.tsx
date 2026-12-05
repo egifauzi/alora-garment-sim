@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import type { ClosureType, MasterModel } from '../../types';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export const CLOSURE_LABEL: Record<ClosureType, string> = {
   button: 'Kancing',
@@ -42,7 +42,12 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
     </div>
 
     {models.length === 0 ? (
-      <div className="p-8 text-center text-xs text-[#334155]">Belum ada Master Model terdaftar.</div>
+      <div className="p-4">
+        <EmptyState
+          title="Belum ada Master Model terdaftar."
+          description="Tambahkan master model pakaian beserta spesifikasi bukaan dan titik kancing."
+        />
+      </div>
     ) : (
       <>
         <div className="grid grid-cols-1 gap-3 p-4 md:hidden">

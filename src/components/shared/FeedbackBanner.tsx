@@ -1,0 +1,71 @@
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+
+export interface FeedbackBannerProps {
+  feedback: { ok: boolean; text?: string; message?: string } | null;
+  onDismiss: () => void;
+  autoHideMs?: number;
+}
+
+export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({
+  feedback,
+  onDismiss,
+  autoHideMs = 5500,
+}) => {
+  const displayText = (feedback?.text ?? feedback?.message ?? '').trim();
+  const isOk = Boolean(feedback?.ok);
+
+  useEffect(() => {
+    if (!feedback || !displayText || !isOk || autoHideMs <= 0) return;
+    const timer = window.setTimeout(() => {
+      onDismiss();
+    }, autoHideMs);
+    return () => window.clearTimeout(timer);
+  }, [feedback, displayText, isOk, autoHideMs, onDismiss]);
+
+  if (!feedback || !displayText) return null;
+
+  const toneClasses = isOk
+    ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
+    : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink';
+
+  const closeHoverClasses = isOk
+    ? 'text-alora-success-ink hover:bg-alora-success-badge'
+    : 'text-alora-danger-ink hover:bg-alora-danger-badge';
+
+  const bannerNode = (
+    <div className="pointer-events-none fixed top-4 right-4 left-4 z-[80] sm:left-auto sm:w-full sm:max-w-md print:hidden">
+      <div
+        role={isOk ? 'status' : 'alert'}
+        aria-live={isOk ? 'polite' : 'assertive'}
+        className={`alora-toast-enter pointer-events-auto flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-xl ${toneClasses}`}
+      >
+        <div className="mt-2 shrink-0" aria-hidden="true">
+          {isOk ? (
+            <CheckCircle2 className="h-4 w-4 text-alora-success" />
+          ) : (
+            <AlertCircle className="h-4 w-4 text-alora-danger" />
+          )}
+        </div>
+        <p className="min-w-0 flex-1 py-2 text-xs leading-relaxed font-medium">
+          {displayText}
+        </p>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Tutup notifikasi"
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors ${closeHoverClasses}`}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(bannerNode, document.body);
+  }
+
+  return bannerNode;
+};

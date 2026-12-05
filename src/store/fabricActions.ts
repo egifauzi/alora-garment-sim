@@ -10,7 +10,11 @@ import type {
   SuratJalanRetur,
   UserProfile,
 } from '../types';
-import { normalizeQrPayload } from '../utils/formatters';
+import {
+  formatFabricRollStatus,
+  formatSupplierReturnStatus,
+  normalizeQrPayload,
+} from '../utils/formatters';
 import type { AloraDataset, ReceiveFabricRollsPayload } from './storeTypes';
 
 export function makeAuditLog(
@@ -39,13 +43,29 @@ export function applyAddFabricType(
   description?: string
 ): ActionResult<{ next: AloraDataset; fabricType: FabricType }> {
   const cleanCode = code.trim().toUpperCase();
-  if (!cleanCode || !name.trim()) {
+  const cleanName = name.trim();
+  if (!cleanCode && !cleanName) {
     return { ok: false, message: 'Kode dan nama jenis kain wajib diisi.' };
+  }
+  if (!cleanCode) {
+    return { ok: false, message: 'Kode jenis kain wajib diisi.' };
+  }
+  if (!cleanName) {
+    return { ok: false, message: 'Nama jenis kain wajib diisi.' };
+  }
+  const duplicate = state.fabricTypes.find(
+    (item) => item.code.trim().toUpperCase() === cleanCode
+  );
+  if (duplicate) {
+    return {
+      ok: false,
+      message: `Kode jenis bahan ${cleanCode} sudah digunakan oleh ${duplicate.name}.`,
+    };
   }
   const ft: FabricType = {
     id: `ft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     code: cleanCode,
-    name: name.trim(),
+    name: cleanName,
     description,
     createdAt: new Date().toISOString(),
   };
@@ -171,7 +191,10 @@ export function applyScanInFabricRolls(
   }
   const invalid = matching.find((r) => r.status !== 'pending_scan_in');
   if (invalid) {
-    return { ok: false, message: `Roll ${invalid.qrCode} berstatus "${invalid.status}".` };
+    return {
+      ok: false,
+      message: `Roll ${invalid.qrCode} berstatus "${formatFabricRollStatus(invalid.status)}".`,
+    };
   }
 
   const now = new Date().toISOString();
@@ -286,10 +309,11 @@ export function applyUpdateSuratJalanStatus(
       : s
   );
   const nextRolls = state.fabricRolls.map((r) => (idSet.has(r.id) ? { ...r, status: params.status } : r));
-  const log = makeAuditLog(actor, 'UPDATE_RETUR_SUPPLIER', 'surat_jalan_retur', sj.id, `Update ${sj.sjNumber} -> ${params.status}`);
+  const statusLabel = formatSupplierReturnStatus(params.status);
+  const log = makeAuditLog(actor, 'UPDATE_RETUR_SUPPLIER', 'surat_jalan_retur', sj.id, `Update ${sj.sjNumber} -> ${statusLabel}`);
   return {
     ok: true,
-    message: `Status retur ${sj.sjNumber} diperbarui menjadi ${params.status}.`,
+    message: `Status retur ${sj.sjNumber} diperbarui menjadi ${statusLabel}.`,
     data: { ...state, fabricRolls: nextRolls, suratJalanReturs: nextSjs, auditLogs: [log, ...state.auditLogs] },
   };
 }

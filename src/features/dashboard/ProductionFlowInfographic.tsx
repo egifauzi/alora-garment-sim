@@ -77,7 +77,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
       </div>
 
       <div className="p-4 sm:p-5">
-        <div className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-row lg:items-stretch lg:gap-0">
+        <div className="alora-stagger grid grid-cols-2 gap-2.5 lg:flex lg:flex-row lg:items-stretch lg:gap-0">
           {stages.map((stage, idx) => {
             const Icon = stage.icon;
             const canJump = allowedTabs.includes(stage.targetTab);
@@ -110,7 +110,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                   <button
                     type="button"
                     onClick={() => onNavigateTab(stage.targetTab)}
-                    className={`flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/60 p-3 text-left transition-colors hover:border-alora-gold hover:bg-alora-linen sm:p-3.5 ${
+                    className={`alora-card-interactive flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/60 p-3 text-left hover:border-alora-gold hover:bg-alora-linen sm:p-3.5 ${
                       isLast ? 'col-span-2 lg:col-span-1' : ''
                     }`}
                   >

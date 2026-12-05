@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pencil } from 'lucide-react';
 import {
+  EmptyState,
   EntityThumbnail,
   getInventoryCategoryIconUri,
   StatusBadge,
@@ -51,8 +52,11 @@ export const InventoryItemsMobileCards: React.FC<
 }) => {
   if (items.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-        Tidak ada barang aksesoris atau sparepart sesuai filter.
+      <div className="p-4 md:hidden">
+        <EmptyState
+          title="Tidak ada barang aksesoris atau sparepart sesuai filter."
+          description="Ubah kata kunci pencarian, kategori, atau nonaktifkan filter stok menipis."
+        />
       </div>
     );
   }
@@ -92,7 +96,7 @@ export const InventoryItemsMobileCards: React.FC<
                 <div className="text-[11px] text-[#334155]">Stok Saat Ini</div>
                 <div
                   className={`font-mono text-sm font-extrabold ${
-                    isCritical ? 'text-red-700' : 'text-alora-navy'
+                    isCritical ? 'text-alora-danger' : 'text-alora-navy'
                   }`}
                 >
                   {formatQty(item.currentStock, item.unit)}
@@ -145,7 +149,7 @@ export const InventoryItemsMobileCards: React.FC<
                       onClick={() =>
                         onOpenModal({ kind: 'tx', txType: 'in', item })
                       }
-                      className="min-h-11 whitespace-nowrap rounded-xl border border-emerald-300 bg-emerald-50 px-1.5 py-2 text-[11px] font-semibold text-emerald-900 sm:text-xs"
+                      className="min-h-11 whitespace-nowrap rounded-xl border border-alora-success-border bg-alora-success-soft px-1.5 py-2 text-[11px] font-semibold text-alora-success-ink sm:text-xs"
                     >
                       + Masuk
                     </button>
@@ -207,8 +211,11 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
 }) => {
   if (transactions.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-        Belum ada catatan riwayat mutasi.
+      <div className="p-4 md:hidden">
+        <EmptyState
+          title="Belum ada catatan riwayat mutasi."
+          description="Catat mutasi masuk, keluar produksi, retur SPK, atau stock opname untuk melihat riwayat."
+        />
       </div>
     );
   }
@@ -253,8 +260,8 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
               <span
                 className={`font-mono text-sm font-extrabold tabular-nums ${
                   tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
-                    ? 'text-red-700'
-                    : 'text-emerald-800'
+                    ? 'text-alora-danger'
+                    : 'text-alora-success-ink'
                 }`}
               >
                 {signedPrefix}

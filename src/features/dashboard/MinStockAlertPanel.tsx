@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import { EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type { MinStockAlert, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
@@ -46,8 +46,8 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
               alerts.length > 0
-                ? 'border-red-200 bg-red-50 text-red-700'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger'
+                : 'border-alora-success-border bg-alora-success-soft text-alora-success'
             }`}
           >
             {alerts.length > 0 ? (
@@ -111,8 +111,12 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
       </div>
 
       {filteredAlerts.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#334155]">
-          Seluruh motif kain dan stok aksesoris berada di atas batas minimum.
+        <div className="p-4 sm:p-5">
+          <EmptyState
+            icon={<CheckCircle2 className="h-5 w-5 text-alora-success" />}
+            title="Stok Dalam Batas Aman"
+            description="Seluruh motif kain dan stok aksesoris berada di atas batas minimum."
+          />
         </div>
       ) : (
         <>
@@ -149,7 +153,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
                     <div>
                       <div className="text-[10px] text-[#334155]">Tersedia</div>
-                      <div className="font-mono font-bold tabular-nums text-red-700">
+                      <div className="font-mono font-bold tabular-nums text-alora-danger">
                         {formatQty(alert.currentQty, alert.unit)}
                       </div>
                     </div>
@@ -161,7 +165,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                     </div>
                     <div>
                       <div className="text-[10px] text-[#334155]">Kurang</div>
-                      <div className="font-mono font-bold tabular-nums text-red-800">
+                      <div className="font-mono font-bold tabular-nums text-alora-danger-ink">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </div>
                     </div>
@@ -203,7 +207,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                   const canJump = allowedTabs.includes(targetTab);
 
                   return (
-                    <tr key={alert.id} className="hover:bg-red-50/25">
+                    <tr key={alert.id} className="transition-colors duration-150 hover:bg-alora-danger-soft/50">
                       <td className="px-4 py-2.5">
                         <StatusBadge label={badge.label} tone={badge.tone} />
                       </td>
@@ -226,13 +230,13 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                           <span className="min-w-0">{alert.name}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-danger">
                         {formatQty(alert.currentQty, alert.unit)}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                         {formatQty(alert.minQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-red-800">
+                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-danger-ink">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </td>
                       <td className="px-4 py-2.5 text-right">

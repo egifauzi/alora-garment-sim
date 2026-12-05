@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 
 export interface CreateSpkFormCardProps {
@@ -155,6 +155,20 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
 
   const totalTargetRolls = motifRows.reduce((s, r) => s + Math.max(0, r.targetRolls), 0);
 
+  const spkWarnings = useMemo(
+    () =>
+      motifRows.flatMap((row) => {
+        const stat = motifStockStats.get(row.motifId);
+        const avail = stat?.inStockRolls ?? 0;
+        if (row.targetRolls <= avail) return [];
+        const mCode = activeMotifs.find((m) => m.id === row.motifId)?.motifCode ?? row.motifId;
+        return [
+          `Target melebihi stok rak pada ${mCode}: target ${row.targetRolls} roll, tersedia ${avail} roll di rak.`,
+        ];
+      }),
+    [motifRows, motifStockStats, activeMotifs]
+  );
+
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5 sm:py-4">
@@ -179,9 +193,11 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           Penerbitan SPK dikhususkan bagi <strong className="text-[#14171A]">Koordinator Produksi</strong>.
         </div>
       ) : activeModels.length === 0 || activeMotifs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">
-          Pastikan minimal 1 <strong className="text-[#14171A]">Model Pakaian</strong> dan 1{' '}
-          <strong className="text-[#14171A]">Motif Kain Gudang</strong> sudah terdaftar sebelum membuat SPK.
+        <div className="p-4">
+          <EmptyState
+            title="Data Master Belum Lengkap"
+            description="Pastikan minimal 1 Model Pakaian dan 1 Motif Kain Gudang sudah terdaftar sebelum membuat SPK."
+          />
         </div>
       ) : (
         <form onSubmit={handleSubmitForm} className="space-y-5 p-4 sm:p-5">
@@ -239,7 +255,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-alora-border bg-alora-linen p-4 space-y-3">
+          <div className="rounded-xl border border-alora-border bg-alora-linen p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-display text-xs font-bold uppercase tracking-wider text-[#14171A]">
@@ -297,7 +313,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                     <div className="flex items-center justify-between md:col-span-3 md:justify-end">
                       <span className="text-[11px] text-[#334155] md:hidden">Stok Gudang:</span>
                       <div className="text-right font-mono text-xs tabular-nums">
-                        <span className={(stat?.inStockRolls ?? 0) === 0 ? 'font-bold text-red-700' : 'font-bold text-[#14171A]'}>
+                        <span className={(stat?.inStockRolls ?? 0) === 0 ? 'font-bold text-alora-danger' : 'font-bold text-[#14171A]'}>
                           {stat?.inStockRolls ?? 0} Roll
                         </span>{' '}
                         <span className="text-[#334155]">({formatQty(stat?.inStockYards ?? 0, 'yd')})</span>
@@ -320,19 +336,24 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                           }
                           className="w-40"
                           inputClassName={`rounded-xl px-2 text-xs font-bold ${
-                            overStock ? 'border-amber-400 bg-amber-50 text-amber-900' : 'bg-alora-linen text-[#14171A]'
+                            overStock ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink' : 'bg-alora-linen text-[#14171A]'
                           }`}
                         />
                         <button
                           type="button"
                           disabled={motifRows.length <= 1}
                           onClick={() => setMotifRows((prev) => prev.filter((r) => r.rowKey !== row.rowKey))}
-                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-alora-danger-soft hover:text-alora-danger disabled:opacity-30"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
+                    {overStock && (
+                      <div className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[11px] font-medium text-alora-warning-ink md:col-span-12">
+                        Target melebihi stok rak: {stat.inStockRolls} roll tersedia
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -360,6 +381,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           { label: 'Titik Kancing', value: `${selectedModel?.closureType === 'button' ? titikKancing : 0} Titik` },
           { label: 'Target Produksi', value: `${motifRows.length} Motif (${totalTargetRolls} Roll)` },
         ]}
+        warnings={spkWarnings}
         onConfirm={handleConfirmCreate}
         onCancel={() => setConfirmOpen(false)}
       />

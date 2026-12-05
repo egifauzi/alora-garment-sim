@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
 import { formatDateWib } from '../../utils/formatters';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface SewingAssignmentsCardProps {
   canWrite: boolean;
@@ -41,7 +41,12 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
     </div>
 
     {sewingAssignments.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#334155]">Belum ada pembagian garapan jahit.</div>
+      <div className="p-4">
+        <EmptyState
+          title="Belum ada pembagian garapan jahit."
+          description="Alokasikan hasil cutting ke penjahit internal atau CMT pada form Bagi Garapan Jahit."
+        />
+      </div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">
@@ -70,7 +75,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                     <div className="text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
                       <span>Net: <strong>{net} Pcs</strong></span>
-                      <span className={uninspected > 0 ? 'font-bold text-alora-navy' : 'font-bold text-emerald-700'}>
+                      <span className={uninspected > 0 ? 'font-bold text-alora-navy' : 'font-bold text-alora-success'}>
                         • Belum QC: {uninspected} Pcs
                       </span>
                     </div>
@@ -138,12 +143,12 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{sa.assignedPcs}</td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-700">
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-alora-warning">
                       {sa.returnedUnsewnPcs > 0 ? `-${sa.returnedUnsewnPcs}` : '0'}
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{net} Pcs</td>
                     <td className="px-4 py-2.5 text-right">
-                      <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${uninspected > 0 ? 'bg-alora-linen text-alora-navy' : 'bg-emerald-50 text-emerald-700'}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${uninspected > 0 ? 'bg-alora-linen text-alora-navy' : 'bg-alora-success-soft text-alora-success'}`}>
                         {uninspected} Pcs
                       </span>
                     </td>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, Lock, Save, ToggleLeft, ToggleRight } from 'lucide-react';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, FeedbackBanner, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
 import { formatDateWib, hasRoleCapability } from '../../utils/formatters';
@@ -32,7 +32,7 @@ export const PengaturanPage: React.FC = () => {
     return (
       <div className="rounded-2xl border border-alora-border bg-white p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-soft text-alora-danger">
             <Lock className="h-4 w-4" />
           </div>
           <div>
@@ -57,10 +57,17 @@ export const PengaturanPage: React.FC = () => {
 
   const handleSaveCompanyProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!companyName.trim() || !address.trim() || !phone.trim()) {
+      setFeedback({
+        ok: false,
+        message: 'Nama perusahaan, telepon kantor, dan alamat pabrik wajib diisi.',
+      });
+      return;
+    }
     const res = updateCompanySettings({
-      companyName: companyName.trim() || 'Alora Garment',
-      address: address.trim() || 'Tasikmalaya, Jawa Barat',
-      phone: phone.trim() || '-',
+      companyName: companyName.trim(),
+      address: address.trim(),
+      phone: phone.trim(),
     });
     setFeedback(res);
   };
@@ -70,37 +77,20 @@ export const PengaturanPage: React.FC = () => {
     const res = updateCompanySettings({ enablePayrollModule: nextState });
     setFeedback({
       ok: res.ok,
-      message: nextState
-        ? 'Modul Payroll Borongan diaktifkan pada bar navigasi.'
-        : 'Modul Payroll Borongan disembunyikan dari bar navigasi (perhitungan HPP tetap berjalan utuh).',
+      message: res.ok
+        ? nextState
+          ? 'Modul Payroll Borongan diaktifkan pada bar navigasi.'
+          : 'Modul Payroll Borongan disembunyikan dari bar navigasi (perhitungan HPP tetap berjalan utuh).'
+        : res.message,
     });
     setConfirmPayrollToggle(false);
   };
 
   return (
     <div className="space-y-6">
-      {feedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="ml-3 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold underline"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="alora-stagger grid gap-6 lg:grid-cols-12">
         {/* 1. Identitas Resmi Pabrik */}
         <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-4">
@@ -110,12 +100,12 @@ export const PengaturanPage: React.FC = () => {
                 <h2 className="font-display text-sm font-bold text-[#14171A]">
                   Identitas Resmi Perusahaan
                 </h2>
-                <p className="text-xs text-[#334155]">
+                <p className="text-xs text-alora-muted">
                   Tercetak otomatis pada kop Surat Jalan Retur, Laporan Valuasi &amp; Slip Upah A4.
                 </p>
               </div>
             </div>
-            <span className="font-mono text-[11px] text-[#334155]">
+            <span className="font-mono text-[11px] text-alora-muted">
               Diperbarui: {formatDateWib(companySettings.updatedAt, true)}
             </span>
           </div>
@@ -129,7 +119,7 @@ export const PengaturanPage: React.FC = () => {
                 <input
                   id="alora-company-name"
                   type="text"
-                  required
+                  aria-required="true"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
@@ -143,7 +133,7 @@ export const PengaturanPage: React.FC = () => {
                   id="alora-company-phone"
                   type="tel"
                   inputMode="tel"
-                  required
+                  aria-required="true"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
@@ -158,7 +148,7 @@ export const PengaturanPage: React.FC = () => {
               <input
                 id="alora-company-address"
                 type="text"
-                required
+                aria-required="true"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
@@ -231,7 +221,7 @@ export const PengaturanPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t border-alora-border bg-alora-linen/60 px-5 py-3 text-[11px] text-[#334155]">
+          <div className="border-t border-alora-border bg-alora-linen/60 px-5 py-3 text-[11px] text-alora-muted">
             Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.
           </div>
         </section>

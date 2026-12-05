@@ -1,5 +1,6 @@
 import React from 'react';
-import { EntityThumbnail } from '../../components/shared';
+import { Award } from 'lucide-react';
+import { EmptyState, EntityThumbnail } from '../../components/shared';
 import type { UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
@@ -33,8 +34,12 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
         </h3>
       </div>
       {motifRanking.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#334155]">
-          Belum ada data motif terkirim pada rentang tanggal ini.
+        <div className="p-4 sm:p-5">
+          <EmptyState
+            icon={<Award className="h-5 w-5 text-alora-navy" />}
+            title="Belum Ada Peringkat Terlaris"
+            description="Belum ada data motif terkirim pada rentang tanggal ini."
+          />
         </div>
       ) : (
         <>
@@ -76,7 +81,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-2 sm:block">
                     <div className="font-sans text-[10px] text-[#334155]">Laba Kotor</div>
-                    <div className="font-bold text-emerald-800">
+                    <div className="font-bold text-alora-success-ink">
                       {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}
                     </div>
                   </div>
@@ -138,7 +143,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                       {formatRp(row.estCogsRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-800">
+                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-success-ink">
                       {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}
                     </td>
                   </tr>

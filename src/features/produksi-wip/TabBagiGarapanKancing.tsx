@@ -11,12 +11,10 @@ import type {
   SewingAssignment,
   SpkMotifItem,
   Worker,
-  WorkerType,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
-import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
-import { MasterPekerjaModal } from './MasterPekerjaModal';
 import { OperGarapanModal } from './OperGarapanModal';
 import { SewingAssignmentsCard } from './SewingAssignmentsCard';
 
@@ -30,15 +28,7 @@ export interface TabBagiGarapanKancingProps {
   sewingAssignments: SewingAssignment[];
   buttoningAssignments: ButtoningAssignment[];
   qcInspections: QcInspection[];
-  onUpsertWorker: (params: {
-    id?: string;
-    workerCode: string;
-    fullName: string;
-    workerType: WorkerType;
-    mandorGroup: string;
-    phone: string;
-    isActive?: boolean;
-  }) => ActionResult<Worker>;
+  onOpenWorkerModal: () => void;
   onAssignSewing: (params: {
     spkMotifId: string;
     workerId: string;
@@ -72,7 +62,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   sewingAssignments,
   buttoningAssignments,
   qcInspections,
-  onUpsertWorker,
+  onOpenWorkerModal,
   onAssignSewing,
   onTransferSewing,
   onAssignButtoning,
@@ -89,7 +79,6 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   const [sewNotes, setSewNotes] = useState<string>('');
   const [confirmSewOpen, setConfirmSewOpen] = useState(false);
 
-  const [workerModalOpen, setWorkerModalOpen] = useState(false);
   const [transferSource, setTransferSource] = useState<SewingAssignment | null>(null);
 
   useEffect(() => {
@@ -148,7 +137,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
         </span>
         <button
           type="button"
-          onClick={() => setWorkerModalOpen(true)}
+          onClick={onOpenWorkerModal}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
         >
           <Users className="h-4 w-4 text-alora-navy" /> Master Pekerja ({workers.length})
@@ -165,7 +154,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             {currentSpkMotif && (
               <span
                 className={`rounded-full px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
-                  remainingSewingQuota > 0 ? 'bg-alora-navy text-white' : 'bg-red-50 text-red-700'
+                  remainingSewingQuota > 0 ? 'bg-alora-navy text-white' : 'bg-alora-danger-soft text-alora-danger'
                 }`}
               >
                 Sisa Kuota Bagi: {remainingSewingQuota} / {currentSpkMotif.totalCutPcs} Pcs
@@ -174,7 +163,12 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           </div>
 
           {spkMotifs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#334155]">Belum ada SPK / hasil cutting tersedia.</div>
+            <div className="p-4">
+              <EmptyState
+                title="Belum ada SPK / hasil cutting tersedia."
+                description="Catat realisasi potong terlebih dahulu di tab Meja Gelar & Cutting."
+              />
+            </div>
           ) : (
             <form
               onSubmit={(e) => {
@@ -333,15 +327,6 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
         workers={workers}
         buttoningAssignments={buttoningAssignments}
         qcInspections={qcInspections}
-      />
-
-      <MasterPekerjaModal
-        open={workerModalOpen}
-        canWrite={canWrite}
-        workers={workers}
-        onUpsertWorker={onUpsertWorker}
-        onFeedback={onFeedback}
-        onClose={() => setWorkerModalOpen(false)}
       />
 
       <OperGarapanModal

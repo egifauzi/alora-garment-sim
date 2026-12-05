@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
-import { EntityThumbnail, NumericInput } from '../../components/shared';
+import { EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
 
 export interface PermakStockCardProps {
@@ -83,7 +83,12 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       </div>
 
       {fabricMotifs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">Belum ada motif kain terdaftar.</div>
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada motif kain terdaftar."
+            description="Registrasikan motif kain di Gudang Kain agar saldo Cadangan Permak dapat dicatat."
+          />
+        </div>
       ) : (
         <>
           <div className="divide-y divide-alora-border md:hidden">
@@ -103,7 +108,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                       <div className="font-mono text-[11px] text-[#334155]">{m.motifCode}</div>
                     </div>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
+                  <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-alora-danger-soft text-alora-danger' : 'bg-alora-success-soft text-alora-success-ink'}`}>
                     {formatQty(bal, 'm')}
                   </span>
                 </div>
@@ -140,7 +145,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums">
-                        <span className={bal <= 0 ? 'text-red-700' : 'text-emerald-800'}>{formatQty(bal, 'm')}</span>
+                        <span className={bal <= 0 ? 'text-alora-danger' : 'text-alora-success-ink'}>{formatQty(bal, 'm')}</span>
                       </td>
                     </tr>
                   );

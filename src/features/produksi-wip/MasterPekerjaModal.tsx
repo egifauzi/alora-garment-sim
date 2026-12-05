@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pencil, Plus, Users, X } from 'lucide-react';
 import type { ActionResult, Worker, WorkerType } from '../../types';
-import { StatusBadge } from '../../components/shared';
+import { EmptyState, StatusBadge } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 
 export const WORKER_TYPE_LABEL: Record<WorkerType, string> = {
@@ -43,6 +43,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   const [mandorGroup, setMandorGroup] = useState('Mandor Blok A');
   const [phone, setPhone] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [localFeedback, setLocalFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadWorker = (w?: Worker, sourceWorkers: Worker[] = workers) => {
     if (!w) {
@@ -67,7 +68,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   };
 
   useEffect(() => {
-    if (open) loadWorker(undefined);
+    if (open) {
+      loadWorker(undefined);
+      setLocalFeedback(null);
+    }
   }, [open]);
 
   if (!open) return null;
@@ -75,7 +79,14 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWrite) return;
+    if (!workerCode.trim() || !fullName.trim()) {
+      const msg = 'Kode dan nama pekerja wajib diisi.';
+      setLocalFeedback({ ok: false, text: msg });
+      onFeedback({ ok: false, text: msg });
+      return;
+    }
     const res = onUpsertWorker({ id: editingId, workerCode, fullName, workerType, mandorGroup, phone, isActive });
+    setLocalFeedback({ ok: res.ok, text: res.message });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
       const saved = res.data;
@@ -121,7 +132,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 {editingId && (
                   <button
                     type="button"
-                    onClick={() => loadWorker(undefined)}
+                    onClick={() => {
+                      loadWorker(undefined);
+                      setLocalFeedback(null);
+                    }}
                     className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong px-3 py-1.5 text-[11px] font-semibold text-[#14171A]"
                   >
                     <Plus className="h-3 w-3" /> Baru
@@ -129,13 +143,27 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 )}
               </div>
 
+              {localFeedback && (
+                <div
+                  role={localFeedback.ok ? 'status' : 'alert'}
+                  className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                    localFeedback.ok
+                      ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
+                      : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
+                  }`}
+                >
+                  {localFeedback.text}
+                </div>
+              )}
+
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Pekerja</label>
                 <input
                   type="text"
-                  required
+                  aria-required="true"
                   value={workerCode}
                   onChange={(e) => {
+                    setLocalFeedback(null);
                     setWorkerCode(e.target.value.toUpperCase());
                     setCodeManuallyEdited(true);
                   }}
@@ -147,9 +175,12 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Lengkap / CMT</label>
                 <input
                   type="text"
-                  required
+                  aria-required="true"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setLocalFeedback(null);
+                    setFullName(e.target.value);
+                  }}
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
                 />
               </div>
@@ -213,7 +244,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
           <div className={`p-4 ${canWrite ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
             {workers.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#334155]">Belum ada pekerja terdaftar.</div>
+              <EmptyState
+                title="Belum ada pekerja terdaftar."
+                description="Tambahkan penjahit internal, CMT/maklon, atau operator kancing pada formulir."
+              />
             ) : (
               <div className="space-y-2">
                 {workers.map((w) => (
@@ -232,7 +266,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                     {canWrite && (
                       <button
                         type="button"
-                        onClick={() => loadWorker(w)}
+                        onClick={() => {
+                          loadWorker(w);
+                          setLocalFeedback(null);
+                        }}
                         className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                       >
                         <Pencil className="h-3 w-3" /> Edit

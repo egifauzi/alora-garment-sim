@@ -35,6 +35,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   onClose,
 }) => {
   const {
+    inventoryItems,
     spks,
     models,
     storageQuota,
@@ -59,6 +60,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const [allocationTarget, setAllocationTarget] = useState<InventoryAllocationTarget>('spk');
   const [spkId, setSpkId] = useState(activeSpks[0]?.id ?? '');
   const [notes, setNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
@@ -71,6 +73,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
 
   useEffect(() => {
     if (!modal) return;
+    setFormError(null);
     setConfirmOpen(false);
     if (modal.kind === 'add_item') {
       setSkuCode('');
@@ -101,23 +104,45 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
 
   const isMasterForm = modal.kind === 'add_item' || modal.kind === 'edit_item';
 
+  const reportError = (msg: string) => {
+    setFormError(msg);
+    onNotify(false, msg);
+  };
+
   const handleValidate = (e: React.FormEvent) => {
     e.preventDefault();
     if (isMasterForm) {
-      if (!skuCode.trim() || !itemName.trim()) {
-        return onNotify(false, 'Kode barang dan nama barang wajib diisi.');
+      const cleanSku = skuCode.trim().toUpperCase();
+      const cleanName = itemName.trim();
+      if (!cleanSku && !cleanName) {
+        return reportError('Kode barang dan nama barang wajib diisi.');
       }
+      if (!cleanSku) {
+        return reportError('Kode barang wajib diisi.');
+      }
+      if (!cleanName) {
+        return reportError('Nama barang wajib diisi.');
+      }
+      const excludeId = modal.kind === 'edit_item' ? modal.item.id : undefined;
+      const dup = inventoryItems.find(
+        (it) => it.id !== excludeId && it.skuCode.trim().toUpperCase() === cleanSku
+      );
+      if (dup) {
+        return reportError(`Kode SKU ${cleanSku} sudah digunakan oleh ${dup.name}.`);
+      }
+      setFormError(null);
       return setConfirmOpen(true);
     }
     const { txType, item } = modal;
-    if (txType !== 'opname' && qty <= 0) return onNotify(false, 'Jumlah mutasi harus lebih dari 0.');
-    if (txType === 'opname' && qty < 0) return onNotify(false, 'Stok fisik hasil hitung tidak boleh negatif.');
+    if (txType !== 'opname' && qty <= 0) return reportError('Jumlah mutasi harus lebih dari 0.');
+    if (txType === 'opname' && qty < 0) return reportError('Stok fisik hasil hitung tidak boleh negatif.');
     if (txType === 'out' && qty > item.currentStock) {
-      return onNotify(false, `Stok tidak mencukupi (tersedia ${item.currentStock} ${item.unit}).`);
+      return reportError(`Stok tidak mencukupi (tersedia ${item.currentStock} ${item.unit}).`);
     }
     if ((txType === 'return_from_spk' || (txType === 'out' && allocationTarget === 'spk')) && !spkId) {
-      return onNotify(false, 'Pilih nomor SPK terlebih dahulu.');
+      return reportError('Pilih nomor SPK terlebih dahulu.');
     }
+    setFormError(null);
     setConfirmOpen(true);
   };
 
@@ -133,8 +158,13 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         unitPriceRp: newUnitPriceRp,
         photoUrl: photoUrl.trim() || undefined,
       });
-      onNotify(res.ok, res.message);
-      if (res.ok) onClose();
+      if (!res.ok) {
+        reportError(res.message);
+        return;
+      }
+      setFormError(null);
+      onNotify(true, res.message);
+      onClose();
       return;
     }
     if (modal.kind === 'edit_item') {
@@ -148,8 +178,13 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         unitPriceRp: newUnitPriceRp,
         photoUrl: photoUrl.trim() ? photoUrl.trim() : null,
       });
-      onNotify(res.ok, res.message);
-      if (res.ok) onClose();
+      if (!res.ok) {
+        reportError(res.message);
+        return;
+      }
+      setFormError(null);
+      onNotify(true, res.message);
+      onClose();
       return;
     }
     const { txType, item } = modal;
@@ -168,8 +203,13 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       unitPriceRp: parsedPrice,
       notes: notes.trim() || undefined,
     });
-    onNotify(res.ok, res.message);
-    if (res.ok) onClose();
+    if (!res.ok) {
+      reportError(res.message);
+      return;
+    }
+    setFormError(null);
+    onNotify(true, res.message);
+    onClose();
   };
 
   const opnameDelta = modal.kind === 'tx' && modal.txType === 'opname' ? qty - modal.item.currentStock : 0;
@@ -210,23 +250,32 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
           </div>
 
           <form onSubmit={handleValidate} className="space-y-4 p-4 text-xs sm:p-5">
+            {formError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink"
+              >
+                {formError}
+              </div>
+            ) : null}
+
             {isMasterForm ? (
               <AddInventoryItemFields
                 isEditMode={modal.kind === 'edit_item'}
                 skuCode={skuCode}
-                onChangeSkuCode={setSkuCode}
+                onChangeSkuCode={(v) => { setFormError(null); setSkuCode(v); }}
                 itemName={itemName}
-                onChangeItemName={setItemName}
+                onChangeItemName={(v) => { setFormError(null); setItemName(v); }}
                 category={category}
-                onChangeCategory={setCategory}
+                onChangeCategory={(v) => { setFormError(null); setCategory(v); }}
                 unit={unit}
-                onChangeUnit={setUnit}
+                onChangeUnit={(v) => { setFormError(null); setUnit(v); }}
                 minStock={minStock}
-                onChangeMinStock={setMinStock}
+                onChangeMinStock={(v) => { setFormError(null); setMinStock(v); }}
                 unitPriceRp={newUnitPriceRp}
-                onChangeUnitPriceRp={setNewUnitPriceRp}
+                onChangeUnitPriceRp={(v) => { setFormError(null); setNewUnitPriceRp(v); }}
                 photoUrl={photoUrl}
-                onChangePhotoUrl={setPhotoUrl}
+                onChangePhotoUrl={(v) => { setFormError(null); setPhotoUrl(v); }}
                 storageQuota={storageQuota}
                 storageQuotaExceeded={storageQuotaExceeded}
               />
@@ -237,15 +286,15 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                 activeSpks={activeSpks}
                 modelMap={modelMap}
                 qty={qty}
-                onChangeQty={setQty}
+                onChangeQty={(v) => { setFormError(null); setQty(v); }}
                 inUnitPriceInput={inUnitPriceInput}
-                onChangeInUnitPriceInput={setInUnitPriceInput}
+                onChangeInUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
                 allocationTarget={allocationTarget}
-                onChangeAllocationTarget={setAllocationTarget}
+                onChangeAllocationTarget={(v) => { setFormError(null); setAllocationTarget(v); }}
                 spkId={spkId}
-                onChangeSpkId={setSpkId}
+                onChangeSpkId={(v) => { setFormError(null); setSpkId(v); }}
                 notes={notes}
-                onChangeNotes={setNotes}
+                onChangeNotes={(v) => { setFormError(null); setNotes(v); }}
                 opnameDelta={opnameDelta}
               />
             )}

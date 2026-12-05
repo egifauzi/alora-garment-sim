@@ -183,9 +183,9 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Catatan Operasional Tempel Stiker Pasca Uap */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink">
         <div className="flex items-center gap-2.5">
-          <Flame className="h-4 w-4 shrink-0 text-amber-700" />
+          <Flame className="h-4 w-4 shrink-0 text-alora-warning" />
           <span>
             <strong className="font-semibold">Prosedur Pasca Uap:</strong>{' '}
             Tempel stiker QR pada polybag atau karung{' '}

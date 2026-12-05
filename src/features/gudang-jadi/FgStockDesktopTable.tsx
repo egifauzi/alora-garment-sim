@@ -1,6 +1,6 @@
 import React from 'react';
 import { Eye, Printer, QrCode } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -60,10 +60,19 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
         <tbody className="divide-y divide-alora-border">
           {batches.length === 0 ? (
             <tr>
-              <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#334155]">
-                {viewMode === 'scan_in'
-                  ? 'Seluruh pakaian selesai uap sudah di-scan masuk rak.'
-                  : 'Tidak ada batch barang jadi sesuai filter.'}
+              <td colSpan={7} className="p-4">
+                <EmptyState
+                  title={
+                    viewMode === 'scan_in'
+                      ? 'Seluruh pakaian selesai uap sudah di-scan masuk rak.'
+                      : 'Tidak ada batch barang jadi sesuai filter.'
+                  }
+                  description={
+                    viewMode === 'scan_in'
+                      ? 'Batch baru dari serah terima Tempat Uap akan muncul di antrean ini.'
+                      : 'Ubah kata kunci pencarian, filter grade, atau mode pelacakan QR.'
+                  }
+                />
               </td>
             </tr>
           ) : (

@@ -5,9 +5,84 @@ import aloraLogoRevealLottie from './aloraLogoRevealLottie.json';
 
 const SPLASH_SESSION_KEY = 'alora_splash_seen_v1';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-const SETTLED_FRAME = 110;
+export const SETTLED_FRAME = 122;
 const isValidLottie =
   Array.isArray(aloraLogoRevealLottie?.layers) && aloraLogoRevealLottie.layers.length > 0;
+
+const SPLASH_V3_STYLES = `
+@keyframes aloraSplashWordmarkReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    letter-spacing: 0.32em;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    letter-spacing: 0.24em;
+  }
+}
+@keyframes aloraSplashWordmarkShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes aloraSplashSubtitleReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.alora-splash-wordmark {
+  letter-spacing: 0.24em;
+  color: #F5EFE6;
+  animation: aloraSplashWordmarkReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 780ms both;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .alora-splash-wordmark {
+    background-image: linear-gradient(
+      112deg,
+      #F5EFE6 0%,
+      #F5EFE6 36%,
+      #FFF2D1 48%,
+      #D4AF7A 54%,
+      #F5EFE6 64%,
+      #F5EFE6 100%
+    );
+    background-size: 260% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation:
+      aloraSplashWordmarkReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 780ms both,
+      aloraSplashWordmarkShimmer 620ms cubic-bezier(0.42, 0, 0.58, 1) 1400ms 1 forwards;
+  }
+}
+.alora-splash-subtitle {
+  animation: aloraSplashSubtitleReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .alora-splash-wordmark,
+  .alora-splash-subtitle {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .alora-splash-wordmark {
+    letter-spacing: 0.24em !important;
+    background-image: none !important;
+    color: #F5EFE6 !important;
+  }
+}
+`;
 
 export interface AloraSplashScreenProps {
   subtitle?: string;
@@ -42,7 +117,7 @@ function stopAtSettledFrame(handle: LottieHandle | null): void {
 
 export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   subtitle = 'ATELIER & MANUFACTURING SYSTEM',
-  durationMs = 2100,
+  durationMs = 2350,
   oncePerSession = true,
   replayTrigger = 0,
   onComplete,
@@ -231,6 +306,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
       aria-label="Layar Pembuka Alora Garment"
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-alora-navy text-white ${exitClass}`}
     >
+      <style>{SPLASH_V3_STYLES}</style>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(181,137,90,0.16),rgba(11,29,58,0)_60%)]"
@@ -265,11 +341,22 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
       </div>
 
       <div className="relative z-10 w-full max-w-md px-5 pb-9 sm:pb-11">
-        <div className="alora-glass-dark flex flex-col items-center rounded-2xl px-6 py-4 text-center">
-          <h1 className="font-editorial text-2xl font-bold tracking-[0.24em] text-[#F5EFE6] sm:text-3xl">
+        <div
+          key={`wordmark-${replayTrigger}`}
+          className="alora-glass-dark flex flex-col items-center rounded-2xl px-6 py-4 text-center"
+        >
+          <h1
+            className={`font-editorial text-2xl font-bold tracking-[0.24em] text-[#F5EFE6] sm:text-3xl ${
+              reducedMotion ? '' : 'alora-splash-wordmark'
+            }`}
+          >
             ALORA GARMENT
           </h1>
-          <p className="mt-1.5 font-mono text-[10px] font-medium tracking-[0.26em] text-[#E6DEC8] uppercase sm:text-[11px]">
+          <p
+            className={`mt-1.5 font-mono text-[10px] font-medium tracking-[0.26em] text-[#E6DEC8] uppercase sm:text-[11px] ${
+              reducedMotion ? '' : 'alora-splash-subtitle'
+            }`}
+          >
             {subtitle}
           </p>
           <div className="mt-4 h-[2px] w-full max-w-[220px] overflow-hidden rounded-full bg-white/20">

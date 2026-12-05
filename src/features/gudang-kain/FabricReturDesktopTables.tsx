@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Printer } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -51,11 +51,11 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
       <tbody className="divide-y divide-alora-border">
         {rolls.length === 0 ? (
           <tr>
-            <td
-              colSpan={(canWrite ? 1 : 0) + (showFinancials ? 6 : 5)}
-              className="py-8 px-4 text-center text-xs text-[#334155]"
-            >
-              Tidak ada roll dalam Karantina Retur saat ini.
+            <td colSpan={(canWrite ? 1 : 0) + (showFinancials ? 6 : 5)} className="p-4">
+              <EmptyState
+                title="Tidak ada roll dalam Karantina Retur saat ini."
+                description="Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar karantina ini."
+              />
             </td>
           </tr>
         ) : (
@@ -106,7 +106,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
                 <td className="py-3 px-4 text-right font-mono text-[#334155]">
                   {formatQty(roll.yardInitial)} / {formatQty(roll.yardUsedInSpk)} Yd
                 </td>
-                <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-red-700">
+                <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-alora-danger">
                   {formatQty(roll.yardReturned, 'Yd')}
                 </td>
                 {showFinancials ? (
@@ -163,11 +163,11 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
       <tbody className="divide-y divide-alora-border">
         {suratJalans.length === 0 ? (
           <tr>
-            <td
-              colSpan={showFinancials ? 7 : 6}
-              className="py-8 px-4 text-center text-xs text-[#334155]"
-            >
-              Belum ada Surat Jalan Retur yang diterbitkan.
+            <td colSpan={showFinancials ? 7 : 6} className="p-4">
+              <EmptyState
+                title="Belum ada Surat Jalan Retur yang diterbitkan."
+                description="Pilih roll pada Karantina Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier."
+              />
             </td>
           </tr>
         ) : (
@@ -243,7 +243,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onSettle(sj)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-success px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-success-hover"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Selesai Retur</span>

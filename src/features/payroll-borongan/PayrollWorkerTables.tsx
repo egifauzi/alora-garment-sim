@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Edit3, Lock, X } from 'lucide-react';
-import { NumericInput, StatusBadge } from '../../components/shared';
+import { Check, Edit3, Lock, Users, X } from 'lucide-react';
+import { EmptyState, NumericInput, StatusBadge } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
 import type {
   ActionResult,
@@ -118,8 +118,12 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
       </div>
 
       {groups.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#334155]">
-          Tidak ada catatan upah pada kategori dan rentang tanggal ini.
+        <div className="p-4 sm:p-5">
+          <EmptyState
+            icon={<Users className="h-5 w-5 text-alora-navy" />}
+            title="Tidak Ada Catatan Upah"
+            description="Tidak ada catatan upah pada kategori dan rentang tanggal ini."
+          />
         </div>
       ) : (
         <div className="divide-y divide-alora-border">
@@ -203,7 +207,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                         : row.grossPayRp;
 
                       return (
-                        <tr key={row.id} className="hover:bg-alora-linen/40">
+                        <tr key={row.id} className="transition-colors duration-150 hover:bg-alora-linen/40">
                           <td className="whitespace-nowrap px-3.5 py-2.5 align-top font-mono text-[11px] tabular-nums text-[#334155]">
                             {formatDateWib(row.earnedAt)}
                           </td>
@@ -280,9 +284,9 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                                 <div
                                   className={`font-mono tabular-nums ${
                                     row.adjustmentRp > 0
-                                      ? 'font-semibold text-emerald-700'
+                                      ? 'font-semibold text-alora-success'
                                       : row.adjustmentRp < 0
-                                        ? 'font-semibold text-red-700'
+                                        ? 'font-semibold text-alora-danger'
                                         : 'text-[#526071]'
                                   }`}
                                 >
@@ -303,7 +307,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                           </td>
                           <td className="px-3.5 py-2.5 align-top text-right">
                             {isPaid ? (
-                              <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-alora-success-ink">
                                 <Lock className="h-3 w-3" /> Lunas
                               </span>
                             ) : isEditing ? (

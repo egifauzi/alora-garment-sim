@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { ChevronDown, Layers } from 'lucide-react';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FactoryValuationReport,
@@ -15,8 +15,8 @@ const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
   planned: 'border-l-[#64748B]',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
-  completed: 'border-l-emerald-700',
-  cancelled: 'border-l-red-700',
+  completed: 'border-l-alora-success',
+  cancelled: 'border-l-alora-danger',
 };
 
 interface SpkHppAccordionProps {
@@ -71,8 +71,12 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
       </div>
 
       {spks.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#334155]">
-          Belum ada SPK produksi untuk dihitung HPP-nya.
+        <div className="p-4 sm:p-5">
+          <EmptyState
+            icon={<Layers className="h-5 w-5 text-alora-navy" />}
+            title="Belum Ada SPK Produksi"
+            description="Belum ada SPK produksi untuk dihitung HPP-nya."
+          />
         </div>
       ) : (
         <div className="divide-y divide-alora-border">
@@ -97,11 +101,13 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                   className={`flex w-full flex-col gap-3 border-l-4 bg-[#ECE9DF]/75 px-4 py-3.5 text-left transition-colors hover:bg-[#ECE9DF] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
                 >
                   <div className="flex items-start gap-2.5">
-                    {isOpen ? (
-                      <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-alora-navy" />
-                    ) : (
-                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#334155]" />
-                    )}
+                    <ChevronDown
+                      data-open={isOpen ? 'true' : 'false'}
+                      className={`alora-chevron mt-0.5 h-4 w-4 shrink-0 ${
+                        isOpen ? 'text-alora-navy' : 'text-alora-muted'
+                      }`}
+                      aria-hidden="true"
+                    />
                     <EntityThumbnail
                       src={model?.samplePhotoUrl}
                       alt={model?.modelName ?? spk.modelId}
@@ -140,7 +146,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:block">
                       <div className="text-[10px] uppercase text-[#334155]">HPP Terkirim</div>
-                      <div className="font-mono font-semibold tabular-nums text-emerald-800">
+                      <div className="font-mono font-semibold tabular-nums text-alora-success-ink">
                         {formatRp(spkShippedCogs, currentUser)}
                       </div>
                     </div>
@@ -148,7 +154,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-alora-border bg-alora-stone/60 p-3.5 sm:p-4">
+                  <div className="alora-surface-enter border-t border-alora-border bg-alora-stone/60 p-3.5 sm:p-4">
                     {/* Mobile Motif Cards */}
                     <div className="space-y-2.5 md:hidden">
                       {motifs.map((mb) => {
@@ -202,7 +208,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                   currentUser
                                 )}
                               </div>
-                              <div className="font-semibold text-emerald-800">
+                              <div className="font-semibold text-alora-success-ink">
                                 <span className="font-sans text-[#334155]">Margin A: </span>
                                 {mb.unitHppGradeAExact > 0
                                   ? `${formatRp(marginRp, currentUser)}/pcs`
@@ -279,7 +285,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                     ? formatRp(mb.unitHppGradeAExact, currentUser)
                                     : 'Menunggu QC'}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-emerald-800">
+                                <td className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-success-ink">
                                   {mb.unitHppGradeAExact > 0
                                     ? `${formatRp(marginRp, currentUser)}/pcs`
                                     : '-'}

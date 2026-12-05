@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Plus, Printer } from 'lucide-react';
+import { ChevronDown, Plus, Printer } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -185,17 +185,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
             onClick={() => setExpanded((v) => !v)}
             className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
           >
-            {expanded ? (
-              <>
-                <ChevronUp className="h-4 w-4" />
-                <span>Tutup Form</span>
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-4 w-4" />
-                <span>Input Kain Masuk</span>
-              </>
-            )}
+            <ChevronDown className="alora-chevron h-4 w-4" data-open={expanded} />
+            <span>{expanded ? 'Tutup Form' : 'Input Kain Masuk'}</span>
           </button>
         </div>
       </div>
@@ -210,9 +201,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
                 if (res.ok && res.data) {
                   setFabricTypeId(res.data.id);
                   setShowNewType(false);
-                  return true;
                 }
-                return false;
+                return res;
               }}
               onClose={() => setShowNewType(false)}
             />

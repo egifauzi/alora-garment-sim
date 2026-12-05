@@ -1,4 +1,10 @@
-import type { RolePermissionSpec, UserProfile, UserRole } from '../types';
+import type {
+  FabricRollStatus,
+  RolePermissionSpec,
+  SupplierReturnStatus,
+  UserProfile,
+  UserRole,
+} from '../types';
 
 export const WIB_TIMEZONE = 'Asia/Jakarta';
 
@@ -201,4 +207,28 @@ export function normalizeQrPayload(raw: string): string {
     .toUpperCase()
     .replace(/[^A-Z0-9-]/g, '')
     .slice(0, 18);
+}
+
+const SUPPLIER_RETURN_STATUS_LABELS: Record<SupplierReturnStatus, string> = {
+  karantina_retur: 'Karantina Retur',
+  dikirim_ke_supplier: 'Dikirim ke Supplier',
+  selesai_retur: 'Selesai Retur',
+};
+
+export function formatSupplierReturnStatus(status: SupplierReturnStatus): string {
+  return SUPPLIER_RETURN_STATUS_LABELS[status] ?? status;
+}
+
+const FABRIC_ROLL_STATUS_LABELS: Record<FabricRollStatus, string> = {
+  pending_scan_in: 'Menunggu Scan Masuk',
+  in_stock: 'Tersedia di Rak',
+  issued_to_cutting: 'Di Meja Cutting',
+  consumed_in_spk: 'Terpakai SPK',
+  karantina_retur: 'Karantina Retur',
+  dikirim_ke_supplier: 'Dikirim ke Supplier',
+  selesai_retur: 'Selesai Retur',
+};
+
+export function formatFabricRollStatus(status: FabricRollStatus): string {
+  return FABRIC_ROLL_STATUS_LABELS[status] ?? status;
 }

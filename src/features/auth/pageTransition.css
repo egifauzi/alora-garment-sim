@@ -1,6 +1,6 @@
 /* ============================================================================
    ALORA MODULE PAGE TRANSITION (Single-Driver Law: Root VT OR CSS Fallback)
-   VT Exit: 160ms ease-in | VT Enter: 220ms ease-out | CSS Fallback: 200ms ease-out
+   VT Exit: 160ms ease-in | VT Enter: 240ms ease-out | CSS Fallback: 220ms ease-out
    GPU-only properties: transform & opacity. Pinned chrome avoids top-layer bleed.
    ============================================================================ */
 
@@ -22,7 +22,7 @@
   }
   to {
     opacity: 0;
-    transform: translate3d(0, -4px, 0);
+    transform: translate3d(0, -3px, 0);
   }
 }
 
@@ -57,7 +57,7 @@
 
 /* Attached strictly when transitionMode === 'css' (never alongside View Transitions) */
 .alora-page-enter {
-  animation: aloraPageEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: aloraPageEnter var(--duration-enter) var(--ease-out-atelier) backwards;
 }
 
 /* Active only while View Transition runs — pins chrome above transitioning viewport */
@@ -104,11 +104,11 @@ html[data-alora-vt='1'] .alora-vt-dev {
 }
 
 ::view-transition-old(root) {
-  animation: aloraVtOut 160ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: aloraVtOut var(--duration-page-out) var(--ease-in-atelier) both;
 }
 
 ::view-transition-new(root) {
-  animation: aloraVtIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: aloraVtIn var(--duration-page-in) var(--ease-out-atelier) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

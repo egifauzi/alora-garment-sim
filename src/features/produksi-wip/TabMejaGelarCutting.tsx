@@ -13,7 +13,7 @@ import type {
   WasteLog,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
 import { PermakStockCard } from './PermakStockCard';
@@ -122,7 +122,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
             type="button"
             disabled={!canWrite}
             onClick={() => setScannerOpen(true)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-45 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45 sm:w-auto"
           >
             <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
           </button>
@@ -130,8 +130,11 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
 
         {/* SPK Rolls List */}
         {spkRolls.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#334155]">
-            Belum ada roll kain yang di-Scan-Out Gudang untuk SPK ini.
+          <div className="p-4">
+            <EmptyState
+              title="Belum ada roll kain yang di-Scan-Out Gudang untuk SPK ini."
+              description="Lakukan Scan Keluar roll kain dari Gudang Kain menuju SPK terpilih."
+            />
           </div>
         ) : (
           <>
@@ -160,7 +163,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-[#334155]">
                           <span>Pakai: <strong className="text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</strong></span>
-                          {r.yardReturned > 0 && <span className="font-bold text-red-700">Retur: {formatQty(r.yardReturned, 'yd')}</span>}
+                          {r.yardReturned > 0 && <span className="font-bold text-alora-danger">Retur: {formatQty(r.yardReturned, 'yd')}</span>}
                         </div>
                       </div>
                     </div>
@@ -174,7 +177,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedRejectRoll(r)}
-                          className="min-h-11 sm:min-h-10 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-700"
+                          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-[11px] font-semibold text-alora-danger"
                         >
                           Retur Cacat
                         </button>
@@ -222,13 +225,13 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{formatQty(r.yardInitial, 'yd')}</td>
                         <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums">
-                          {r.yardReturned > 0 ? <span className="font-bold text-red-700">{formatQty(r.yardReturned, 'yd')}</span> : <span className="text-[#526071]">0 yd</span>}
+                          {r.yardReturned > 0 ? <span className="font-bold text-alora-danger">{formatQty(r.yardReturned, 'yd')}</span> : <span className="text-[#526071]">0 yd</span>}
                         </td>
                         <td className="px-4 py-2.5">
                           {isRetur ? (
                             <div>
                               <StatusBadge label="Karantina Retur" tone="danger" />
-                              {r.defectReason && <div className="mt-0.5 text-[10px] text-red-700">{r.defectReason}</div>}
+                              {r.defectReason && <div className="mt-0.5 text-[10px] text-alora-danger">{r.defectReason}</div>}
                             </div>
                           ) : r.status === 'issued_to_cutting' ? (
                             <StatusBadge label="Kain Oke (Meja Gelar)" tone="warning" />
@@ -242,7 +245,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRejectRoll(r)}
-                                className="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                                className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-danger hover:bg-alora-danger-soft"
                               >
                                 Retur Cacat
                               </button>
@@ -266,6 +269,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
         activeSpk={activeSpk}
         motifsInSpk={motifsInSpk}
         fabricMotifs={fabricMotifs}
+        fabricRolls={fabricRolls}
         remnantPermakStocks={remnantPermakStocks}
         onSaveCuttingBreakdown={onSaveCuttingBreakdown}
         onFeedback={onFeedback}

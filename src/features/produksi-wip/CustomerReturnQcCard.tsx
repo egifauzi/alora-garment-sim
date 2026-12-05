@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface CustomerReturnQcCardProps {
   canWrite: boolean;
@@ -62,14 +62,19 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
           <h3 className="font-display text-sm font-bold text-[#14171A]">Antrean QC Retur Pelanggan</h3>
         </div>
         {pendingCount > 0 && (
-          <span className="rounded-full bg-amber-800 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+          <span className="rounded-full bg-alora-warning px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
             {pendingCount} Menunggu
           </span>
         )}
       </div>
 
       {customerReturns.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">Belum ada antrean retur pelanggan.</div>
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada antrean retur pelanggan."
+            description="Paket retur dari Gudang Barang Jadi yang menunggu pemeriksaan QC akan muncul di sini."
+          />
+        </div>
       ) : (
         <>
           <div className="divide-y divide-alora-border md:hidden">
@@ -119,14 +124,14 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                         <button
                           type="button"
                           onClick={() => setPendingDecision({ ret: cr, finalGrade: 'A' })}
-                          className="min-h-11 sm:min-h-10 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
+                          className="min-h-11 sm:min-h-10 rounded-xl bg-alora-success px-3 py-1.5 text-xs font-semibold text-white"
                         >
                           Grade A
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingDecision({ ret: cr, finalGrade: 'B' })}
-                          className="min-h-11 sm:min-h-10 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700"
+                          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger"
                         >
                           Grade B
                         </button>
@@ -199,14 +204,14 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setPendingDecision({ ret: cr, finalGrade: 'A' })}
-                                className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                                className="rounded-lg bg-alora-success px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-alora-success-hover"
                               >
                                 Layak Grade A
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setPendingDecision({ ret: cr, finalGrade: 'B' })}
-                                className="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                                className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-danger hover:bg-alora-danger-soft"
                               >
                                 Turun Grade B
                               </button>

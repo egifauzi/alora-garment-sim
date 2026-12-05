@@ -118,16 +118,16 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
           aria-label="Retur Roll Cacat ke Karantina"
         >
           <div className="alora-modal-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-            <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-red-800 px-4 py-3 text-white sm:px-5">
+            <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-danger-hover px-4 py-3 text-white sm:px-5">
               <div className="flex items-center gap-2">
-                <AlertOctagon className="h-4 w-4 shrink-0 text-amber-200" />
+                <AlertOctagon className="h-4 w-4 shrink-0 text-alora-warning-on-dark" />
                 <h3 className="font-display text-sm font-semibold">Retur Roll Cacat ke Karantina</h3>
               </div>
               <button
                 type="button"
                 onClick={() => onSelectRollForReject(null)}
                 aria-label="Tutup form retur roll cacat"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-red-100 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-alora-danger-on-dark hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -152,7 +152,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               </div>
 
               {localError && (
-                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
+                <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink">
                   {localError}
                 </div>
               )}
@@ -182,7 +182,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                 />
                 <div className="mt-2 flex items-center justify-between rounded-xl border border-alora-border bg-alora-stone px-3 py-2 font-mono text-[11px] tabular-nums">
                   <span className="text-[#334155]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
-                  <span className="font-bold text-red-700">Karantina: {Number(yardReturned || 0)} yd</span>
+                  <span className="font-bold text-alora-danger">Karantina: {Number(yardReturned || 0)} yd</span>
                 </div>
               </div>
 
@@ -196,7 +196,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                       onClick={() => setDefectCategory(preset)}
                       className={`min-h-11 sm:min-h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                         defectCategory === preset
-                          ? 'border-red-700 bg-red-700 text-white'
+                          ? 'border-alora-danger bg-alora-danger text-white'
                           : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
                       }`}
                     >
@@ -228,7 +228,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                 <button
                   type="submit"
                   disabled={!canWrite}
-                  className="min-h-11 rounded-xl bg-red-700 px-5 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-45"
+                  className="min-h-11 rounded-xl bg-alora-danger px-5 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45"
                 >
                   Pindahkan ke Karantina
                 </button>

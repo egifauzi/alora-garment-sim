@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { History, Printer } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { EmptyState, StatusBadge } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
@@ -56,7 +56,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid items-end gap-3 rounded-xl border border-alora-border bg-alora-linen p-4 sm:grid-cols-2 lg:grid-cols-6"
+      className="alora-surface-enter grid items-end gap-3 rounded-xl border border-alora-border bg-alora-linen p-4 sm:grid-cols-2 lg:grid-cols-6"
     >
       <div>
         <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
@@ -157,8 +157,12 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
       </div>
 
       {payrollRuns.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#334155]">
-          Belum ada periode pembayaran borongan yang dikunci lunas.
+        <div className="p-4 sm:p-5">
+          <EmptyState
+            icon={<History className="h-5 w-5 text-alora-navy" />}
+            title="Belum Ada Riwayat Pembayaran"
+            description="Belum ada periode pembayaran borongan yang dikunci lunas."
+          />
         </div>
       ) : (
         <>
@@ -173,7 +177,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                       {run.startDate} s/d {run.endDate}
                     </div>
                   </div>
-                  <span className="font-mono text-sm font-bold tabular-nums text-emerald-800">
+                  <span className="font-mono text-sm font-bold tabular-nums text-alora-success-ink">
                     {formatRp(run.grandTotalRp, currentUser)}
                   </span>
                 </div>
@@ -210,7 +214,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
               </thead>
               <tbody className="divide-y divide-alora-border">
                 {payrollRuns.map((run) => (
-                  <tr key={run.id} className="hover:bg-alora-linen/50">
+                  <tr key={run.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
                     <td className="px-4 py-2.5 font-mono font-bold text-[#14171A]">
                       {run.runCode}
                       {run.notes && (
@@ -236,7 +240,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                     >
                       {formatRp(run.totalButtonRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-800">
+                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-success-ink">
                       {formatRp(run.grandTotalRp, currentUser)}
                     </td>
                     <td className="px-4 py-2.5 text-[11px] text-[#334155]">

@@ -157,7 +157,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     : `${row.qtyPcs} pcs @ ${formatRp(row.unitRateRp)}`}
                 </span>
                 {isPaid ? (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-alora-success-ink">
                     <Lock className="h-3 w-3" /> Lunas
                   </span>
                 ) : (

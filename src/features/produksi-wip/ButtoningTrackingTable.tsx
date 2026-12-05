@@ -8,7 +8,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface ButtoningTrackingTableProps {
   spks: ProductionSpk[];
@@ -37,7 +37,12 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
     </div>
 
     {buttoningAssignments.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#334155]">Belum ada pencatatan Proses Kancing.</div>
+      <div className="p-4">
+        <EmptyState
+          title="Belum ada pencatatan Proses Kancing."
+          description="Catat pekerjaan lubang dan pasang kancing pada panel Proses Kancing di atas."
+        />
+      </div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">

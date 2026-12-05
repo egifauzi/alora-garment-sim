@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Plus, Shield } from 'lucide-react';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
 import type { ActionResult, CompanySettings, UserProfile, UserRole } from '../../types';
 import { ROLE_PERMISSIONS, getEffectiveAllowedTabs } from '../../utils/formatters';
 
@@ -136,6 +136,16 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
         <StatusBadge label={`${users.length} Akun`} tone="neutral" mono />
       </div>
 
+      {users.length === 0 ? (
+        <div className="p-4 sm:p-5">
+          <EmptyState
+            icon={<Shield className="h-5 w-5 text-alora-navy" />}
+            title="Belum Ada Akun Staf Terdaftar"
+            description="Tambahkan akun staf untuk mengatur jabatan utama dan wewenang divisi."
+          />
+        </div>
+      ) : (
+      <>
       {/* Mobile Stacked Cards */}
       <div className="divide-y divide-alora-border md:hidden">
         {users.map((u) => {
@@ -166,8 +176,8 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                   }
                   className={`min-h-11 sm:min-h-10 rounded-xl border px-3 py-1 text-xs font-semibold ${
                     u.isActive
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                      : 'border-red-300 bg-red-50 text-red-800'
+                      ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
+                      : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
                   } disabled:opacity-50`}
                 >
                   {u.isActive ? 'Aktif' : 'Nonaktif'}
@@ -234,7 +244,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               ).filter((t) => t !== 'pengaturan' || u.role === 'owner');
 
               return (
-                <tr key={u.id} className="hover:bg-alora-linen/50">
+                <tr key={u.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
                   <td className="px-4 py-3 align-top">
                     <div className="font-semibold text-[#14171A]">{u.fullName}</div>
                     <div className="mt-0.5 font-mono text-[11px] text-[#334155]">
@@ -295,8 +305,8 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                       }
                       className={`min-h-9 rounded-xl border px-3 py-1 text-xs font-semibold ${
                         u.isActive
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                          : 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100'
+                          ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink hover:bg-alora-success-badge'
+                          : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink hover:bg-alora-danger-badge'
                       } disabled:cursor-not-allowed disabled:opacity-50`}
                     >
                       {u.isActive ? 'Aktif' : 'Nonaktif'}
@@ -308,6 +318,8 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
           </tbody>
         </table>
       </div>
+      </>
+      )}
 
       <ConfirmDialog
         open={pendingChange !== null}

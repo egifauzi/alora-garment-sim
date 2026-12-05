@@ -99,14 +99,26 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWrite) return;
-    if (!modelCode.trim() || !modelName.trim()) {
+    const normalizedCode = modelCode.trim().toUpperCase();
+    if (!normalizedCode || !modelName.trim()) {
       setFeedback({ ok: false, text: 'Kode Model dan Nama Model wajib diisi.' });
+      return;
+    }
+    const dupModel = models.find(
+      (m) => m.id !== editingId && m.modelCode.trim().toUpperCase() === normalizedCode
+    );
+    if (dupModel) {
+      setFeedback({
+        ok: false,
+        text: `Kode model ${normalizedCode} sudah digunakan oleh ${dupModel.modelName}.`,
+      });
       return;
     }
     if (closureType === 'button' && (!Number.isInteger(titikKancing) || titikKancing <= 0)) {
       setFeedback({ ok: false, text: 'Bukaan Kancing wajib memiliki Titik Kancing >= 1.' });
       return;
     }
+    setFeedback(null);
     setConfirmOpen(true);
   };
 
@@ -162,7 +174,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
         <form onSubmit={handleRequestSubmit} className="space-y-3.5 overflow-y-auto p-5">
           {feedback && (
-            <div className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${feedback.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+            <div
+              role={feedback.ok ? 'status' : 'alert'}
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${feedback.ok ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink' : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'}`}
+            >
               {feedback.text}
             </div>
           )}
@@ -172,10 +187,13 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
               <input
                 type="text"
-                required
+                aria-required="true"
                 disabled={!canWrite}
                 value={modelCode}
-                onChange={(e) => setModelCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setFeedback(null);
+                  setModelCode(e.target.value.toUpperCase());
+                }}
                 placeholder="MDL-MLS"
                 className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
               />
@@ -197,10 +215,13 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model Pakaian</label>
             <input
               type="text"
-              required
+              aria-required="true"
               disabled={!canWrite}
               value={modelName}
-              onChange={(e) => setModelName(e.target.value)}
+              onChange={(e) => {
+                setFeedback(null);
+                setModelName(e.target.value);
+              }}
               placeholder="Contoh: Melisa Oneset Kancing"
               className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
             />
@@ -269,13 +290,13 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                       setSamplePhotoUrl('');
                       setPhotoInfo(null);
                     }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs text-alora-danger hover:bg-alora-danger-soft"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Hapus
                   </button>
                 )}
               </div>
-              {photoInfo && <p className="mt-1 font-mono text-[11px] text-emerald-700">{photoInfo}</p>}
+              {photoInfo && <p className="mt-1 font-mono text-[11px] text-alora-success">{photoInfo}</p>}
             </div>
           </div>
 

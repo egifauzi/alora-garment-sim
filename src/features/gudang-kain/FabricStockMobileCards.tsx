@@ -1,6 +1,6 @@
 import React from 'react';
 import { Printer } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -32,8 +32,11 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
 }) => {
   if (rolls.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-        Tidak ada data roll kain sesuai filter.
+      <div className="p-4 md:hidden">
+        <EmptyState
+          title="Tidak ada data roll kain sesuai filter."
+          description="Ubah kata kunci pencarian, pilihan motif, atau filter status roll."
+        />
       </div>
     );
   }
@@ -93,7 +96,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                     Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}
                   </span>
                   {roll.yardReturned > 0 ? (
-                    <span className="font-semibold text-red-700">
+                    <span className="font-semibold text-alora-danger">
                       Retur: {formatQty(roll.yardReturned, 'Yd')}
                     </span>
                   ) : null}

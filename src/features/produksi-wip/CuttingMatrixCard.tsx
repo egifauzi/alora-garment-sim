@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Save, Scissors } from 'lucide-react';
 import type {
   ActionResult,
   FabricMotif,
+  FabricRoll,
   GarmentSize,
   ProductionSpk,
   RemnantPermakStock,
@@ -10,7 +11,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
 
 const SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
 
@@ -24,6 +25,7 @@ export interface CuttingMatrixCardProps {
   activeSpk?: ProductionSpk;
   motifsInSpk: SpkMotifItem[];
   fabricMotifs: FabricMotif[];
+  fabricRolls: FabricRoll[];
   remnantPermakStocks: RemnantPermakStock[];
   onSaveCuttingBreakdown: (params: {
     spkMotifId: string;
@@ -38,6 +40,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   activeSpk,
   motifsInSpk,
   fabricMotifs,
+  fabricRolls,
   remnantPermakStocks,
   onSaveCuttingBreakdown,
   onFeedback,
@@ -85,6 +88,33 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
     }
   };
 
+  const cuttingWarnings = useMemo(() => {
+    if (!pendingConfirmMotif) return [];
+    const totalDraftPcs = SIZES.reduce(
+      (s, sz) => s + (drafts[pendingConfirmMotif.id]?.sizes[sz] ?? 0),
+      0
+    );
+    if (totalDraftPcs <= 0) return [];
+    const issuedRolls = fabricRolls.filter(
+      (r) => r.spkId === activeSpk?.id && r.motifId === pendingConfirmMotif.motifId
+    );
+    const netUsedYards = issuedRolls.reduce(
+      (s, r) => s + Math.max(0, r.yardUsedInSpk - r.yardReturned),
+      0
+    );
+    if (netUsedYards > 0 && totalDraftPcs > netUsedYards * 3) {
+      return [
+        `Total potong (${totalDraftPcs} Pcs) jauh melampaui estimasi wajar kain terpakai (${formatQty(netUsedYards, 'Yard')}). Periksa kembali angka sebelum menyimpan.`,
+      ];
+    }
+    if (netUsedYards === 0) {
+      return [
+        `Belum ada roll kain motif ini yang di-Scan-Out ke Meja Gelar (0 Yard terpakai), namun hasil potong diisi ${totalDraftPcs} Pcs.`,
+      ];
+    }
+    return [];
+  }, [pendingConfirmMotif, drafts, fabricRolls, activeSpk]);
+
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex items-center gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
@@ -95,7 +125,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
       </div>
 
       {motifsInSpk.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">Pilih SPK untuk mengisi realisasi potong.</div>
+        <div className="p-4">
+          <EmptyState
+            title="Pilih SPK untuk mengisi realisasi potong."
+            description="Daftar motif kain pada SPK terpilih akan muncul pada matriks ukuran ini."
+          />
+        </div>
       ) : (
         <>
           {/* Mobile Cards (< md) */}
@@ -280,6 +315,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
               ]
             : []
         }
+        warnings={cuttingWarnings}
         onConfirm={handleConfirmSaveCutting}
         onCancel={() => setPendingConfirmMotif(null)}
       />

@@ -177,9 +177,9 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             <span
               className={`text-sm font-extrabold tabular-nums ${
                 opnameDelta < 0
-                  ? 'text-red-700'
+                  ? 'text-alora-danger'
                   : opnameDelta > 0
-                  ? 'text-emerald-700'
+                  ? 'text-alora-success'
                   : 'text-[#14171A]'
               }`}
             >

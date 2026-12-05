@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { FgCustomerReturnFormCard } from './FgCustomerReturnFormCard';
@@ -132,8 +132,11 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
 
         {/* Mobile Cards (< 768px) */}
         {customerReturns.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-            Belum ada catatan retur pelanggan.
+          <div className="p-4 md:hidden">
+            <EmptyState
+              title="Belum ada catatan retur pelanggan."
+              description="Paket retur pelanggan / COD yang dicatat akan tampil di daftar ini."
+            />
           </div>
         ) : (
           <div className="divide-y divide-alora-border md:hidden">
@@ -206,8 +209,11 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
             <tbody className="divide-y divide-alora-border">
               {customerReturns.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#334155]">
-                    Belum ada catatan retur pelanggan.
+                  <td colSpan={7} className="p-4">
+                    <EmptyState
+                      title="Belum ada catatan retur pelanggan."
+                      description="Paket retur pelanggan / COD yang dicatat akan tampil di daftar ini."
+                    />
                   </td>
                 </tr>
               ) : (

@@ -73,8 +73,8 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       amountRp: p.fgAssetRp,
       share: pct(p.fgAssetRp),
       subtext: `${p.fgGradeA} Grade A • ${p.fgGradeB} Grade B`,
-      shareClass: 'text-emerald-300',
-      subClass: 'text-emerald-200',
+      shareClass: 'text-alora-success-on-dark',
+      subClass: 'text-alora-success-on-dark',
       targetTab: 'gudang_jadi',
     },
   ];
@@ -127,7 +127,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       </div>
 
       {/* 4 Frosted Atelier Glass Asset Pillars */}
-      <div className="relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="alora-stagger relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {pillars.map((pillar) => {
           const canJump = p.allowedTabs.includes(pillar.targetTab);
           const inner = (
@@ -169,13 +169,13 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           <span>+</span>
           <span className="rounded bg-white/10 px-2 py-0.5">{p.fgTotalPcs} siap jual</span>
           <span>+</span>
-          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-200">
+          <span className="rounded bg-alora-success/25 px-2 py-0.5 text-alora-success-on-dark">
             {p.shippedPcs} terkirim (HPP {formatRp(p.netShippedCogsRp, p.currentUser)})
           </span>
         </div>
 
         {p.unitBalanced && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-alora-success-on-dark/40 bg-alora-success/20 px-2.5 py-0.5 text-[10px] font-bold text-alora-success-on-dark">
             <CheckCircle2 className="h-3 w-3" />
             <span>Unit Seimbang 100%</span>
           </span>

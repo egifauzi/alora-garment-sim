@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { EntityThumbnail } from '../../components/shared/EntityThumbnail';
+import { SETTLED_FRAME } from '../../components/splash/AloraSplashScreen';
 import aloraLogoRevealLottie from '../../components/splash/aloraLogoRevealLottie.json';
 import {
   createBlankAloraState,
@@ -88,6 +89,35 @@ function contrastRatio(hex1: string, hex2: string): number {
 function countLines(content: string): number {
   if (content.length === 0) return 0;
   return content.replace(/\r?\n$/, '').split(/\r?\n/).length;
+}
+
+function inspectLottieTree(root: unknown): { trimPathCount: number; bezierXValues: number[] } {
+  let trimPathCount = 0;
+  const bezierXValues: number[] = [];
+  const collectX = (tangent: unknown): void => {
+    if (!tangent || typeof tangent !== 'object') return;
+    const x = (tangent as { x?: unknown }).x;
+    if (typeof x === 'number') bezierXValues.push(x);
+    else if (Array.isArray(x)) {
+      for (const item of x) if (typeof item === 'number') bezierXValues.push(item);
+    }
+  };
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    const rec = node as Record<string, unknown>;
+    if (rec.ty === 'tm') trimPathCount += 1;
+    if (typeof rec.t === 'number') {
+      collectX(rec.o);
+      collectX(rec.i);
+    }
+    for (const value of Object.values(rec)) visit(value);
+  };
+  visit(root);
+  return { trimPathCount, bezierXValues };
 }
 
 describe('Wave 3 UI Contracts & Architectural Invariants', () => {
@@ -200,17 +230,19 @@ describe('Wave 3 UI Contracts & Architectural Invariants', () => {
   });
 
   describe('3. Splash Lottie Asset Integrity', () => {
-    it('satisfies lightweight pure-vector Lottie constraints and settled frame bounds', () => {
+    it('satisfies lightweight pure-vector v3 Lottie constraints, Trim Paths, easing bounds, and settled frame', () => {
       const serialized = JSON.stringify(aloraLogoRevealLottie);
       const byteLength = new TextEncoder().encode(serialized).byteLength;
       const assets = aloraLogoRevealLottie.assets as ReadonlyArray<LottieAssetLike>;
-      const settledFrame = 110;
+      const { trimPathCount, bezierXValues } = inspectLottieTree(aloraLogoRevealLottie);
 
-      expect(byteLength).toBeLessThan(20_000);
+      expect(byteLength).toBeLessThanOrEqual(20_000);
       expect(aloraLogoRevealLottie.fr).toBe(60);
       expect(aloraLogoRevealLottie.ip).toBe(0);
-      expect(aloraLogoRevealLottie.op).toBe(126);
+      expect(aloraLogoRevealLottie.op).toBeGreaterThan(0);
+      expect(aloraLogoRevealLottie.op).toBeLessThanOrEqual(144);
       expect(Array.isArray(assets)).toBe(true);
+      expect(assets).toHaveLength(0);
       expect(
         assets.filter(
           (asset) =>
@@ -220,11 +252,17 @@ describe('Wave 3 UI Contracts & Architectural Invariants', () => {
         )
       ).toHaveLength(0);
       expect(aloraLogoRevealLottie.layers.length).toBeGreaterThan(0);
+      expect(trimPathCount).toBeGreaterThan(0);
+      expect(bezierXValues.length).toBeGreaterThan(0);
+      for (const x of bezierXValues) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(1);
+      }
       expect(serialized).not.toContain('AtelierRing');
       expect(aloraLogoRevealLottie.w).toBe(360);
       expect(aloraLogoRevealLottie.h).toBe(360);
-      expect(settledFrame).toBeGreaterThanOrEqual(80);
-      expect(settledFrame).toBeLessThanOrEqual(aloraLogoRevealLottie.op);
+      expect(SETTLED_FRAME).toBeGreaterThanOrEqual(100);
+      expect(SETTLED_FRAME).toBeLessThanOrEqual(aloraLogoRevealLottie.op);
     });
 
     it('renders official AloraLogo across navy, light, strict 1-bit monochrome, and xs thermal size', () => {

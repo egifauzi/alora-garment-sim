@@ -173,7 +173,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 type="button"
                 aria-label="Keluar dari sistem"
                 onClick={onLogout}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/60 text-xs font-semibold text-red-200 transition-colors hover:bg-red-900/70 sm:w-auto sm:px-3"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-danger-on-dark/40 bg-alora-danger/20 text-xs font-semibold text-alora-danger-on-dark transition-colors hover:bg-alora-danger/35 sm:w-auto sm:px-3"
               >
                 <LogOut className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Keluar</span>
@@ -203,10 +203,10 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                     onClick={() => onSelectTab(tab.id)}
                     onPointerEnter={() => onPrefetchTab?.(tab.id)}
                     onFocus={() => onPrefetchTab?.(tab.id)}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                       isActive
-                        ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                        : 'border border-transparent text-[#334155] hover:bg-[#ECE8DD] hover:text-[#14171A]'
+                        ? 'border border-alora-gold/45 bg-alora-navy text-white shadow-2xs'
+                        : 'border border-transparent text-alora-muted hover:bg-[#ECE8DD] hover:text-[#14171A]'
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -215,12 +215,18 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                         className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${
                           isActive
                             ? 'bg-alora-gold text-alora-navy-dark'
-                            : 'bg-red-100 text-red-800'
+                            : 'bg-alora-danger-badge text-alora-danger-ink'
                         }`}
                       >
                         {badgeCount}
                       </span>
                     )}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-alora-gold-light transition-opacity duration-150 ${
+                        isActive ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
                   </button>
                 );
               })}
@@ -238,8 +244,8 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 : roleSpec.shortBadge}
             </span>
             {roleSpec.canViewFinancials ? (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold leading-none text-emerald-900">
-                <ShieldCheck className="h-3 w-3 text-emerald-700" />
+              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-[11px] font-semibold leading-none text-alora-success-ink">
+                <ShieldCheck className="h-3 w-3 text-alora-success" />
                 <span>Akses Finansial</span>
               </span>
             ) : (

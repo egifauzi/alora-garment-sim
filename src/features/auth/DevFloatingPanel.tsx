@@ -91,7 +91,7 @@ export const DevFloatingPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setConfirmAction('clear')}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-400/35 bg-red-950/60 px-3 py-2 text-xs font-semibold text-red-200 hover:bg-red-900/70"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-alora-danger-on-dark/40 bg-alora-danger/20 px-3 py-2 text-xs font-semibold text-alora-danger-on-dark hover:bg-alora-danger/35"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Kosongkan Semua Data (Mulai dari 0)

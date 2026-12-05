@@ -136,7 +136,7 @@ export const DashboardPage: React.FC = () => {
               </h2>
             </div>
             {stats.unitBalanced && (
-              <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-emerald-200">
+              <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-alora-success-on-dark">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Alur Unit Seimbang</span>
               </span>
@@ -164,7 +164,7 @@ export const DashboardPage: React.FC = () => {
         onNavigateTab={navigateToTab}
       />
 
-      <section className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <MetricCard
           label="Roll Kain Ready"
           value={`${stats.readyRollCount} Roll`}

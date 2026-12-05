@@ -1,5 +1,5 @@
 import React from 'react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -37,8 +37,11 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
 
       {/* Mobile Cards (< 768px) */}
       {outboundLogs.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-          Belum ada catatan pengiriman barang jadi.
+        <div className="p-4 md:hidden">
+          <EmptyState
+            title="Belum ada catatan pengiriman barang jadi."
+            description="Riwayat pengiriman ke saluran penjualan akan tercatat otomatis di sini."
+          />
         </div>
       ) : (
         <div className="divide-y divide-alora-border md:hidden">
@@ -118,8 +121,11 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
           <tbody className="divide-y divide-alora-border">
             {outboundLogs.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#334155]">
-                  Belum ada catatan pengiriman barang jadi.
+                <td colSpan={7} className="p-4">
+                  <EmptyState
+                    title="Belum ada catatan pengiriman barang jadi."
+                    description="Riwayat pengiriman ke saluran penjualan akan tercatat otomatis di sini."
+                  />
                 </td>
               </tr>
             ) : (

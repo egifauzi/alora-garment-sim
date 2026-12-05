@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FileCheck2 } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail, NumericInput, PrintA4Modal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, PrintA4Modal, StatusBadge } from '../../components/shared';
 import type {
   ActionResult,
   FabricMotif,
@@ -129,10 +129,11 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
 
         <div className="p-4 sm:p-5">
           {pendingFinanceGroups.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>Seluruh roll kain di gudang telah memiliki harga faktur resmi.</span>
-            </div>
+            <EmptyState
+              icon={<CheckCircle2 className="h-5 w-5 text-alora-success" />}
+              title="Semua Harga Faktur Terkonfirmasi"
+              description="Seluruh roll kain di gudang telah memiliki harga faktur resmi."
+            />
           ) : (
             <div className="divide-y divide-alora-border">
               {pendingFinanceGroups.map((grp) => {

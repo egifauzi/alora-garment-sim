@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { ConfirmDialog, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -158,8 +158,11 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
         </div>
 
         {buttonEligibleMotifs.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#334155]">
-            Tidak ada SPK berkancing (&gt;0 titik). Model resleting langsung lanjut ke Final QC.
+          <div className="p-4">
+            <EmptyState
+              title="Tidak ada SPK berkancing (>0 titik)."
+              description="Model resleting atau tanpa bukaan langsung lanjut ke Final QC."
+            />
           </div>
         ) : (
           <form

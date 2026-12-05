@@ -1,6 +1,6 @@
 import React from 'react';
 import { Activity, ClipboardList } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type {
   AuditLogEntry,
@@ -40,8 +40,8 @@ const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
   planned: 'border-l-[#64748B]',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
-  completed: 'border-l-emerald-700',
-  cancelled: 'border-l-red-700',
+  completed: 'border-l-alora-success',
+  cancelled: 'border-l-alora-danger',
 };
 
 const countTone = (val: number, activeCls: string, passiveCls = 'text-[#526071]') =>
@@ -116,8 +116,12 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
         </div>
 
         {enrichedSpks.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-[#334155]">
-            Belum ada SPK produksi yang diterbitkan.
+          <div className="p-4 sm:p-5">
+            <EmptyState
+              icon={<ClipboardList className="h-5 w-5 text-alora-navy" />}
+              title="Belum Ada SPK Produksi"
+              description="Belum ada SPK produksi yang diterbitkan."
+            />
           </div>
         ) : (
           <>
@@ -166,11 +170,11 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                     <div>
                       <div className="text-[10px] text-[#334155]">QC A/B</div>
                       <div className="font-mono tabular-nums">
-                        <span className={countTone(row.qcGradeA, 'font-semibold text-emerald-800', 'font-medium text-[#526071]')}>
+                        <span className={countTone(row.qcGradeA, 'font-semibold text-alora-success-ink', 'font-medium text-[#526071]')}>
                           {row.qcGradeA}
                         </span>
                         <span className="text-[#526071]">/</span>
-                        <span className={countTone(row.qcGradeB, 'font-semibold text-amber-800', 'font-medium text-[#526071]')}>
+                        <span className={countTone(row.qcGradeB, 'font-semibold text-alora-warning-ink', 'font-medium text-[#526071]')}>
                           {row.qcGradeB}
                         </span>
                       </div>
@@ -208,7 +212,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                 </thead>
                 <tbody className="divide-y divide-alora-border">
                   {enrichedSpks.map((row) => (
-                    <tr key={row.spk.id} className="hover:bg-alora-linen/50">
+                    <tr key={row.spk.id} className="transition-colors duration-150 hover:bg-alora-linen/50">
                       <td
                         className={`border-l-4 px-4 py-2.5 ${SPK_STATUS_ACCENT[row.spk.status]}`}
                       >
@@ -239,9 +243,9 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                         {formatQty(row.sewnPcs, 'pcs')}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono tabular-nums">
-                        <span className={countTone(row.qcGradeA, 'font-semibold text-emerald-800')}>{row.qcGradeA}</span>
+                        <span className={countTone(row.qcGradeA, 'font-semibold text-alora-success-ink')}>{row.qcGradeA}</span>
                         <span className="text-[#526071]"> / </span>
-                        <span className={countTone(row.qcGradeB, 'font-semibold text-amber-800')}>{row.qcGradeB}</span>
+                        <span className={countTone(row.qcGradeB, 'font-semibold text-alora-warning-ink')}>{row.qcGradeB}</span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono tabular-nums">
                         <span className={countTone(row.fgReady, 'font-semibold text-[#14171A]')}>{row.fgReady}</span>
@@ -277,13 +281,17 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
         </div>
 
         {recentLogs.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-[#334155]">
-            Belum ada aktivitas operasional tercatat.
+          <div className="p-4 sm:p-5">
+            <EmptyState
+              icon={<Activity className="h-5 w-5 text-alora-navy" />}
+              title="Belum Ada Aktivitas Tercatat"
+              description="Belum ada aktivitas operasional tercatat."
+            />
           </div>
         ) : (
           <div className="divide-y divide-alora-border">
             {recentLogs.map((log) => (
-              <div key={log.id} className="space-y-1 px-4 py-3 hover:bg-alora-linen/50 sm:px-5">
+              <div key={log.id} className="space-y-1 px-4 py-3 transition-colors duration-150 hover:bg-alora-linen/50 sm:px-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-[#14171A]">

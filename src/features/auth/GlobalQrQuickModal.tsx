@@ -279,7 +279,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900">
+            <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-4 text-xs text-alora-danger-ink">
               Kode QR <strong className="font-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, maupun aksesoris.
             </div>
           )}

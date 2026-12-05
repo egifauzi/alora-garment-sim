@@ -17,7 +17,7 @@ import type {
   UserProfile,
   WasteLog,
 } from '../types';
-import { normalizeQrPayload } from '../utils/formatters';
+import { formatFabricRollStatus, normalizeQrPayload } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
 
@@ -73,7 +73,10 @@ export function applyFlagDefectiveRollAtCutting(
   const roll = state.fabricRolls.find((r) => r.qrCode === qr);
   if (!roll) return { ok: false, message: `QR roll ${qr} tidak ditemukan.` };
   if (roll.status !== 'issued_to_cutting' && roll.status !== 'consumed_in_spk') {
-    return { ok: false, message: `Roll ${qr} tidak berada di meja gelar/SPK (status: ${roll.status}).` };
+    return {
+      ok: false,
+      message: `Roll ${qr} tidak berada di meja gelar/SPK (status: ${formatFabricRollStatus(roll.status)}).`,
+    };
   }
   if (params.yardReturned <= 0 || params.yardReturned > roll.yardInitial) {
     return { ok: false, message: `Yard retur harus antara 0.1 s/d ${roll.yardInitial} yard.` };

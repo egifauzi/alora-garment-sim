@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Printer } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -37,8 +37,11 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
 }) => {
   if (rolls.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-        Tidak ada roll dalam Karantina Retur saat ini.
+      <div className="p-4 md:hidden">
+        <EmptyState
+          title="Tidak ada roll dalam Karantina Retur saat ini."
+          description="Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar ini."
+        />
       </div>
     );
   }
@@ -82,7 +85,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                   <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                 </div>
               </label>
-              <span className="font-mono text-sm font-extrabold tabular-nums text-red-700">
+              <span className="font-mono text-sm font-extrabold tabular-nums text-alora-danger">
                 {formatQty(roll.yardReturned, 'Yd')}
               </span>
             </div>
@@ -131,8 +134,11 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
 }) => {
   if (suratJalans.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-        Belum ada Surat Jalan Retur yang diterbitkan.
+      <div className="p-4 md:hidden">
+        <EmptyState
+          title="Belum ada Surat Jalan Retur yang diterbitkan."
+          description="Pilih roll pada Karantina Retur untuk menerbitkan Surat Jalan Retur Supplier."
+        />
       </div>
     );
   }
@@ -216,7 +222,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                 <button
                   type="button"
                   onClick={() => onSettle(sj)}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-success px-3 py-2 text-xs font-semibold text-white hover:bg-alora-success-hover"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Selesai Retur</span>

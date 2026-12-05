@@ -8,7 +8,7 @@ import {
   formatRp,
   toWibDateKey,
 } from '../../utils/formatters';
-import { ConfirmDialog, NumericInput, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, NumericInput, StatusBadge } from '../../components/shared';
 
 export interface WasteMajunCardProps {
   canWrite: boolean;
@@ -169,7 +169,12 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
       )}
 
       {wasteLogs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">Belum ada catatan karung Waste / Majun.</div>
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada catatan karung Waste / Majun."
+            description="Catat berat karung sisa potongan kain dalam satuan kilogram pada form di atas."
+          />
+        </div>
       ) : (
         <>
           <div className="divide-y divide-alora-border md:hidden">

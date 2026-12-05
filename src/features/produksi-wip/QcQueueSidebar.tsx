@@ -8,7 +8,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { EntityThumbnail } from '../../components/shared';
+import { EmptyState, EntityThumbnail } from '../../components/shared';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 
 export interface InspectableAssignmentRow {
@@ -42,7 +42,12 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
       <h2 className="font-display text-sm font-bold text-[#14171A]">Pilih Garapan Penjahit</h2>
     </div>
     {rows.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#334155]">Belum ada garapan jahit untuk diperiksa.</div>
+      <div className="p-4">
+        <EmptyState
+          title="Belum ada garapan jahit untuk diperiksa."
+          description="Bagikan garapan penjahit terlebih dahulu agar muncul di antrean Final QC."
+        />
+      </div>
     ) : (
       <div className="max-h-60 divide-y divide-alora-border overflow-y-auto lg:max-h-[460px]">
         {rows.map(({ assignment, uninspectedPcs }) => {
@@ -58,7 +63,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
               key={assignment.id}
               type="button"
               onClick={() => onSelect(assignment.id)}
-              className={`flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs transition ${
+              className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
                 isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
               }`}
             >
@@ -85,7 +90,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
               <div className="shrink-0 text-right">
                 <span
                   className={`inline-block rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
-                    uninspectedPcs > 0 ? 'bg-alora-navy text-white' : 'bg-emerald-50 text-emerald-800'
+                    uninspectedPcs > 0 ? 'bg-alora-navy text-white' : 'bg-alora-success-soft text-alora-success-ink'
                   }`}
                 >
                   {uninspectedPcs} Pcs
@@ -116,7 +121,12 @@ export const QcInspectionHistoryTable: React.FC<{
     </div>
 
     {qcInspections.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#334155]">Belum ada riwayat pemeriksaan QC.</div>
+      <div className="p-4">
+        <EmptyState
+          title="Belum ada riwayat pemeriksaan QC."
+          description="Hasil sortir Grade A, Rework, dan Grade B akan tercatat di riwayat ini."
+        />
+      </div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">
@@ -148,9 +158,9 @@ export const QcInspectionHistoryTable: React.FC<{
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2 font-mono text-[11px] tabular-nums">
-                  <span className="font-bold text-emerald-700">Grade A: {q.passedGradeAPcs}</span>
-                  <span className="text-amber-800">• Rwk: {q.reworkSeamPcs + q.reworkPanelPcs}</span>
-                  <span className="font-bold text-red-700">• Grade B: {q.gradeBKainPcs + q.gradeBJahitPcs}</span>
+                  <span className="font-bold text-alora-success">Grade A: {q.passedGradeAPcs}</span>
+                  <span className="text-alora-warning-ink">• Rwk: {q.reworkSeamPcs + q.reworkPanelPcs}</span>
+                  <span className="font-bold text-alora-danger">• Grade B: {q.gradeBKainPcs + q.gradeBJahitPcs}</span>
                 </div>
               </div>
             );
@@ -196,11 +206,11 @@ export const QcInspectionHistoryTable: React.FC<{
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-[#14171A]">{wrk?.fullName ?? '-'}</td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-700">{q.passedGradeAPcs}</td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-800">
+                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-success">{q.passedGradeAPcs}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-alora-warning-ink">
                       {q.reworkSeamPcs} / {q.reworkPanelPcs} {q.permakMetersUsed > 0 ? `(${formatQty(q.permakMetersUsed, 'm')})` : ''}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-red-700">
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-alora-danger">
                       {q.gradeBKainPcs} / {q.gradeBJahitPcs}
                     </td>
                     <td className="px-4 py-2.5 text-[#334155]">{q.notes || '—'}</td>

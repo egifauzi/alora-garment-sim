@@ -9,7 +9,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { EntityThumbnail, StatusBadge, type ThermalLabelItem } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 
 export function buildThermalLabelsForBatch(params: {
   batch: FinishedGoodsBatch;
@@ -77,7 +77,12 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
     </div>
 
     {fgBatches.length === 0 ? (
-      <div className="p-6 text-center text-xs text-[#334155]">Belum ada batch serah terima Gudang Jadi.</div>
+      <div className="p-4">
+        <EmptyState
+          title="Belum ada batch serah terima Gudang Jadi."
+          description="Catat serah terima pakaian selesai uap untuk menghasilkan batch dan stiker QR."
+        />
+      </div>
     ) : (
       <>
         <div className="divide-y divide-alora-border md:hidden">

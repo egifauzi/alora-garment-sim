@@ -160,7 +160,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           <label className="text-xs font-semibold text-[#14171A]">
             Harga Beli / Yard (Rp)
           </label>
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[11px] font-semibold text-amber-900">
+          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[11px] font-semibold text-alora-warning-ink">
             <input
               type="checkbox"
               checked={pendingFinance}

@@ -42,7 +42,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-[#DCD6C8] bg-white shadow-sm lg:grid-cols-12">
+      <div className="alora-surface-enter mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-sm lg:grid-cols-12">
         {/* Left Brand Panel */}
         <div className="relative flex flex-col justify-between overflow-hidden bg-alora-navy p-4 text-white lg:col-span-5 lg:p-7 xl:p-10">
           {/* Soft Warm-Gold Radial Light */}
@@ -161,14 +161,14 @@ export const LoginPage: React.FC = () => {
               <h2 className="font-display mt-1 text-xl font-bold text-[#14171A] sm:text-2xl">
                 Masuk ke Sistem Kerja
               </h2>
-              <p className="mt-1 text-xs text-[#334155]">
+              <p className="mt-1 text-xs text-alora-muted">
                 Gunakan alamat email dan PIN / kata sandi resmi divisi Anda.
               </p>
             </div>
 
             {errorMsg && (
-              <div role="alert" className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-900">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+              <div role="alert" className="alora-toast-enter mt-5 flex items-start gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-3 text-xs font-medium text-alora-danger-ink">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" />
                 <span>{errorMsg}</span>
               </div>
             )}

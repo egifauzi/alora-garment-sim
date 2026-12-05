@@ -15,9 +15,9 @@ import type {
 } from '../../types';
 import {
   ConfirmDialog,
+  EmptyState,
   EntityThumbnail,
   NumericInput,
-  ThermalLabelModal,
   type ThermalLabelItem,
 } from '../../components/shared';
 import {
@@ -42,6 +42,7 @@ export interface TabSteamSerahTerimaProps {
     sizeLabel?: GarmentSize | 'MIX';
     rackLocation?: string;
   }) => ActionResult<{ batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }>;
+  onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
 }
 
@@ -58,6 +59,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   fgBatches,
   fgUnits,
   onRecordSteamHandover,
+  onPrintThermalLabels,
   onFeedback,
 }) => {
   const motifSteamRows = useMemo(() => {
@@ -84,7 +86,6 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   const [sizeLabel, setSizeLabel] = useState<GarmentSize | 'MIX'>('MIX');
   const [rackLocation, setRackLocation] = useState<string>('FG-A1');
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [labelItemsToPrint, setLabelItemsToPrint] = useState<ThermalLabelItem[] | null>(null);
 
   const selectedRow = useMemo(
     () => motifSteamRows.find((r) => r.spkMotif.id === selectedSpkMotifId) ?? motifSteamRows[0],
@@ -117,7 +118,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok && res.data) {
-      setLabelItemsToPrint(
+      onPrintThermalLabels(
         buildThermalLabelsForBatch({
           batch: res.data.batch,
           units: res.data.units,
@@ -139,7 +140,12 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
           </div>
 
           {motifSteamRows.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#334155]">Belum ada antrean barang Lolos QC Grade A.</div>
+            <div className="p-4">
+              <EmptyState
+                title="Belum ada antrean barang Lolos QC Grade A."
+                description="Hasil Final QC Grade A akan muncul di sini untuk proses uap dan serah terima."
+              />
+            </div>
           ) : (
             <div className="max-h-60 divide-y divide-alora-border overflow-y-auto lg:max-h-[460px]">
               {motifSteamRows.map((row) => {
@@ -149,7 +155,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                     key={row.spkMotif.id}
                     type="button"
                     onClick={() => setSelectedSpkMotifId(row.spkMotif.id)}
-                    className={`flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs transition ${
+                    className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
                       isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
                     }`}
                   >
@@ -174,7 +180,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                     </div>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
-                        row.available > 0 ? 'bg-emerald-700 text-white' : 'bg-alora-linen text-[#334155]'
+                        row.available > 0 ? 'bg-alora-success text-white' : 'bg-alora-linen text-[#334155]'
                       }`}
                     >
                       Siap Uap: {row.available}
@@ -295,7 +301,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-amber-300 bg-amber-50/70 px-3.5 py-2.5 text-xs font-medium text-amber-950">
+            <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft/70 px-3.5 py-2.5 text-xs font-medium text-alora-warning-ink">
               Tempel stiker QR pada polybag/karung <strong>setelah baju dingin dari uap</strong>.
             </div>
 
@@ -319,7 +325,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         fabricMotifs={fabricMotifs}
         fgBatches={fgBatches}
         fgUnits={fgUnits}
-        onPrintLabels={setLabelItemsToPrint}
+        onPrintLabels={onPrintThermalLabels}
       />
 
       <ConfirmDialog
@@ -334,13 +340,6 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         ]}
         onConfirm={handleConfirmSteam}
         onCancel={() => setConfirmOpen(false)}
-      />
-
-      <ThermalLabelModal
-        open={Boolean(labelItemsToPrint)}
-        heading="Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)"
-        items={labelItemsToPrint ?? []}
-        onClose={() => setLabelItemsToPrint(null)}
       />
     </div>
   );

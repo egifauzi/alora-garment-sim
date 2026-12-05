@@ -1,6 +1,6 @@
 import React from 'react';
 import { Eye, Printer, QrCode } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -41,8 +41,11 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
 }) => {
   if (batches.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
-        Tidak ada batch barang jadi sesuai filter saat ini.
+      <div className="p-4 md:hidden">
+        <EmptyState
+          title="Tidak ada batch barang jadi sesuai filter saat ini."
+          description="Ubah kata kunci pencarian, filter grade, atau mode pelacakan QR."
+        />
       </div>
     );
   }

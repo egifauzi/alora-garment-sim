@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  EmptyState,
   EntityThumbnail,
   getInventoryCategoryIconUri,
   StatusBadge,
@@ -93,11 +94,11 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
           <tbody className="divide-y divide-alora-border">
             {filteredTxs.length === 0 ? (
               <tr>
-                <td
-                  colSpan={showFinancials ? 7 : 6}
-                  className="py-8 px-4 text-center text-xs text-[#334155]"
-                >
-                  Belum ada catatan riwayat mutasi sesuai filter.
+                <td colSpan={showFinancials ? 7 : 6} className="p-4">
+                  <EmptyState
+                    title="Belum ada catatan riwayat mutasi sesuai filter."
+                    description="Ubah filter jenis mutasi atau catat transaksi baru untuk melihat riwayat."
+                  />
                 </td>
               </tr>
             ) : (
@@ -159,8 +160,8 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                     <td
                       className={`py-3 px-4 text-right font-mono text-sm font-extrabold ${
                         tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
-                          ? 'text-red-700'
-                          : 'text-emerald-800'
+                          ? 'text-alora-danger'
+                          : 'text-alora-success-ink'
                       }`}
                     >
                       {signedPrefix}

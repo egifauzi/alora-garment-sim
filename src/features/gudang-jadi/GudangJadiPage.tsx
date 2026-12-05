@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Lock, QrCode, Truck, X } from 'lucide-react';
+import { Lock, QrCode, Truck } from 'lucide-react';
 import {
+  FeedbackBanner,
   MetricCard,
   StatusBadge,
   ThermalLabelModal,
@@ -123,7 +124,7 @@ export const GudangJadiPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <span className="font-display text-[11px] font-bold uppercase tracking-[0.08em] text-alora-gold-ink">
             Gudang Barang Jadi
@@ -160,7 +161,7 @@ export const GudangJadiPage: React.FC = () => {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="Siap Jual Grade A"
           value={formatQty(stats.gradeAPcs, 'Pcs')}
@@ -197,28 +198,10 @@ export const GudangJadiPage: React.FC = () => {
         )}
       </div>
 
-      {banner ? (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
-            banner.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{banner.text}</span>
-          <button
-            type="button"
-            onClick={() => setBanner(null)}
-            aria-label="Tutup notifikasi"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
+      <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
       {/* Horizontally Scrollable 4 Sub-Tabs */}
-      <div className="relative rounded-2xl border border-alora-border bg-white">
+      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="overflow-x-auto no-scrollbar px-2">
           <div className="flex min-w-max items-center gap-1">
             {(
@@ -249,7 +232,7 @@ export const GudangJadiPage: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setSubTab(tab.id)}
-                  className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+                  className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
                     active
                       ? 'border-alora-gold text-alora-navy'
                       : 'border-transparent text-[#334155] hover:text-[#14171A]'
@@ -291,11 +274,15 @@ export const GudangJadiPage: React.FC = () => {
       ) : null}
 
       {subTab === 'pengiriman' ? (
-        <FgOutboundTab canWrite={canWrite} onNotify={handleNotify} />
+        <div key="pengiriman" className="alora-surface-enter">
+          <FgOutboundTab canWrite={canWrite} onNotify={handleNotify} />
+        </div>
       ) : null}
 
       {subTab === 'retur_pelanggan' ? (
-        <FgCustomerReturnTab canWrite={canWrite} onNotify={handleNotify} />
+        <div key="retur_pelanggan" className="alora-surface-enter">
+          <FgCustomerReturnTab canWrite={canWrite} onNotify={handleNotify} />
+        </div>
       ) : null}
 
       <ThermalLabelModal

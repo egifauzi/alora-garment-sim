@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Calendar, RotateCcw } from 'lucide-react';
-import { MetricCard, StatusBadge } from '../../components/shared';
+import { EmptyState, MetricCard, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FactoryValuationReport,
@@ -209,7 +209,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
         />
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="alora-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Total Pcs Terkirim"
           value={formatQty(totalShippedPcs, 'pcs')}
@@ -249,8 +249,12 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
           </div>
 
           {chartData.length === 0 ? (
-            <div className="px-5 py-8 text-center text-xs text-[#334155]">
-              Belum ada master model maupun data pengiriman pada periode ini.
+            <div className="p-4 sm:p-5">
+              <EmptyState
+                icon={<BarChart3 className="h-5 w-5 text-alora-navy" />}
+                title="Belum Ada Data Pengiriman"
+                description="Belum ada master model maupun data pengiriman pada periode ini."
+              />
             </div>
           ) : (
             <div
@@ -301,8 +305,12 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
             </h3>
           </div>
           {channelStats.length === 0 ? (
-            <div className="px-5 py-8 text-center text-xs text-[#334155]">
-              Tidak ada pengiriman barang jadi pada rentang tanggal ini.
+            <div className="p-4 sm:p-5">
+              <EmptyState
+                icon={<Calendar className="h-5 w-5 text-alora-navy" />}
+                title="Belum Ada Pengiriman di Periode Ini"
+                description="Tidak ada pengiriman barang jadi pada rentang tanggal ini."
+              />
             </div>
           ) : (
             <>

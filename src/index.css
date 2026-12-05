@@ -14,6 +14,37 @@
   --color-alora-muted: #334155;
   --color-alora-passive: #526071;
   --color-alora-gold-ink: #7A5326;
+  /* Alora Semantic Status Palette — Derived from Deep Navy, Brushed Gold & Warm Stone */
+  --color-alora-danger-soft: #F9F1EE;
+  --color-alora-danger-badge: #F3E4DF;
+  --color-alora-danger-border: #CFA396;
+  --color-alora-danger: #9E3B2E;
+  --color-alora-danger-hover: #842F24;
+  --color-alora-danger-ink: #6E2319;
+  --color-alora-danger-on-dark: #F3B8AE;
+
+  --color-alora-success-soft: #EFF4EE;
+  --color-alora-success-badge: #E2ECE0;
+  --color-alora-success-border: #9BB598;
+  --color-alora-success: #3D6647;
+  --color-alora-success-hover: #315339;
+  --color-alora-success-ink: #24422C;
+  --color-alora-success-on-dark: #B9DEC0;
+
+  --color-alora-warning-soft: #FBF5E8;
+  --color-alora-warning-badge: #F4E8CD;
+  --color-alora-warning-border: #CEAE78;
+  --color-alora-warning: #946623;
+  --color-alora-warning-hover: #7A531B;
+  --color-alora-warning-ink: #5E3F12;
+  --color-alora-warning-on-dark: #EBD09E;
+
+  --color-alora-info-soft: #EEF2F7;
+  --color-alora-info-badge: #E0E8F2;
+  --color-alora-info-border: #9BAEC5;
+  --color-alora-info: #23436E;
+  --color-alora-info-hover: #193357;
+  --color-alora-info-ink: #122642;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
   --font-editorial: "Cormorant Garamond", Georgia, serif;
@@ -21,7 +52,15 @@
 }
 
 :root {
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-micro: 150ms;
+  --duration-enter: 220ms;
+  --duration-page-out: 160ms;
+  --duration-page-in: 240ms;
+  --duration-modal: 260ms;
+  --ease-out-atelier: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-atelier: cubic-bezier(0.4, 0, 1, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: var(--ease-out-atelier);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -52,11 +91,12 @@
 
   button {
     transition-property: transform, background-color, border-color, color, box-shadow, opacity;
-    transition-duration: 120ms;
+    transition-duration: var(--duration-micro);
+    transition-timing-function: var(--ease-out-atelier);
   }
 
   button:not(:disabled):active {
-    transform: scale(0.985);
+    transform: scale(0.98);
   }
 }
 
@@ -134,10 +174,10 @@ input[type="number"] {
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 0 -1px 0 rgba(0, 0, 0, 0.16);
   transition:
-    transform 280ms var(--ease-out-expo),
-    box-shadow 280ms ease,
-    background-color 280ms ease,
-    border-color 280ms ease;
+    transform var(--duration-modal) var(--ease-out-atelier),
+    box-shadow var(--duration-modal) var(--ease-standard),
+    background-color var(--duration-modal) var(--ease-standard),
+    border-color var(--duration-modal) var(--ease-standard);
 }
 
 .alora-glass-dark::before {
@@ -201,7 +241,7 @@ input[type="number"] {
 @keyframes aloraModalEnter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   to {
     opacity: 1;
@@ -209,8 +249,84 @@ input[type="number"] {
   }
 }
 
+@keyframes aloraToastEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aloraSurfaceEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aloraFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .alora-modal-enter {
-  animation: aloraModalEnter 260ms var(--ease-out-expo) backwards;
+  animation: aloraModalEnter var(--duration-modal) var(--ease-out-atelier) backwards;
+}
+
+.alora-toast-enter {
+  animation: aloraToastEnter var(--duration-enter) var(--ease-out-atelier) backwards;
+}
+
+.alora-surface-enter {
+  animation: aloraSurfaceEnter var(--duration-enter) var(--ease-out-atelier) backwards;
+}
+
+.alora-card-interactive {
+  transition:
+    transform var(--duration-micro) var(--ease-out-atelier),
+    border-color var(--duration-micro) var(--ease-standard),
+    background-color var(--duration-micro) var(--ease-standard);
+}
+
+.alora-card-interactive:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+.alora-card-interactive:active {
+  transform: scale(0.992);
+}
+
+.alora-stagger > * {
+  animation: aloraSurfaceEnter var(--duration-enter) var(--ease-out-atelier) backwards;
+}
+
+.alora-stagger > :nth-child(1) { animation-delay: 0ms; }
+.alora-stagger > :nth-child(2) { animation-delay: 24ms; }
+.alora-stagger > :nth-child(3) { animation-delay: 48ms; }
+.alora-stagger > :nth-child(4) { animation-delay: 72ms; }
+.alora-stagger > :nth-child(5) { animation-delay: 96ms; }
+.alora-stagger > :nth-child(6) { animation-delay: 120ms; }
+.alora-stagger > :nth-child(7) { animation-delay: 144ms; }
+.alora-stagger > :nth-child(8) { animation-delay: 168ms; }
+.alora-stagger > :nth-child(n + 9) { animation-delay: 0ms; }
+
+.alora-chevron {
+  transition: transform var(--duration-micro) var(--ease-standard);
+}
+
+.alora-chevron[data-open='true'] {
+  transform: rotate(180deg);
 }
 
 .font-editorial {
@@ -271,13 +387,25 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .alora-modal-enter {
-    animation: none !important;
+  .alora-surface-enter,
+  .alora-stagger > *,
+  .alora-modal-enter,
+  .alora-toast-enter {
+    animation: aloraFadeOnly 120ms ease-out backwards !important;
+    animation-delay: 0ms !important;
     transform: none !important;
   }
+
+  .alora-card-interactive,
+  .alora-card-interactive:hover,
+  .alora-card-interactive:active,
   .alora-glass-dark-interactive:hover,
   button:not(:disabled):active {
     transform: none !important;
+  }
+
+  .alora-chevron {
+    transition: none !important;
   }
 }
 
@@ -287,6 +415,17 @@ input[type="number"] {
     color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .alora-surface-enter,
+  .alora-stagger > *,
+  .alora-modal-enter,
+  .alora-toast-enter,
+  .alora-card-interactive,
+  .alora-chevron {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 
   .alora-glass-dark,

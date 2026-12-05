@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckSquare, QrCode, Truck } from 'lucide-react';
-import { EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -81,8 +81,11 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
       </div>
 
       {readyBatches.length === 0 ? (
-        <div className="p-6 text-center text-xs text-[#334155]">
-          Belum ada stok barang jadi siap jual di rak.
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada stok barang jadi siap jual di rak."
+            description="Lakukan Scan Masuk (Uap) terlebih dahulu agar batch tersedia untuk pengiriman."
+          />
         </div>
       ) : (
         <div className="space-y-4 p-4 sm:p-5">
@@ -255,7 +258,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                     onClick={onFullRemainingClearance}
                     className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                   >
-                    <CheckSquare className="h-4 w-4 text-emerald-700" />
+                    <CheckSquare className="h-4 w-4 text-alora-success" />
                     <span>
                       Kirim 100% Sisa ({inStockUnitsForSelected.length} Pcs)
                     </span>

@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt, X } from 'lucide-react';
+import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt } from 'lucide-react';
 import type { MasterModel } from '../../types';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
-import { MetricCard, StatusBadge } from '../../components/shared';
+import { FeedbackBanner, MetricCard, StatusBadge } from '../../components/shared';
 import { MinStockBannerDrawer } from './MinStockBannerDrawer';
 import { ModelCatalogPanel } from './ModelCatalogPanel';
 import { PhysicalModelModal } from './PhysicalModelModal';
@@ -110,7 +110,7 @@ export const SpkKoordinatorPage: React.FC = () => {
       <MinStockBannerDrawer alerts={minStockAlerts} />
 
       {/* Physical KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard
           label="SPK Aktif"
           value={`${summary.activeSpks}`}
@@ -142,105 +142,89 @@ export const SpkKoordinatorPage: React.FC = () => {
       </div>
 
       {/* Mobile-First Horizontal Sub-Tab Bar */}
-      <div className="relative overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 pr-6 md:pr-1.5">
-          {navItems.map((item) => {
-            const active = subTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSubTab(item.id);
-                  setFeedback(null);
-                }}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                  active
-                    ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
-                    : 'text-[#334155] hover:bg-alora-linen'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-                {typeof item.badge === 'number' && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-alora-linen text-[#14171A]'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
+        <div className="overflow-x-auto no-scrollbar px-2">
+          <div className="flex min-w-max items-center gap-1">
+            {navItems.map((item) => {
+              const active = subTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSubTab(item.id);
+                    setFeedback(null);
+                  }}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors duration-150 ${
+                    active
+                      ? 'border-alora-gold text-alora-navy'
+                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  {typeof item.badge === 'number' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                        active ? 'bg-alora-navy text-white' : 'bg-alora-linen text-[#14171A]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent md:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
         />
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-medium ${
-            feedback.ok
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-              : 'border-red-300 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Tutup notifikasi"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      {subTab === 'daftar_spk' && (
-        <SpkMonitoringTable
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          fabricRolls={fabricRolls}
-          sewingAssignments={sewingAssignments}
-          buttoningAssignments={buttoningAssignments}
-          qcInspections={qcInspections}
-          steamEntries={steamEntries}
-          fgBatches={fgBatches}
-        />
-      )}
+      <div key={subTab} className="alora-surface-enter">
+        {subTab === 'daftar_spk' && (
+          <SpkMonitoringTable
+            spks={spks}
+            spkMotifs={spkMotifs}
+            models={models}
+            fabricMotifs={fabricMotifs}
+            fabricRolls={fabricRolls}
+            sewingAssignments={sewingAssignments}
+            buttoningAssignments={buttoningAssignments}
+            qcInspections={qcInspections}
+            steamEntries={steamEntries}
+            fgBatches={fgBatches}
+          />
+        )}
 
-      {subTab === 'buat_spk' && (
-        <CreateSpkFormCard
-          canWrite={canWriteSpk}
-          models={models}
-          fabricTypes={fabricTypes}
-          fabricMotifs={fabricMotifs}
-          fabricRolls={fabricRolls}
-          selectedModelIdExternal={newlySavedModelId}
-          onOpenNewModelModal={openAddModel}
-          onCreateSpk={createMultiMotifSpk}
-          onFeedback={setFeedback}
-          onCreatedSuccess={() => setSubTab('daftar_spk')}
-        />
-      )}
+        {subTab === 'buat_spk' && (
+          <CreateSpkFormCard
+            canWrite={canWriteSpk}
+            models={models}
+            fabricTypes={fabricTypes}
+            fabricMotifs={fabricMotifs}
+            fabricRolls={fabricRolls}
+            selectedModelIdExternal={newlySavedModelId}
+            onOpenNewModelModal={openAddModel}
+            onCreateSpk={createMultiMotifSpk}
+            onFeedback={setFeedback}
+            onCreatedSuccess={() => setSubTab('daftar_spk')}
+          />
+        )}
 
-      {subTab === 'katalog_model' && (
-        <ModelCatalogPanel
-          canWrite={canWriteSpk}
-          models={models}
-          onAddNew={openAddModel}
-          onEditModel={openEditModel}
-        />
-      )}
+        {subTab === 'katalog_model' && (
+          <ModelCatalogPanel
+            canWrite={canWriteSpk}
+            models={models}
+            onAddNew={openAddModel}
+            onEditModel={openEditModel}
+          />
+        )}
+      </div>
 
       <PhysicalModelModal
         open={modelModalOpen}

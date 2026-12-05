@@ -176,7 +176,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                 <span className="text-xs font-bold uppercase tracking-wider text-[#334155]">
                   Total Posisi Persediaan &amp; HPP SPK
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-emerald-800">
+                <span className="font-mono text-sm font-bold tabular-nums text-alora-success-ink">
                   {formatRp(display.totalSpkAccountedRp, currentUser)}
                 </span>
               </div>
@@ -247,7 +247,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </thead>
               <tbody className="divide-y divide-alora-border bg-white">
                 {assetRows.map((row) => (
-                  <tr key={row.bucket} className="hover:bg-alora-linen/50">
+                  <tr key={row.bucket} className="transition-colors duration-150 hover:bg-alora-linen/50">
                     <td className="px-4 py-3 font-semibold text-[#14171A]">{row.bucket}</td>
                     <td className="px-4 py-3 text-[#334155]">{row.category}</td>
                     <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-[#334155]">
@@ -272,7 +272,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="alora-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Kebutuhan Umum Lantai"
           value={formatRp(report.unallocatedFloorSuppliesRp, currentUser)}
