@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { ImagePlus, Settings2 } from 'lucide-react';
 import { AloraSelect, NumericInput, StatusBadge } from '../../components/shared';
 import type { FabricMotif, FabricRoll, FabricType, RepeatOrderResolution } from '../../types';
-import { getActiveMotifYards, padRollNum } from './fabricUiHelpers';
+import { padRollNum } from './fabricUiHelpers';
+import { MotifCombobox } from './MotifCombobox';
 
 interface FabricGrnFieldsGridProps {
   fabricTypes: FabricType[];
@@ -49,29 +50,9 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   const isContinuingActive = hasMotifInput && resolution.mode === 'continue_existing_code';
   const isForcedNewLot = hasMotifInput && Boolean(resolution.hasActiveMatch) && forceNewLot;
 
-  const activeMotifPills = useMemo(() => {
-    if (!fabricTypeId) return [];
-    return fabricMotifs
-      .filter((m) => m.fabricTypeId === fabricTypeId && m.isActive)
-      .map((m) => ({ motif: m, activeRollCount: getActiveMotifYards(m.id, fabricRolls).rollCount }))
-      .filter((entry) => entry.activeRollCount > 0);
-  }, [fabricMotifs, fabricRolls, fabricTypeId]);
-
   const supplierSuggestions = useMemo(
     () => Array.from(new Set(fabricRolls.map((r) => r.supplierName.trim()).filter(Boolean))),
     [fabricRolls]
-  );
-
-  const motifSuggestions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          fabricMotifs
-            .filter((m) => !fabricTypeId || m.fabricTypeId === fabricTypeId)
-            .map((m) => m.motifName)
-        )
-      ),
-    [fabricMotifs, fabricTypeId]
   );
 
   const forceLotCheckbox = (borderCls: string) => (
@@ -108,7 +89,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
                 onClick={onToggleNewType}
                 className="inline-flex min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-[11px] font-semibold text-alora-navy hover:bg-white"
               >
-                + Bahan Baru
+                + Jenis Bahan Baru
               </button>
               <button
                 type="button"
@@ -116,7 +97,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
                 className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-[11px] font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy"
               >
                 <Settings2 className="h-3 w-3" />
-                <span>Kelola Bahan</span>
+                <span>Kelola Jenis Bahan</span>
               </button>
             </div>
           </div>
@@ -142,17 +123,23 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Nama Motif <span className="text-alora-danger">*</span>
           </label>
-          <input
-            list="alora-motif-suggestions"
-            type="text"
+          <MotifCombobox
+            fabricTypes={fabricTypes}
+            fabricMotifs={fabricMotifs}
+            fabricRolls={fabricRolls}
+            selectedFabricTypeId={fabricTypeId}
             value={motifName}
-            onChange={(e) => onChangeMotifName(e.target.value)}
-            placeholder="Contoh: Polkadot Klasik"
-            className={`${INPUT_CLS} ${isContinuingActive ? 'border-alora-success ring-1 ring-alora-success/25 focus:border-alora-success' : ''}`}
+            colorVariant={colorVariant}
+            isContinuingActive={isContinuingActive}
+            onChangeValue={onChangeMotifName}
+            onSelectExisting={(item) => {
+              if (item.fabricTypeId !== fabricTypeId) {
+                onChangeFabricTypeId(item.fabricTypeId);
+              }
+              onChangeMotifName(item.motifName);
+              onChangeColorVariant(item.colorVariant);
+            }}
           />
-          <datalist id="alora-motif-suggestions">
-            {motifSuggestions.map((name) => <option key={name} value={name} />)}
-          </datalist>
         </div>
 
         <div>
@@ -168,37 +155,6 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           />
         </div>
       </div>
-
-      {activeMotifPills.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-alora-muted">Pilih Cepat Motif Aktif:</span>
-          {activeMotifPills.map(({ motif, activeRollCount }) => {
-            const isPicked =
-              motifName.trim().toLowerCase() === motif.motifName.trim().toLowerCase() &&
-              (colorVariant.trim() || 'Standar').toLowerCase() ===
-                (motif.colorVariant.trim() || 'Standar').toLowerCase();
-            return (
-              <button
-                key={motif.id}
-                type="button"
-                onClick={() => {
-                  onChangeMotifName(motif.motifName);
-                  onChangeColorVariant(motif.colorVariant);
-                }}
-                className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
-                  isPicked
-                    ? 'border-alora-success bg-alora-success-soft font-semibold text-alora-success-ink'
-                    : 'border-alora-border bg-white text-[#14171A] hover:border-alora-navy hover:bg-alora-linen'
-                }`}
-              >
-                <span>{motif.motifName}</span>
-                <span className="text-alora-muted">• {motif.colorVariant}</span>
-                <span className="font-mono text-[10px] text-alora-navy">({activeRollCount}R)</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
 
       {/* D3 Live Contextual Penomoran Strip */}
       {!hasMotifInput ? (

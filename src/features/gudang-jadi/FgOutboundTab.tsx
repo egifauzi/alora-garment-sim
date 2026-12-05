@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog, ScannerModal } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -8,11 +8,13 @@ import { OUTBOUND_CHANNELS } from './fgUiHelpers';
 
 interface FgOutboundTabProps {
   canWrite: boolean;
+  focusPanelSeq?: number;
   onNotify: (ok: boolean, text: string) => void;
 }
 
 export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   canWrite,
+  focusPanelSeq,
   onNotify,
 }) => {
   const {
@@ -42,6 +44,24 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   const [stagedUnitQrs, setStagedUnitQrs] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearanceMode, setClearanceMode] = useState(false);
+  const [panelHighlighted, setPanelHighlighted] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!focusPanelSeq || focusPanelSeq <= 0) return;
+    const t1 = window.setTimeout(() => {
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const targetEl =
+        panelRef.current?.querySelector<HTMLElement>('#fg-outbound-batch, #fg-outbound-note, button, input');
+      targetEl?.focus({ preventScroll: true });
+      setPanelHighlighted(true);
+    }, 40);
+    const t2 = window.setTimeout(() => setPanelHighlighted(false), 950);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [focusPanelSeq]);
 
   useEffect(() => {
     if (readyBatches.length === 0) {
@@ -160,7 +180,12 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div
+      ref={panelRef}
+      className={`scroll-mt-24 space-y-5 rounded-2xl transition-shadow duration-300 ${
+        panelHighlighted ? 'ring-2 ring-alora-gold/80 ring-offset-2 ring-offset-alora-stone' : ''
+      }`}
+    >
       {canWrite ? (
         <FgOutboundFormCard
           readyBatches={readyBatches}
@@ -201,6 +226,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
 
       <ScannerModal
         open={scannerOpen}
+        selectedLabel="Item Terpilih"
         title={`Scan Pengiriman Polybag — ${selectedBatch?.batchQr ?? ''}`}
         subtitle={`Tujuan: ${fullDestination}`}
         mode="staged_batch"

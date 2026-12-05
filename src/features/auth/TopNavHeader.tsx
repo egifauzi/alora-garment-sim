@@ -206,7 +206,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                     className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                       isActive
                         ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                        : 'border border-transparent text-alora-muted hover:bg-[#ECE8DD] hover:text-[#14171A]'
+                        : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -227,7 +227,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             </nav>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#FAF9F5] to-transparent md:hidden"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-alora-linen to-transparent md:hidden"
             />
           </div>
 

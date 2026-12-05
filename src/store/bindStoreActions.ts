@@ -105,8 +105,8 @@ export function bindStoreActions(
       }
       return { ok: false, message: res.message };
     },
-    scanOutRollsToSpk: (spkId, qrCodes) => {
-      const res = applyScanOutRollsToSpk(dataset, currentUser, spkId, qrCodes);
+    scanOutRollsToSpk: (spkId, qrCodes, options) => {
+      const res = applyScanOutRollsToSpk(dataset, currentUser, spkId, qrCodes, options);
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: { count: res.data.count } };

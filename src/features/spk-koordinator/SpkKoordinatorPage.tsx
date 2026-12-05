@@ -161,7 +161,7 @@ export const SpkKoordinatorPage: React.FC = () => {
                 {typeof item.badge === 'number' && (
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                      active ? 'bg-alora-navy text-white' : 'bg-[#ECE8DD] text-[#334155]'
+                      active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
                     }`}
                   >
                     {item.badge}
@@ -173,7 +173,7 @@ export const SpkKoordinatorPage: React.FC = () => {
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-xl bg-gradient-to-l from-[#FAF9F5] to-transparent md:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-xl bg-gradient-to-l from-alora-linen to-transparent md:hidden"
         />
       </div>
 

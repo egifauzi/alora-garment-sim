@@ -143,7 +143,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{sa.assignedPcs}</td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-alora-warning">
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-alora-warning-ink">
                       {sa.returnedUnsewnPcs > 0 ? `-${sa.returnedUnsewnPcs}` : '0'}
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{net} Pcs</td>

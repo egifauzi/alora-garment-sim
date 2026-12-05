@@ -1,0 +1,115 @@
+import React from 'react';
+import { ArrowDownToLine, QrCode } from 'lucide-react';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import type { FabricMotif, FabricRoll } from '../../types';
+import { formatDateWib, formatQty } from '../../utils/formatters';
+import { padRollNum } from './fabricUiHelpers';
+
+export interface FabricScanInPanelProps {
+  canWrite: boolean;
+  rackTarget: string;
+  rackInputRef: React.RefObject<HTMLInputElement | null>;
+  pendingScanInRolls: FabricRoll[];
+  motifMap: Map<string, FabricMotif>;
+  onChangeRackTarget: (value: string) => void;
+  onOpenScanIn: () => void;
+}
+
+export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
+  canWrite,
+  rackTarget,
+  rackInputRef,
+  pendingScanInRolls,
+  motifMap,
+  onChangeRackTarget,
+  onOpenScanIn,
+}) => {
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <ArrowDownToLine className="h-4 w-4 text-alora-navy" />
+          <h3 className="alora-type-subheading">Scan Masuk Roll ke Rak</h3>
+        </div>
+        <StatusBadge
+          label={`${pendingScanInRolls.length} Menunggu`}
+          tone={pendingScanInRolls.length > 0 ? 'warning' : 'neutral'}
+          mono
+        />
+      </div>
+
+      <div className="flex-1 space-y-4 p-5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+          <div className="flex-1">
+            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+              Lokasi Rak Tujuan
+            </label>
+            <input
+              ref={rackInputRef}
+              type="text"
+              disabled={!canWrite}
+              value={rackTarget}
+              onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())}
+              placeholder="Contoh: RAK-A1"
+              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
+            />
+          </div>
+          {canWrite ? (
+            <button
+              type="button"
+              onClick={onOpenScanIn}
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            >
+              <QrCode className="h-4 w-4 text-alora-gold" />
+              <span>Scan Masuk ke Rak</span>
+            </button>
+          ) : null}
+        </div>
+
+        {pendingScanInRolls.length === 0 ? (
+          <div className="rounded-xl border border-alora-border bg-alora-linen py-7 text-center text-xs text-[#334155]">
+            Seluruh roll kain sudah tersimpan di rak gudang.
+          </div>
+        ) : (
+          <div className="divide-y divide-alora-border rounded-xl border border-alora-border">
+            {pendingScanInRolls.map((roll) => {
+              const motif = motifMap.get(roll.motifId);
+              return (
+                <div
+                  key={roll.id}
+                  className="flex items-center justify-between gap-3 p-3.5 text-xs"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={motif?.photoUrl}
+                      alt={motif?.motifName ?? roll.motifId}
+                      fallbackCode={motif?.motifCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-[#14171A]">
+                        {roll.qrCode}{' '}
+                        <span className="text-alora-navy">
+                          ({padRollNum(roll.rollNumber)})
+                        </span>
+                      </div>
+                      <div className="mt-0.5 font-medium text-[#14171A]">
+                        {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
+                      </div>
+                      <div className="text-[11px] text-[#334155]">
+                        Terima {formatDateWib(roll.receivedAt, true)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right font-mono text-sm font-extrabold tabular-nums text-alora-navy">
+                    {formatQty(roll.yardInitial, 'Yd')}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

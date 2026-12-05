@@ -17,8 +17,8 @@
 - Official palette:
   - Deep Navy `#0B1D3A` (`bg-alora-navy`, primary headers, executive banner, primary CTA)
   - Brushed Gold `#B5895A` / `#D4AF7A` (`text-alora-gold`, crest, active indicator, executive KPI accents)
-  - Warm Stone `#F6F5F1` & Linen `#FAF9F5` (`bg-alora-stone`, `bg-alora-linen`)
-  - Crisp White `#FFFFFF` data tables & forms with `1px solid #E3E0D7` borders
+  - Warm Stone `#EAE6DD` & Linen `#F5F3EC` (`bg-alora-stone`, `bg-alora-linen`)
+  - Crisp White `#FFFFFF` data tables & forms with `1px solid #C8C1B2` card borders and `#928A7A` interactive control borders
 - **Calibrated 4-Surface Atelier Glass Policy**:
   - Permitted ONLY on layered hero/overlay/sticky surfaces via `.alora-glass-dark` (3D splash plaque, login/executive hero overlays), `.alora-glass-linen` (sticky top tab bar), and `.alora-scrim-frost` (modal backdrops), backed by `@supports`, `prefers-reduced-transparency`, `prefers-reduced-motion`, and `@media print` fallbacks in `src/index.css`.
   - Keep dense ERP data tables, form inputs, and print sheets crisp solid `#FFFFFF`.

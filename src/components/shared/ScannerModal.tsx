@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, QrCode, Trash2, X } from 'lucide-react';
+import { AlertCircle, Camera, Check, QrCode, X } from 'lucide-react';
 import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
 import {
@@ -23,6 +23,7 @@ export interface ScannerModalProps {
   subtitle?: string;
   mode?: 'staged_batch' | 'single';
   expectedCount?: number;
+  selectedLabel?: string;
   validateCode?: (qrCode: string) => StagedScanValidation;
   selectableItems?: ScannerSelectableItem[];
   selectableEmptyText?: string;
@@ -41,6 +42,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   subtitle,
   mode = 'staged_batch',
   expectedCount,
+  selectedLabel = 'Roll Terpilih',
   validateCode,
   selectableItems,
   selectableEmptyText,
@@ -57,23 +59,36 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   const stagedQrs = useMemo(() => new Set(staged.map((s) => s.qrCode)), [staged]);
 
   useEffect(() => {
-    if (open) {
-      setInputValue('');
-      setStaged([]);
-      setFeedback(null);
-      setCameraOpen(false);
-      setOpenSession((prev) => prev + 1);
-      setTimeout(() => {
-        if (
-          typeof window !== 'undefined' &&
-          typeof window.matchMedia === 'function' &&
-          window.matchMedia('(pointer: fine)').matches
-        ) {
-          inputRef.current?.focus();
-        }
-      }, 40);
-    }
+    if (!open) return;
+    setInputValue('');
+    setStaged([]);
+    setFeedback(null);
+    setCameraOpen(false);
+    setOpenSession((prev) => prev + 1);
+    const focusTimer = window.setTimeout(() => {
+      if (
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: fine)').matches
+      ) {
+        inputRef.current?.focus();
+      }
+    }, 40);
+    return () => window.clearTimeout(focusTimer);
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
   const handleIngestCode = (raw: string) => {
     const code = normalizeQrPayload(raw);
@@ -81,13 +96,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
 
     if (staged.some((s) => s.qrCode === code)) {
       playScanTone('error');
-      setFeedback({ ok: false, text: `Duplikat ditolak: ${code} sudah ada di antrean.` });
+      setFeedback({ ok: false, text: `${code} sudah ada di daftar terpilih.` });
       return;
     }
 
     if (expectedCount && staged.length >= expectedCount) {
       playScanTone('error');
-      setFeedback({ ok: false, text: `Kuota antrean sudah penuh (${expectedCount} QR).` });
+      setFeedback({ ok: false, text: `Jumlah pilihan sudah mencapai batas (${expectedCount} QR).` });
       return;
     }
 
@@ -104,7 +119,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
         return;
       }
       setStaged((prev) => [...prev, { qrCode: code, label: check.label ?? 'Terverifikasi' }]);
-      setFeedback({ ok: true, text: `Ditambahkan: ${code}` });
+      setFeedback({ ok: true, text: `Dipilih: ${code}` });
       return;
     }
 
@@ -114,7 +129,18 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       return;
     }
     setStaged((prev) => [...prev, { qrCode: code, label: 'Siap diproses' }]);
-    setFeedback({ ok: true, text: `Ditambahkan: ${code}` });
+    setFeedback({ ok: true, text: `Dipilih: ${code}` });
+  };
+
+  const handleToggleCode = (raw: string) => {
+    const code = normalizeQrPayload(raw);
+    if (!code) return;
+    if (staged.some((s) => s.qrCode === code)) {
+      setStaged((prev) => prev.filter((item) => item.qrCode !== code));
+      setFeedback({ ok: true, text: `Dibatalkan: ${code}` });
+      return;
+    }
+    handleIngestCode(code);
   };
 
   useHidScanner({
@@ -134,13 +160,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-xl">
-        <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white">
+      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-xl">
+        <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
           <div className="flex items-center gap-2.5">
-            <QrCode className="h-4 w-4 text-alora-gold-light" />
+            <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" />
             <div>
               <h3 className="font-display text-sm font-semibold">{title}</h3>
-              {subtitle && <p className="text-[11px] text-slate-300">{subtitle}</p>}
+              {subtitle ? <p className="text-[11px] text-slate-300">{subtitle}</p> : null}
             </div>
           </div>
           <button
@@ -153,7 +179,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           </button>
         </div>
 
-        <div className="space-y-3.5 overflow-y-auto p-4 sm:p-5">
+        <div className="space-y-3 overflow-y-auto p-4 sm:p-5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -170,20 +196,20 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               aria-label="Kode QR manual atau hasil pemindaian"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value.toUpperCase())}
-              placeholder="Scan USB/BT atau ketik kode QR lalu Enter..."
-              className="min-h-11 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
+              placeholder="Scan atau ketik kode QR..."
+              className="min-h-11 sm:min-h-10 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:font-sans placeholder:normal-case focus:border-alora-navy focus:outline-none"
             />
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="min-h-11 flex-1 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:flex-none"
+                className="min-h-11 sm:min-h-10 flex-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none"
               >
                 Tambah
               </button>
               <button
                 type="button"
                 onClick={() => setCameraOpen((v) => !v)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone sm:flex-none"
+                className="inline-flex min-h-11 sm:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone sm:flex-none"
               >
                 <Camera className="h-4 w-4" />
                 {cameraOpen ? 'Tutup Kamera' : 'Kamera HP'}
@@ -191,7 +217,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             </div>
           </form>
 
-          {cameraOpen && (
+          {cameraOpen ? (
             <Suspense
               fallback={
                 <div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#334155]">
@@ -204,82 +230,104 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 onCameraError={(msg) => setFeedback({ ok: false, text: msg })}
               />
             </Suspense>
-          )}
+          ) : null}
 
-          {selectableItems !== undefined && (
+          {feedback ? (
+            feedback.ok ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-alora-success-ink"
+              >
+                <Check className="h-3.5 w-3.5 shrink-0 text-alora-success" aria-hidden="true" />
+                <span className="truncate">{feedback.text}</span>
+              </div>
+            ) : (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="flex items-center gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+                <span>{feedback.text}</span>
+              </div>
+            )
+          ) : null}
+
+          {selectableItems !== undefined ? (
             <ScannerSelectableList
               key={openSession}
               items={selectableItems}
               stagedQrs={stagedQrs}
               emptyText={selectableEmptyText}
+              toggleable={mode === 'staged_batch'}
               onSelect={handleIngestCode}
+              onToggle={handleToggleCode}
             />
-          )}
+          ) : null}
 
-          {feedback && (
-            <div
-              role="status"
-              aria-live="polite"
-              className={`rounded-xl border px-3.5 py-2.5 font-mono text-xs ${
-                feedback.ok
-                  ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
-                  : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
-              }`}
-            >
-              {feedback.text}
-            </div>
-          )}
-
-          {mode === 'staged_batch' && (
-            <div className="overflow-hidden rounded-xl border border-alora-border">
-              <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs font-semibold text-[#14171A]">
-                <span>Antrean Staged Scan</span>
-                <span className="font-mono tabular-nums">
-                  {staged.length}
-                  {expectedCount ? ` / ${expectedCount}` : ''} QR
+          {mode === 'staged_batch' ? (
+            <div className="rounded-xl border border-alora-border bg-alora-linen/75 p-3">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[#14171A]">
+                  {selectedLabel}{' '}
+                  <span className="font-mono font-bold tabular-nums text-alora-navy">
+                    ({staged.length}
+                    {expectedCount ? ` / ${expectedCount}` : ''})
+                  </span>
                 </span>
+                {staged.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStaged([]);
+                      setFeedback(null);
+                    }}
+                    className="text-[11px] font-semibold text-alora-danger-ink hover:underline"
+                  >
+                    Bersihkan
+                  </button>
+                ) : null}
               </div>
-              <div className="max-h-48 divide-y divide-alora-border/60 overflow-y-auto">
-                {staged.length === 0 ? (
-                  <div className="px-3.5 py-6 text-center text-xs text-[#334155]">
-                    Belum ada QR yang di-scan.
-                  </div>
-                ) : (
-                  staged.map((item) => (
-                    <div
+
+              {staged.length === 0 ? (
+                <p className="mt-1.5 text-[11px] text-alora-muted">
+                  {selectableItems !== undefined
+                    ? 'Klik baris pada daftar di atas atau pindai kode QR untuk memilih.'
+                    : 'Belum ada kode QR yang dipindai.'}
+                </p>
+              ) : (
+                <div className="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                  {staged.map((item) => (
+                    <span
                       key={item.qrCode}
-                      className="flex items-center justify-between px-3.5 py-2.5 text-xs"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2.5 text-[11px] text-[#14171A]"
                     >
-                      <div>
-                        <span className="font-mono font-semibold text-[#14171A]">
-                          {item.qrCode}
-                        </span>
-                        <span className="ml-2 text-[#334155]">{item.label}</span>
-                      </div>
+                      <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
                       <button
                         type="button"
                         onClick={() =>
                           setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
                         }
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#526071] hover:bg-alora-danger-soft hover:text-alora-danger"
-                        aria-label={`Hapus ${item.qrCode}`}
+                        className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger"
+                        aria-label={`Batal pilih ${item.qrCode}`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <X className="h-3 w-3" />
                       </button>
-                    </div>
-                  ))
-                )}
-              </div>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          ) : null}
         </div>
 
-        {mode === 'staged_batch' && (
-          <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        {mode === 'staged_batch' ? (
+          <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
+              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
             >
               Batal
             </button>
@@ -287,13 +335,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               type="button"
               disabled={!canCommit}
               onClick={() => onCommitBatch(staged.map((s) => s.qrCode))}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Check className="h-4 w-4" />
-              Konfirmasi Batch ({staged.length} QR)
+              Konfirmasi Batch ({staged.length})
             </button>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

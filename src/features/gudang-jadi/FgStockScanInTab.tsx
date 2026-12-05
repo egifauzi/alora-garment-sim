@@ -20,6 +20,7 @@ interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
   canWrite: boolean;
   autoOpenScanInSeq?: number;
+  focusPanelSeq?: number;
   onNotify: (ok: boolean, text: string) => void;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
@@ -29,6 +30,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   viewMode,
   canWrite,
   autoOpenScanInSeq,
+  focusPanelSeq,
   onNotify,
   onPrintBatch,
   onPrintUnits,
@@ -51,7 +53,24 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const [scanTargetBatch, setScanTargetBatch] =
     useState<FinishedGoodsBatch | null>(null);
   const [rackInput, setRackInput] = useState('FG-A1');
+  const [panelHighlighted, setPanelHighlighted] = useState(false);
   const lastAutoOpenSeqRef = useRef(0);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!focusPanelSeq || focusPanelSeq <= 0) return;
+    const t1 = window.setTimeout(() => {
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      searchInputRef.current?.focus({ preventScroll: true });
+      setPanelHighlighted(true);
+    }, 40);
+    const t2 = window.setTimeout(() => setPanelHighlighted(false), 950);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [focusPanelSeq]);
 
   useEffect(() => {
     if (inspectBatchId && !fgBatches.some((b) => b.id === inspectBatchId)) {
@@ -233,7 +252,12 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   }, [autoOpenScanInSeq, canWrite, firstPendingBatch, handleOpenScanIn]);
 
   return (
-    <div className="space-y-4">
+    <div
+      ref={panelRef}
+      className={`scroll-mt-24 space-y-4 rounded-2xl transition-shadow duration-300 ${
+        panelHighlighted ? 'ring-2 ring-alora-gold/80 ring-offset-2 ring-offset-alora-stone' : ''
+      }`}
+    >
       {/* Catatan Operasional Tempel Stiker Pasca Uap */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
         <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
@@ -267,6 +291,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           canWrite={canWrite}
           rackInput={rackInput}
           onChangeRackInput={setRackInput}
+          searchInputRef={searchInputRef}
         />
 
         <FgBatchMobileCards
@@ -317,6 +342,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
       <ScannerModal
         open={Boolean(scanTargetBatch)}
+        selectedLabel="Item Terpilih"
         title={`Scan Masuk Gudang Jadi — ${scanTargetBatch?.batchQr ?? ''}`}
         subtitle={
           scanTargetBatch?.trackingMode === 'batch'

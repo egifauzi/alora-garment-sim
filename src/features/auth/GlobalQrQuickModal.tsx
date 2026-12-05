@@ -318,7 +318,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             <button
               type="button"
               onClick={handleCloseAll}
-              className="min-h-11 rounded-xl border border-alora-border bg-alora-stone px-4 py-2 text-xs font-medium text-[#334155] hover:bg-alora-linen"
+              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
             >
               Selesai
             </button>

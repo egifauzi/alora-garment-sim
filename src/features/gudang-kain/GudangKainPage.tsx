@@ -44,6 +44,7 @@ export const GudangKainPage: React.FC = () => {
 
   const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
   const [scanInTriggerSeq, setScanInTriggerSeq] = useState(0);
+  const [focusScanPanelSeq, setFocusScanPanelSeq] = useState(0);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -122,11 +123,12 @@ export const GudangKainPage: React.FC = () => {
               onClick={() => {
                 setScanInTriggerSeq(0);
                 setSubTab('scan_spk');
+                setFocusScanPanelSeq((seq) => seq + 1);
               }}
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               <QrCode className="h-4 w-4 text-alora-gold" />
-              <span>Scan Masuk / Keluar Roll</span>
+              <span>Ke Panel Scan Roll</span>
             </button>
           ) : (
             <ReadOnlyTag title="Input khusus Admin Gudang" />
@@ -237,6 +239,7 @@ export const GudangKainPage: React.FC = () => {
           canWrite={canWrite}
           onNotify={handleNotify}
           autoOpenScanInSeq={scanInTriggerSeq}
+          focusPanelSeq={focusScanPanelSeq}
         />
       ) : null}
 

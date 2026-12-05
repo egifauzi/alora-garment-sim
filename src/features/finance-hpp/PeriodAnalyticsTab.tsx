@@ -283,7 +283,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                         {item.shippedPcs} pcs
                       </span>
                     </div>
-                    <div className="h-3 w-full overflow-hidden rounded-full border border-[#CFC9BA] bg-alora-stone">
+                    <div className="h-3 w-full overflow-hidden rounded-full border border-alora-border bg-alora-stone">
                       <div
                         className={`h-full rounded-full transition-all ${
                           isTop ? 'bg-alora-gold' : 'bg-alora-navy'

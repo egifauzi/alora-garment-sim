@@ -19,6 +19,7 @@ interface FgStockFilterBarProps {
   canWrite: boolean;
   rackInput: string;
   onChangeRackInput: (v: string) => void;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
@@ -31,12 +32,14 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
   canWrite,
   rackInput,
   onChangeRackInput,
+  searchInputRef,
 }) => (
   <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]" />
         <input
+          ref={searchInputRef}
           type="text"
           value={search}
           onChange={(e) => onChangeSearch(e.target.value)}

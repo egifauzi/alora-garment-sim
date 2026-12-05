@@ -16,6 +16,12 @@ import {
   normalizeQrPayload,
 } from '../utils/formatters';
 import type { AloraDataset, ReceiveFabricRollsPayload } from './storeTypes';
+import {
+  applyScanOutRollsToSpkAction,
+  type ScanOutRollsOptions,
+} from './fabricScanOutAction';
+
+export type { ScanOutRollsOptions };
 
 export function makeAuditLog(
   actor: UserProfile | null,
@@ -61,7 +67,7 @@ export function applyAddFabricType(
       ok: false,
       message:
         duplicate.isActive === false
-          ? `Kode jenis bahan ${cleanCode} sudah terdaftar di Arsip (${duplicate.name}). Pulihkan melalui Kelola Bahan.`
+          ? `Kode jenis bahan ${cleanCode} sudah terdaftar di Arsip (${duplicate.name}). Pulihkan melalui Kelola Jenis Bahan.`
           : `Kode jenis bahan ${cleanCode} sudah digunakan oleh ${duplicate.name}.`,
     };
   }
@@ -75,7 +81,7 @@ export function applyAddFabricType(
   };
   return {
     ok: true,
-    message: `Jenis kain ${ft.name} ditambahkan.`,
+    message: `Jenis bahan ${ft.name} ditambahkan.`,
     data: { fabricType: ft, next: { ...state, fabricTypes: [...state.fabricTypes, ft] } },
   };
 }
@@ -133,9 +139,9 @@ export function applyReceiveFabricRolls(
   payload: ReceiveFabricRollsPayload
 ): ActionResult<{ next: AloraDataset; motif: FabricMotif; rolls: FabricRoll[] }> {
   const fType = state.fabricTypes.find((t) => t.id === payload.fabricTypeId);
-  if (!fType) return { ok: false, message: 'Jenis kain tidak ditemukan.' };
+  if (!fType) return { ok: false, message: 'Jenis bahan tidak ditemukan.' };
   if (fType.isActive === false) {
-    return { ok: false, message: 'Jenis bahan ini sedang diarsipkan. Pulihkan dari Kelola Bahan untuk input kain baru.' };
+    return { ok: false, message: 'Jenis bahan ini sedang diarsipkan. Pulihkan dari Kelola Jenis Bahan untuk input kain baru.' };
   }
   if (!payload.motifName.trim()) return { ok: false, message: 'Nama motif wajib diisi.' };
 
@@ -271,40 +277,10 @@ export function applyScanOutRollsToSpk(
   state: AloraDataset,
   actor: UserProfile | null,
   spkId: string,
-  qrCodes: string[]
+  qrCodes: string[],
+  options?: ScanOutRollsOptions
 ): ActionResult<{ next: AloraDataset; count: number }> {
-  const spk = state.spks.find((s) => s.id === spkId);
-  if (!spk) return { ok: false, message: 'SPK tidak ditemukan.' };
-  const allowedMotifs = new Set(state.spkMotifs.filter((sm) => sm.spkId === spkId).map((sm) => sm.motifId));
-  const normalized = Array.from(new Set(qrCodes.map(normalizeQrPayload).filter(Boolean)));
-  if (normalized.length === 0) return { ok: false, message: 'Scan minimal 1 QR roll.' };
-
-  const qrSet = new Set(normalized);
-  const matching = state.fabricRolls.filter((r) => qrSet.has(r.qrCode));
-  if (matching.length !== normalized.length) return { ok: false, message: 'Sebagian kode QR roll tidak ditemukan.' };
-
-  for (const r of matching) {
-    if (r.status !== 'in_stock') {
-      return { ok: false, message: describeFabricRollState(r, state.spks, state.suratJalanReturs) };
-    }
-    if (!allowedMotifs.has(r.motifId)) return { ok: false, message: `Motif roll ${r.qrCode} di luar daftar motif ${spk.spkCode}.` };
-  }
-
-  const now = new Date().toISOString();
-  const nextRolls = state.fabricRolls.map((r) =>
-    qrSet.has(r.qrCode)
-      ? { ...r, status: 'issued_to_cutting' as const, spkId, yardUsedInSpk: r.yardInitial, issuedAt: now }
-      : r
-  );
-  const nextSpks = state.spks.map((s) =>
-    s.id === spkId && s.status === 'planned' ? { ...s, status: 'cutting' as const, updatedAt: now } : s
-  );
-  const log = makeAuditLog(actor, 'SCAN_OUT_FABRIC_SPK', 'production_spk', spkId, `Scan-Out ${normalized.length} roll ke ${spk.spkCode}`);
-  return {
-    ok: true,
-    message: `${normalized.length} roll berhasil dikeluarkan ke Meja Gelar ${spk.spkCode}.`,
-    data: { count: normalized.length, next: { ...state, fabricRolls: nextRolls, spks: nextSpks, auditLogs: [log, ...state.auditLogs] } },
-  };
+  return applyScanOutRollsToSpkAction(state, actor, spkId, qrCodes, makeAuditLog, options);
 }
 
 export function applyCreateSuratJalanRetur(

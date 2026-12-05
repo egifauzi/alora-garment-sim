@@ -53,6 +53,8 @@ export const GudangJadiPage: React.FC = () => {
 
   const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
+  const [focusScanInSeq, setFocusScanInSeq] = useState(0);
+  const [focusOutboundSeq, setFocusOutboundSeq] = useState(0);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -164,19 +166,25 @@ export const GudangJadiPage: React.FC = () => {
           <div className="flex flex-wrap gap-2 sm:self-center">
             <button
               type="button"
-              onClick={() => setSubTab('scan_masuk_uap')}
+              onClick={() => {
+                setSubTab('scan_masuk_uap');
+                setFocusScanInSeq((seq) => seq + 1);
+              }}
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
             >
               <QrCode className="h-4 w-4 text-alora-navy" />
-              <span>Scan Masuk (Uap)</span>
+              <span>Ke Scan Masuk (Uap)</span>
             </button>
             <button
               type="button"
-              onClick={() => setSubTab('pengiriman')}
+              onClick={() => {
+                setSubTab('pengiriman');
+                setFocusOutboundSeq((seq) => seq + 1);
+              }}
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               <Truck className="h-4 w-4 text-alora-gold" />
-              <span>Kirim Pesanan</span>
+              <span>Ke Form Pengiriman</span>
             </button>
           </div>
         ) : (
@@ -286,6 +294,7 @@ export const GudangJadiPage: React.FC = () => {
           viewMode="scan_in"
           canWrite={canWrite}
           autoOpenScanInSeq={autoOpenScanInSeq}
+          focusPanelSeq={focusScanInSeq}
           onNotify={handleNotify}
           onPrintBatch={handlePrintBatch}
           onPrintUnits={handlePrintUnits}
@@ -294,7 +303,11 @@ export const GudangJadiPage: React.FC = () => {
 
       {subTab === 'pengiriman' ? (
         <div key="pengiriman" className="alora-surface-enter">
-          <FgOutboundTab canWrite={canWrite} onNotify={handleNotify} />
+          <FgOutboundTab
+            canWrite={canWrite}
+            focusPanelSeq={focusOutboundSeq}
+            onNotify={handleNotify}
+          />
         </div>
       ) : null}
 

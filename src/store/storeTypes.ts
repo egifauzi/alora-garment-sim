@@ -148,7 +148,11 @@ export interface AloraStoreContextValue extends AloraDataset {
   setFabricTypeActive: (fabricTypeId: string, isActive: boolean) => ActionResult;
   receiveFabricRolls: (payload: ReceiveFabricRollsPayload) => ActionResult<{ motif: FabricMotif; rolls: FabricRoll[] }>;
   scanInFabricRolls: (qrCodes: string[], rackLocation?: string) => ActionResult<{ count: number }>;
-  scanOutRollsToSpk: (spkId: string, qrCodes: string[]) => ActionResult<{ count: number }>;
+  scanOutRollsToSpk: (
+    spkId: string,
+    qrCodes: string[],
+    options?: { allowOverTarget?: boolean; overTargetReason?: string }
+  ) => ActionResult<{ count: number }>;
   createSuratJalanRetur: (params: {
     supplierName: string;
     rollIds: string[];

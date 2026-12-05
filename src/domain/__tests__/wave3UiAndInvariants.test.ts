@@ -123,21 +123,21 @@ function inspectLottieTree(root: unknown): { trimPathCount: number; bezierXValue
 describe('Wave 3 UI Contracts & Architectural Invariants', () => {
   describe('1. WCAG 2.2 AA Contrast Ratio Mathematical Proof', () => {
     it('proves --color-alora-muted (#334155) meets WCAG AA (>= 4.5) on all light surfaces', () => {
-      const surfaces = ['#FFFFFF', '#FAF9F5', '#F6F5F1', '#ECE9DF'] as const;
+      const surfaces = ['#FFFFFF', '#F5F3EC', '#EAE6DD'] as const;
       for (const bg of surfaces) {
         expect(contrastRatio('#334155', bg)).toBeGreaterThanOrEqual(4.5);
       }
     });
 
     it('proves --color-alora-passive (#526071) meets WCAG AA (>= 4.5) on calibrated light surfaces', () => {
-      const surfaces = ['#FFFFFF', '#FAF9F5', '#ECE9DF'] as const;
+      const surfaces = ['#FFFFFF', '#F5F3EC', '#EAE6DD'] as const;
       for (const bg of surfaces) {
         expect(contrastRatio('#526071', bg)).toBeGreaterThanOrEqual(4.5);
       }
     });
 
     it('proves --color-alora-gold-ink (#7A5326) meets WCAG AA (>= 4.5) on white and linen surfaces', () => {
-      const surfaces = ['#FFFFFF', '#FAF9F5'] as const;
+      const surfaces = ['#FFFFFF', '#F5F3EC', '#EAE6DD'] as const;
       for (const bg of surfaces) {
         expect(contrastRatio('#7A5326', bg)).toBeGreaterThanOrEqual(4.5);
       }

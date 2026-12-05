@@ -98,7 +98,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSpkExpand(spk.id)}
-                  className={`flex w-full flex-col gap-3 border-l-4 bg-alora-linen px-4 py-3.5 text-left transition-colors hover:bg-[#ECE8DD] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
+                  className={`flex w-full flex-col gap-3 border-l-4 bg-alora-linen px-4 py-3.5 text-left transition-colors hover:bg-alora-stone sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
                 >
                   <div className="flex items-start gap-2.5">
                     <ChevronDown

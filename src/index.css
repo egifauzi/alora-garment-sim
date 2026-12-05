@@ -7,11 +7,12 @@
   --color-alora-gold: #B5895A;
   --color-alora-gold-light: #D4AF7A;
   --color-alora-gold-muted: #F5EFE6;
-  --color-alora-stone: #F6F5F1;
-  --color-alora-linen: #FAF9F5;
-  --color-alora-border: #CFC9BA;
-  --color-alora-border-strong: #B4AD9C;
-  --color-alora-divider: #E5E1D8;
+  --color-alora-stone: #EAE6DD;
+  --color-alora-linen: #F5F3EC;
+  --color-alora-border: #C8C1B2;
+  --color-alora-border-strong: #928A7A;
+  --color-alora-divider: #DFDAD0;
+  --shadow-2xs: 0 1px 2px rgba(11, 29, 58, 0.06), 0 1px 3px rgba(11, 29, 58, 0.04);
   --color-alora-muted: #334155;
   --color-alora-passive: #526071;
   --color-alora-gold-ink: #7A5326;
@@ -245,7 +246,7 @@ input[type="number"] {
 }
 
 .alora-glass-linen {
-  background: rgba(250, 249, 245, 0.86);
+  background: rgba(245, 243, 236, 0.88);
   backdrop-filter: blur(12px) saturate(150%);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   box-shadow:
@@ -435,14 +436,14 @@ input[type="number"] {
 }
 
 .alora-subtab-btn:hover:not([data-active='true']) {
-  background: #ECE8DD;
+  background: #E2DDD2;
   color: #14171A;
 }
 
 .alora-subtab-btn[data-active='true'] {
   background: #FFFFFF;
   color: var(--color-alora-navy);
-  border-color: rgba(180, 173, 156, 0.75);
+  border-color: rgba(146, 138, 122, 0.55);
   box-shadow: 0 1px 2px rgba(11, 29, 58, 0.06);
 }
 
@@ -479,7 +480,7 @@ input[type="number"] {
     background: rgba(11, 29, 58, 0.92);
   }
   .alora-glass-linen {
-    background: #FAF9F5;
+    background: #F5F3EC;
   }
   .alora-scrim-frost {
     background: rgba(6, 16, 34, 0.72);
@@ -496,7 +497,7 @@ input[type="number"] {
     display: none !important;
   }
   .alora-glass-linen {
-    background: #FAF9F5 !important;
+    background: #F5F3EC !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

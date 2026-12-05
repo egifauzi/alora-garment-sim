@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { NumericInput } from '../../components/shared';
 import type { RepeatOrderResolution } from '../../types';
@@ -14,6 +14,7 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
   onAdd,
   onClose,
 }) => {
+  const idPrefix = useId();
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
@@ -35,62 +36,94 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 sm:grid-cols-4"
+      className="mb-4 space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4"
     >
       {formError ? (
         <div
           role="alert"
-          className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink sm:col-span-4"
+          className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink"
         >
           {formError}
         </div>
       ) : null}
-      <input
-        type="text"
-        aria-required="true"
-        value={code}
-        onChange={(e) => {
-          setFormError(null);
-          setCode(e.target.value.toUpperCase());
-        }}
-        placeholder="Kode Bahan (mis: VOAL)"
-        maxLength={6}
-        className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase"
-      />
-      <input
-        type="text"
-        aria-required="true"
-        value={name}
-        onChange={(e) => {
-          setFormError(null);
-          setName(e.target.value);
-        }}
-        placeholder="Nama Jenis Bahan"
-        className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
-      />
-      <input
-        type="text"
-        value={desc}
-        onChange={(e) => {
-          setFormError(null);
-          setDesc(e.target.value);
-        }}
-        placeholder="Keterangan singkat (opsional)"
-        className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
-      />
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          className="min-h-11 sm:min-h-10 flex-1 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+        <div className="sm:col-span-4">
+          <label
+            htmlFor={`${idPrefix}-code`}
+            className="mb-1 block text-xs font-semibold text-[#14171A]"
+          >
+            Kode Jenis Bahan <span className="text-alora-danger">*</span>
+          </label>
+          <input
+            id={`${idPrefix}-code`}
+            type="text"
+            aria-required="true"
+            value={code}
+            onChange={(e) => {
+              setFormError(null);
+              setCode(e.target.value.toUpperCase());
+            }}
+            placeholder="cth: VOAL"
+            maxLength={6}
+            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
+          />
+        </div>
+        <div className="sm:col-span-8">
+          <label
+            htmlFor={`${idPrefix}-name`}
+            className="mb-1 block text-xs font-semibold text-[#14171A]"
+          >
+            Nama Jenis Bahan <span className="text-alora-danger">*</span>
+          </label>
+          <input
+            id={`${idPrefix}-name`}
+            type="text"
+            aria-required="true"
+            value={name}
+            onChange={(e) => {
+              setFormError(null);
+              setName(e.target.value);
+            }}
+            placeholder="cth: Katun Voal Premium"
+            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label
+          htmlFor={`${idPrefix}-desc`}
+          className="mb-1 block text-xs font-semibold text-[#14171A]"
         >
-          Simpan Bahan
-        </button>
+          Keterangan <span className="font-normal text-alora-passive">(opsional)</span>
+        </label>
+        <input
+          id={`${idPrefix}-desc`}
+          type="text"
+          value={desc}
+          onChange={(e) => {
+            setFormError(null);
+            setDesc(e.target.value);
+          }}
+          placeholder="cth: Jatuh lembut, cocok untuk gamis & tunik"
+          className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-medium text-[#334155]"
+          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
         >
           Batal
+        </button>
+        <button
+          type="submit"
+          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+        >
+          Simpan Jenis Bahan
         </button>
       </div>
     </form>

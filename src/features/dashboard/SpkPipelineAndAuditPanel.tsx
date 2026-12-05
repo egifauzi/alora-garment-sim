@@ -154,22 +154,22 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                     </div>
                     <StatusBadge label={row.statusSpec.label} tone={row.statusSpec.tone} />
                   </div>
-                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center text-xs">
-                    <div>
-                      <div className="text-[10px] text-[#334155]">Potong</div>
-                      <div className={`font-mono tabular-nums ${countTone(row.cutPcs, 'font-bold text-alora-navy', 'font-medium text-[#526071]')}`}>
+                  <div className="grid grid-cols-4 divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen py-2 text-center text-xs">
+                    <div className="px-1">
+                      <div className="text-[10px] font-medium text-alora-muted">Potong</div>
+                      <div className={`mt-0.5 font-mono tabular-nums ${countTone(row.cutPcs, 'font-bold text-alora-navy', 'font-medium text-[#526071]')}`}>
                         {row.cutPcs}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-[#334155]">Jahit</div>
-                      <div className={`font-mono tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}`}>
+                    <div className="px-1">
+                      <div className="text-[10px] font-medium text-alora-muted">Jahit</div>
+                      <div className={`mt-0.5 font-mono tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}`}>
                         {row.sewnPcs}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-[#334155]">QC A/B</div>
-                      <div className="font-mono tabular-nums">
+                    <div className="px-1">
+                      <div className="text-[10px] font-medium text-alora-muted">QC A/B</div>
+                      <div className="mt-0.5 font-mono tabular-nums">
                         <span className={countTone(row.qcGradeA, 'font-semibold text-alora-success-ink', 'font-medium text-[#526071]')}>
                           {row.qcGradeA}
                         </span>
@@ -179,9 +179,9 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                         </span>
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-[#334155]">Ready/Kirim</div>
-                      <div className="font-mono tabular-nums">
+                    <div className="px-1">
+                      <div className="text-[10px] font-medium text-alora-muted">Siap/Kirim</div>
+                      <div className="mt-0.5 font-mono tabular-nums">
                         <span className={countTone(row.fgReady, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}>
                           {row.fgReady}
                         </span>

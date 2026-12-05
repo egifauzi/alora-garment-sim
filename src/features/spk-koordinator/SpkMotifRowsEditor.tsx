@@ -1,0 +1,184 @@
+import React from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import type { FabricMotif } from '../../types';
+import { formatQty } from '../../utils/formatters';
+import { AloraSelect, EntityThumbnail, NumericInput } from '../../components/shared';
+import type { AloraSelectOption } from '../../components/shared';
+
+export interface MotifDraftRow {
+  rowKey: string;
+  motifId: string;
+  targetRolls: number;
+}
+
+export interface MotifStockStat {
+  inStockRolls: number;
+  inStockYards: number;
+  pendingRolls: number;
+  fabricName: string;
+}
+
+export interface SpkMotifRowsEditorProps {
+  activeMotifs: FabricMotif[];
+  motifRows: MotifDraftRow[];
+  motifStockStats: Map<string, MotifStockStat>;
+  totalTargetRolls: number;
+  onAddRow: () => void;
+  onChangeMotif: (rowKey: string, motifId: string) => void;
+  onChangeTargetRolls: (rowKey: string, targetRolls: number) => void;
+  onRemoveRow: (rowKey: string) => void;
+}
+
+export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
+  activeMotifs,
+  motifRows,
+  motifStockStats,
+  totalTargetRolls,
+  onAddRow,
+  onChangeMotif,
+  onChangeTargetRolls,
+  onRemoveRow,
+}) => {
+  const allMotifsUsed = motifRows.length >= activeMotifs.length;
+
+  return (
+    <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-display text-xs font-bold uppercase tracking-wider text-[#14171A]">
+            Daftar Motif Kain
+          </span>
+          <span className="rounded-full bg-alora-navy px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+            {motifRows.length} Motif • {totalTargetRolls} Roll
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {allMotifsUsed ? (
+            <span className="text-[11px] font-medium text-alora-muted">
+              Semua motif aktif ({activeMotifs.length}) sudah dimasukkan
+            </span>
+          ) : null}
+          <button
+            type="button"
+            disabled={allMotifsUsed}
+            title={
+              allMotifsUsed
+                ? `Semua motif aktif (${activeMotifs.length}) sudah dimasukkan ke SPK ini.`
+                : 'Tambahkan baris motif kain baru'
+            }
+            onClick={onAddRow}
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Plus className="h-3.5 w-3.5" /> Tambah Motif
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        {motifRows.map((row) => {
+          const stat = motifStockStats.get(row.motifId);
+          const selectedMotif = activeMotifs.find((m) => m.id === row.motifId);
+          const overStock = stat && row.targetRolls > stat.inStockRolls;
+          const usedInOtherRows = new Set(
+            motifRows.filter((r) => r.rowKey !== row.rowKey).map((r) => r.motifId)
+          );
+          const motifOptions: AloraSelectOption[] = activeMotifs.map((m) => {
+            const mStat = motifStockStats.get(m.id);
+            const isDuplicate = usedInOtherRows.has(m.id);
+            return {
+              value: m.id,
+              label: `${m.motifCode} — ${m.motifName}`,
+              sublabel: `${m.colorVariant} • ${mStat?.inStockRolls ?? 0} Roll di rak`,
+              thumbnailSrc: m.photoUrl,
+              thumbnailAlt: m.motifName,
+              thumbnailColorHint: m.colorVariant,
+              showThumbnail: true,
+              disabled: isDuplicate,
+              badge: isDuplicate ? 'Sudah dipilih' : undefined,
+            };
+          });
+          return (
+            <div
+              key={row.rowKey}
+              className="grid grid-cols-1 items-center gap-3 rounded-xl border border-alora-border bg-white p-3 md:grid-cols-12"
+            >
+              <div className="md:col-span-5">
+                <label className="mb-1 block text-[11px] font-semibold text-[#334155] md:hidden">
+                  Motif Kain
+                </label>
+                <div className="flex items-center gap-2.5">
+                  <EntityThumbnail
+                    src={selectedMotif?.photoUrl}
+                    alt={selectedMotif?.motifName ?? row.motifId}
+                    fallbackCode={selectedMotif?.motifCode}
+                    size="md"
+                  />
+                  <AloraSelect
+                    aria-label="Motif Kain"
+                    value={row.motifId}
+                    onChange={(e) => onChangeMotif(row.rowKey, e.target.value)}
+                    options={motifOptions}
+                    className="min-w-0 flex-1 font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between md:col-span-3 md:justify-end">
+                <span className="text-[11px] text-[#334155] md:hidden">Stok Gudang:</span>
+                <div className="text-right font-mono text-xs tabular-nums">
+                  <span
+                    className={
+                      (stat?.inStockRolls ?? 0) === 0
+                        ? 'font-bold text-alora-danger'
+                        : 'font-bold text-[#14171A]'
+                    }
+                  >
+                    {stat?.inStockRolls ?? 0} Roll
+                  </span>{' '}
+                  <span className="text-[#334155]">
+                    ({formatQty(stat?.inStockYards ?? 0, 'yd')})
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 md:col-span-4 md:justify-end">
+                <span className="text-[11px] font-semibold text-[#14171A] md:hidden">
+                  Target Roll:
+                </span>
+                <div className="flex items-center gap-2">
+                  <NumericInput
+                    showStepper
+                    min={1}
+                    max={99}
+                    ariaLabel={`Target Roll untuk ${selectedMotif?.motifCode ?? row.motifId}`}
+                    value={row.targetRolls}
+                    onChange={(next) => onChangeTargetRolls(row.rowKey, next)}
+                    className="w-40"
+                    inputClassName={`rounded-xl px-2 text-xs font-bold ${
+                      overStock
+                        ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
+                        : 'bg-white text-[#14171A]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    disabled={motifRows.length <= 1}
+                    onClick={() => onRemoveRow(row.rowKey)}
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-alora-danger-soft hover:text-alora-danger disabled:opacity-30"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              {overStock && (
+                <div className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[11px] font-medium text-alora-warning-ink md:col-span-12">
+                  Target melebihi stok rak: {stat.inStockRolls} roll tersedia
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

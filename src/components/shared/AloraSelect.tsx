@@ -1,11 +1,19 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
+import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
 
 export interface AloraSelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  sublabel?: string;
+  badge?: string;
+  thumbnailSrc?: string;
+  thumbnailAlt?: string;
+  thumbnailColorHint?: string;
+  thumbnailInitials?: string;
+  showThumbnail?: boolean;
 }
 
 export interface AloraSelectChangeEvent {
@@ -66,6 +74,36 @@ function nextEnabled(opts: readonly AloraSelectOption[], start: number, step: 1 
 const BASE_TRIGGER =
   'inline-flex min-h-11 sm:min-h-10 items-center justify-between gap-2 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-left text-xs text-[#14171A] transition-colors duration-150 hover:border-alora-navy/60 focus-visible:outline-2 focus-visible:outline-alora-navy disabled:cursor-not-allowed disabled:opacity-55';
 
+const SelectOptionThumb: React.FC<{ opt: AloraSelectOption }> = ({ opt }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const src = opt.thumbnailSrc?.trim();
+
+  if (src && !imgFailed) {
+    return (
+      <img
+        src={src}
+        alt={opt.thumbnailAlt ?? opt.label}
+        loading="lazy"
+        decoding="async"
+        onError={() => setImgFailed(true)}
+        className="h-7 w-7 shrink-0 rounded-lg border border-alora-border-strong bg-alora-linen object-cover"
+      />
+    );
+  }
+
+  const swatch = resolveSwatchStyle(opt.thumbnailColorHint, opt.label);
+  const initials = opt.thumbnailInitials?.trim() || buildMonogramInitials(opt.label);
+  return (
+    <span
+      aria-hidden="true"
+      style={{ backgroundColor: swatch.bg, color: swatch.fg }}
+      className="inline-flex h-7 w-7 shrink-0 select-none items-center justify-center rounded-lg border border-black/15 font-mono text-[10px] font-bold leading-none tracking-tight"
+    >
+      {initials}
+    </span>
+  );
+};
+
 export const AloraSelect: React.FC<AloraSelectProps> = ({
   id, value, onChange, options, children, disabled = false,
   placeholder = 'Pilih opsi...', 'aria-label': ariaLabel, className,
@@ -80,6 +118,10 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
   const items = useMemo(() => options ?? extractOptions(children), [options, children]);
   const selectedIdx = useMemo(() => items.findIndex((o) => o.value === value), [items, value]);
   const selected = selectedIdx >= 0 ? items[selectedIdx] : undefined;
+  const hasRichContent = useMemo(
+    () => items.some((o) => Boolean(o.showThumbnail || o.thumbnailSrc || o.badge || o.sublabel)),
+    [items]
+  );
 
   const updatePos = useCallback(() => {
     const el = triggerRef.current;
@@ -88,14 +130,15 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
     const margin = 8;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const width = Math.min(Math.max(r.width, 160), vw - margin * 2);
+    const minW = hasRichContent ? 340 : 160;
+    const width = Math.min(Math.max(r.width, minW), vw - margin * 2);
     const left = Math.max(margin, Math.min(r.left, vw - width - margin));
     const below = vh - r.bottom - margin;
     const above = r.top - margin;
     const flip = below < 220 && above > below;
     const maxHeight = Math.max(120, Math.min(264, (flip ? above : below) - 12));
     setRect(flip ? { left, width, maxHeight, bottom: vh - r.top + 4 } : { left, width, maxHeight, top: r.bottom + 4 });
-  }, []);
+  }, [hasRichContent]);
 
   const close = useCallback((refocus = false) => {
     setOpen(false);
@@ -217,6 +260,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
               : isSelected
                 ? 'bg-alora-gold-muted font-semibold text-alora-navy'
                 : isHi ? 'bg-alora-stone text-[#14171A]' : 'text-[#14171A] hover:bg-alora-stone';
+            const hasThumb = Boolean(opt.showThumbnail || opt.thumbnailSrc);
             return (
               <button
                 key={`${opt.value}-${idx}`}
@@ -228,10 +272,27 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
                 disabled={opt.disabled}
                 onMouseEnter={() => { if (!opt.disabled) setHi(idx); }}
                 onClick={() => choose(opt)}
-                className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 ${rowTone}`}
+                className={`flex min-h-10 w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors duration-150 ${rowTone}`}
               >
-                <span className="min-w-0 flex-1 break-words leading-snug">{opt.label}</span>
-                {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />}
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  {hasThumb ? <SelectOptionThumb opt={opt} /> : null}
+                  <div className="min-w-0 flex-1">
+                    <div className="break-words leading-snug">{opt.label}</div>
+                    {opt.sublabel ? (
+                      <div className="mt-0.5 truncate text-[10px] font-normal text-alora-muted">
+                        {opt.sublabel}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {opt.badge ? (
+                    <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[10px] font-semibold text-alora-muted">
+                      {opt.badge}
+                    </span>
+                  ) : null}
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />}
+                </div>
               </button>
             );
           })}

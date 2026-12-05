@@ -59,6 +59,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
     for (const s of props.spks) init[s.id] = true;
     return init;
   });
+  const [mobileExpandedSpkIds, setMobileExpandedSpkIds] = useState<Record<string, boolean>>({});
 
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -120,8 +121,8 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
         <>
           {/* Mobile Card List (< md) */}
           <div className="divide-y divide-alora-border md:hidden">
-            {rows.map(({ spk, model, motifs, totals }) => {
-              const isOpen = expandedSpkIds[spk.id] ?? true;
+            {rows.map(({ spk, model, motifs, totals }, rowIdx) => {
+              const isOpen = mobileExpandedSpkIds[spk.id] ?? rowIdx === 0;
               const badge = STATUS_BADGE_MAP[spk.status];
               const pct =
                 totals.cutPcs > 0
@@ -129,10 +130,11 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                   : 0;
 
               return (
-                <div key={spk.id} className={`border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-alora-linen p-4 space-y-3`}>
+                <div key={spk.id} className={`border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-alora-linen p-3.5 space-y-2.5`}>
                   <button
                     type="button"
-                    onClick={() => setExpandedSpkIds((prev) => ({ ...prev, [spk.id]: !isOpen }))}
+                    aria-expanded={isOpen}
+                    onClick={() => setMobileExpandedSpkIds((prev) => ({ ...prev, [spk.id]: !isOpen }))}
                     className="flex w-full items-start justify-between gap-2 text-left"
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
@@ -163,22 +165,25 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-white p-2.5 text-center font-mono text-[11px] tabular-nums">
-                    <div>
-                      <div className="text-[10px] text-[#334155]">Roll</div>
-                      <div className="font-bold text-[#14171A]">{totals.rollsScannedOut}/{totals.targetRolls}</div>
+                  <div className="grid grid-cols-4 divide-x divide-alora-border rounded-xl border border-alora-border bg-white py-2 text-center font-mono text-[11px] tabular-nums">
+                    <div className="px-1">
+                      <div className="font-sans text-[10px] font-medium text-alora-muted">Roll</div>
+                      <div className="mt-0.5 font-bold text-[#14171A]">{totals.rollsScannedOut}/{totals.targetRolls}</div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-[#334155]">Potong</div>
-                      <div className={activeNumClass(totals.cutPcs)}>{totals.cutPcs}</div>
+                    <div className="px-1">
+                      <div className="font-sans text-[10px] font-medium text-alora-muted">Potong</div>
+                      <div className={`mt-0.5 ${activeNumClass(totals.cutPcs)}`}>{totals.cutPcs}</div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-[#334155]">QC A</div>
-                      <div className={totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{totals.passedGradeA}</div>
+                    <div className="px-1">
+                      <div className="font-sans text-[10px] font-medium text-alora-muted">QC A</div>
+                      <div className={`mt-0.5 ${totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}`}>{totals.passedGradeA}</div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-[#334155]">Uap/FG</div>
-                      <div className={activeNumClass(totals.steamedPcs)}>{totals.steamedPcs} ({pct}%)</div>
+                    <div className="px-1">
+                      <div className="font-sans text-[10px] font-medium text-alora-muted">Uap/FG</div>
+                      <div className={`mt-0.5 leading-tight ${activeNumClass(totals.steamedPcs)}`}>
+                        {totals.steamedPcs}
+                        <span className="block text-[9px] font-medium text-alora-passive">{pct}%</span>
+                      </div>
                     </div>
                   </div>
 
@@ -197,7 +202,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                             <span>Potong: <strong className={activeNumClass(m.cutPcs)}>{m.cutPcs}</strong></span>
                             <span>• Jahit: <strong className={activeNumClass(m.sewnAssignedNet)}>{m.sewnAssignedNet}</strong></span>
                             {spk.titikKancing > 0 && <span>• Kancing: <strong className={activeNumClass(m.buttonedPcs)}>{m.buttonedPcs}</strong></span>}
-                            <span>• A/Rwk/B: <strong className={m.passedGradeA > 0 ? 'text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</strong>/<span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning' : 'text-[#526071]'}>{m.reworkTotal}</span>/<strong className={m.gradeBTotal > 0 ? 'text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</strong></span>
+                            <span>• A/Rwk/B: <strong className={m.passedGradeA > 0 ? 'text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</strong>/<span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{m.reworkTotal}</span>/<strong className={m.gradeBTotal > 0 ? 'text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</strong></span>
                             {m.yardsReturned > 0 && <span className="font-semibold text-alora-danger">• Retur {formatQty(m.yardsReturned, 'yd')}</span>}
                           </div>
                         </div>
@@ -237,7 +242,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     <React.Fragment key={spk.id}>
                       <tr
                         onClick={() => setExpandedSpkIds((prev) => ({ ...prev, [spk.id]: !isOpen }))}
-                        className={`cursor-pointer border-t-2 border-t-[#B4AD9C] border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-[#ECE9DF] hover:bg-[#E4E0D3]`}
+                        className={`cursor-pointer border-t-2 border-t-alora-border-strong border-l-4 ${STATUS_BORDER_MAP[spk.status]} bg-alora-stone hover:bg-[#E0DBD0]`}
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-start gap-2.5">
@@ -283,7 +288,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
                           <span className={totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{totals.passedGradeA}</span>
                           <span className="text-[#526071]"> / </span>
-                          <span className={totals.reworkTotal > 0 ? 'font-semibold text-alora-warning' : 'text-[#526071]'}>{totals.reworkTotal}</span>
+                          <span className={totals.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{totals.reworkTotal}</span>
                           <span className="text-[#526071]"> / </span>
                           <span className={totals.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>{totals.gradeBTotal}</span>
                         </td>
@@ -339,7 +344,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                               <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                                 <span className={m.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</span>
                                 <span className="text-[#526071]"> / </span>
-                                <span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning' : 'text-[#526071]'}>{m.reworkTotal}</span>
+                                <span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{m.reworkTotal}</span>
                                 <span className="text-[#526071]"> / </span>
                                 <span className={m.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</span>
                               </td>

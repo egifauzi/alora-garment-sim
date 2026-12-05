@@ -81,9 +81,9 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
           <div className="flex items-center gap-2.5">
             <Layers className="h-4 w-4 shrink-0 text-alora-gold-light" />
             <div>
-              <h3 id={titleId} className="font-display text-sm font-semibold">Kelola Jenis Bahan Kain</h3>
+              <h3 id={titleId} className="font-display text-sm font-semibold">Kelola Jenis Bahan</h3>
               <p className="text-[11px] text-alora-gold-muted/85">
-                Arsipkan jenis bahan lama, pulihkan arsip, atau hapus bahan yang belum dipakai motif.
+                Arsipkan jenis bahan lama, pulihkan arsip, atau hapus jenis bahan yang belum dipakai motif.
               </p>
             </div>
           </div>
@@ -229,8 +229,8 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
         description={deleteTarget ? `Jenis bahan ${deleteTarget.code} — ${deleteTarget.name} akan dihapus permanen dari daftar master.` : ''}
         confirmLabel="Hapus Permanen"
         details={deleteTarget ? [
-          { label: 'Kode Bahan', value: deleteTarget.code },
-          { label: 'Nama Bahan', value: deleteTarget.name },
+          { label: 'Kode Jenis Bahan', value: deleteTarget.code },
+          { label: 'Nama Jenis Bahan', value: deleteTarget.name },
           { label: 'Motif Terkait', value: '0 Motif' },
         ] : undefined}
         onConfirm={handleConfirmDelete}

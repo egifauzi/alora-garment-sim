@@ -8,10 +8,10 @@ description: Enforce Alora Garment industrial luxury-utility design tokens (Deep
 Activate this skill when creating or editing layouts, tables, forms, modals, dashboards, or A4 print sheets.
 
 ## Design System Contract
-- **Canvas & Surfaces**: Warm Stone `#F6F5F1` (`bg-alora-stone`) and Linen `#FAF9F5` (`bg-alora-linen`).
+- **Canvas & Surfaces**: Warm Stone `#EAE6DD` (`bg-alora-stone`) and Linen `#F5F3EC` (`bg-alora-linen`).
 - **Primary Brand & Chrome**: Alora Deep Navy `#0B1D3A` (`bg-alora-navy`, `text-white`).
 - **Executive & Crest Accent**: Brushed Gold `#B5895A` / `#D4AF7A` (`text-alora-gold`, `text-alora-gold-light`) — reserved for `<AloraLogo />`, active navigation border, and Owner/Finance executive accents.
-- **Data Tables & Forms**: Crisp solid `#FFFFFF` background, `1px solid #E3E0D7` (`border-alora-border`), `rounded-xl`, `shadow-2xs`. Never put blur behind dense data tables or form inputs.
+- **Data Tables & Forms**: Crisp solid `#FFFFFF` background, `1px solid #C8C1B2` (`border-alora-border`), interactive fields `#928A7A` (`border-alora-border-strong`), `rounded-xl`, calibrated navy-tinted `shadow-2xs`. Never put blur behind dense data tables or form inputs.
 - **Typography**: `Cormorant Garamond` (`.font-editorial`) for brand/executive headings, `Plus Jakarta Sans` (`.font-display`) for section titles, `Inter` for controls, and `JetBrains Mono` (`font-mono tabular-nums`) mandatory on all codes, quantities, and Rupiah columns.
 
 ## Calibrated 4-Surface Atelier Glass & Motion Choreography

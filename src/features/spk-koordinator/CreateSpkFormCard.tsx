@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FilePlus2, Plus, Trash2 } from 'lucide-react';
+import { FilePlus2, Plus } from 'lucide-react';
 import type {
   ActionResult,
   FabricMotif,
@@ -9,9 +9,14 @@ import type {
   ProductionSpk,
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
-import { formatQty } from '../../utils/formatters';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, ReadOnlyTag, StatusBadge } from '../../components/shared';
+import type { AloraSelectOption } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
+import {
+  SpkMotifRowsEditor,
+  type MotifDraftRow,
+  type MotifStockStat,
+} from './SpkMotifRowsEditor';
 
 export interface CreateSpkFormCardProps {
   canWrite: boolean;
@@ -24,12 +29,6 @@ export interface CreateSpkFormCardProps {
   onCreateSpk: (payload: CreateSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onCreatedSuccess?: () => void;
-}
-
-interface MotifDraftRow {
-  rowKey: string;
-  motifId: string;
-  targetRolls: number;
 }
 
 export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
@@ -89,7 +88,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   );
 
   const motifStockStats = useMemo(() => {
-    const map = new Map<string, { inStockRolls: number; inStockYards: number; pendingRolls: number; fabricName: string }>();
+    const map = new Map<string, MotifStockStat>();
     for (const m of activeMotifs) {
       const rolls = fabricRolls.filter((r) => r.motifId === m.id);
       const inStock = rolls.filter((r) => r.status === 'in_stock');
@@ -113,10 +112,24 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
 
   const handleAddMotifRow = () => {
     const usedIds = new Set(motifRows.map((r) => r.motifId));
-    const available = activeMotifs.find((m) => !usedIds.has(m.id)) ?? activeMotifs[0];
+    const available = activeMotifs.find((m) => !usedIds.has(m.id));
     if (!available) return;
     setMotifRows((prev) => [...prev, { rowKey: `row-${Date.now()}-${prev.length}`, motifId: available.id, targetRolls: 1 }]);
   };
+
+  const modelSelectOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      activeModels.map((m) => ({
+        value: m.id,
+        label: `${m.modelCode} — ${m.modelName}`,
+        sublabel: `${m.category} • ${CLOSURE_LABEL[m.closureType]}`,
+        thumbnailSrc: m.samplePhotoUrl,
+        thumbnailAlt: m.modelName,
+        thumbnailColorHint: m.category,
+        showThumbnail: true,
+      })),
+    [activeModels]
+  );
 
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
@@ -209,14 +222,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 aria-label="Model Pakaian"
                 value={selectedModel?.id ?? ''}
                 onChange={(e) => handleModelChange(e.target.value)}
+                options={modelSelectOptions}
                 className="w-full min-w-0 font-semibold"
-              >
-                {activeModels.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.modelCode} — {m.modelName} ({CLOSURE_LABEL[m.closureType]})
-                  </option>
-                ))}
-              </AloraSelect>
+              />
               {selectedModel && (
                 <div className="mt-2 flex items-center gap-2">
                   <EntityThumbnail
@@ -257,111 +265,28 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-alora-border bg-alora-linen p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-xs font-bold uppercase tracking-wider text-[#14171A]">
-                  Daftar Motif Kain
-                </span>
-                <span className="rounded-full bg-alora-navy px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
-                  {motifRows.length} Motif • {totalTargetRolls} Roll
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled={motifRows.length >= activeMotifs.length}
-                onClick={handleAddMotifRow}
-                className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:opacity-45"
-              >
-                <Plus className="h-3.5 w-3.5" /> Tambah Motif
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {motifRows.map((row) => {
-                const stat = motifStockStats.get(row.motifId);
-                const selectedMotif = activeMotifs.find((m) => m.id === row.motifId);
-                const overStock = stat && row.targetRolls > stat.inStockRolls;
-                return (
-                  <div
-                    key={row.rowKey}
-                    className="grid grid-cols-1 items-center gap-3 rounded-xl border border-alora-border bg-white p-3 md:grid-cols-12"
-                  >
-                    <div className="md:col-span-5">
-                      <label className="mb-1 block text-[11px] font-semibold text-[#334155] md:hidden">Motif Kain</label>
-                      <div className="flex items-center gap-2.5">
-                        <EntityThumbnail
-                          src={selectedMotif?.photoUrl}
-                          alt={selectedMotif?.motifName ?? row.motifId}
-                          fallbackCode={selectedMotif?.motifCode}
-                          size="md"
-                        />
-                        <AloraSelect
-                          aria-label="Motif Kain"
-                          value={row.motifId}
-                          onChange={(e) =>
-                            setMotifRows((prev) => prev.map((r) => (r.rowKey === row.rowKey ? { ...r, motifId: e.target.value } : r)))
-                          }
-                          className="min-w-0 flex-1 font-semibold"
-                        >
-                          {activeMotifs.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.motifCode} — {m.motifName} ({m.colorVariant})
-                            </option>
-                          ))}
-                        </AloraSelect>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between md:col-span-3 md:justify-end">
-                      <span className="text-[11px] text-[#334155] md:hidden">Stok Gudang:</span>
-                      <div className="text-right font-mono text-xs tabular-nums">
-                        <span className={(stat?.inStockRolls ?? 0) === 0 ? 'font-bold text-alora-danger' : 'font-bold text-[#14171A]'}>
-                          {stat?.inStockRolls ?? 0} Roll
-                        </span>{' '}
-                        <span className="text-[#334155]">({formatQty(stat?.inStockYards ?? 0, 'yd')})</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 md:col-span-4 md:justify-end">
-                      <span className="text-[11px] font-semibold text-[#14171A] md:hidden">Target Roll:</span>
-                      <div className="flex items-center gap-2">
-                        <NumericInput
-                          showStepper
-                          min={1}
-                          max={99}
-                          ariaLabel={`Target Roll untuk ${selectedMotif?.motifCode ?? row.motifId}`}
-                          value={row.targetRolls}
-                          onChange={(next) =>
-                            setMotifRows((prev) =>
-                              prev.map((r) => (r.rowKey === row.rowKey ? { ...r, targetRolls: next } : r))
-                            )
-                          }
-                          className="w-40"
-                          inputClassName={`rounded-xl px-2 text-xs font-bold ${
-                            overStock ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink' : 'bg-white text-[#14171A]'
-                          }`}
-                        />
-                        <button
-                          type="button"
-                          disabled={motifRows.length <= 1}
-                          onClick={() => setMotifRows((prev) => prev.filter((r) => r.rowKey !== row.rowKey))}
-                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-alora-danger-soft hover:text-alora-danger disabled:opacity-30"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                    {overStock && (
-                      <div className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[11px] font-medium text-alora-warning-ink md:col-span-12">
-                        Target melebihi stok rak: {stat.inStockRolls} roll tersedia
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <SpkMotifRowsEditor
+            activeMotifs={activeMotifs}
+            motifRows={motifRows}
+            motifStockStats={motifStockStats}
+            totalTargetRolls={totalTargetRolls}
+            onAddRow={handleAddMotifRow}
+            onChangeMotif={(rowKey, nextMotifId) =>
+              setMotifRows((prev) => {
+                const takenByOther = prev.some((r) => r.rowKey !== rowKey && r.motifId === nextMotifId);
+                if (takenByOther) return prev;
+                return prev.map((r) => (r.rowKey === rowKey ? { ...r, motifId: nextMotifId } : r));
+              })
+            }
+            onChangeTargetRolls={(rowKey, nextTarget) =>
+              setMotifRows((prev) =>
+                prev.map((r) => (r.rowKey === rowKey ? { ...r, targetRolls: nextTarget } : r))
+              )
+            }
+            onRemoveRow={(rowKey) =>
+              setMotifRows((prev) => prev.filter((r) => r.rowKey !== rowKey))
+            }
+          />
 
           <div className="flex justify-end">
             <button
