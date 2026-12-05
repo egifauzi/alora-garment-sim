@@ -1,0 +1,171 @@
+import React from 'react';
+import { Check, Edit3, Lock } from 'lucide-react';
+import { computePieceRateGrossRp } from '../../domain/payrollEngine';
+import type {
+  FabricMotif,
+  MasterModel,
+  PieceRateLedgerRow,
+  ProductionSpk,
+  SpkMotifItem,
+  UserProfile,
+} from '../../types';
+import { formatDateWib, formatRp } from '../../utils/formatters';
+
+export interface PayrollRowDraft {
+  rowId: string;
+  unitRateRp: string;
+  adjustmentRp: string;
+  adjustmentNote: string;
+}
+
+interface WorkerMobileLedgerCardsProps {
+  rows: PieceRateLedgerRow[];
+  isButtonSection: boolean;
+  draft: PayrollRowDraft | null;
+  spkMap: Map<string, ProductionSpk>;
+  spkMotifMap: Map<string, SpkMotifItem>;
+  modelMap: Map<string, MasterModel>;
+  motifMap: Map<string, FabricMotif>;
+  currentUser: UserProfile;
+  onBeginEdit: (row: PieceRateLedgerRow) => void;
+  onChangeDraft: (next: PayrollRowDraft | null) => void;
+  onSaveEdit: () => void;
+}
+
+export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = ({
+  rows,
+  isButtonSection,
+  draft,
+  spkMap,
+  spkMotifMap,
+  modelMap,
+  motifMap,
+  currentUser,
+  onBeginEdit,
+  onChangeDraft,
+  onSaveEdit,
+}) => {
+  return (
+    <div className="space-y-2.5 md:hidden">
+      {rows.map((row) => {
+        const spk = spkMap.get(row.spkId);
+        const sm = spkMotifMap.get(row.spkMotifId);
+        const model = modelMap.get(row.modelId);
+        const motif = sm ? motifMap.get(sm.motifId) : undefined;
+        const isEditing = draft?.rowId === row.id;
+        const isPaid = row.status === 'paid';
+        const previewGross = isEditing
+          ? computePieceRateGrossRp({
+              roleCategory: row.roleCategory,
+              qtyPcs: row.qtyPcs,
+              titikKancing: row.titikKancing,
+              unitRateRp: Math.max(0, Number(draft.unitRateRp) || 0),
+              adjustmentRp: Number(draft.adjustmentRp) || 0,
+            })
+          : row.grossPayRp;
+
+        return (
+          <div
+            key={row.id}
+            className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen/70 p-3.5 text-xs"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-mono font-bold text-[#14171A]">
+                  {spk?.spkCode ?? row.spkId} • Grade {row.gradeAttributed}
+                </div>
+                <div className="text-[11px] text-[#5A6065]">
+                  {model?.modelName ?? '-'} ({motif?.motifName ?? '-'}) •{' '}
+                  {formatDateWib(row.earnedAt)}
+                </div>
+              </div>
+              <span className="font-mono font-bold tabular-nums text-alora-navy">
+                {formatRp(previewGross, currentUser)}
+              </span>
+            </div>
+
+            {isEditing ? (
+              <div className="space-y-2 border-t border-alora-border pt-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold text-[#5A6065]">
+                      Tarif Satuan (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={draft.unitRateRp}
+                      onChange={(e) =>
+                        onChangeDraft({ ...draft, unitRateRp: e.target.value })
+                      }
+                      className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-semibold text-[#5A6065]">
+                      Koreksi (+/- Rp)
+                    </label>
+                    <input
+                      type="number"
+                      value={draft.adjustmentRp}
+                      onChange={(e) =>
+                        onChangeDraft({ ...draft, adjustmentRp: e.target.value })
+                      }
+                      className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                    />
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={draft.adjustmentNote}
+                  onChange={(e) =>
+                    onChangeDraft({ ...draft, adjustmentNote: e.target.value })
+                  }
+                  placeholder="Catatan penyesuaian singkat"
+                  className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={onSaveEdit}
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    <Check className="h-3.5 w-3.5" /> Simpan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeDraft(null)}
+                    className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#474D52]"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between border-t border-alora-border pt-2">
+                <span className="font-mono text-[11px] tabular-nums text-[#474D52]">
+                  {isButtonSection
+                    ? `${row.qtyPcs}x${row.titikKancing} ttk @ ${formatRp(row.unitRateRp)}`
+                    : `${row.qtyPcs} pcs @ ${formatRp(row.unitRateRp)}`}
+                </span>
+                {isPaid ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                    <Lock className="h-3 w-3" /> Lunas
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onBeginEdit(row)}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
+                  >
+                    <Edit3 className="h-3 w-3" /> Ubah Tarif
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

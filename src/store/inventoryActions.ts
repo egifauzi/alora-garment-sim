@@ -1,0 +1,179 @@
+import type {
+  ActionResult,
+  InventoryAllocationTarget,
+  InventoryCategory,
+  InventoryItem,
+  InventoryTransaction,
+  InventoryTxType,
+  MinStockAlert,
+  UserProfile,
+} from '../types';
+import { makeAuditLog } from './fabricActions';
+import type { AloraDataset } from './storeTypes';
+
+export function computeMinStockAlerts(state: AloraDataset): MinStockAlert[] {
+  const alerts: MinStockAlert[] = [];
+
+  for (const motif of state.fabricMotifs) {
+    if (!motif.isActive) continue;
+    const stockYards = state.fabricRolls
+      .filter(
+        (r) =>
+          r.motifId === motif.id &&
+          (r.status === 'in_stock' || r.status === 'pending_scan_in')
+      )
+      .reduce((s, r) => s + r.yardInitial, 0);
+
+    if (stockYards < motif.minStockYards) {
+      alerts.push({
+        id: `alt-kain-${motif.id}`,
+        source: 'kain',
+        code: motif.motifCode,
+        name: `${motif.motifName} (${motif.colorVariant})`,
+        currentQty: stockYards,
+        minQty: motif.minStockYards,
+        unit: 'yard',
+        deficitQty: motif.minStockYards - stockYards,
+      });
+    }
+  }
+
+  for (const item of state.inventoryItems) {
+    if (item.currentStock <= item.minStock) {
+      alerts.push({
+        id: `alt-inv-${item.id}`,
+        source: item.category,
+        code: item.skuCode,
+        name: item.name,
+        currentQty: item.currentStock,
+        minQty: item.minStock,
+        unit: item.unit,
+        deficitQty: Math.max(0, item.minStock - item.currentStock),
+      });
+    }
+  }
+
+  return alerts.sort((a, b) => b.deficitQty - a.deficitQty);
+}
+
+export function applyAddInventoryItem(
+  state: AloraDataset,
+  params: {
+    skuCode: string;
+    name: string;
+    category: InventoryCategory;
+    unit: string;
+    minStock: number;
+    unitPriceRp: number;
+  }
+): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
+  if (!params.skuCode.trim() || !params.name.trim()) {
+    return { ok: false, message: 'Kode SKU dan nama item wajib diisi.' };
+  }
+  const item: InventoryItem = {
+    id: `inv-${Date.now()}`,
+    skuCode: params.skuCode.trim().toUpperCase(),
+    name: params.name.trim(),
+    category: params.category,
+    unit: params.unit.trim() || 'pcs',
+    currentStock: 0,
+    minStock: Math.max(0, params.minStock),
+    unitPriceRp: Math.max(0, params.unitPriceRp),
+    updatedAt: new Date().toISOString(),
+  };
+  return {
+    ok: true,
+    message: `Item ${item.name} berhasil ditambahkan.`,
+    data: { item, next: { ...state, inventoryItems: [...state.inventoryItems, item] } },
+  };
+}
+
+export function applyInventoryTransaction(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: {
+    itemId: string;
+    txType: InventoryTxType;
+    allocationTarget?: InventoryAllocationTarget;
+    spkId?: string;
+    qty: number;
+    unitPriceRp?: number;
+    notes?: string;
+  }
+): ActionResult<AloraDataset> {
+  const item = state.inventoryItems.find((i) => i.id === params.itemId);
+  if (!item) return { ok: false, message: 'Item inventory tidak ditemukan.' };
+  if (params.txType !== 'opname' && params.qty <= 0) {
+    return { ok: false, message: 'Jumlah transaksi harus > 0.' };
+  }
+  if (params.txType === 'opname' && params.qty < 0) {
+    return { ok: false, message: 'Stok fisik hasil opname tidak boleh negatif.' };
+  }
+  if (params.txType === 'out' && params.qty > item.currentStock) {
+    return {
+      ok: false,
+      message: `Stok ${item.name} tidak mencukupi (tersedia ${item.currentStock} ${item.unit}).`,
+    };
+  }
+  const target: InventoryAllocationTarget =
+    params.txType === 'return_from_spk'
+      ? 'spk'
+      : params.allocationTarget ?? (params.spkId ? 'spk' : 'umum');
+
+  if (target === 'spk' && !params.spkId) {
+    return { ok: false, message: 'Alokasi ke SPK wajib memilih nomor SPK.' };
+  }
+
+  const now = new Date().toISOString();
+  const unitPrice = params.unitPriceRp ?? item.unitPriceRp;
+  let newStock = item.currentStock;
+  if (params.txType === 'in' || params.txType === 'return_from_spk') {
+    newStock = item.currentStock + params.qty;
+  } else if (params.txType === 'out') {
+    newStock = item.currentStock - params.qty;
+  } else if (params.txType === 'opname') {
+    newStock = params.qty;
+  }
+
+  const tx: InventoryTransaction = {
+    id: `itx-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    itemId: item.id,
+    txType: params.txType,
+    allocationTarget: target,
+    spkId: params.spkId,
+    qty: params.txType === 'opname' ? params.qty - item.currentStock : params.qty,
+    unitPriceRp: unitPrice,
+    notes: params.notes,
+    createdAt: now,
+  };
+
+  const nextItems = state.inventoryItems.map((i) =>
+    i.id === item.id
+      ? {
+          ...i,
+          currentStock: newStock,
+          unitPriceRp: params.txType === 'in' && params.unitPriceRp ? params.unitPriceRp : i.unitPriceRp,
+          updatedAt: now,
+        }
+      : i
+  );
+
+  const log = makeAuditLog(
+    actor,
+    `INV_${params.txType.toUpperCase()}`,
+    'inventory_items',
+    item.id,
+    `${params.txType.toUpperCase()} ${item.name}: stok akhir ${newStock} ${item.unit}`
+  );
+
+  return {
+    ok: true,
+    message: `Transaksi ${item.name} berhasil disimpan.`,
+    data: {
+      ...state,
+      inventoryItems: nextItems,
+      inventoryTransactions: [tx, ...state.inventoryTransactions],
+      auditLogs: [log, ...state.auditLogs],
+    },
+  };
+}

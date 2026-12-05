@@ -1,0 +1,298 @@
+import React, { useEffect, useState } from 'react';
+import { ImagePlus, Layers, Trash2, X } from 'lucide-react';
+import type { ActionResult, ClosureType, MasterModel } from '../../types';
+import type { UpsertModelPayload } from '../../store/storeTypes';
+import { compressImageFile } from '../../utils/imageCompressor';
+import { ConfirmDialog } from '../../components/shared';
+import { CLOSURE_LABEL } from './ModelCatalogPanel';
+
+export { CLOSURE_LABEL } from './ModelCatalogPanel';
+
+const CLOSURE_OPTIONS: Array<{ value: ClosureType; label: string }> = [
+  { value: 'button', label: 'Kancing' },
+  { value: 'zipper', label: 'Resleting' },
+  { value: 'none', label: 'Tanpa Bukaan' },
+];
+
+export interface PhysicalModelModalProps {
+  open: boolean;
+  canWrite: boolean;
+  models: MasterModel[];
+  initialEditModel?: MasterModel | null;
+  onUpsertModel: (payload: UpsertModelPayload) => ActionResult<MasterModel>;
+  onSavedModel?: (model: MasterModel) => void;
+  onClose: () => void;
+}
+
+export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
+  open,
+  canWrite,
+  models,
+  initialEditModel,
+  onUpsertModel,
+  onSavedModel,
+  onClose,
+}) => {
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [modelCode, setModelCode] = useState('');
+  const [modelName, setModelName] = useState('');
+  const [category, setCategory] = useState('');
+  const [samplePhotoUrl, setSamplePhotoUrl] = useState('');
+  const [photoInfo, setPhotoInfo] = useState<string | null>(null);
+  const [closureType, setClosureType] = useState<ClosureType>('button');
+  const [titikKancing, setTitikKancing] = useState<number>(5);
+  const [compressing, setCompressing] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const loadModelIntoForm = (target?: MasterModel | null) => {
+    setFeedback(null);
+    setPhotoInfo(null);
+    if (!target) {
+      setEditingId(undefined);
+      setModelCode(`MDL-${String(models.length + 1).padStart(3, '0')}`);
+      setModelName('');
+      setCategory('Reguler');
+      setSamplePhotoUrl('');
+      setClosureType('button');
+      setTitikKancing(5);
+      return;
+    }
+    setEditingId(target.id);
+    setModelCode(target.modelCode);
+    setModelName(target.modelName);
+    setCategory(target.category);
+    setSamplePhotoUrl(target.samplePhotoUrl || '');
+    setClosureType(target.closureType);
+    setTitikKancing(target.closureType === 'button' ? target.titikKancing : 0);
+  };
+
+  useEffect(() => {
+    if (open) loadModelIntoForm(initialEditModel);
+  }, [open, initialEditModel]);
+
+  if (!open) return null;
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCompressing(true);
+    setFeedback(null);
+    try {
+      const res = await compressImageFile(file, 900, 0.78);
+      setSamplePhotoUrl(res.dataUrl);
+      setPhotoInfo(`WebP ${res.width}x${res.height}px (${Math.max(1, Math.round(res.sizeBytes / 1024))} KB)`);
+    } catch (err) {
+      setFeedback({ ok: false, text: err instanceof Error ? err.message : 'Gagal mengompresi foto sampel.' });
+    } finally {
+      setCompressing(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleClosureSelect = (nextType: ClosureType) => {
+    setClosureType(nextType);
+    if (nextType !== 'button') setTitikKancing(0);
+    else if (titikKancing <= 0) setTitikKancing(5);
+  };
+
+  const handleRequestSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canWrite) return;
+    if (!modelCode.trim() || !modelName.trim()) {
+      setFeedback({ ok: false, text: 'Kode Model dan Nama Model wajib diisi.' });
+      return;
+    }
+    if (closureType === 'button' && (!Number.isInteger(titikKancing) || titikKancing <= 0)) {
+      setFeedback({ ok: false, text: 'Bukaan Kancing wajib memiliki Titik Kancing >= 1.' });
+      return;
+    }
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmSave = () => {
+    setConfirmOpen(false);
+    const existing = editingId ? models.find((m) => m.id === editingId) : undefined;
+    const res = onUpsertModel({
+      id: existing?.id,
+      modelCode: modelCode.trim().toUpperCase(),
+      modelName: modelName.trim(),
+      category: category.trim() || 'Reguler',
+      samplePhotoUrl,
+      closureType,
+      titikKancing: closureType === 'button' ? Math.max(1, Math.floor(titikKancing)) : 0,
+      sewingRateRp: existing?.sewingRateRp ?? 0,
+      cmtRateRp: existing?.cmtRateRp ?? 0,
+      lubangRatePerTitikRp: existing?.lubangRatePerTitikRp ?? 0,
+      pasangRatePerTitikRp: existing?.pasangRatePerTitikRp ?? 0,
+      sellingPriceEstimateRp: existing?.sellingPriceEstimateRp ?? 0,
+    });
+    if (!res.ok) {
+      setFeedback({ ok: false, text: res.message });
+      return;
+    }
+    if (res.data && onSavedModel) onSavedModel(res.data);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
+      <div className="flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-alora-gold" />
+            <h3 className="font-display text-sm font-semibold">
+              {editingId ? 'Edit Model Fisik' : 'Tambah Model Produk'}
+            </h3>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleRequestSubmit} className="space-y-3.5 overflow-y-auto p-5">
+          {feedback && (
+            <div className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${feedback.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+              {feedback.text}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
+              <input
+                type="text"
+                required
+                disabled={!canWrite}
+                value={modelCode}
+                onChange={(e) => setModelCode(e.target.value.toUpperCase())}
+                placeholder="MDL-MLS"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
+              <input
+                type="text"
+                disabled={!canWrite}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="Oneset / Gamis / Tunik"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model Pakaian</label>
+            <input
+              type="text"
+              required
+              disabled={!canWrite}
+              value={modelName}
+              onChange={(e) => setModelName(e.target.value)}
+              placeholder="Contoh: Melisa Oneset Kancing"
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Tipe Bukaan</label>
+            <div className="grid grid-cols-3 gap-2">
+              {CLOSURE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={!canWrite}
+                  onClick={() => handleClosureSelect(opt.value)}
+                  className={`min-h-11 rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
+                    closureType === opt.value
+                      ? 'border-alora-navy bg-alora-navy text-white'
+                      : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing per Baju</label>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min={closureType === 'button' ? 1 : 0}
+                max={30}
+                disabled={!canWrite || closureType !== 'button'}
+                value={closureType === 'button' ? titikKancing : 0}
+                onChange={(e) => setTitikKancing(Math.max(0, Number(e.target.value)))}
+                className="min-h-11 w-28 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] disabled:opacity-50"
+              />
+              <span className="text-xs text-[#5A6065]">
+                {closureType === 'button' ? 'Titik lubang & pasang' : '0 titik (non-kancing)'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-alora-border bg-alora-linen p-3">
+            {samplePhotoUrl ? (
+              <img src={samplePhotoUrl} alt={modelName || 'Sampel'} className="h-16 w-16 shrink-0 rounded-lg border border-alora-border object-cover" />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-alora-border-strong bg-white text-[10px] font-semibold text-[#5A6065]">
+                Sampel
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>{compressing ? 'Mengompresi...' : 'Upload Foto Sampel'}</span>
+                  <input type="file" accept="image/*" disabled={!canWrite || compressing} onChange={handlePhotoChange} className="hidden" />
+                </label>
+                {samplePhotoUrl && canWrite && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSamplePhotoUrl('');
+                      setPhotoInfo(null);
+                    }}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Hapus
+                  </button>
+                )}
+              </div>
+              {photoInfo && <p className="mt-1 font-mono text-[11px] text-emerald-700">{photoInfo}</p>}
+            </div>
+          </div>
+
+          {canWrite && (
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+                Batal
+              </button>
+              <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                Simpan Model
+              </button>
+            </div>
+          )}
+        </form>
+
+        <ConfirmDialog
+          open={confirmOpen}
+          title={editingId ? 'Simpan Perubahan Model Fisik?' : 'Simpan Model Produk Baru?'}
+          description="Spesifikasi fisik model disimpan tanpa mengubah tarif borongan Finance."
+          details={[
+            { label: 'Kode Model', value: modelCode.trim().toUpperCase() },
+            { label: 'Nama Model', value: modelName.trim() },
+            { label: 'Bukaan', value: CLOSURE_LABEL[closureType] },
+            { label: 'Titik Kancing', value: `${closureType === 'button' ? titikKancing : 0} Titik` },
+          ]}
+          onConfirm={handleConfirmSave}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,197 @@
+import React from 'react';
+import { CheckCircle2, Printer } from 'lucide-react';
+import { StatusBadge } from '../../components/shared';
+import type {
+  FabricMotif,
+  FabricRoll,
+  SuratJalanRetur,
+  UserProfile,
+} from '../../types';
+import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import {
+  SETTLEMENT_LABELS,
+  SJ_RETUR_STATUS_META,
+  padRollNum,
+} from './fabricUiHelpers';
+
+interface KarantinaMobileListProps {
+  rolls: FabricRoll[];
+  motifMap: Map<string, FabricMotif>;
+  canWrite: boolean;
+  showFinancials: boolean;
+  currentUser: UserProfile | null;
+  selectedRollIds: string[];
+  lockedSupplier: string | null;
+  onToggleRoll: (rollId: string, supplierName: string) => void;
+}
+
+export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
+  rolls,
+  motifMap,
+  canWrite,
+  showFinancials,
+  currentUser,
+  selectedRollIds,
+  lockedSupplier,
+  onToggleRoll,
+}) => {
+  if (rolls.length === 0) {
+    return (
+      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+        Tidak ada roll dalam Karantina Retur saat ini.
+      </div>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-alora-border md:hidden">
+      {rolls.map((roll) => {
+        const motif = motifMap.get(roll.motifId);
+        const checked = selectedRollIds.includes(roll.id);
+        const disabledBySupplier =
+          Boolean(lockedSupplier) &&
+          lockedSupplier !== roll.supplierName &&
+          !checked;
+
+        return (
+          <div key={roll.id} className="space-y-2.5 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <label className="flex items-start gap-2.5">
+                {canWrite ? (
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabledBySupplier}
+                    onChange={() => onToggleRoll(roll.id, roll.supplierName)}
+                    className="mt-0.5 h-5 w-5 rounded border-alora-border-strong"
+                  />
+                ) : null}
+                <div>
+                  <div className="font-mono text-xs font-bold text-[#14171A]">
+                    {roll.qrCode} • {padRollNum(roll.rollNumber)}
+                  </div>
+                  <div className="text-sm font-bold text-[#14171A]">
+                    {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
+                  </div>
+                  <div className="text-xs text-[#5A6065]">{roll.supplierName}</div>
+                </div>
+              </label>
+              <span className="font-mono text-sm font-extrabold tabular-nums text-red-700">
+                {formatQty(roll.yardReturned, 'Yd')}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
+              <div className="flex justify-between font-mono text-[11px] text-[#5A6065]">
+                <span>Awal: {formatQty(roll.yardInitial, 'Yd')}</span>
+                <span>Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}</span>
+              </div>
+              <div className="mt-1.5 font-medium text-[#14171A]">
+                Alasan: {roll.defectReason || 'Cacat kain di meja gelar'}
+              </div>
+              {showFinancials ? (
+                <div className="mt-1 font-mono font-semibold text-alora-navy">
+                  Nilai Klaim: {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+interface SjReturMobileListProps {
+  suratJalans: SuratJalanRetur[];
+  fabricRolls: FabricRoll[];
+  canWrite: boolean;
+  showFinancials: boolean;
+  currentUser: UserProfile | null;
+  onPrint: (sj: SuratJalanRetur) => void;
+  onSettle: (sj: SuratJalanRetur) => void;
+}
+
+export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
+  suratJalans,
+  fabricRolls,
+  canWrite,
+  showFinancials,
+  currentUser,
+  onPrint,
+  onSettle,
+}) => {
+  if (suratJalans.length === 0) {
+    return (
+      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+        Belum ada Surat Jalan Retur yang diterbitkan.
+      </div>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-alora-border md:hidden">
+      {suratJalans.map((sj) => {
+        const idSet = new Set(sj.rollIds);
+        const rolls = fabricRolls.filter((r) => idSet.has(r.id));
+        const yards = rolls.reduce((s, r) => s + r.yardReturned, 0);
+        const stMeta = SJ_RETUR_STATUS_META[sj.status];
+
+        return (
+          <div key={sj.id} className="space-y-3 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-mono text-xs font-bold text-[#14171A]">
+                  {sj.sjNumber}
+                </div>
+                <div className="text-sm font-bold text-[#14171A]">
+                  {sj.supplierName}
+                </div>
+                <div className="text-[11px] text-[#5A6065]">
+                  {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
+                </div>
+              </div>
+              <StatusBadge label={stMeta.label} tone={stMeta.tone} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs tabular-nums">
+              <span className="font-mono font-bold text-[#14171A]">
+                {sj.rollIds.length} Roll • {formatQty(yards, 'Yd')}
+              </span>
+              <span className="text-[#5A6065]">
+                {SETTLEMENT_LABELS[sj.settlementType]}
+              </span>
+            </div>
+
+            {showFinancials ? (
+              <div className="font-mono text-xs font-semibold text-alora-navy">
+                Nilai Retur: {formatRp(sj.settlementAmountRp, currentUser)}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => onPrint(sj)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+              >
+                <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                <span>Surat Jalan A4</span>
+              </button>
+              {canWrite && sj.status === 'dikirim_ke_supplier' ? (
+                <button
+                  type="button"
+                  onClick={() => onSettle(sj)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Selesai Retur</span>
+                </button>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

@@ -1,0 +1,190 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowRightLeft, X } from 'lucide-react';
+import type {
+  ActionResult,
+  FabricMotif,
+  ProductionSpk,
+  QcInspection,
+  SewingAssignment,
+  SpkMotifItem,
+  Worker,
+} from '../../types';
+import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
+import { ConfirmDialog } from '../../components/shared';
+
+export interface OperGarapanModalProps {
+  sourceAssignment: SewingAssignment | null;
+  workers: Worker[];
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  fabricMotifs: FabricMotif[];
+  qcInspections: QcInspection[];
+  onTransferSewing: (params: {
+    sourceAssignmentId: string;
+    targetWorkerId: string;
+    transferPcs: number;
+    notes?: string;
+  }) => ActionResult;
+  onFeedback: (fb: { ok: boolean; text: string }) => void;
+  onClose: () => void;
+}
+
+export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
+  sourceAssignment,
+  workers,
+  spks,
+  spkMotifs,
+  fabricMotifs,
+  qcInspections,
+  onTransferSewing,
+  onFeedback,
+  onClose,
+}) => {
+  const tailors = workers.filter(
+    (w) =>
+      w.isActive &&
+      (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon') &&
+      w.id !== sourceAssignment?.workerId
+  );
+
+  const maxTransferable = sourceAssignment
+    ? getUninspectedAssignmentPcs(sourceAssignment, qcInspections)
+    : 0;
+
+  const [targetWorkerId, setTargetWorkerId] = useState<string>('');
+  const [transferPcs, setTransferPcs] = useState<number>(1);
+  const [notes, setNotes] = useState<string>('Oper sisa garapan');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (sourceAssignment) {
+      setTargetWorkerId((prev) => (tailors.some((t) => t.id === prev) ? prev : tailors[0]?.id ?? ''));
+      setTransferPcs(Math.max(1, maxTransferable));
+      setNotes('Oper sisa garapan');
+    }
+  }, [sourceAssignment?.id, workers.length]);
+
+  if (!sourceAssignment) return null;
+
+  const srcWorker = workers.find((w) => w.id === sourceAssignment.workerId);
+  const spk = spks.find((s) => s.id === sourceAssignment.spkId);
+  const sm = spkMotifs.find((m) => m.id === sourceAssignment.spkMotifId);
+  const motif = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+  const targetWorker = workers.find((w) => w.id === targetWorkerId);
+
+  const handleConfirm = () => {
+    setConfirmOpen(false);
+    const res = onTransferSewing({
+      sourceAssignmentId: sourceAssignment.id,
+      targetWorkerId,
+      transferPcs,
+      notes: notes.trim() || undefined,
+    });
+    onFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
+      <div className="w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+          <div className="flex items-center gap-2">
+            <ArrowRightLeft className="h-4 w-4 text-alora-gold" />
+            <h3 className="font-display text-sm font-semibold">Oper Sisa Garapan</h3>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable) return;
+            setConfirmOpen(true);
+          }}
+          className="space-y-3.5 p-5"
+        >
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
+            <div>
+              <div className="font-semibold text-[#14171A]">{srcWorker?.fullName ?? sourceAssignment.workerId}</div>
+              <div className="text-[#5A6065]">{spk?.spkCode} — {motif?.motifName ?? sm?.motifId}</div>
+            </div>
+            <span className="rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
+              Maks {maxTransferable} Pcs
+            </span>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT Tujuan</label>
+            <select
+              required
+              value={targetWorkerId}
+              onChange={(e) => setTargetWorkerId(e.target.value)}
+              className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A]"
+            >
+              {tailors.length === 0 ? (
+                <option value="">— Belum ada pekerja aktif (klik Master Pekerja) —</option>
+              ) : (
+                tailors.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.workerCode} — {t.fullName} ({t.mandorGroup})
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Dioper (Pcs)</label>
+            <input
+              type="number"
+              min={1}
+              max={maxTransferable}
+              required
+              value={transferPcs}
+              onChange={(e) => setTransferPcs(Math.min(maxTransferable, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Alasan Oper</label>
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={maxTransferable <= 0 || !targetWorkerId}
+              className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45"
+            >
+              Konfirmasi Oper
+            </button>
+          </div>
+        </form>
+
+        <ConfirmDialog
+          open={confirmOpen}
+          title="Oper Sisa Garapan?"
+          description="Kuota penjahit asal dikurangi dan dipindahkan ke penjahit penerima."
+          details={[
+            { label: 'Asal', value: srcWorker?.fullName ?? '-' },
+            { label: 'Tujuan', value: targetWorker?.fullName ?? '-' },
+            { label: 'Jumlah', value: `${transferPcs} Pcs` },
+          ]}
+          onConfirm={handleConfirm}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      </div>
+    </div>
+  );
+};

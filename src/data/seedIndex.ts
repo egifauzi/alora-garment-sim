@@ -1,0 +1,99 @@
+import type { AloraDataset } from '../store/storeTypes';
+import type { CompanySettings, UserProfile } from '../types';
+import {
+  SEED_COMPANY_SETTINGS,
+  SEED_FABRIC_MOTIFS,
+  SEED_FABRIC_ROLLS,
+  SEED_FABRIC_TYPES,
+  SEED_MODELS,
+  SEED_SURAT_JALAN_RETURS,
+  SEED_USERS,
+  SEED_WORKERS,
+} from './seedMasterAndFabric';
+import {
+  SEED_BUTTONING_ASSIGNMENTS,
+  SEED_QC_INSPECTIONS,
+  SEED_REMNANT_STOCKS,
+  SEED_REMNANT_TXS,
+  SEED_SEWING_ASSIGNMENTS,
+  SEED_SPKS,
+  SEED_SPK_MOTIFS,
+  SEED_STEAM_ENTRIES,
+  SEED_WASTE_LOGS,
+} from './seedProduction';
+import {
+  SEED_AUDIT_LOGS,
+  SEED_CUSTOMER_RETURNS,
+  SEED_FG_BATCHES,
+  SEED_FG_UNITS,
+  SEED_INVENTORY_ITEMS,
+  SEED_INVENTORY_TXS,
+  SEED_OUTBOUND_LOGS,
+  SEED_PAYROLL_RUNS,
+  SEED_PIECE_RATE_LEDGER,
+} from './seedWarehouseAndFinance';
+
+export function createInitialAloraState(): AloraDataset {
+  return structuredClone({
+    users: SEED_USERS,
+    companySettings: SEED_COMPANY_SETTINGS,
+    models: SEED_MODELS,
+    workers: SEED_WORKERS,
+    fabricTypes: SEED_FABRIC_TYPES,
+    fabricMotifs: SEED_FABRIC_MOTIFS,
+    fabricRolls: SEED_FABRIC_ROLLS,
+    suratJalanReturs: SEED_SURAT_JALAN_RETURS,
+    spks: SEED_SPKS,
+    spkMotifs: SEED_SPK_MOTIFS,
+    remnantPermakStocks: SEED_REMNANT_STOCKS,
+    remnantPermakTxs: SEED_REMNANT_TXS,
+    wasteLogs: SEED_WASTE_LOGS,
+    sewingAssignments: SEED_SEWING_ASSIGNMENTS,
+    buttoningAssignments: SEED_BUTTONING_ASSIGNMENTS,
+    qcInspections: SEED_QC_INSPECTIONS,
+    steamEntries: SEED_STEAM_ENTRIES,
+    fgBatches: SEED_FG_BATCHES,
+    fgUnits: SEED_FG_UNITS,
+    outboundLogs: SEED_OUTBOUND_LOGS,
+    customerReturns: SEED_CUSTOMER_RETURNS,
+    inventoryItems: SEED_INVENTORY_ITEMS,
+    inventoryTransactions: SEED_INVENTORY_TXS,
+    pieceRateLedger: SEED_PIECE_RATE_LEDGER,
+    payrollRuns: SEED_PAYROLL_RUNS,
+    auditLogs: SEED_AUDIT_LOGS,
+  });
+}
+
+export function createBlankAloraState(
+  existingSettings?: CompanySettings,
+  existingUsers?: UserProfile[]
+): AloraDataset {
+  return structuredClone({
+    users: existingUsers && existingUsers.length > 0 ? existingUsers : SEED_USERS,
+    companySettings: existingSettings ?? SEED_COMPANY_SETTINGS,
+    models: [],
+    workers: [],
+    fabricTypes: SEED_FABRIC_TYPES,
+    fabricMotifs: [],
+    fabricRolls: [],
+    suratJalanReturs: [],
+    spks: [],
+    spkMotifs: [],
+    remnantPermakStocks: [],
+    remnantPermakTxs: [],
+    wasteLogs: [],
+    sewingAssignments: [],
+    buttoningAssignments: [],
+    qcInspections: [],
+    steamEntries: [],
+    fgBatches: [],
+    fgUnits: [],
+    outboundLogs: [],
+    customerReturns: [],
+    inventoryItems: [],
+    inventoryTransactions: [],
+    pieceRateLedger: [],
+    payrollRuns: [],
+    auditLogs: [],
+  });
+}

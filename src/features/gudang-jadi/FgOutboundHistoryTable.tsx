@@ -1,0 +1,184 @@
+import React from 'react';
+import { StatusBadge } from '../../components/shared';
+import type {
+  FabricMotif,
+  FinishedGoodsBatch,
+  MasterModel,
+  OutboundLog,
+  ProductionSpk,
+  SpkMotifItem,
+} from '../../types';
+import { formatDateWib, formatQty } from '../../utils/formatters';
+
+interface FgOutboundHistoryTableProps {
+  outboundLogs: OutboundLog[];
+  batchMap: Map<string, FinishedGoodsBatch>;
+  spkMap: Map<string, ProductionSpk>;
+  spkMotifMap: Map<string, SpkMotifItem>;
+  modelMap: Map<string, MasterModel>;
+  motifMap: Map<string, FabricMotif>;
+}
+
+export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
+  outboundLogs,
+  batchMap,
+  spkMap,
+  spkMotifMap,
+  modelMap,
+  motifMap,
+}) => {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <h3 className="font-display text-sm font-bold text-[#14171A]">
+          Riwayat Pengiriman Barang Jadi ({outboundLogs.length})
+        </h3>
+      </div>
+
+      {/* Mobile Cards (< 768px) */}
+      {outboundLogs.length === 0 ? (
+        <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+          Belum ada catatan pengiriman barang jadi.
+        </div>
+      ) : (
+        <div className="divide-y divide-alora-border md:hidden">
+          {outboundLogs.map((out) => {
+            const batch = batchMap.get(out.batchId);
+            const spk = spkMap.get(out.spkId);
+            const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+            const sm = spkMotifMap.get(out.spkMotifId);
+            const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+
+            return (
+              <div key={out.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-xs font-bold text-[#14171A]">
+                      {batch?.batchQr ?? out.batchId}{' '}
+                      <span className="text-alora-navy">
+                        • {spk?.spkCode}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-[#14171A]">
+                      {mdl?.modelName ?? out.spkId}
+                    </div>
+                    <div className="text-xs text-[#5A6065]">
+                      {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-mono text-sm font-extrabold tabular-nums text-alora-navy">
+                      {formatQty(out.qtyPcs, 'Pcs')}
+                    </div>
+                    <StatusBadge
+                      label={`Grade ${out.grade}`}
+                      tone={out.grade === 'A' ? 'navy' : 'warning'}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
+                  <div className="font-semibold text-[#14171A]">
+                    Tujuan: {out.destination}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] text-[#5A6065]">
+                    {formatDateWib(out.shippedAt, true)}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Desktop Table (>= 768px) */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-left text-xs tabular-nums">
+          <thead>
+            <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <th className="py-3 px-4">Waktu Kirim</th>
+              <th className="py-3 px-4">Batch &amp; SPK</th>
+              <th className="py-3 px-4">Model &amp; Motif</th>
+              <th className="py-3 px-4">Grade</th>
+              <th className="py-3 px-4">Kanal &amp; Tujuan</th>
+              <th className="py-3 px-4 text-right">Jumlah</th>
+              <th className="py-3 px-4">Rincian QR Polybag</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-alora-border">
+            {outboundLogs.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-8 px-4 text-center text-xs text-[#5A6065]">
+                  Belum ada catatan pengiriman barang jadi.
+                </td>
+              </tr>
+            ) : (
+              outboundLogs.map((out) => {
+                const batch = batchMap.get(out.batchId);
+                const spk = spkMap.get(out.spkId);
+                const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+                const sm = spkMotifMap.get(out.spkMotifId);
+                const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+
+                return (
+                  <tr key={out.id} className="hover:bg-alora-linen/70">
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#5A6065]">
+                      {formatDateWib(out.shippedAt, true)}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-mono font-bold text-[#14171A]">
+                        {batch?.batchQr ?? out.batchId}
+                      </div>
+                      <div className="text-[11px] text-[#5A6065]">{spk?.spkCode}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-[#14171A]">
+                        {mdl?.modelName ?? out.spkId}
+                      </div>
+                      <div className="text-[11px] text-[#5A6065]">
+                        {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <StatusBadge
+                        label={`Grade ${out.grade}`}
+                        tone={out.grade === 'A' ? 'navy' : 'warning'}
+                      />
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-[#14171A]">
+                      {out.destination}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-[#14171A]">
+                      {formatQty(out.qtyPcs, 'Pcs')}
+                    </td>
+                    <td className="py-3 px-4">
+                      {out.unitQrs.length === 0 ? (
+                        <span className="text-[11px] text-[#5A6065]">Per Batch</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {out.unitQrs.slice(0, 3).map((qr) => (
+                            <span
+                              key={qr}
+                              className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] text-[#474D52]"
+                            >
+                              {qr}
+                            </span>
+                          ))}
+                          {out.unitQrs.length > 3 ? (
+                            <span className="text-[11px] text-[#5A6065]">
+                              +{out.unitQrs.length - 3}
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

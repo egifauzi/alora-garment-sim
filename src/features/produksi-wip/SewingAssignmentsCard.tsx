@@ -1,0 +1,156 @@
+import React from 'react';
+import { ArrowRightLeft } from 'lucide-react';
+import type {
+  FabricMotif,
+  ProductionSpk,
+  QcInspection,
+  SewingAssignment,
+  SpkMotifItem,
+  Worker,
+} from '../../types';
+import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
+import { formatDateWib } from '../../utils/formatters';
+import { StatusBadge } from '../../components/shared';
+
+export interface SewingAssignmentsCardProps {
+  canWrite: boolean;
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  fabricMotifs: FabricMotif[];
+  workers: Worker[];
+  sewingAssignments: SewingAssignment[];
+  qcInspections: QcInspection[];
+  onOpenTransfer: (assignment: SewingAssignment) => void;
+}
+
+export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
+  canWrite,
+  spks,
+  spkMotifs,
+  fabricMotifs,
+  workers,
+  sewingAssignments,
+  qcInspections,
+  onOpenTransfer,
+}) => (
+  <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
+    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+      <h3 className="font-display text-sm font-bold text-[#14171A]">
+        Garapan Penjahit Aktif ({sewingAssignments.length})
+      </h3>
+    </div>
+
+    {sewingAssignments.length === 0 ? (
+      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada pembagian garapan jahit.</div>
+    ) : (
+      <>
+        <div className="divide-y divide-alora-border md:hidden">
+          {sewingAssignments.map((sa) => {
+            const spk = spks.find((s) => s.id === sa.spkId);
+            const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
+            const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+            const worker = workers.find((w) => w.id === sa.workerId);
+            const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
+            const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
+
+            return (
+              <div key={sa.id} className="flex items-center justify-between gap-3 p-4 text-xs">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
+                    <span className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</span>
+                  </div>
+                  <div className="text-[#5A6065]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+                    <span>Net: <strong>{net} Pcs</strong></span>
+                    <span className={uninspected > 0 ? 'font-bold text-alora-navy' : 'font-bold text-emerald-700'}>
+                      • Belum QC: {uninspected} Pcs
+                    </span>
+                  </div>
+                </div>
+
+                {canWrite && uninspected > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenTransfer(sa)}
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                  >
+                    <ArrowRightLeft className="h-3.5 w-3.5" /> Oper
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <th className="px-4 py-2.5">Tanggal</th>
+                <th className="px-4 py-2.5">SPK &amp; Motif</th>
+                <th className="px-4 py-2.5">Penjahit / CMT</th>
+                <th className="px-4 py-2.5 text-right">Awal</th>
+                <th className="px-4 py-2.5 text-right">Oper Keluar</th>
+                <th className="px-4 py-2.5 text-right">Net Garapan</th>
+                <th className="px-4 py-2.5 text-right">Belum QC</th>
+                {canWrite && <th className="px-4 py-2.5 text-right">Aksi</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-alora-border">
+              {sewingAssignments.map((sa) => {
+                const spk = spks.find((s) => s.id === sa.spkId);
+                const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
+                const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const worker = workers.find((w) => w.id === sa.workerId);
+                const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
+                const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
+
+                return (
+                  <tr key={sa.id} className="hover:bg-alora-linen/40">
+                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(sa.assignedAt)}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
+                      <div className="text-[11px] text-[#5A6065]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</div>
+                      <div className="text-[11px] text-[#5A6065]">
+                        {worker?.mandorGroup}{sa.transferredFromId ? ' • Hasil Oper' : ''}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">{sa.assignedPcs}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-700">
+                      {sa.returnedUnsewnPcs > 0 ? `-${sa.returnedUnsewnPcs}` : '0'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{net} Pcs</td>
+                    <td className="px-4 py-2.5 text-right">
+                      <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${uninspected > 0 ? 'bg-alora-linen text-alora-navy' : 'bg-emerald-50 text-emerald-700'}`}>
+                        {uninspected} Pcs
+                      </span>
+                    </td>
+                    {canWrite && (
+                      <td className="px-4 py-2.5 text-right">
+                        {uninspected > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenTransfer(sa)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:bg-alora-linen"
+                          >
+                            <ArrowRightLeft className="h-3 w-3" /> Oper Sisa
+                          </button>
+                        ) : (
+                          <StatusBadge label="Selesai QC" tone="success" />
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )}
+  </div>
+);

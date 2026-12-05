@@ -1,0 +1,213 @@
+import React, { useEffect, useState } from 'react';
+import { Pencil, Plus, Users, X } from 'lucide-react';
+import type { ActionResult, Worker, WorkerType } from '../../types';
+import { StatusBadge } from '../../components/shared';
+
+export const WORKER_TYPE_LABEL: Record<WorkerType, string> = {
+  penjahit_internal: 'Penjahit Internal',
+  cmt_maklon: 'CMT / Maklon',
+  operator_kancing: 'Operator Kancing',
+};
+
+export interface MasterPekerjaModalProps {
+  open: boolean;
+  canWrite: boolean;
+  workers: Worker[];
+  onUpsertWorker: (params: {
+    id?: string;
+    workerCode: string;
+    fullName: string;
+    workerType: WorkerType;
+    mandorGroup: string;
+    phone: string;
+    isActive?: boolean;
+  }) => ActionResult<Worker>;
+  onFeedback: (fb: { ok: boolean; text: string }) => void;
+  onClose: () => void;
+}
+
+export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
+  open,
+  canWrite,
+  workers,
+  onUpsertWorker,
+  onFeedback,
+  onClose,
+}) => {
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [workerCode, setWorkerCode] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [workerType, setWorkerType] = useState<WorkerType>('penjahit_internal');
+  const [mandorGroup, setMandorGroup] = useState('Mandor Blok A');
+  const [phone, setPhone] = useState('');
+  const [isActive, setIsActive] = useState(true);
+
+  const loadWorker = (w?: Worker) => {
+    if (!w) {
+      setEditingId(undefined);
+      setWorkerCode(`JHT-${String(workers.length + 1).padStart(3, '0')}`);
+      setFullName('');
+      setWorkerType('penjahit_internal');
+      setMandorGroup('Mandor Blok A');
+      setPhone('');
+      setIsActive(true);
+      return;
+    }
+    setEditingId(w.id);
+    setWorkerCode(w.workerCode);
+    setFullName(w.fullName);
+    setWorkerType(w.workerType);
+    setMandorGroup(w.mandorGroup);
+    setPhone(w.phone);
+    setIsActive(w.isActive);
+  };
+
+  useEffect(() => {
+    if (open) loadWorker(undefined);
+  }, [open]);
+
+  if (!open) return null;
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canWrite) return;
+    const res = onUpsertWorker({ id: editingId, workerCode, fullName, workerType, mandorGroup, phone, isActive });
+    onFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) loadWorker(undefined);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-alora-gold" />
+            <h3 className="font-display text-sm font-semibold">Master Pekerja ({workers.length})</h3>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="grid flex-1 grid-cols-1 divide-y divide-alora-border overflow-y-auto lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          {canWrite && (
+            <form onSubmit={handleSave} className="space-y-3 p-5 lg:col-span-5">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-xs font-bold uppercase tracking-wider text-[#14171A]">
+                  {editingId ? 'Edit Pekerja' : 'Tambah Pekerja'}
+                </span>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={() => loadWorker(undefined)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong px-2.5 py-1 text-[11px] font-semibold text-[#14171A]"
+                  >
+                    <Plus className="h-3 w-3" /> Baru
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Pekerja</label>
+                <input
+                  type="text"
+                  required
+                  value={workerCode}
+                  onChange={(e) => setWorkerCode(e.target.value.toUpperCase())}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs font-bold uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Lengkap / CMT</label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
+                <select
+                  value={workerType}
+                  onChange={(e) => setWorkerType(e.target.value as WorkerType)}
+                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-medium"
+                >
+                  <option value="penjahit_internal">Penjahit Internal</option>
+                  <option value="cmt_maklon">CMT / Maklon</option>
+                  <option value="operator_kancing">Operator Kancing</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Mandor / Lini</label>
+                  <input
+                    type="text"
+                    value={mandorGroup}
+                    onChange={(e) => setMandorGroup(e.target.value)}
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Telepon / WA</label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-medium text-[#14171A]">
+                <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+                Aktif menerima garapan
+              </label>
+
+              <button type="submit" className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                {editingId ? 'Simpan Perubahan' : 'Simpan Pekerja'}
+              </button>
+            </form>
+          )}
+
+          <div className={`p-4 ${canWrite ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+            {workers.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada pekerja terdaftar.</div>
+            ) : (
+              <div className="space-y-2">
+                {workers.map((w) => (
+                  <div key={w.id} className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen/60 p-3 text-xs">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-alora-navy">{w.workerCode}</span>
+                        <span className="font-semibold text-[#14171A]">{w.fullName}</span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <StatusBadge label={WORKER_TYPE_LABEL[w.workerType]} tone={w.workerType === 'operator_kancing' ? 'gold' : 'navy'} />
+                        <StatusBadge label={w.mandorGroup} tone="neutral" />
+                        {!w.isActive && <StatusBadge label="Nonaktif" tone="danger" />}
+                      </div>
+                    </div>
+                    {canWrite && (
+                      <button
+                        type="button"
+                        onClick={() => loadWorker(w)}
+                        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                      >
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

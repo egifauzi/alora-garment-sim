@@ -1,0 +1,276 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, QrCode, RotateCcw, X } from 'lucide-react';
+import { ScannerModal, StatusBadge } from '../../components/shared';
+import { useAloraStore } from '../../store/useAloraStore';
+import type {
+  FabricRollStatus,
+  FgBatchStatus,
+  FgUnitStatus,
+  InventoryCategory,
+  NavTabId,
+} from '../../types';
+import {
+  formatQty,
+  getEffectiveAllowedTabs,
+  normalizeQrPayload,
+} from '../../utils/formatters';
+
+interface GlobalQrQuickModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface ResolvedQrEntity {
+  code: string;
+  kindLabel: string;
+  title: string;
+  subtitle: string;
+  statusLabel: string;
+  recommendedTabs: Array<{ tab: NavTabId; label: string }>;
+}
+
+const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
+  pending_scan_in: 'Menunggu Scan-In',
+  in_stock: 'Tersedia di Rak',
+  issued_to_cutting: 'Di Meja Cutting',
+  consumed_in_spk: 'Selesai Cutting',
+  karantina_retur: 'Karantina Retur',
+  dikirim_ke_supplier: 'Dikirim ke Supplier',
+  selesai_retur: 'Selesai Retur',
+};
+
+const FG_STATUS_ID: Record<FgBatchStatus | FgUnitStatus, string> = {
+  pending_scan_in: 'Menunggu Scan-In',
+  in_stock: 'Siap Jual',
+  depleted: 'Habis Terkirim',
+  shipped: 'Terkirim',
+  return_pending_qc: 'Retur Menunggu QC',
+};
+
+const INV_CATEGORY_ID: Record<InventoryCategory, string> = {
+  aksesoris: 'Aksesoris',
+  sparepart: 'Sparepart',
+  kemasan: 'Kemasan',
+};
+
+export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, onClose }) => {
+  const {
+    currentUser,
+    companySettings,
+    fabricRolls,
+    fabricMotifs,
+    fgBatches,
+    fgUnits,
+    spks,
+    models,
+    inventoryItems,
+    setActiveTab,
+  } = useAloraStore();
+
+  const [scannedResult, setScannedResult] = useState<ResolvedQrEntity | null>(null);
+  const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
+
+  const allowedTabs = useMemo(
+    () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
+    [currentUser, companySettings.enablePayrollModule]
+  );
+
+  if (!open) return null;
+
+  const stripPrefix = (norm: string): string => {
+    if (norm.startsWith('ROLL')) return norm.slice(4).replace(/^-+/, '');
+    if (norm.startsWith('FG')) return norm.slice(2).replace(/^-+/, '');
+    return norm;
+  };
+
+  const resolveScannedCode = (rawCode: string) => {
+    const clean = normalizeQrPayload(rawCode);
+    const stripped = stripPrefix(clean);
+    setNotFoundCode(null);
+
+    const matchedRoll = fabricRolls.find(
+      (r) =>
+        normalizeQrPayload(r.qrCode) === clean ||
+        normalizeQrPayload(r.qrCode) === stripped
+    );
+
+    if (matchedRoll) {
+      const motif = fabricMotifs.find((m) => m.id === matchedRoll.motifId);
+      const spk = matchedRoll.spkId
+        ? spks.find((s) => s.id === matchedRoll.spkId)
+        : undefined;
+      setScannedResult({
+        code: matchedRoll.qrCode,
+        kindLabel: 'Roll Kain Mentah',
+        title: motif
+          ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})`
+          : matchedRoll.qrCode,
+        subtitle: `Roll #${matchedRoll.rollNumber} • ${formatQty(matchedRoll.yardInitial, 'yd')} • Rak ${matchedRoll.rackLocation}${
+          spk ? ` • ${spk.spkCode}` : ''
+        }`,
+        statusLabel: ROLL_STATUS_ID[matchedRoll.status],
+        recommendedTabs: [
+          { tab: 'gudang_kain', label: 'Buka Gudang Kain' },
+          { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
+        ],
+      });
+      return;
+    }
+
+    const matchedBatch = fgBatches.find(
+      (b) =>
+        normalizeQrPayload(b.batchQr) === clean ||
+        normalizeQrPayload(b.batchQr) === stripped
+    );
+    const matchedUnit = !matchedBatch
+      ? fgUnits.find(
+          (u) =>
+            normalizeQrPayload(u.unitQr) === clean ||
+            normalizeQrPayload(u.unitQr) === stripped
+        )
+      : undefined;
+    const parentBatch = matchedUnit
+      ? fgBatches.find((b) => b.id === matchedUnit.batchId)
+      : matchedBatch;
+
+    if (parentBatch) {
+      const spk = spks.find((s) => s.id === parentBatch.spkId);
+      const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+      const rawFgStatus = matchedUnit ? matchedUnit.status : parentBatch.status;
+      setScannedResult({
+        code: matchedUnit ? matchedUnit.unitQr : parentBatch.batchQr,
+        kindLabel: matchedUnit ? 'Unit Barang Jadi (Polybag)' : 'Batch Barang Jadi',
+        title: `${model?.modelName ?? 'Barang Jadi'} — Grade ${parentBatch.grade}`,
+        subtitle: `${spk?.spkCode ?? '-'} • Ukuran ${matchedUnit ? matchedUnit.sizeLabel : parentBatch.sizeLabel} • Rak ${parentBatch.rackLocation} • Stok ${parentBatch.inStockPcs} pcs`,
+        statusLabel: FG_STATUS_ID[rawFgStatus],
+        recommendedTabs: [
+          { tab: 'gudang_jadi', label: 'Buka Gudang Jadi' },
+          { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
+        ],
+      });
+      return;
+    }
+
+    const matchedInv = inventoryItems.find(
+      (item) => normalizeQrPayload(item.skuCode) === clean
+    );
+    if (matchedInv) {
+      setScannedResult({
+        code: matchedInv.skuCode,
+        kindLabel: 'Aksesoris & Sparepart',
+        title: matchedInv.name,
+        subtitle: `Stok tersedia: ${formatQty(matchedInv.currentStock, matchedInv.unit)}`,
+        statusLabel: INV_CATEGORY_ID[matchedInv.category],
+        recommendedTabs: [{ tab: 'aksesoris_sparepart', label: 'Buka Aksesoris' }],
+      });
+      return;
+    }
+
+    setScannedResult(null);
+    setNotFoundCode(clean);
+  };
+
+  const handleCloseAll = () => {
+    setScannedResult(null);
+    setNotFoundCode(null);
+    onClose();
+  };
+
+  if (!scannedResult && !notFoundCode) {
+    return (
+      <ScannerModal
+        open={open}
+        mode="single"
+        title="Scan QR Cepat Lintas Gudang"
+        subtitle="Pindai stiker QR Roll Kain, Barang Jadi, atau kode SKU Aksesoris"
+        onCommitBatch={(codes) => {
+          if (codes[0]) resolveScannedCode(codes[0]);
+        }}
+        onClose={handleCloseAll}
+      />
+    );
+  }
+
+  return (
+    <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+      <div className="alora-modal-enter w-full max-w-md overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between border-b border-alora-gold/25 bg-alora-navy px-4 py-3.5 text-white">
+          <div className="flex items-center gap-2">
+            <QrCode className="h-4 w-4 text-alora-gold-light" />
+            <h3 className="font-display text-sm font-semibold">Hasil Inspeksi Label QR</h3>
+          </div>
+          <button
+            type="button"
+            onClick={handleCloseAll}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+            aria-label="Tutup"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-5">
+          {scannedResult ? (
+            <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7A562D]">
+                  {scannedResult.kindLabel}
+                </span>
+                <StatusBadge label={scannedResult.statusLabel} tone="navy" />
+              </div>
+              <div className="font-mono text-sm font-bold text-alora-navy">
+                {scannedResult.code}
+              </div>
+              <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
+              <div className="text-xs text-[#5A6065]">{scannedResult.subtitle}</div>
+
+              <div className="space-y-2 pt-2">
+                {scannedResult.recommendedTabs
+                  .filter((t) => allowedTabs.includes(t.tab))
+                  .map((target) => (
+                    <button
+                      key={target.tab}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(target.tab);
+                        handleCloseAll();
+                      }}
+                      className="inline-flex min-h-11 w-full items-center justify-between rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                    >
+                      <span>{target.label}</span>
+                      <ArrowRight className="h-4 w-4 text-alora-gold-light" />
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900">
+              Kode QR <strong className="font-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, maupun aksesoris.
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setScannedResult(null);
+                setNotFoundCode(null);
+              }}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Scan QR Lain
+            </button>
+            <button
+              type="button"
+              onClick={handleCloseAll}
+              className="min-h-11 rounded-xl border border-alora-border bg-alora-stone px-4 py-2 text-xs font-medium text-[#474D52] hover:bg-alora-border/40"
+            >
+              Selesai
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

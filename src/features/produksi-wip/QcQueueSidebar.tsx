@@ -1,0 +1,181 @@
+import React from 'react';
+import type {
+  FabricMotif,
+  MasterModel,
+  ProductionSpk,
+  QcInspection,
+  SewingAssignment,
+  SpkMotifItem,
+  Worker,
+} from '../../types';
+import { formatDateWib, formatQty } from '../../utils/formatters';
+
+export interface InspectableAssignmentRow {
+  assignment: SewingAssignment;
+  uninspectedPcs: number;
+}
+
+export interface QcQueueSidebarProps {
+  rows: InspectableAssignmentRow[];
+  selectedId?: string;
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  models: MasterModel[];
+  fabricMotifs: FabricMotif[];
+  workers: Worker[];
+  onSelect: (assignmentId: string) => void;
+}
+
+export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
+  rows,
+  selectedId,
+  spks,
+  spkMotifs,
+  models,
+  fabricMotifs,
+  workers,
+  onSelect,
+}) => (
+  <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
+    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+      <h2 className="font-display text-sm font-bold text-[#14171A]">Pilih Garapan Penjahit</h2>
+    </div>
+    {rows.length === 0 ? (
+      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada garapan jahit untuk diperiksa.</div>
+    ) : (
+      <div className="max-h-[460px] divide-y divide-alora-border overflow-y-auto">
+        {rows.map(({ assignment, uninspectedPcs }) => {
+          const s = spks.find((x) => x.id === assignment.spkId);
+          const sm = spkMotifs.find((x) => x.id === assignment.spkMotifId);
+          const mtf = sm ? fabricMotifs.find((x) => x.id === sm.motifId) : undefined;
+          const mdl = s ? models.find((x) => x.id === s.modelId) : undefined;
+          const wrk = workers.find((x) => x.id === assignment.workerId);
+          const isSelected = assignment.id === selectedId;
+
+          return (
+            <button
+              key={assignment.id}
+              type="button"
+              onClick={() => onSelect(assignment.id)}
+              className={`flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs transition ${
+                isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen/50'
+              }`}
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono font-bold text-alora-navy">{s?.spkCode}</span>
+                  <span className="font-semibold text-[#14171A]">{mdl?.modelName}</span>
+                </div>
+                <div className="mt-0.5 text-[#474D52]">{mtf?.motifName} ({mtf?.colorVariant})</div>
+                <div className="mt-0.5 text-[11px] text-[#5A6065]">
+                  {wrk?.fullName} • {(s?.titikKancing ?? 0) > 0 ? `${s?.titikKancing} Titik` : 'Tanpa Kancing'}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <span
+                  className={`inline-block rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
+                    uninspectedPcs > 0 ? 'bg-alora-navy text-white' : 'bg-emerald-50 text-emerald-800'
+                  }`}
+                >
+                  {uninspectedPcs} Pcs
+                </span>
+                <div className="mt-0.5 text-[10px] text-[#5A6065]">Belum QC</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    )}
+  </div>
+);
+
+export const QcInspectionHistoryTable: React.FC<{
+  qcInspections: QcInspection[];
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  fabricMotifs: FabricMotif[];
+  sewingAssignments: SewingAssignment[];
+  workers: Worker[];
+}> = ({ qcInspections, spks, spkMotifs, fabricMotifs, sewingAssignments, workers }) => (
+  <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
+    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+      <h3 className="font-display text-sm font-bold text-[#14171A]">
+        Riwayat Pemeriksaan QC ({qcInspections.length})
+      </h3>
+    </div>
+
+    {qcInspections.length === 0 ? (
+      <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada riwayat pemeriksaan QC.</div>
+    ) : (
+      <>
+        <div className="divide-y divide-alora-border md:hidden">
+          {qcInspections.map((q) => {
+            const spk = spks.find((s) => s.id === q.spkId);
+            const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
+            const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+            const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
+            const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+            return (
+              <div key={q.id} className="space-y-1.5 p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-alora-navy">{spk?.spkCode} — {mtf?.motifName}</span>
+                  <span className="font-mono text-[11px] text-[#5A6065]">{formatDateWib(q.inspectedAt)}</span>
+                </div>
+                <div className="font-medium text-[#14171A]">{wrk?.fullName ?? '-'}</div>
+                <div className="flex flex-wrap gap-2 font-mono text-[11px] tabular-nums">
+                  <span className="font-bold text-emerald-700">Grade A: {q.passedGradeAPcs}</span>
+                  <span className="text-amber-800">• Rwk: {q.reworkSeamPcs + q.reworkPanelPcs}</span>
+                  <span className="font-bold text-red-700">• Grade B: {q.gradeBKainPcs + q.gradeBJahitPcs}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <th className="px-4 py-2.5">Waktu</th>
+                <th className="px-4 py-2.5">SPK &amp; Motif</th>
+                <th className="px-4 py-2.5">Penjahit</th>
+                <th className="px-4 py-2.5 text-right">Grade A</th>
+                <th className="px-4 py-2.5 text-right">Rework (0m / Panel)</th>
+                <th className="px-4 py-2.5 text-right">Grade B (Kain / Jahit)</th>
+                <th className="px-4 py-2.5">Catatan</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-alora-border">
+              {qcInspections.map((q) => {
+                const spk = spks.find((s) => s.id === q.spkId);
+                const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
+                const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
+                const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+
+                return (
+                  <tr key={q.id} className="hover:bg-alora-linen/40">
+                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#5A6065]">{formatDateWib(q.inspectedAt, true)}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
+                      <span className="text-[#14171A]">{mtf?.motifName}</span>
+                    </td>
+                    <td className="px-4 py-2.5 text-[#14171A]">{wrk?.fullName ?? '-'}</td>
+                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-700">{q.passedGradeAPcs}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-800">
+                      {q.reworkSeamPcs} / {q.reworkPanelPcs} {q.permakMetersUsed > 0 ? `(${formatQty(q.permakMetersUsed, 'm')})` : ''}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-red-700">
+                      {q.gradeBKainPcs} / {q.gradeBJahitPcs}
+                    </td>
+                    <td className="px-4 py-2.5 text-[#5A6065]">{q.notes || '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )}
+  </div>
+);

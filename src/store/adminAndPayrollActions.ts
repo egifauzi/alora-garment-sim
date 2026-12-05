@@ -1,0 +1,196 @@
+import {
+  computePieceRateGrossRp,
+  markPayrollRangePaid,
+  recalculateUnpaidLedgerForModel,
+} from '../domain/payrollEngine';
+import type {
+  ActionResult,
+  CompanySettings,
+  MasterModel,
+  PayrollRun,
+  UserProfile,
+  UserRole,
+  Worker,
+  WorkerType,
+} from '../types';
+import { makeAuditLog } from './fabricActions';
+import type { AloraDataset, UpsertModelPayload } from './storeTypes';
+
+export function applyAdminAndPayrollHelpers(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  op:
+    | { kind: 'settings'; patch: Partial<Omit<CompanySettings, 'id' | 'updatedAt'>> }
+    | { kind: 'settle_roll_price'; rollIds: string[]; pricePerYardRp: number }
+    | { kind: 'upsert_model'; payload: UpsertModelPayload }
+    | {
+        kind: 'upsert_worker';
+        id?: string;
+        workerCode: string;
+        fullName: string;
+        workerType: WorkerType;
+        mandorGroup: string;
+        phone: string;
+        isActive?: boolean;
+      }
+    | {
+        kind: 'update_user';
+        userId: string;
+        role: UserRole;
+        extraCapabilities: UserRole[];
+        isActive: boolean;
+      }
+    | {
+        kind: 'adjust_ledger';
+        rowId: string;
+        unitRateRp?: number;
+        adjustmentRp: number;
+        adjustmentNote?: string;
+      }
+    | { kind: 'commit_payroll'; fromDate: string; toDate: string; notes?: string }
+): ActionResult<{
+  next: AloraDataset;
+  model?: MasterModel;
+  worker?: Worker;
+  payrollRun?: PayrollRun;
+}> {
+  const now = new Date().toISOString();
+
+  if (op.kind === 'settings') {
+    return {
+      ok: true,
+      message: 'Pengaturan perusahaan Alora Garment berhasil diperbarui.',
+      data: { next: { ...state, companySettings: { ...state.companySettings, ...op.patch, updatedAt: now } } },
+    };
+  }
+
+  if (op.kind === 'settle_roll_price') {
+    if (op.pricePerYardRp < 0) return { ok: false, message: 'Harga per yard tidak valid.' };
+    const idSet = new Set(op.rollIds);
+    return {
+      ok: true,
+      message: 'Harga faktur kain berhasil dikonfirmasi Finance.',
+      data: {
+        next: {
+          ...state,
+          fabricRolls: state.fabricRolls.map((r) =>
+            idSet.has(r.id) ? { ...r, pricePerYardRp: op.pricePerYardRp, priceStatus: 'confirmed' as const } : r
+          ),
+        },
+      },
+    };
+  }
+
+  if (op.kind === 'upsert_model') {
+    const p = op.payload;
+    if (!p.modelCode.trim() || !p.modelName.trim()) {
+      return { ok: false, message: 'Kode dan nama model wajib diisi.' };
+    }
+    const existing = p.id ? state.models.find((m) => m.id === p.id) : undefined;
+    const model: MasterModel = {
+      id: existing?.id ?? `mdl-${Date.now()}`,
+      modelCode: p.modelCode.trim().toUpperCase(),
+      modelName: p.modelName.trim(),
+      category: p.category.trim() || 'Reguler',
+      samplePhotoUrl: p.samplePhotoUrl ?? existing?.samplePhotoUrl ?? '',
+      closureType: p.closureType,
+      titikKancing: p.closureType === 'button' ? Math.max(0, p.titikKancing) : 0,
+      sewingRateRp: Math.max(0, p.sewingRateRp),
+      cmtRateRp: Math.max(0, p.cmtRateRp),
+      lubangRatePerTitikRp: Math.max(0, p.lubangRatePerTitikRp),
+      pasangRatePerTitikRp: Math.max(0, p.pasangRatePerTitikRp),
+      sellingPriceEstimateRp: Math.max(0, p.sellingPriceEstimateRp),
+      isActive: true,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    const nextModels = existing ? state.models.map((m) => (m.id === model.id ? model : m)) : [...state.models, model];
+    const nextLedger = recalculateUnpaidLedgerForModel({ ledger: state.pieceRateLedger, model, workers: state.workers });
+    return {
+      ok: true,
+      message: `Master model ${model.modelName} & tarif borongan disimpan.`,
+      data: { model, next: { ...state, models: nextModels, pieceRateLedger: nextLedger } },
+    };
+  }
+
+  if (op.kind === 'upsert_worker') {
+    if (!op.workerCode.trim() || !op.fullName.trim()) {
+      return { ok: false, message: 'Kode dan nama pekerja wajib diisi.' };
+    }
+    const existing = op.id ? state.workers.find((w) => w.id === op.id) : undefined;
+    const worker: Worker = {
+      id: existing?.id ?? `wrk-${Date.now()}`,
+      workerCode: op.workerCode.trim().toUpperCase(),
+      fullName: op.fullName.trim(),
+      workerType: op.workerType,
+      mandorGroup: op.mandorGroup.trim() || 'Mandor Blok A',
+      phone: op.phone.trim(),
+      isActive: op.isActive ?? existing?.isActive ?? true,
+      createdAt: existing?.createdAt ?? now,
+    };
+    const nextWorkers = existing ? state.workers.map((w) => (w.id === worker.id ? worker : w)) : [...state.workers, worker];
+    return { ok: true, message: `Data pekerja ${worker.fullName} berhasil disimpan.`, data: { worker, next: { ...state, workers: nextWorkers } } };
+  }
+
+  if (op.kind === 'update_user') {
+    return {
+      ok: true,
+      message: 'Hak akses pengguna berhasil diperbarui.',
+      data: {
+        next: {
+          ...state,
+          users: state.users.map((u) =>
+            u.id === op.userId ? { ...u, role: op.role, extraCapabilities: op.extraCapabilities, isActive: op.isActive } : u
+          ),
+        },
+      },
+    };
+  }
+
+  if (op.kind === 'adjust_ledger') {
+    const row = state.pieceRateLedger.find((r) => r.id === op.rowId);
+    if (!row) return { ok: false, message: 'Baris upah borongan tidak ditemukan.' };
+    if (row.status === 'paid') return { ok: false, message: 'Baris yang sudah Dibayar terkunci.' };
+    const unitRate = op.unitRateRp !== undefined ? Math.max(0, op.unitRateRp) : row.unitRateRp;
+    const gross = computePieceRateGrossRp({
+      roleCategory: row.roleCategory,
+      qtyPcs: row.qtyPcs,
+      titikKancing: row.titikKancing,
+      unitRateRp: unitRate,
+      adjustmentRp: op.adjustmentRp,
+    });
+    return {
+      ok: true,
+      message: 'Tarif / koreksi item borongan diperbarui.',
+      data: {
+        next: {
+          ...state,
+          pieceRateLedger: state.pieceRateLedger.map((r) =>
+            r.id === row.id ? { ...r, unitRateRp: unitRate, adjustmentRp: op.adjustmentRp, adjustmentNote: op.adjustmentNote, grossPayRp: gross } : r
+          ),
+        },
+      },
+    };
+  }
+
+  const paidRes = markPayrollRangePaid({
+    ledger: state.pieceRateLedger,
+    existingRuns: state.payrollRuns,
+    workers: state.workers,
+    fromDate: op.fromDate,
+    toDate: op.toDate,
+    paidBy: actor?.fullName ?? 'Finance / Owner',
+    notes: op.notes,
+    nowIso: now,
+  });
+  if (!paidRes.ok || !paidRes.data) return { ok: false, message: paidRes.message };
+  const log = makeAuditLog(actor, 'COMMIT_PAYROLL', 'payroll_runs', paidRes.data.payrollRun.id, paidRes.message);
+  return {
+    ok: true,
+    message: paidRes.message,
+    data: {
+      payrollRun: paidRes.data.payrollRun,
+      next: { ...state, pieceRateLedger: paidRes.data.updatedLedger, payrollRuns: [paidRes.data.payrollRun, ...state.payrollRuns], auditLogs: [log, ...state.auditLogs] },
+    },
+  };
+}

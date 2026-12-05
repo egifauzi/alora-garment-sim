@@ -1,0 +1,291 @@
+import type {
+  CustomerReturn,
+  FabricMotif,
+  FabricRoll,
+  FactoryValuationReport,
+  FinishedGoodsBatch,
+  InventoryItem,
+  InventoryTransaction,
+  MasterModel,
+  OutboundLog,
+  PieceRateLedgerRow,
+  ProductionSpk,
+  QcInspection,
+  SpkMotifItem,
+  SpkMotifValuation,
+  WasteLog,
+} from '../types';
+import { toWibDateKey } from '../utils/formatters';
+
+export interface ValuationLedgerInput {
+  models: MasterModel[];
+  motifs: FabricMotif[];
+  rolls: FabricRoll[];
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  qcInspections: QcInspection[];
+  fgBatches: FinishedGoodsBatch[];
+  outboundLogs: OutboundLog[];
+  customerReturns: CustomerReturn[];
+  inventoryItems: InventoryItem[];
+  inventoryTransactions: InventoryTransaction[];
+  pieceRateLedger: PieceRateLedgerRow[];
+  wasteLogs: WasteLog[];
+  periodFilter?: { fromDate?: string; toDate?: string };
+}
+
+function prorateExact(totalRp: number, weights: number[]): number[] {
+  if (weights.length === 0) return [];
+  const sumW = weights.reduce((acc, w) => acc + Math.max(0, w), 0);
+  const shares: number[] = [];
+  let running = 0;
+  for (let i = 0; i < weights.length; i++) {
+    if (i === weights.length - 1) {
+      shares.push(totalRp - running);
+    } else {
+      const part =
+        sumW > 0 ? (totalRp * Math.max(0, weights[i])) / sumW : totalRp / weights.length;
+      shares.push(part);
+      running += part;
+    }
+  }
+  return shares;
+}
+
+function withinPeriod(isoOrDate: string, filter?: { fromDate?: string; toDate?: string }): boolean {
+  if (!filter?.fromDate && !filter?.toDate) return true;
+  const key = isoOrDate.length === 10 ? isoOrDate : toWibDateKey(isoOrDate);
+  if (filter.fromDate && key < filter.fromDate) return false;
+  if (filter.toDate && key > filter.toDate) return false;
+  return true;
+}
+
+export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryValuationReport {
+  const motifMap = new Map(input.motifs.map((m) => [m.id, m]));
+  const modelMap = new Map(input.models.map((m) => [m.id, m]));
+  const validSpkIds = new Set(input.spks.map((s) => s.id));
+
+  const rawFabricInStockRp = input.rolls
+    .filter((r) => r.status === 'in_stock' || r.status === 'pending_scan_in')
+    .reduce((sum, r) => sum + r.yardInitial * r.pricePerYardRp, 0);
+
+  const accessoriesInStockRp = input.inventoryItems.reduce(
+    (sum, item) => sum + item.currentStock * item.unitPriceRp,
+    0
+  );
+
+  const unallocatedFloorSuppliesRp = input.inventoryTransactions
+    .filter((tx) => tx.txType === 'out' && tx.allocationTarget === 'umum')
+    .reduce((sum, tx) => sum + tx.qty * tx.unitPriceRp, 0);
+
+  const wasteMajunSoldRevenueRp = input.wasteLogs
+    .filter((w) => w.status === 'sold' && withinPeriod(w.soldDate ?? w.createdAt, input.periodFilter))
+    .reduce((sum, w) => sum + w.soldAmountRp, 0);
+
+  let grossFabricIssuedToSpkRp = 0;
+  let netAllocatedSpkAccessoriesRp = 0;
+  let totalEarnedPieceRateLaborRp = 0;
+  let quarantineAndSupplierClaimRp = 0;
+  let preQcWipRp = 0;
+  let postQcTransitAndReturnRp = 0;
+  let fgReadyGradeARp = 0;
+  let fgReadyGradeBRp = 0;
+  let netShippedCogsRp = 0;
+  const motifBreakdowns: SpkMotifValuation[] = [];
+
+  for (const spk of input.spks) {
+    const motifsInSpk = input.spkMotifs.filter((sm) => sm.spkId === spk.id);
+    const spkRolls = input.rolls.filter((r) => r.spkId === spk.id);
+    const spkAccNetRp = input.inventoryTransactions
+      .filter((tx) => tx.allocationTarget === 'spk' && tx.spkId === spk.id)
+      .reduce((sum, tx) => {
+        if (tx.txType === 'out') return sum + tx.qty * tx.unitPriceRp;
+        if (tx.txType === 'return_from_spk') return sum - tx.qty * tx.unitPriceRp;
+        return sum;
+      }, 0);
+    netAllocatedSpkAccessoriesRp += spkAccNetRp;
+
+    if (motifsInSpk.length === 0) {
+      for (const r of spkRolls) {
+        const gross = r.yardInitial * r.pricePerYardRp;
+        const retRp = Math.min(Math.max(0, r.yardReturned), r.yardInitial) * r.pricePerYardRp;
+        grossFabricIssuedToSpkRp += gross;
+        quarantineAndSupplierClaimRp += retRp;
+        preQcWipRp += gross - retRp;
+      }
+      preQcWipRp += spkAccNetRp;
+      continue;
+    }
+
+    const rollsBySpkMotif = new Map<string, FabricRoll[]>(motifsInSpk.map((sm) => [sm.id, []]));
+    for (const r of spkRolls) {
+      const target = motifsInSpk.find((sm) => sm.motifId === r.motifId) ?? motifsInSpk[0];
+      rollsBySpkMotif.get(target.id)!.push(r);
+    }
+
+    const motifStats = motifsInSpk.map((sm) => {
+      let grossRp = 0;
+      let retRp = 0;
+      let netYards = 0;
+      for (const r of rollsBySpkMotif.get(sm.id) ?? []) {
+        const rGross = r.yardInitial * r.pricePerYardRp;
+        const rRetYards = Math.min(Math.max(0, r.yardReturned), r.yardInitial);
+        grossRp += rGross;
+        retRp += rRetYards * r.pricePerYardRp;
+        netYards += r.yardInitial - rRetYards;
+      }
+      return { sm, grossRp, retRp, netFabricRp: grossRp - retRp, netYards, cutPcs: Math.max(0, sm.totalCutPcs) };
+    });
+
+    const allCut = motifStats.every((st) => st.cutPcs > 0);
+    const accShares = prorateExact(
+      spkAccNetRp,
+      allCut ? motifStats.map((s) => s.cutPcs) : motifStats.map((s) => s.netYards)
+    );
+
+    motifStats.forEach((st, idx) => {
+      const { sm, grossRp, retRp, netFabricRp, netYards, cutPcs } = st;
+      const allocAccRp = accShares[idx];
+      const materialPoolRp = netFabricRp + allocAccRp;
+      grossFabricIssuedToSpkRp += grossRp;
+      quarantineAndSupplierClaimRp += retRp;
+
+      const qcs = input.qcInspections.filter((q) => q.spkMotifId === sm.id);
+      const rawQa = qcs.reduce((s, q) => s + Math.max(0, q.passedGradeAPcs), 0);
+      const rawQb = qcs.reduce((s, q) => s + Math.max(0, q.gradeBKainPcs) + Math.max(0, q.gradeBJahitPcs), 0);
+      const qa0 = Math.min(rawQa, cutPcs);
+      const qb0 = Math.min(rawQb, Math.max(0, cutPcs - qa0));
+      const preQcPcs = Math.max(0, cutPcs - qa0 - qb0);
+
+      const ledgerRows = input.pieceRateLedger.filter((lr) => lr.spkId === spk.id && lr.spkMotifId === sm.id);
+      const laborARp = ledgerRows.filter((lr) => lr.gradeAttributed === 'A').reduce((s, lr) => s + lr.grossPayRp, 0);
+      const laborBRp = ledgerRows.filter((lr) => lr.gradeAttributed === 'B').reduce((s, lr) => s + lr.grossPayRp, 0);
+      totalEarnedPieceRateLaborRp += laborARp + laborBRp;
+
+      const matARp = cutPcs > 0 ? (materialPoolRp * qa0) / cutPcs : 0;
+      const matBRp = cutPcs > 0 ? (materialPoolRp * qb0) / cutPcs : 0;
+      const matPreRp = materialPoolRp - matARp - matBRp;
+      const poolA0 = matARp + laborARp;
+      const poolB0 = matBRp + laborBRp;
+
+      const mRets = input.customerReturns.filter((cr) => cr.spkMotifId === sm.id);
+      const retPendA = mRets.filter((c) => c.status === 'pending_qc' && c.originalGrade === 'A').reduce((s, c) => s + c.qtyPcs, 0);
+      const retPendB = mRets.filter((c) => c.status === 'pending_qc' && c.originalGrade === 'B').reduce((s, c) => s + c.qtyPcs, 0);
+      const retSameA = mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'A' && (c.finalGrade ?? 'A') === 'A').reduce((s, c) => s + c.qtyPcs, 0);
+      const retSameB = mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'B' && (c.finalGrade ?? 'B') === 'B').reduce((s, c) => s + c.qtyPcs, 0);
+      const downAToB = Math.min(qa0, mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'A' && c.finalGrade === 'B').reduce((s, c) => s + c.qtyPcs, 0));
+
+      const xferCost = qa0 > 0 ? (poolA0 * downAToB) / qa0 : 0;
+      const qaFinal = qa0 - downAToB;
+      const qbFinal = qb0 + downAToB;
+      const poolA = poolA0 - xferCost;
+      const poolB = poolB0 + xferCost;
+
+      const outA = input.outboundLogs.filter((o) => o.spkMotifId === sm.id && o.grade === 'A').reduce((s, o) => s + o.qtyPcs, 0);
+      const outB = input.outboundLogs.filter((o) => o.spkMotifId === sm.id && o.grade === 'B').reduce((s, o) => s + o.qtyPcs, 0);
+      const netShipA = Math.min(qaFinal, Math.max(0, outA - retPendA - retSameA - downAToB));
+      const netShipB = Math.min(qbFinal, Math.max(0, outB - retPendB - retSameB));
+
+      const bStockA = input.fgBatches.filter((b) => b.spkMotifId === sm.id && b.grade === 'A' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
+      const bStockB = input.fgBatches.filter((b) => b.spkMotifId === sm.id && b.grade === 'B' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
+      const readyA = Math.min(Math.max(0, qaFinal - netShipA), bStockA);
+      const readyB = Math.min(Math.max(0, qbFinal - netShipB), bStockB);
+
+      const shipARp = qaFinal > 0 ? (poolA * netShipA) / qaFinal : 0;
+      const readyARp = qaFinal > 0 ? (poolA * readyA) / qaFinal : 0;
+      const transitARp = poolA - shipARp - readyARp;
+      const shipBRp = qbFinal > 0 ? (poolB * netShipB) / qbFinal : 0;
+      const readyBRp = qbFinal > 0 ? (poolB * readyB) / qbFinal : 0;
+      const transitBRp = poolB - shipBRp - readyBRp;
+
+      preQcWipRp += matPreRp;
+      postQcTransitAndReturnRp += transitARp + transitBRp;
+      fgReadyGradeARp += readyARp;
+      fgReadyGradeBRp += readyBRp;
+      netShippedCogsRp += shipARp + shipBRp;
+
+      motifBreakdowns.push({
+        spkId: spk.id,
+        spkCode: spk.spkCode,
+        spkMotifId: sm.id,
+        motifId: sm.motifId,
+        motifName: motifMap.get(sm.motifId)?.motifName ?? sm.motifId,
+        cutPcs,
+        netFabricYards: netYards,
+        grossFabricIssuedRp: grossRp,
+        quarantineReturnRp: retRp,
+        netFabricUsedRp: netFabricRp,
+        allocatedAccessoriesRp: allocAccRp,
+        materialPoolRp,
+        earnedLaborGradeARp: laborARp,
+        earnedLaborGradeBRp: laborBRp,
+        unitMaterialCostExact: cutPcs > 0 ? materialPoolRp / cutPcs : 0,
+        unitHppGradeAExact: qaFinal > 0 ? poolA / qaFinal : 0,
+        unitHppGradeBExact: qbFinal > 0 ? poolB / qbFinal : 0,
+        preQcPcs,
+        transitGradeAPcs: Math.max(0, qaFinal - netShipA - readyA),
+        transitGradeBPcs: Math.max(0, qbFinal - netShipB - readyB),
+        fgReadyGradeAPcs: readyA,
+        fgReadyGradeBPcs: readyB,
+        netShippedGradeAPcs: netShipA,
+        netShippedGradeBPcs: netShipB,
+        returnPendingQcPcs: retPendA + retPendB,
+        preQcWipRp: matPreRp,
+        postQcTransitAndReturnRp: transitARp + transitBRp,
+        fgReadyGradeARp: readyARp,
+        fgReadyGradeBRp: readyBRp,
+        shippedCogsRp: shipARp + shipBRp,
+      });
+    });
+  }
+
+  for (const lr of input.pieceRateLedger) {
+    if (validSpkIds.has(lr.spkId) && !input.spkMotifs.some((sm) => sm.id === lr.spkMotifId && sm.spkId === lr.spkId)) {
+      totalEarnedPieceRateLaborRp += lr.grossPayRp;
+      postQcTransitAndReturnRp += lr.grossPayRp;
+    }
+  }
+
+  const totalSpkInputsExactRp = grossFabricIssuedToSpkRp + netAllocatedSpkAccessoriesRp + totalEarnedPieceRateLaborRp;
+  const totalSpkAccountedExactRp = quarantineAndSupplierClaimRp + preQcWipRp + postQcTransitAndReturnRp + fgReadyGradeARp + fgReadyGradeBRp + netShippedCogsRp;
+
+  const spkToModel = new Map(input.spks.map((s) => [s.id, s.modelId]));
+  const shippedByModel = new Map<string, number>();
+  for (const ob of input.outboundLogs) {
+    if (!withinPeriod(ob.shippedAt, input.periodFilter)) continue;
+    const mId = spkToModel.get(ob.spkId);
+    if (mId) shippedByModel.set(mId, (shippedByModel.get(mId) ?? 0) + ob.qtyPcs);
+  }
+
+  return {
+    rawFabricInStockRp,
+    accessoriesInStockRp,
+    grossFabricIssuedToSpkRp,
+    netAllocatedSpkAccessoriesRp,
+    totalEarnedPieceRateLaborRp,
+    quarantineAndSupplierClaimRp,
+    preQcWipRp,
+    postQcTransitAndReturnRp,
+    fgReadyGradeARp,
+    fgReadyGradeBRp,
+    fgReadyTotalRp: fgReadyGradeARp + fgReadyGradeBRp,
+    netShippedCogsRp,
+    totalSpkInputsExactRp,
+    totalSpkAccountedExactRp,
+    conservationDriftExactRp: totalSpkInputsExactRp - totalSpkAccountedExactRp,
+    unallocatedFloorSuppliesRp,
+    wasteMajunSoldRevenueRp,
+    unpaidPayrollLiabilityRp: input.pieceRateLedger.filter((r) => r.status === 'unpaid').reduce((s, r) => s + r.grossPayRp, 0),
+    paidPayrollDisbursedRp: input.pieceRateLedger.filter((r) => r.status === 'paid').reduce((s, r) => s + r.grossPayRp, 0),
+    motifBreakdowns,
+    bestSellerModels: Array.from(shippedByModel.entries())
+      .map(([modelId, shippedPcs]) => ({
+        modelId,
+        modelCode: modelMap.get(modelId)?.modelCode ?? modelId,
+        modelName: modelMap.get(modelId)?.modelName ?? 'Model',
+        shippedPcs,
+        estimatedRevenueRp: shippedPcs * (modelMap.get(modelId)?.sellingPriceEstimateRp ?? 0),
+      }))
+      .sort((a, b) => b.shippedPcs - a.shippedPcs),
+  };
+}

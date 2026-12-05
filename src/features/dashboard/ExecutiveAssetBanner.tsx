@@ -1,0 +1,186 @@
+import React from 'react';
+import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import type { NavTabId, UserProfile } from '../../types';
+import { formatQty, formatRp } from '../../utils/formatters';
+
+export interface ExecutiveAssetBannerProps {
+  companyName: string;
+  currentUser: UserProfile | null;
+  allowedTabs: NavTabId[];
+  totalFactoryAssetRp: number;
+  fabricAssetRp: number;
+  quarantineClaimRp: number;
+  accAssetRp: number;
+  wipAssetRp: number;
+  fgAssetRp: number;
+  netShippedCogsRp: number;
+  readyRollCount: number;
+  readyYards: number;
+  inventoryCount: number;
+  cutPcs: number;
+  preQcPcs: number;
+  transitPcs: number;
+  fgTotalPcs: number;
+  fgGradeA: number;
+  fgGradeB: number;
+  shippedPcs: number;
+  unitBalanced: boolean;
+  onNavigateTab: (tab: NavTabId) => void;
+}
+
+export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => {
+  const pct = (val: number) =>
+    p.totalFactoryAssetRp <= 0 ? '0%' : `${Math.round((val / p.totalFactoryAssetRp) * 100)}%`;
+
+  const pillars: Array<{
+    title: string;
+    amountRp: number;
+    share: string;
+    subtext: string;
+    shareClass: string;
+    subClass: string;
+    targetTab: NavTabId;
+  }> = [
+    {
+      title: '1. Aset Kain Gudang',
+      amountRp: p.fabricAssetRp,
+      share: pct(p.fabricAssetRp),
+      subtext: `${p.readyRollCount} roll siap (${formatQty(p.readyYards, 'yd')})${p.quarantineClaimRp > 0 ? ' + klaim retur' : ''}`,
+      shareClass: 'text-alora-gold-light',
+      subClass: 'text-slate-200',
+      targetTab: 'gudang_kain',
+    },
+    {
+      title: '2. Aksesoris & Part',
+      amountRp: p.accAssetRp,
+      share: pct(p.accAssetRp),
+      subtext: `${p.inventoryCount} item aksesoris, kemasan & jarum`,
+      shareClass: 'text-alora-gold-light',
+      subClass: 'text-slate-200',
+      targetTab: 'aksesoris_sparepart',
+    },
+    {
+      title: '3. WIP & Transit Produksi',
+      amountRp: p.wipAssetRp,
+      share: pct(p.wipAssetRp),
+      subtext: `${p.preQcPcs} WIP lantai + ${p.transitPcs} transit uap`,
+      shareClass: 'text-alora-gold-light',
+      subClass: 'text-slate-200',
+      targetTab: 'produksi_cutting_jahit',
+    },
+    {
+      title: '4. Barang Jadi Ready',
+      amountRp: p.fgAssetRp,
+      share: pct(p.fgAssetRp),
+      subtext: `${p.fgGradeA} Grade A • ${p.fgGradeB} Grade B`,
+      shareClass: 'text-emerald-300',
+      subClass: 'text-emerald-200',
+      targetTab: 'gudang_jadi',
+    },
+  ];
+
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-alora-gold/45 bg-alora-navy p-5 text-white shadow-sm sm:p-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 86% 16%, rgba(212, 175, 122, 0.24) 0%, transparent 52%), radial-gradient(circle at 12% 88%, rgba(181, 137, 90, 0.18) 0%, transparent 50%)',
+        }}
+      />
+      <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09]" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <pattern id="aloraExecBannerWeave" width="36" height="36" patternUnits="userSpaceOnUse">
+            <path d="M0 18H36M18 0V36" stroke="#D4AF7A" strokeWidth="0.6" />
+            <path d="M18 4L32 18L18 32L4 18Z" fill="none" stroke="#D4AF7A" strokeWidth="0.7" />
+            <circle cx="18" cy="18" r="1.4" fill="#B5895A" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#aloraExecBannerWeave)" />
+      </svg>
+
+      <div className="relative z-10 flex flex-col gap-4 border-b border-white/12 pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-alora-gold/40 bg-alora-navy-light px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-alora-gold-light">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Valuasi Real-Time • Khusus Owner &amp; Finance</span>
+          </div>
+          <h2 className="font-editorial mt-2.5 text-xl font-semibold text-alora-linen sm:text-2xl">
+            Total Nilai Aset Persediaan &amp; Produksi {p.companyName}
+          </h2>
+          <div className="mt-1 font-mono text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
+            {formatRp(p.totalFactoryAssetRp, p.currentUser)}
+          </div>
+        </div>
+
+        {p.allowedTabs.includes('laporan_valuasi') && (
+          <button
+            type="button"
+            onClick={() => p.onNavigateTab('laporan_valuasi')}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-alora-gold/50 bg-alora-navy-light px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-alora-gold lg:self-auto"
+          >
+            <span>Buka Laporan Valuasi &amp; HPP</span>
+            <ArrowRight className="h-4 w-4 text-alora-gold-light" />
+          </button>
+        )}
+      </div>
+
+      {/* 4 Frosted Atelier Glass Asset Pillars */}
+      <div className="relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {pillars.map((pillar) => {
+          const canJump = p.allowedTabs.includes(pillar.targetTab);
+          const inner = (
+            <>
+              <div className="flex items-center justify-between text-[11px] font-semibold text-alora-linen">
+                <span>{pillar.title}</span>
+                <span className={`font-mono tabular-nums ${pillar.shareClass}`}>{pillar.share}</span>
+              </div>
+              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-white">
+                {formatRp(pillar.amountRp, p.currentUser)}
+              </div>
+              <div className={`mt-0.5 text-[11px] ${pillar.subClass}`}>{pillar.subtext}</div>
+            </>
+          );
+          return canJump ? (
+            <button
+              key={pillar.title}
+              type="button"
+              onClick={() => p.onNavigateTab(pillar.targetTab)}
+              className="alora-glass-dark alora-glass-dark-interactive rounded-xl p-3.5 text-left"
+            >
+              {inner}
+            </button>
+          ) : (
+            <div key={pillar.title} className="alora-glass-dark rounded-xl p-3.5">
+              {inner}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-3.5 text-[11px] text-slate-200">
+        <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
+          <span className="font-sans font-semibold text-alora-gold-light">Alur Unit SPK:</span>
+          <span>{p.cutPcs} potong =</span>
+          <span className="rounded bg-white/10 px-2 py-0.5">{p.preQcPcs} WIP</span>
+          <span>+</span>
+          <span className="rounded bg-white/10 px-2 py-0.5">{p.transitPcs} transit</span>
+          <span>+</span>
+          <span className="rounded bg-white/10 px-2 py-0.5">{p.fgTotalPcs} siap jual</span>
+          <span>+</span>
+          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-200">
+            {p.shippedPcs} terkirim (HPP {formatRp(p.netShippedCogsRp, p.currentUser)})
+          </span>
+        </div>
+
+        {p.unitBalanced && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+            <CheckCircle2 className="h-3 w-3" />
+            <span>Unit Seimbang 100%</span>
+          </span>
+        )}
+      </div>
+    </section>
+  );
+};

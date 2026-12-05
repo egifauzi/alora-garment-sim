@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+*.log
+
+AKUN_LOGIN_DAN_DEV.md
+PANDUAN_SISTEM_ALORA_GARMENT.md

@@ -1,0 +1,295 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Plus, Printer } from 'lucide-react';
+import { ConfirmDialog } from '../../components/shared';
+import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
+import { useAloraStore } from '../../store/useAloraStore';
+import type { FabricMotif, FabricRoll } from '../../types';
+import { canViewFinancials, formatQty } from '../../utils/formatters';
+import { compressImageFile } from '../../utils/imageCompressor';
+import { FabricGrnFieldsGrid } from './FabricGrnFieldsGrid';
+import {
+  FabricGrnRollEditor,
+  NewFabricTypeForm,
+} from './FabricGrnRollEditor';
+import { padRollNum } from './fabricUiHelpers';
+
+interface FabricGrnPanelProps {
+  onNotify: (ok: boolean, text: string) => void;
+  onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
+}
+
+export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
+  onNotify,
+  onPrintRolls,
+}) => {
+  const {
+    currentUser,
+    fabricTypes,
+    fabricMotifs,
+    fabricRolls,
+    addFabricType,
+    receiveFabricRolls,
+  } = useAloraStore();
+
+  const [expanded, setExpanded] = useState(true);
+  const [showNewType, setShowNewType] = useState(false);
+
+  const [fabricTypeId, setFabricTypeId] = useState(fabricTypes[0]?.id ?? '');
+  const [motifName, setMotifName] = useState('');
+  const [colorVariant, setColorVariant] = useState('');
+  const [supplierName, setSupplierName] = useState('PT Tekstil Bandung Jaya');
+  const [rackLocation, setRackLocation] = useState('AREA-TERIMA');
+  const [minStockYards, setMinStockYards] = useState(120);
+  const [pendingFinance, setPendingFinance] = useState(
+    () => !canViewFinancials(currentUser)
+  );
+  const [pricePerYardRp, setPricePerYardRp] = useState(0);
+  const [forceNewLot, setForceNewLot] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoMeta, setPhotoMeta] = useState('');
+  const [rollYards, setRollYards] = useState<number[]>([100, 100]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [lastSaved, setLastSaved] = useState<{
+    motif: FabricMotif;
+    rolls: FabricRoll[];
+  } | null>(null);
+
+  useEffect(() => {
+    setPendingFinance(!canViewFinancials(currentUser));
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (fabricTypes.length === 0) {
+      if (fabricTypeId !== '') setFabricTypeId('');
+    } else if (!fabricTypes.some((t) => t.id === fabricTypeId)) {
+      setFabricTypeId(fabricTypes[0].id);
+    }
+  }, [fabricTypes, fabricTypeId]);
+
+  useEffect(() => {
+    if (lastSaved && !fabricMotifs.some((m) => m.id === lastSaved.motif.id)) {
+      setLastSaved(null);
+    }
+  }, [fabricMotifs, lastSaved]);
+
+  const selectedType = useMemo(
+    () => fabricTypes.find((t) => t.id === fabricTypeId),
+    [fabricTypes, fabricTypeId]
+  );
+
+  const resolution = useMemo(
+    () =>
+      resolveRepeatOrderMotif({
+        motifName: motifName.trim() || 'Motif Baru',
+        fabricTypeCode: selectedType?.code ?? 'KAIN',
+        incomingRollCount: Math.max(1, rollYards.length),
+        existingMotifs: fabricMotifs,
+        existingRolls: fabricRolls,
+        forceNewLot,
+      }),
+    [motifName, selectedType, rollYards.length, fabricMotifs, fabricRolls, forceNewLot]
+  );
+
+  const totalYards = useMemo(
+    () => rollYards.reduce((sum, y) => sum + (Number.isFinite(y) ? y : 0), 0),
+    [rollYards]
+  );
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      setPhotoUrl(compressed.dataUrl);
+      setPhotoMeta(
+        `${compressed.width}x${compressed.height}px • ${(compressed.sizeBytes / 1024).toFixed(0)} KB`
+      );
+    } catch (err) {
+      onNotify(false, err instanceof Error ? err.message : 'Gagal kompresi foto.');
+    }
+  };
+
+  const handleValidateBeforeConfirm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fabricTypeId) return onNotify(false, 'Pilih jenis bahan terlebih dahulu.');
+    if (!motifName.trim()) return onNotify(false, 'Nama motif wajib diisi.');
+    if (rollYards.length === 0 || rollYards.some((y) => !Number.isFinite(y) || y <= 0)) {
+      return onNotify(false, 'Setiap roll wajib memiliki panjang yard lebih dari 0.');
+    }
+    if (!pendingFinance && pricePerYardRp <= 0) {
+      return onNotify(false, 'Isi harga beli per yard atau centang Menunggu Nota.');
+    }
+    setConfirmOpen(true);
+  };
+
+  const handleExecuteGrn = () => {
+    setConfirmOpen(false);
+    const validYards = rollYards.filter((y) => Number.isFinite(y) && y > 0);
+    if (validYards.length === 0) return;
+
+    const effectivePrice = pendingFinance ? 0 : pricePerYardRp;
+    const effectiveStatus = pendingFinance ? 'pending_finance' : 'confirmed';
+
+    const res = receiveFabricRolls({
+      fabricTypeId,
+      motifName: motifName.trim(),
+      colorVariant: colorVariant.trim() || 'Standar',
+      photoUrl: photoUrl || undefined,
+      minStockYards,
+      supplierName: supplierName.trim() || 'Supplier Kain',
+      rackLocation: rackLocation.trim() || 'AREA-TERIMA',
+      rollYards: validYards,
+      rollCount: validYards.length,
+      yardPerRoll: validYards[0],
+      pricePerYardRp: effectivePrice,
+      priceStatus: effectiveStatus,
+      forceNewLot,
+    });
+
+    onNotify(res.ok, res.message);
+    if (res.ok && res.data) {
+      setLastSaved(res.data);
+      setMotifName('');
+      setColorVariant('');
+      setPricePerYardRp(0);
+      setPendingFinance(!canViewFinancials(currentUser));
+      setForceNewLot(false);
+      onPrintRolls(res.data.rolls, res.data.motif);
+    }
+  };
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+        <div>
+          <h3 className="font-display text-sm font-bold text-[#14171A]">
+            Registrasi Kain Masuk &amp; Label QR Roll
+          </h3>
+          <p className="text-xs text-[#5A6065]">
+            Catat yard tiap roll kain baru atau repeat order beserta stiker QR.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {lastSaved ? (
+            <button
+              type="button"
+              onClick={() => onPrintRolls(lastSaved.rolls, lastSaved.motif)}
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
+            >
+              <Printer className="h-3.5 w-3.5 text-alora-gold" />
+              <span>Cetak Ulang Label ({lastSaved.rolls.length})</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
+          >
+            {expanded ? (
+              <>
+                <ChevronUp className="h-4 w-4" />
+                <span>Tutup Form</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4" />
+                <span>Input Kain Masuk</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {expanded ? (
+        <div className="p-4 sm:p-5">
+          {showNewType ? (
+            <NewFabricTypeForm
+              onAdd={(code, name, desc) => {
+                const res = addFabricType(code, name, desc);
+                onNotify(res.ok, res.message);
+                if (res.ok && res.data) {
+                  setFabricTypeId(res.data.id);
+                  setShowNewType(false);
+                  return true;
+                }
+                return false;
+              }}
+              onClose={() => setShowNewType(false)}
+            />
+          ) : null}
+
+          <form onSubmit={handleValidateBeforeConfirm} className="space-y-4">
+            <FabricGrnFieldsGrid
+              fabricTypes={fabricTypes}
+              fabricMotifs={fabricMotifs}
+              fabricTypeId={fabricTypeId}
+              onChangeFabricTypeId={setFabricTypeId}
+              onToggleNewType={() => setShowNewType((v) => !v)}
+              motifName={motifName}
+              onChangeMotifName={setMotifName}
+              colorVariant={colorVariant}
+              onChangeColorVariant={setColorVariant}
+              supplierName={supplierName}
+              onChangeSupplierName={setSupplierName}
+              rackLocation={rackLocation}
+              onChangeRackLocation={setRackLocation}
+              minStockYards={minStockYards}
+              onChangeMinStockYards={setMinStockYards}
+              pendingFinance={pendingFinance}
+              onChangePendingFinance={setPendingFinance}
+              pricePerYardRp={pricePerYardRp}
+              onChangePricePerYardRp={setPricePerYardRp}
+              photoUrl={photoUrl}
+              photoMeta={photoMeta}
+              onPhotoUpload={handlePhotoUpload}
+            />
+
+            <FabricGrnRollEditor
+              selectedType={selectedType}
+              resolution={resolution}
+              forceNewLot={forceNewLot}
+              onChangeForceNewLot={setForceNewLot}
+              rollYards={rollYards}
+              onChangeRollYards={setRollYards}
+              totalYards={totalYards}
+            />
+
+            <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-xs text-[#5A6065] tabular-nums">
+                Total akan dibuat:{' '}
+                <strong className="font-mono text-[#14171A]">
+                  {rollYards.length} Roll ({formatQty(totalYards, 'Yard')})
+                </strong>
+              </span>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                <Plus className="h-4 w-4 text-alora-gold" />
+                <span>Simpan Kain Masuk &amp; Cetak Label QR</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Simpan Registrasi Kain Masuk"
+        description="Roll kain baru akan masuk daftar tunggu scan rak dan langsung membuka jendela cetak stiker QR."
+        confirmLabel="Simpan & Cetak QR"
+        details={[
+          { label: 'Motif & Warna', value: `${motifName.trim()} (${colorVariant.trim() || 'Standar'})` },
+          {
+            label: 'Kode Motif & Roll',
+            value: `${resolution.motifCode} (${padRollNum(resolution.startRollNumber)}–${padRollNum(resolution.endRollNumber)})`,
+          },
+          { label: 'Total Roll / Yard', value: `${rollYards.length} Roll • ${formatQty(totalYards, 'Yard')}` },
+          { label: 'Status Harga Beli', value: pendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },
+        ]}
+        onConfirm={handleExecuteGrn}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </div>
+  );
+};

@@ -1,0 +1,244 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Layers,
+  Lock,
+  Mail,
+  Phone,
+  QrCode,
+  ShieldCheck,
+} from 'lucide-react';
+import { AloraLogo } from '../../components/brand/AloraLogo';
+import { useAloraStore } from '../../store/useAloraStore';
+
+export const LoginPage: React.FC = () => {
+  const { companySettings, loginWithCredentials } = useAloraStore();
+  const [email, setEmail] = useState('');
+  const [pinOrPassword, setPinOrPassword] = useState('');
+  const [showPin, setShowPin] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (!email.trim() || !pinOrPassword.trim()) {
+      setErrorMsg('Email kerja dan PIN / kata sandi wajib diisi.');
+      return;
+    }
+
+    const res = loginWithCredentials(email, pinOrPassword);
+    if (!res.ok) {
+      setErrorMsg(res.message);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-[#DCD6C8] bg-white shadow-sm lg:grid-cols-12">
+        {/* Left Brand Panel */}
+        <div className="relative flex flex-col justify-between overflow-hidden bg-alora-navy p-7 text-white sm:p-10 lg:col-span-5">
+          {/* Soft Warm-Gold Radial Light */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 20% 18%, rgba(212, 175, 122, 0.24) 0%, transparent 56%), radial-gradient(circle at 86% 84%, rgba(181, 137, 90, 0.18) 0%, transparent 52%)',
+            }}
+          />
+
+          {/* Subtle Geometric Fabric-Weave SVG Pattern */}
+          <svg
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.11]"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <pattern
+                id="aloraWeavePattern"
+                width="36"
+                height="36"
+                patternUnits="userSpaceOnUse"
+              >
+                <path d="M0 18H36M18 0V36" stroke="#D4AF7A" strokeWidth="0.6" />
+                <path
+                  d="M18 4L32 18L18 32L4 18Z"
+                  fill="none"
+                  stroke="#D4AF7A"
+                  strokeWidth="0.7"
+                />
+                <circle cx="18" cy="18" r="1.4" fill="#B5895A" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#aloraWeavePattern)" />
+          </svg>
+
+          <div className="relative z-10 space-y-6">
+            {/* Frosted Atelier Glass Identity Plaque */}
+            <div className="alora-glass-dark rounded-2xl p-5">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-alora-gold/40 bg-alora-navy-dark/80">
+                  <AloraLogo variant="navy" size="md" showWordmark={false} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-alora-gold-light sm:text-[11px]">
+                    Inventory &amp; Production System
+                  </p>
+                  <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium text-alora-linen">
+                    <span className="h-1.5 w-1.5 rounded-full bg-alora-gold-light" />
+                    <span>Manajemen Produksi Garmen</span>
+                  </div>
+                </div>
+              </div>
+
+              <h1 className="font-editorial mt-5 text-3xl font-bold leading-[1.06] text-white sm:text-4xl">
+                {companySettings.companyName}
+              </h1>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3.5 text-xs text-alora-linen">
+                <span>{companySettings.address}</span>
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-alora-gold-light">
+                  <Phone className="h-3.5 w-3.5" />
+                  {companySettings.phone}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div className="h-px flex-1 bg-alora-gold/45" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-alora-gold-light" />
+              <div className="h-px w-10 bg-alora-gold/25" />
+            </div>
+
+            <ul className="space-y-3.5 text-[13px] text-[#E6E2D8]">
+              <li className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-gold/30 bg-alora-navy-light text-alora-gold-light">
+                  <QrCode className="h-4 w-4" />
+                </span>
+                <span className="leading-snug">
+                  Label QR roll kain mentah &amp; stok barang jadi
+                </span>
+              </li>
+              <li className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-gold/30 bg-alora-navy-light text-alora-gold-light">
+                  <Layers className="h-4 w-4" />
+                </span>
+                <span className="leading-snug">
+                  Kendali alur meja gelar, jahit, kancing, QC hingga uap
+                </span>
+              </li>
+              <li className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-gold/30 bg-alora-navy-light text-alora-gold-light">
+                  <ShieldCheck className="h-4 w-4" />
+                </span>
+                <span className="leading-snug">
+                  Laporan persediaan, HPP seri &amp; upah sesuai wewenang divisi
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="relative z-10 mt-8 border-t border-white/12 pt-3.5 text-[11px] text-slate-300">
+            Zona Waktu Pencatatan Buku Besar: <span className="font-mono text-alora-gold-light">Asia/Jakarta (WIB)</span>
+          </div>
+        </div>
+
+        {/* Right Live Production Login Panel */}
+        <div className="flex flex-col justify-center bg-white p-6 sm:p-10 lg:col-span-7">
+          <div className="mx-auto w-full max-w-md">
+            <div className="border-b border-alora-border pb-4">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-alora-gold">
+                Otorisasi Akun Kerja
+              </div>
+              <h2 className="font-display mt-1 text-xl font-bold text-[#14171A] sm:text-2xl">
+                Masuk ke Sistem Kerja
+              </h2>
+              <p className="mt-1 text-xs text-[#5A6065]">
+                Gunakan alamat email dan PIN / kata sandi resmi divisi Anda.
+              </p>
+            </div>
+
+            {errorMsg && (
+              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-900">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="alora-login-email"
+                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                >
+                  Email Kerja
+                </label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7177]" />
+                  <input
+                    id="alora-login-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nama@aloragarment.id"
+                    autoComplete="username"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-3.5 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="alora-login-pin"
+                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                >
+                  PIN / Kata Sandi
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7177]" />
+                  <input
+                    id="alora-login-pin"
+                    type={showPin ? 'text' : 'password'}
+                    required
+                    value={pinOrPassword}
+                    onChange={(e) => setPinOrPassword(e.target.value)}
+                    placeholder="Masukkan PIN atau kata sandi"
+                    autoComplete="current-password"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-11 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((prev) => !prev)}
+                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#6B7177] hover:bg-alora-stone hover:text-[#14171A]"
+                    aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  >
+                    {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-sm font-semibold text-alora-linen transition-colors hover:bg-alora-navy-light"
+              >
+                <span>Masuk ke Sistem</span>
+                <ArrowRight className="h-4 w-4 text-alora-gold-light" />
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LoginPage;

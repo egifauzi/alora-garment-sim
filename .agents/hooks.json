@@ -1,0 +1,11 @@
+{
+  "alora-zero-leak-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./scripts/verify-gate.sh",
+        "timeout": 45
+      }
+    ]
+  }
+}

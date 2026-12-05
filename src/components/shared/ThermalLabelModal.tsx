@@ -1,0 +1,201 @@
+import React, { useRef, useState } from 'react';
+import { Printer, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { useReactToPrint } from 'react-to-print';
+import { normalizeQrPayload } from '../../utils/formatters';
+import { AloraLogo } from '../brand/AloraLogo';
+
+export type ThermalLabelPreset = '40x30' | '50x30';
+
+export interface ThermalLabelItem {
+  qrCode: string;
+  title: string;
+  subtitle: string;
+  metaRight?: string;
+  isFinishedGoods?: boolean;
+}
+
+export interface ThermalLabelModalProps {
+  open: boolean;
+  heading?: string;
+  items: ThermalLabelItem[];
+  defaultPreset?: ThermalLabelPreset;
+  onClose: () => void;
+}
+
+export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
+  open,
+  heading = 'Cetak Stiker Thermal Tempel',
+  items,
+  defaultPreset = '50x30',
+  onClose,
+}) => {
+  const [preset, setPreset] = useState<ThermalLabelPreset>(defaultPreset);
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const widthMm = preset === '40x30' ? 40 : 50;
+  const heightMm = 30;
+
+  const handlePrint = useReactToPrint({
+    contentRef: printRef,
+    documentTitle: `Alora-Thermal-${preset}-${items.length}`,
+    pageStyle: `
+      @page {
+        size: ${widthMm}mm ${heightMm}mm;
+        margin: 0mm;
+      }
+      @media print {
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #FFFFFF !important;
+        }
+      }
+    `,
+  });
+
+  if (!open) return null;
+
+  const hasFgNotice = items.some((i) => i.isFinishedGoods);
+
+  return (
+    <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
+          <div>
+            <h3 className="font-display text-sm font-semibold">{heading}</h3>
+            <p className="text-[11px] text-slate-300">
+              Stiker Thermal Tempel ({items.length} label siap cetak)
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup modal cetak stiker"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3 text-xs sm:px-5">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-[#14171A]">Ukuran Stiker:</span>
+            <button
+              type="button"
+              onClick={() => setPreset('40x30')}
+              className={`min-h-9 rounded-lg border px-3 py-1.5 font-mono font-medium transition-colors ${
+                preset === '40x30'
+                  ? 'border-alora-navy bg-alora-navy text-white'
+                  : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
+              }`}
+            >
+              40 x 30 mm
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset('50x30')}
+              className={`min-h-9 rounded-lg border px-3 py-1.5 font-mono font-medium transition-colors ${
+                preset === '50x30'
+                  ? 'border-alora-navy bg-alora-navy text-white'
+                  : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
+              }`}
+            >
+              50 x 30 mm
+            </button>
+          </div>
+
+          {hasFgNotice && (
+            <span className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
+              Wajib tempel di polybag SETELAH baju dingin dari Uap
+            </span>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto bg-alora-stone p-4 sm:p-5">
+          <div ref={printRef} className="flex flex-col items-center gap-3 print:block print:gap-0">
+            {items.map((item, idx) => {
+              const safeQr = normalizeQrPayload(item.qrCode);
+              return (
+                <div
+                  key={`${safeQr}-${idx}`}
+                  style={{
+                    width: `${widthMm}mm`,
+                    height: `${heightMm}mm`,
+                    breakAfter: idx < items.length - 1 ? 'page' : 'auto',
+                  }}
+                  className={`box-border flex flex-col justify-between overflow-hidden border border-black bg-white text-black shadow-2xs print:border-none print:shadow-none ${
+                    preset === '40x30' ? 'p-1' : 'p-1.5'
+                  }`}
+                >
+                  <div className="flex items-center justify-between border-b border-black pb-0.5">
+                    <div className="flex items-center gap-1">
+                      <AloraLogo variant="monochrome" size="sm" showWordmark={false} />
+                      <span className="text-[8px] font-bold tracking-wider">ALORA GARMENT</span>
+                    </div>
+                    {item.metaRight && (
+                      <span className="font-mono text-[8px] font-bold">{item.metaRight}</span>
+                    )}
+                  </div>
+
+                  <div
+                    className={`flex flex-1 items-center pt-0.5 ${
+                      preset === '40x30' ? 'gap-1' : 'gap-1.5'
+                    }`}
+                  >
+                    <QRCodeSVG
+                      value={safeQr}
+                      size={preset === '40x30' ? 46 : 58}
+                      level="Q"
+                      bgColor="#FFFFFF"
+                      fgColor="#000000"
+                      marginSize={0}
+                    />
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <div className="truncate font-mono text-[8.5px] font-bold">{safeQr}</div>
+                      <div className="mt-[1px] line-clamp-1 text-[8px] font-semibold leading-tight">
+                        {item.title}
+                      </div>
+                      <div
+                        className={`mt-[1px] break-words font-mono leading-tight ${
+                          preset === '40x30'
+                            ? 'line-clamp-3 text-[6.5px]'
+                            : 'line-clamp-2 text-[7.5px]'
+                        }`}
+                      >
+                        {item.subtitle}
+                      </div>
+                      {item.isFinishedGoods && (
+                        <div className="mt-[1px] font-mono text-[6px] font-bold leading-none uppercase">
+                          TEMPEL PASCA UAP DINGIN
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
+          >
+            Tutup
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePrint()}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak Stiker Thermal ({items.length})
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

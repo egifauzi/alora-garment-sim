@@ -1,0 +1,204 @@
+import type { RolePermissionSpec, UserProfile, UserRole } from '../types';
+
+export const WIB_TIMEZONE = 'Asia/Jakarta';
+
+export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
+  owner: {
+    role: 'owner',
+    label: 'Owner (Pak Salas)',
+    shortBadge: 'OWNER',
+    canViewFinancials: true,
+    canEditTariffs: true,
+    canManagePayroll: true,
+    canManageUsers: true,
+    canCreateSpk: false,
+    canManageRawFabric: false,
+    canManageFloorProduction: false,
+    canManageFinishedGoods: false,
+    canManageAccessories: false,
+    allowedTabs: [
+      'dashboard',
+      'perencanaan_spk',
+      'gudang_kain',
+      'produksi_cutting_jahit',
+      'gudang_jadi',
+      'aksesoris_sparepart',
+      'laporan_valuasi',
+      'payroll_borongan',
+      'pengaturan',
+    ],
+  },
+  admin_finance: {
+    role: 'admin_finance',
+    label: 'Admin Finance',
+    shortBadge: 'FINANCE',
+    canViewFinancials: true,
+    canEditTariffs: true,
+    canManagePayroll: true,
+    canManageUsers: false,
+    canCreateSpk: false,
+    canManageRawFabric: false,
+    canManageFloorProduction: false,
+    canManageFinishedGoods: false,
+    canManageAccessories: false,
+    allowedTabs: [
+      'dashboard',
+      'gudang_kain',
+      'laporan_valuasi',
+      'payroll_borongan',
+    ],
+  },
+  koordinator_produksi: {
+    role: 'koordinator_produksi',
+    label: 'Koordinator Produksi (Pak Amin)',
+    shortBadge: 'KOORD PROD',
+    canViewFinancials: false,
+    canEditTariffs: false,
+    canManagePayroll: false,
+    canManageUsers: false,
+    canCreateSpk: true,
+    canManageRawFabric: false,
+    canManageFloorProduction: false,
+    canManageFinishedGoods: false,
+    canManageAccessories: false,
+    allowedTabs: [
+      'dashboard',
+      'perencanaan_spk',
+      'gudang_kain',
+      'produksi_cutting_jahit',
+      'gudang_jadi',
+      'aksesoris_sparepart',
+    ],
+  },
+  admin_gudang: {
+    role: 'admin_gudang',
+    label: 'Admin Gudang',
+    shortBadge: 'GUDANG',
+    canViewFinancials: false,
+    canEditTariffs: false,
+    canManagePayroll: false,
+    canManageUsers: false,
+    canCreateSpk: false,
+    canManageRawFabric: true,
+    canManageFloorProduction: false,
+    canManageFinishedGoods: true,
+    canManageAccessories: false,
+    allowedTabs: ['dashboard', 'gudang_kain', 'gudang_jadi'],
+  },
+  admin_produksi: {
+    role: 'admin_produksi',
+    label: 'Admin Produksi',
+    shortBadge: 'PRODUKSI',
+    canViewFinancials: false,
+    canEditTariffs: false,
+    canManagePayroll: false,
+    canManageUsers: false,
+    canCreateSpk: false,
+    canManageRawFabric: false,
+    canManageFloorProduction: true,
+    canManageFinishedGoods: false,
+    canManageAccessories: false,
+    allowedTabs: ['dashboard', 'perencanaan_spk', 'produksi_cutting_jahit'],
+  },
+  admin_inventory: {
+    role: 'admin_inventory',
+    label: 'Admin Inventory Aksesoris',
+    shortBadge: 'INVENTORY',
+    canViewFinancials: false,
+    canEditTariffs: false,
+    canManagePayroll: false,
+    canManageUsers: false,
+    canCreateSpk: false,
+    canManageRawFabric: false,
+    canManageFloorProduction: false,
+    canManageFinishedGoods: false,
+    canManageAccessories: true,
+    allowedTabs: ['dashboard', 'aksesoris_sparepart'],
+  },
+};
+
+export function hasRoleCapability(user: UserProfile | null, target: UserRole): boolean {
+  if (!user || !user.isActive) return false;
+  return user.role === target || user.extraCapabilities.includes(target);
+}
+
+export function canViewFinancials(roleOrUser: UserRole | UserProfile | null): boolean {
+  if (!roleOrUser) return false;
+  const role = typeof roleOrUser === 'string' ? roleOrUser : roleOrUser.role;
+  return ROLE_PERMISSIONS[role].canViewFinancials;
+}
+
+export function getEffectiveAllowedTabs(
+  user: UserProfile | null,
+  enablePayrollModule: boolean
+): RolePermissionSpec['allowedTabs'] {
+  if (!user) return [];
+  const base = new Set(ROLE_PERMISSIONS[user.role].allowedTabs);
+  for (const extra of user.extraCapabilities) {
+    for (const tab of ROLE_PERMISSIONS[extra].allowedTabs) {
+      base.add(tab);
+    }
+  }
+  if (!enablePayrollModule) {
+    base.delete('payroll_borongan');
+  }
+  return Array.from(base);
+}
+
+const idrFormatter = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+});
+
+const numFormatter = new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 2,
+});
+
+export function formatRp(amount: number, viewer?: UserRole | UserProfile | null): string {
+  if (viewer !== undefined && !canViewFinancials(viewer)) {
+    return '—';
+  }
+  return idrFormatter.format(Math.round(Number.isFinite(amount) ? amount : 0));
+}
+
+export function formatQty(value: number, unit?: string): string {
+  const formatted = numFormatter.format(Number.isFinite(value) ? value : 0);
+  return unit ? `${formatted} ${unit}` : formatted;
+}
+
+export function toWibDateKey(isoOrDate: string | Date): string {
+  const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  if (Number.isNaN(d.getTime())) return String(isoOrDate).slice(0, 10);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: WIB_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === 'year')?.value ?? '1970';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${y}-${m}-${day}`;
+}
+
+export function formatDateWib(isoString?: string, includeTime = false): string {
+  if (!isoString) return '-';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return isoString;
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: WIB_TIMEZONE,
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+  }).format(d);
+}
+
+export function normalizeQrPayload(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 18);
+}

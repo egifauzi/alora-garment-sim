@@ -1,0 +1,103 @@
+import type { GarmentSize } from './production';
+
+export type GarmentGrade = 'A' | 'B';
+export type FgTrackingMode = 'batch' | 'per_pcs';
+export type FgBatchStatus = 'pending_scan_in' | 'in_stock' | 'depleted';
+export type FgUnitStatus =
+  | 'pending_scan_in'
+  | 'in_stock'
+  | 'shipped'
+  | 'return_pending_qc';
+
+export interface FinishedGoodsBatch {
+  id: string;
+  batchQr: string;
+  spkId: string;
+  spkMotifId: string;
+  grade: GarmentGrade;
+  trackingMode: FgTrackingMode;
+  sizeLabel: GarmentSize | 'MIX';
+  rackLocation: string;
+  initialPcs: number;
+  inStockPcs: number;
+  shippedPcs: number;
+  status: FgBatchStatus;
+  createdAt: string;
+  scannedInAt?: string;
+}
+
+export interface FinishedGoodsUnit {
+  id: string;
+  unitQr: string;
+  batchId: string;
+  sizeLabel: GarmentSize;
+  status: FgUnitStatus;
+  scannedInAt?: string;
+  shippedAt?: string;
+}
+
+export interface OutboundLog {
+  id: string;
+  batchId: string;
+  spkId: string;
+  spkMotifId: string;
+  grade: GarmentGrade;
+  qtyPcs: number;
+  destination: string;
+  unitQrs: string[];
+  shippedAt: string;
+}
+
+export interface CustomerReturn {
+  id: string;
+  outboundId?: string;
+  batchId: string;
+  spkId: string;
+  spkMotifId: string;
+  originalGrade: GarmentGrade;
+  finalGrade?: GarmentGrade;
+  qtyPcs: number;
+  status: 'pending_qc' | 'restocked';
+  reason: string;
+  returnedAt: string;
+  resolvedAt?: string;
+}
+
+export type InventoryCategory = 'aksesoris' | 'sparepart' | 'kemasan';
+export type InventoryTxType = 'in' | 'out' | 'return_from_spk' | 'opname';
+export type InventoryAllocationTarget = 'spk' | 'umum';
+
+export interface InventoryItem {
+  id: string;
+  skuCode: string;
+  name: string;
+  category: InventoryCategory;
+  unit: string;
+  currentStock: number;
+  minStock: number;
+  unitPriceRp: number;
+  updatedAt: string;
+}
+
+export interface InventoryTransaction {
+  id: string;
+  itemId: string;
+  txType: InventoryTxType;
+  allocationTarget: InventoryAllocationTarget;
+  spkId?: string;
+  qty: number;
+  unitPriceRp: number;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface MinStockAlert {
+  id: string;
+  source: 'kain' | 'aksesoris' | 'sparepart' | 'kemasan';
+  code: string;
+  name: string;
+  currentQty: number;
+  minQty: number;
+  unit: string;
+  deficitQty: number;
+}

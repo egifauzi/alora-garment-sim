@@ -1,0 +1,223 @@
+import { validateFgOutbound } from '../domain/quotaGuards';
+import type {
+  ActionResult,
+  CustomerReturn,
+  GarmentGrade,
+  OutboundLog,
+  UserProfile,
+} from '../types';
+import { normalizeQrPayload } from '../utils/formatters';
+import { makeAuditLog } from './fabricActions';
+import type { AloraDataset } from './storeTypes';
+
+export function applyScanInFgBatchOrUnits(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: { batchId: string; scannedQrs: string[]; rackLocation?: string }
+): ActionResult<{ next: AloraDataset; count: number }> {
+  const batch = state.fgBatches.find((b) => b.id === params.batchId);
+  if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
+  const normalized = Array.from(new Set(params.scannedQrs.map(normalizeQrPayload).filter(Boolean)));
+  const now = new Date().toISOString();
+
+  if (batch.trackingMode === 'batch') {
+    if (batch.status !== 'pending_scan_in') {
+      return { ok: false, message: 'Batch ini sudah pernah di-Scan-In.' };
+    }
+    if (normalized.length > 0 && !normalized.includes(batch.batchQr)) {
+      return { ok: false, message: `QR tidak cocok dengan kode Master Batch (${batch.batchQr}).` };
+    }
+    const nextBatches = state.fgBatches.map((b) =>
+      b.id === batch.id
+        ? { ...b, status: 'in_stock' as const, inStockPcs: b.initialPcs, rackLocation: params.rackLocation?.trim() || b.rackLocation, scannedInAt: now }
+        : b
+    );
+    const log = makeAuditLog(actor, 'SCAN_IN_FG_BATCH', 'finished_goods_batches', batch.id, `Scan-In Batch ${batch.batchQr}`);
+    return {
+      ok: true,
+      message: `Batch ${batch.batchQr} (${batch.initialPcs} Pcs) berhasil Scan-In.`,
+      data: { count: batch.initialPcs, next: { ...state, fgBatches: nextBatches, auditLogs: [log, ...state.auditLogs] } },
+    };
+  }
+
+  if (normalized.length === 0) return { ok: false, message: 'Scan minimal 1 QR polybag unit.' };
+  const qrSet = new Set(normalized);
+  const targetUnits = state.fgUnits.filter((u) => u.batchId === batch.id && qrSet.has(u.unitQr));
+  if (targetUnits.length !== normalized.length) {
+    return { ok: false, message: 'Sebagian QR polybag tidak milik batch ini.' };
+  }
+  if (targetUnits.some((u) => u.status !== 'pending_scan_in')) {
+    return { ok: false, message: 'Terdeteksi QR polybag yang sudah pernah Scan-In.' };
+  }
+
+  const nextUnits = state.fgUnits.map((u) =>
+    u.batchId === batch.id && qrSet.has(u.unitQr) ? { ...u, status: 'in_stock' as const, scannedInAt: now } : u
+  );
+  const inStockCount = nextUnits.filter((u) => u.batchId === batch.id && u.status === 'in_stock').length;
+  const nextBatches = state.fgBatches.map((b) =>
+    b.id === batch.id
+      ? { ...b, status: 'in_stock' as const, inStockPcs: inStockCount, rackLocation: params.rackLocation?.trim() || b.rackLocation, scannedInAt: b.scannedInAt ?? now }
+      : b
+  );
+  const log = makeAuditLog(actor, 'SCAN_IN_FG_UNITS', 'finished_goods_batches', batch.id, `Scan-In ${normalized.length} polybag pada ${batch.batchQr}`);
+  return {
+    ok: true,
+    message: `${normalized.length} polybag berhasil Scan-In ke Gudang Jadi.`,
+    data: { count: normalized.length, next: { ...state, fgBatches: nextBatches, fgUnits: nextUnits, auditLogs: [log, ...state.auditLogs] } },
+  };
+}
+
+export function applyRecordFgOutbound(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: { batchId: string; qtyPcs: number; destination: string; scannedUnitQrs?: string[] }
+): ActionResult<{ next: AloraDataset; outbound: OutboundLog }> {
+  const batch = state.fgBatches.find((b) => b.id === params.batchId);
+  if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
+  if (!params.destination.trim()) return { ok: false, message: 'Tujuan pengiriman wajib diisi.' };
+
+  const check = validateFgOutbound({ batch, allUnits: state.fgUnits, qtyPcs: params.qtyPcs, scannedUnitQrs: params.scannedUnitQrs });
+  if (!check.ok) return { ok: false, message: check.message };
+
+  const now = new Date().toISOString();
+  const normalizedQrs = check.data?.normalizedQrs ?? [];
+  const qrSet = new Set(normalizedQrs);
+
+  const nextUnits =
+    batch.trackingMode === 'per_pcs'
+      ? state.fgUnits.map((u) => (u.batchId === batch.id && qrSet.has(u.unitQr) ? { ...u, status: 'shipped' as const, shippedAt: now } : u))
+      : state.fgUnits;
+
+  const newInStock = batch.inStockPcs - params.qtyPcs;
+  const nextBatches = state.fgBatches.map((b) =>
+    b.id === batch.id
+      ? { ...b, inStockPcs: newInStock, shippedPcs: b.shippedPcs + params.qtyPcs, status: newInStock === 0 ? ('depleted' as const) : ('in_stock' as const) }
+      : b
+  );
+
+  const outbound: OutboundLog = {
+    id: `out-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    batchId: batch.id,
+    spkId: batch.spkId,
+    spkMotifId: batch.spkMotifId,
+    grade: batch.grade,
+    qtyPcs: params.qtyPcs,
+    destination: params.destination.trim(),
+    unitQrs: normalizedQrs,
+    shippedAt: now,
+  };
+  const log = makeAuditLog(actor, 'OUTBOUND_FG', 'outbound_logs', outbound.id, `Kirim ${params.qtyPcs} Pcs ke ${outbound.destination}`);
+  return {
+    ok: true,
+    message: `${params.qtyPcs} Pcs berhasil dikeluarkan ke ${outbound.destination}.`,
+    data: { outbound, next: { ...state, fgBatches: nextBatches, fgUnits: nextUnits, outboundLogs: [outbound, ...state.outboundLogs], auditLogs: [log, ...state.auditLogs] } },
+  };
+}
+
+export function applyLogCustomerReturn(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: { batchId: string; outboundId?: string; qtyPcs: number; reason: string }
+): ActionResult<{ next: AloraDataset; customerReturn: CustomerReturn }> {
+  const batch = state.fgBatches.find((b) => b.id === params.batchId);
+  if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
+  if (params.qtyPcs <= 0 || params.qtyPcs > batch.shippedPcs) {
+    return { ok: false, message: `Jumlah retur customer harus 1 s/d ${batch.shippedPcs} Pcs.` };
+  }
+  const cr: CustomerReturn = {
+    id: `cret-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    outboundId: params.outboundId,
+    batchId: batch.id,
+    spkId: batch.spkId,
+    spkMotifId: batch.spkMotifId,
+    originalGrade: batch.grade,
+    qtyPcs: params.qtyPcs,
+    status: 'pending_qc',
+    reason: params.reason.trim() || 'Retur COD / penukaran',
+    returnedAt: new Date().toISOString(),
+  };
+  const log = makeAuditLog(actor, 'CUSTOMER_RETURN', 'customer_returns', cr.id, `Retur customer ${params.qtyPcs} Pcs (${batch.batchQr})`);
+  return {
+    ok: true,
+    message: 'Retur pembeli dicatat ke antrean pemeriksaan QC.',
+    data: { customerReturn: cr, next: { ...state, customerReturns: [cr, ...state.customerReturns], auditLogs: [log, ...state.auditLogs] } },
+  };
+}
+
+export function applyResolveCustomerReturnQc(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: { returnId: string; finalGrade: GarmentGrade }
+): ActionResult<AloraDataset> {
+  const cr = state.customerReturns.find((r) => r.id === params.returnId);
+  if (!cr || cr.status !== 'pending_qc') {
+    return { ok: false, message: 'Data retur belum selesai QC tidak ditemukan.' };
+  }
+  const now = new Date().toISOString();
+  let nextBatches = state.fgBatches;
+  let nextUnits = state.fgUnits;
+
+  if (cr.originalGrade === params.finalGrade) {
+    const sourceBatch = state.fgBatches.find((b) => b.id === cr.batchId);
+    nextBatches = nextBatches.map((b) =>
+      b.id === cr.batchId
+        ? { ...b, inStockPcs: b.inStockPcs + cr.qtyPcs, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs), status: 'in_stock' as const }
+        : b
+    );
+    if (sourceBatch?.trackingMode === 'per_pcs') {
+      const preferredQrs = new Set(
+        cr.outboundId
+          ? (state.outboundLogs.find((o) => o.id === cr.outboundId)?.unitQrs ?? [])
+          : []
+      );
+      const shippedCandidates = state.fgUnits
+        .filter((u) => u.batchId === cr.batchId && u.status === 'shipped')
+        .sort((a, b) => (preferredQrs.has(b.unitQr) ? 1 : 0) - (preferredQrs.has(a.unitQr) ? 1 : 0));
+      const restoreIds = new Set(shippedCandidates.slice(0, cr.qtyPcs).map((u) => u.id));
+      nextUnits = state.fgUnits.map((u) =>
+        restoreIds.has(u.id) ? { ...u, status: 'in_stock' as const, shippedAt: undefined } : u
+      );
+    }
+  } else {
+    nextBatches = nextBatches.map((b) =>
+      b.id === cr.batchId ? { ...b, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs) } : b
+    );
+    const existingB = nextBatches.find((b) => b.spkMotifId === cr.spkMotifId && b.grade === params.finalGrade);
+    if (existingB) {
+      nextBatches = nextBatches.map((b) =>
+        b.id === existingB.id ? { ...b, inStockPcs: b.inStockPcs + cr.qtyPcs, status: 'in_stock' as const } : b
+      );
+    } else {
+      const seq = nextBatches.length + 101;
+      nextBatches = [
+        ...nextBatches,
+        {
+          id: `fgb-${Date.now()}-ret`,
+          batchQr: normalizeQrPayload(`ALR-B-${String(seq).padStart(5, '0')}`),
+          spkId: cr.spkId,
+          spkMotifId: cr.spkMotifId,
+          grade: params.finalGrade,
+          trackingMode: 'batch',
+          sizeLabel: 'MIX',
+          rackLocation: 'FG-GRADE-B',
+          initialPcs: cr.qtyPcs,
+          inStockPcs: cr.qtyPcs,
+          shippedPcs: 0,
+          status: 'in_stock',
+          createdAt: now,
+          scannedInAt: now,
+        },
+      ];
+    }
+  }
+
+  const nextReturns = state.customerReturns.map((r) =>
+    r.id === cr.id ? { ...r, status: 'restocked' as const, finalGrade: params.finalGrade, resolvedAt: now } : r
+  );
+  const log = makeAuditLog(actor, 'RESOLVE_RETURN_QC', 'customer_returns', cr.id, `Selesai QC retur ${cr.qtyPcs} Pcs -> Grade ${params.finalGrade}`);
+  return {
+    ok: true,
+    message: `Retur ${cr.qtyPcs} Pcs masuk kembali ke stok Gudang Jadi Grade ${params.finalGrade}.`,
+    data: { ...state, fgBatches: nextBatches, fgUnits: nextUnits, customerReturns: nextReturns, auditLogs: [log, ...state.auditLogs] },
+  };
+}

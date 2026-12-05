@@ -1,0 +1,585 @@
+-- ============================================================================
+-- ALORA GARMENT SIM — COMPLETE POSTGRESQL SCHEMA & RLS POLICIES
+-- Zero-Drift Multi-Motif Production, Dual-Mode FG, & Toggleable Piece-Rate Payroll
+-- Default Timezone Assumption: Asia/Jakarta (UTC+7)
+-- ============================================================================
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ----------------------------------------------------------------------------
+-- 1. PROFILES & RBAC (6 ROLES + EXTRA CAPABILITIES)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (
+    role IN (
+      'owner',
+      'admin_finance',
+      'koordinator_produksi',
+      'admin_gudang',
+      'admin_produksi',
+      'admin_inventory'
+    )
+  ),
+  extra_capabilities TEXT[] NOT NULL DEFAULT '{}',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS TEXT
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT role FROM public.profiles WHERE id = auth.uid() AND is_active = TRUE;
+$$;
+
+CREATE OR REPLACE FUNCTION public.has_capability(target_role TEXT)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid()
+      AND is_active = TRUE
+      AND (role = target_role OR target_role = ANY(extra_capabilities))
+  );
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 2. COMPANY SETTINGS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.company_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_name TEXT NOT NULL DEFAULT 'Alora Garment',
+  address TEXT NOT NULL DEFAULT 'Tasikmalaya, Jawa Barat',
+  phone TEXT NOT NULL DEFAULT '0812-2345-6789',
+  enable_payroll_module BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_by UUID REFERENCES public.profiles(id),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 3. MASTER MODELS & WORKERS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.master_models (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  model_code TEXT NOT NULL UNIQUE,
+  model_name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Setelan & Gamis',
+  sample_photo_url TEXT,
+  closure_type TEXT NOT NULL DEFAULT 'button' CHECK (closure_type IN ('button', 'zipper', 'none')),
+  titik_kancing INTEGER NOT NULL DEFAULT 0 CHECK (titik_kancing >= 0),
+  sewing_rate_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (sewing_rate_rp >= 0),
+  cmt_rate_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (cmt_rate_rp >= 0),
+  lubang_rate_per_titik_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (lubang_rate_per_titik_rp >= 0),
+  pasang_rate_per_titik_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (pasang_rate_per_titik_rp >= 0),
+  selling_price_estimate_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (selling_price_estimate_rp >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.workers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  worker_code TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  worker_type TEXT NOT NULL CHECK (
+    worker_type IN ('penjahit_internal', 'cmt_maklon', 'operator_kancing')
+  ),
+  mandor_group TEXT,
+  phone TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 4. RAW FABRIC: TYPES, MOTIFS, ROLLS & SUPPLIER RETURNS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.fabric_types (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL UNIQUE,
+  description TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.fabric_motifs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  fabric_type_id UUID NOT NULL REFERENCES public.fabric_types(id) ON DELETE RESTRICT,
+  motif_code TEXT NOT NULL UNIQUE,
+  motif_name TEXT NOT NULL,
+  color_variant TEXT,
+  photo_url TEXT,
+  min_stock_yards NUMERIC(12,2) NOT NULL DEFAULT 100 CHECK (min_stock_yards >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.surat_jalan_retur (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sj_number TEXT NOT NULL UNIQUE,
+  supplier_name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'dikirim_ke_supplier' CHECK (
+    status IN ('karantina_retur', 'dikirim_ke_supplier', 'selesai_retur')
+  ),
+  settlement_type TEXT CHECK (
+    settlement_type IN ('pending', 'replacement_roll', 'credit_note', 'refund')
+  ) DEFAULT 'pending',
+  settlement_amount_rp NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (settlement_amount_rp >= 0),
+  notes TEXT,
+  shipped_at TIMESTAMPTZ,
+  settled_at TIMESTAMPTZ,
+  created_by UUID REFERENCES public.profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.fabric_rolls (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  qr_code TEXT NOT NULL UNIQUE CHECK (char_length(qr_code) <= 18 AND qr_code = upper(qr_code)),
+  motif_id UUID NOT NULL REFERENCES public.fabric_motifs(id) ON DELETE RESTRICT,
+  roll_number INTEGER NOT NULL CHECK (roll_number >= 1),
+  supplier_name TEXT NOT NULL,
+  rack_location TEXT NOT NULL DEFAULT 'RAK-A1',
+  yard_initial NUMERIC(10,2) NOT NULL CHECK (yard_initial > 0),
+  yard_used_in_spk NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (yard_used_in_spk >= 0),
+  yard_returned NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (yard_returned >= 0),
+  price_per_yard_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (price_per_yard_rp >= 0),
+  price_status TEXT NOT NULL DEFAULT 'confirmed' CHECK (price_status IN ('confirmed', 'pending_finance')),
+  status TEXT NOT NULL DEFAULT 'pending_scan_in' CHECK (
+    status IN (
+      'pending_scan_in',
+      'in_stock',
+      'issued_to_cutting',
+      'consumed_in_spk',
+      'karantina_retur',
+      'dikirim_ke_supplier',
+      'selesai_retur'
+    )
+  ),
+  spk_id UUID,
+  defect_reason TEXT,
+  sj_retur_id UUID REFERENCES public.surat_jalan_retur(id) ON DELETE SET NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  scanned_in_at TIMESTAMPTZ,
+  issued_at TIMESTAMPTZ,
+  returned_at TIMESTAMPTZ,
+  CONSTRAINT uq_motif_roll_seq UNIQUE (motif_id, roll_number),
+  CONSTRAINT chk_roll_yard_balance CHECK (yard_used_in_spk + yard_returned <= yard_initial)
+);
+
+-- ----------------------------------------------------------------------------
+-- 5. MULTI-MOTIF SPK, CUTTING, REMNANT PERMAK & WASTE MAJUN
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.production_spk (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_code TEXT NOT NULL UNIQUE,
+  model_id UUID NOT NULL REFERENCES public.master_models(id) ON DELETE RESTRICT,
+  titik_kancing INTEGER NOT NULL DEFAULT 0 CHECK (titik_kancing >= 0),
+  status TEXT NOT NULL DEFAULT 'planned' CHECK (
+    status IN ('planned', 'cutting', 'in_progress', 'completed', 'cancelled')
+  ),
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.fabric_rolls
+  ADD CONSTRAINT fk_fabric_rolls_spk
+  FOREIGN KEY (spk_id) REFERENCES public.production_spk(id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS public.spk_motifs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  motif_id UUID NOT NULL REFERENCES public.fabric_motifs(id) ON DELETE RESTRICT,
+  target_rolls INTEGER NOT NULL DEFAULT 1 CHECK (target_rolls >= 1),
+  size_cut_breakdown JSONB NOT NULL DEFAULT '{"ALL":0,"S":0,"M":0,"L":0,"XL":0}'::jsonb,
+  total_cut_pcs INTEGER NOT NULL DEFAULT 0 CHECK (total_cut_pcs >= 0),
+  cutting_completed_at TIMESTAMPTZ,
+  UNIQUE (spk_id, motif_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.spk_rolls (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  roll_id UUID NOT NULL REFERENCES public.fabric_rolls(id) ON DELETE RESTRICT,
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (spk_id, roll_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.remnant_permak_stock (
+  motif_id UUID PRIMARY KEY REFERENCES public.fabric_motifs(id) ON DELETE CASCADE,
+  balance_meters NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (balance_meters >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.remnant_permak_tx (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  motif_id UUID NOT NULL REFERENCES public.fabric_motifs(id) ON DELETE RESTRICT,
+  spk_id UUID REFERENCES public.production_spk(id) ON DELETE SET NULL,
+  tx_type TEXT NOT NULL CHECK (tx_type IN ('in_from_cutting', 'used_in_qc_rework', 'adjustment')),
+  meters NUMERIC(10,2) NOT NULL CHECK (meters > 0),
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.waste_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID REFERENCES public.production_spk(id) ON DELETE SET NULL,
+  weight_kg NUMERIC(10,2) NOT NULL CHECK (weight_kg > 0),
+  status TEXT NOT NULL DEFAULT 'stored' CHECK (status IN ('stored', 'sold')),
+  sold_date DATE,
+  sold_amount_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (sold_amount_rp >= 0),
+  buyer_notes TEXT,
+  logged_by UUID REFERENCES public.profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 6. SEWING, BUTTONING, FINAL QC & STEAM
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.sewing_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  worker_id UUID NOT NULL REFERENCES public.workers(id) ON DELETE RESTRICT,
+  assigned_pcs INTEGER NOT NULL CHECK (assigned_pcs > 0),
+  returned_unsewn_pcs INTEGER NOT NULL DEFAULT 0 CHECK (returned_unsewn_pcs >= 0),
+  transferred_from_id UUID REFERENCES public.sewing_assignments(id) ON DELETE SET NULL,
+  notes TEXT,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_sewing_net_pcs CHECK (returned_unsewn_pcs <= assigned_pcs)
+);
+
+CREATE TABLE IF NOT EXISTS public.buttoning_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  sewing_assignment_id UUID REFERENCES public.sewing_assignments(id) ON DELETE SET NULL,
+  mode TEXT NOT NULL DEFAULT 'combined' CHECK (mode IN ('combined', 'split')),
+  lubang_worker_id UUID NOT NULL REFERENCES public.workers(id) ON DELETE RESTRICT,
+  pasang_worker_id UUID NOT NULL REFERENCES public.workers(id) ON DELETE RESTRICT,
+  qty_pcs INTEGER NOT NULL CHECK (qty_pcs > 0),
+  titik_kancing INTEGER NOT NULL CHECK (titik_kancing > 0),
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.qc_inspections (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  sewing_assignment_id UUID NOT NULL REFERENCES public.sewing_assignments(id) ON DELETE RESTRICT,
+  buttoning_assignment_id UUID REFERENCES public.buttoning_assignments(id) ON DELETE SET NULL,
+  passed_grade_a_pcs INTEGER NOT NULL DEFAULT 0 CHECK (passed_grade_a_pcs >= 0),
+  rework_seam_pcs INTEGER NOT NULL DEFAULT 0 CHECK (rework_seam_pcs >= 0),
+  rework_panel_pcs INTEGER NOT NULL DEFAULT 0 CHECK (rework_panel_pcs >= 0),
+  permak_meters_used NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (permak_meters_used >= 0),
+  grade_b_kain_pcs INTEGER NOT NULL DEFAULT 0 CHECK (grade_b_kain_pcs >= 0),
+  grade_b_jahit_pcs INTEGER NOT NULL DEFAULT 0 CHECK (grade_b_jahit_pcs >= 0),
+  notes TEXT,
+  inspected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.steam_entries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  steamed_grade_a_pcs INTEGER NOT NULL CHECK (steamed_grade_a_pcs > 0),
+  handed_to_fg BOOLEAN NOT NULL DEFAULT TRUE,
+  steamed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 7. DUAL-MODE FINISHED GOODS, OUTBOUND & CUSTOMER RETURNS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.finished_goods_batches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_qr TEXT NOT NULL UNIQUE CHECK (char_length(batch_qr) <= 18 AND batch_qr = upper(batch_qr)),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE RESTRICT,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE RESTRICT,
+  grade TEXT NOT NULL CHECK (grade IN ('A', 'B')),
+  tracking_mode TEXT NOT NULL CHECK (tracking_mode IN ('batch', 'per_pcs')),
+  size_label TEXT NOT NULL DEFAULT 'MIX',
+  rack_location TEXT NOT NULL DEFAULT 'FG-A1',
+  initial_pcs INTEGER NOT NULL CHECK (initial_pcs > 0),
+  in_stock_pcs INTEGER NOT NULL DEFAULT 0 CHECK (in_stock_pcs >= 0),
+  shipped_pcs INTEGER NOT NULL DEFAULT 0 CHECK (shipped_pcs >= 0),
+  status TEXT NOT NULL DEFAULT 'pending_scan_in' CHECK (
+    status IN ('pending_scan_in', 'in_stock', 'depleted')
+  ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  scanned_in_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS public.finished_goods_units (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  unit_qr TEXT NOT NULL UNIQUE CHECK (char_length(unit_qr) <= 18 AND unit_qr = upper(unit_qr)),
+  batch_id UUID NOT NULL REFERENCES public.finished_goods_batches(id) ON DELETE CASCADE,
+  size_label TEXT NOT NULL DEFAULT 'ALL',
+  status TEXT NOT NULL DEFAULT 'pending_scan_in' CHECK (
+    status IN ('pending_scan_in', 'in_stock', 'shipped', 'return_pending_qc')
+  ),
+  scanned_in_at TIMESTAMPTZ,
+  shipped_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS public.outbound_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_id UUID NOT NULL REFERENCES public.finished_goods_batches(id) ON DELETE RESTRICT,
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE RESTRICT,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE RESTRICT,
+  grade TEXT NOT NULL CHECK (grade IN ('A', 'B')),
+  qty_pcs INTEGER NOT NULL CHECK (qty_pcs > 0),
+  destination TEXT NOT NULL,
+  unit_qrs TEXT[] NOT NULL DEFAULT '{}',
+  shipped_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.customer_returns (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  outbound_id UUID REFERENCES public.outbound_logs(id) ON DELETE SET NULL,
+  batch_id UUID NOT NULL REFERENCES public.finished_goods_batches(id) ON DELETE RESTRICT,
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE RESTRICT,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE RESTRICT,
+  original_grade TEXT NOT NULL CHECK (original_grade IN ('A', 'B')),
+  final_grade TEXT CHECK (final_grade IN ('A', 'B')),
+  qty_pcs INTEGER NOT NULL CHECK (qty_pcs > 0),
+  status TEXT NOT NULL DEFAULT 'pending_qc' CHECK (status IN ('pending_qc', 'restocked')),
+  reason TEXT,
+  returned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ
+);
+
+-- ----------------------------------------------------------------------------
+-- 8. ACCESSORIES & SPAREPARTS INVENTORY
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.inventory_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sku_code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('aksesoris', 'sparepart', 'kemasan')),
+  unit TEXT NOT NULL DEFAULT 'pcs',
+  current_stock NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (current_stock >= 0),
+  min_stock NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (min_stock >= 0),
+  unit_price_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (unit_price_rp >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.inventory_transactions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id UUID NOT NULL REFERENCES public.inventory_items(id) ON DELETE RESTRICT,
+  tx_type TEXT NOT NULL CHECK (tx_type IN ('in', 'out', 'return_from_spk', 'opname')),
+  allocation_target TEXT NOT NULL DEFAULT 'umum' CHECK (allocation_target IN ('spk', 'umum')),
+  spk_id UUID REFERENCES public.production_spk(id) ON DELETE SET NULL,
+  qty NUMERIC(12,2) NOT NULL,
+  unit_price_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (unit_price_rp >= 0),
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 9. MODULAR PHASE 2: PIECE-RATE PAYROLL LEDGER & RUNS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.payroll_runs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  run_code TEXT NOT NULL UNIQUE,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  total_tailor_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
+  total_button_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
+  total_adjustment_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
+  grand_total_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
+  notes TEXT,
+  paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  paid_by UUID REFERENCES public.profiles(id),
+  CONSTRAINT chk_payroll_dates CHECK (end_date >= start_date)
+);
+
+CREATE TABLE IF NOT EXISTS public.piece_rate_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  qc_inspection_id UUID REFERENCES public.qc_inspections(id) ON DELETE CASCADE,
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  model_id UUID NOT NULL REFERENCES public.master_models(id) ON DELETE RESTRICT,
+  worker_id UUID NOT NULL REFERENCES public.workers(id) ON DELETE RESTRICT,
+  role_category TEXT NOT NULL CHECK (
+    role_category IN ('sewing', 'button_lubang', 'button_pasang', 'button_combined')
+  ),
+  grade_attributed TEXT NOT NULL DEFAULT 'A' CHECK (grade_attributed IN ('A', 'B')),
+  qty_pcs INTEGER NOT NULL CHECK (qty_pcs > 0),
+  titik_kancing INTEGER NOT NULL DEFAULT 0 CHECK (titik_kancing >= 0),
+  unit_rate_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (unit_rate_rp >= 0),
+  adjustment_rp NUMERIC(14,2) NOT NULL DEFAULT 0,
+  adjustment_note TEXT,
+  gross_pay_rp NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (gross_pay_rp >= 0),
+  status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid')),
+  payroll_run_id UUID REFERENCES public.payroll_runs(id) ON DELETE SET NULL,
+  earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  paid_at TIMESTAMPTZ
+);
+
+-- ----------------------------------------------------------------------------
+-- 10. IMMUTABLE AUDIT LOGS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_name TEXT NOT NULL,
+  actor_role TEXT NOT NULL,
+  action_code TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 11. ROW LEVEL SECURITY (RLS) FOR ALL 6 ROLES
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'profiles', 'company_settings', 'master_models', 'workers',
+    'fabric_types', 'fabric_motifs', 'surat_jalan_retur', 'fabric_rolls',
+    'production_spk', 'spk_motifs', 'spk_rolls', 'remnant_permak_stock',
+    'remnant_permak_tx', 'waste_logs', 'sewing_assignments', 'buttoning_assignments',
+    'qc_inspections', 'steam_entries', 'finished_goods_batches', 'finished_goods_units',
+    'outbound_logs', 'customer_returns', 'inventory_items', 'inventory_transactions',
+    'payroll_runs', 'piece_rate_ledger', 'audit_logs'
+  ]
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', tbl);
+  END LOOP;
+END $$;
+
+-- Profiles: all authenticated users read active roster; only owner mutates roles/capabilities
+CREATE POLICY profiles_select ON public.profiles FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY profiles_owner_write ON public.profiles FOR ALL TO authenticated
+  USING (public.current_user_role() = 'owner')
+  WITH CHECK (public.current_user_role() = 'owner');
+
+-- Company settings: all read; owner & admin_finance update
+CREATE POLICY settings_select ON public.company_settings FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY settings_write ON public.company_settings FOR ALL TO authenticated
+  USING (public.current_user_role() IN ('owner', 'admin_finance'))
+  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance'));
+
+-- Master models: authenticated read; owner, finance, koordinator_produksi write
+CREATE POLICY models_select ON public.master_models FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY models_write ON public.master_models FOR ALL TO authenticated
+  USING (public.current_user_role() IN ('owner', 'admin_finance', 'koordinator_produksi'))
+  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance', 'koordinator_produksi'));
+
+-- Fabric & FG tables: authenticated read; admin_gudang (+ cutting exception by admin_produksi / price settlement by finance)
+CREATE POLICY fabric_types_select ON public.fabric_types FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY fabric_types_write ON public.fabric_types FOR ALL TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi')
+  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi');
+
+CREATE POLICY fabric_motifs_select ON public.fabric_motifs FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY fabric_motifs_write ON public.fabric_motifs FOR ALL TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi')
+  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi');
+
+CREATE POLICY fabric_rolls_select ON public.fabric_rolls FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY fabric_rolls_write ON public.fabric_rolls FOR ALL TO authenticated
+  USING (
+    public.has_capability('admin_gudang')
+    OR public.current_user_role() IN ('admin_produksi', 'admin_finance')
+  )
+  WITH CHECK (
+    public.has_capability('admin_gudang')
+    OR public.current_user_role() IN ('admin_produksi', 'admin_finance')
+  );
+
+CREATE POLICY sj_retur_select ON public.surat_jalan_retur FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY sj_retur_write ON public.surat_jalan_retur FOR ALL TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_finance')
+  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_finance');
+
+-- SPK planning: koordinator_produksi & admin_produksi
+CREATE POLICY spk_select ON public.production_spk FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY spk_write ON public.production_spk FOR ALL TO authenticated
+  USING (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
+  WITH CHECK (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
+
+CREATE POLICY spk_motifs_select ON public.spk_motifs FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY spk_motifs_write ON public.spk_motifs FOR ALL TO authenticated
+  USING (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
+  WITH CHECK (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
+
+CREATE POLICY spk_rolls_select ON public.spk_rolls FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY spk_rolls_write ON public.spk_rolls FOR ALL TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
+
+-- Floor production tables: admin_produksi
+CREATE POLICY workers_select ON public.workers FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY workers_write ON public.workers FOR ALL TO authenticated
+  USING (public.current_user_role() IN ('admin_produksi', 'koordinator_produksi', 'owner'))
+  WITH CHECK (public.current_user_role() IN ('admin_produksi', 'koordinator_produksi', 'owner'));
+
+CREATE POLICY permak_stock_all ON public.remnant_permak_stock FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+CREATE POLICY permak_tx_all ON public.remnant_permak_tx FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+CREATE POLICY waste_all ON public.waste_logs FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() IN ('admin_produksi', 'admin_finance'));
+CREATE POLICY sewing_all ON public.sewing_assignments FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+CREATE POLICY buttoning_all ON public.buttoning_assignments FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+CREATE POLICY qc_all ON public.qc_inspections FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+CREATE POLICY steam_all ON public.steam_entries FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+
+-- Finished Goods & Returns: admin_gudang & admin_produksi
+CREATE POLICY fg_batches_all ON public.finished_goods_batches FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_produksi');
+CREATE POLICY fg_units_all ON public.finished_goods_units FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_produksi');
+CREATE POLICY outbound_all ON public.outbound_logs FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang'));
+CREATE POLICY cust_returns_all ON public.customer_returns FOR ALL TO authenticated
+  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_produksi');
+
+-- Accessories & Spareparts: admin_inventory (including extra_capabilities on admin_gudang)
+CREATE POLICY inv_items_select ON public.inventory_items FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY inv_items_write ON public.inventory_items FOR ALL TO authenticated
+  USING (public.has_capability('admin_inventory'))
+  WITH CHECK (public.has_capability('admin_inventory'));
+
+CREATE POLICY inv_tx_select ON public.inventory_transactions FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY inv_tx_write ON public.inventory_transactions FOR ALL TO authenticated
+  USING (public.has_capability('admin_inventory'))
+  WITH CHECK (public.has_capability('admin_inventory'));
+
+-- Payroll: STRICTLY restricted to owner & admin_finance ONLY (hidden from floor/warehouse roles!)
+CREATE POLICY payroll_runs_finance ON public.payroll_runs FOR ALL TO authenticated
+  USING (public.current_user_role() IN ('owner', 'admin_finance'))
+  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance'));
+
+CREATE POLICY piece_rate_select_finance ON public.piece_rate_ledger FOR SELECT TO authenticated
+  USING (public.current_user_role() IN ('owner', 'admin_finance'));
+CREATE POLICY piece_rate_insert_floor_or_fin ON public.piece_rate_ledger FOR INSERT TO authenticated
+  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance', 'admin_produksi'));
+CREATE POLICY piece_rate_update_finance ON public.piece_rate_ledger FOR UPDATE TO authenticated
+  USING (public.current_user_role() IN ('owner', 'admin_finance'))
+  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance'));
+
+-- Audit logs: all authenticated can insert; owner & admin_finance & koordinator_produksi can read
+CREATE POLICY audit_select ON public.audit_logs FOR SELECT TO authenticated
+  USING (public.current_user_role() IN ('owner', 'admin_finance', 'koordinator_produksi'));
+CREATE POLICY audit_insert ON public.audit_logs FOR INSERT TO authenticated WITH CHECK (TRUE);

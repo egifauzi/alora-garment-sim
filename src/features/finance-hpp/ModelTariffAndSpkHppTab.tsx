@@ -1,0 +1,267 @@
+import React, { useEffect, useState } from 'react';
+import { Edit3, Plus } from 'lucide-react';
+import { ConfirmDialog } from '../../components/shared';
+import type { UpsertModelPayload } from '../../store/storeTypes';
+import type {
+  ActionResult,
+  FactoryValuationReport,
+  MasterModel,
+  ProductionSpk,
+  UserProfile,
+} from '../../types';
+import { formatRp } from '../../utils/formatters';
+import { ModelTariffEditorPanel } from './ModelTariffEditorPanel';
+import { SpkHppAccordion } from './SpkHppAccordion';
+
+interface ModelTariffAndSpkHppTabProps {
+  models: MasterModel[];
+  spks: ProductionSpk[];
+  report: FactoryValuationReport;
+  currentUser: UserProfile;
+  onUpsertModel: (payload: UpsertModelPayload) => ActionResult<MasterModel>;
+  onFeedback: (res: ActionResult<unknown>) => void;
+}
+
+const EMPTY_DRAFT: UpsertModelPayload = {
+  modelCode: '',
+  modelName: '',
+  category: 'Oneset Rayon',
+  closureType: 'button',
+  titikKancing: 5,
+  sewingRateRp: 6500,
+  cmtRateRp: 8000,
+  lubangRatePerTitikRp: 60,
+  pasangRatePerTitikRp: 60,
+  sellingPriceEstimateRp: 95000,
+};
+
+export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = ({
+  models,
+  spks,
+  report,
+  currentUser,
+  onUpsertModel,
+  onFeedback,
+}) => {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [addingNew, setAddingNew] = useState(false);
+  const [draft, setDraft] = useState<UpsertModelPayload>(EMPTY_DRAFT);
+  const [confirmSave, setConfirmSave] = useState(false);
+
+  useEffect(() => {
+    if (editingId && !models.some((m) => m.id === editingId)) {
+      setEditingId(null);
+      setConfirmSave(false);
+    }
+  }, [models, editingId]);
+
+  const startEditModel = (m: MasterModel) => {
+    setAddingNew(false);
+    setEditingId(m.id);
+    setDraft({
+      id: m.id,
+      modelCode: m.modelCode,
+      modelName: m.modelName,
+      category: m.category,
+      samplePhotoUrl: m.samplePhotoUrl,
+      closureType: m.closureType,
+      titikKancing: m.titikKancing,
+      sewingRateRp: m.sewingRateRp,
+      cmtRateRp: m.cmtRateRp,
+      lubangRatePerTitikRp: m.lubangRatePerTitikRp,
+      pasangRatePerTitikRp: m.pasangRatePerTitikRp,
+      sellingPriceEstimateRp: m.sellingPriceEstimateRp,
+    });
+  };
+
+  const startAddModel = () => {
+    setEditingId(null);
+    setAddingNew(true);
+    setDraft({ ...EMPTY_DRAFT, modelCode: `MDL-00${models.length + 1}` });
+  };
+
+  const cancelEditor = () => {
+    setEditingId(null);
+    setAddingNew(false);
+  };
+
+  const commitUpsertModel = () => {
+    const res = onUpsertModel(draft);
+    onFeedback(res);
+    setConfirmSave(false);
+    if (res.ok) cancelEditor();
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+          <div>
+            <h2 className="font-display text-sm font-bold text-[#14171A]">
+              Daftar Tarif Jasa Jahit, Kancing &amp; Harga Jual Model
+            </h2>
+            <p className="text-xs text-[#5A6065]">
+              Pembaruan tarif langsung berlaku bagi catatan upah yang belum lunas.
+            </p>
+          </div>
+          {!addingNew && (
+            <button
+              type="button"
+              onClick={startAddModel}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            >
+              <Plus className="h-3.5 w-3.5 text-alora-gold-light" /> Tambah Model
+            </button>
+          )}
+        </div>
+
+        {(addingNew || editingId) && (
+          <ModelTariffEditorPanel
+            addingNew={addingNew}
+            draft={draft}
+            onChangeDraft={setDraft}
+            onSaveClick={() => setConfirmSave(true)}
+            onCancel={cancelEditor}
+          />
+        )}
+
+        {models.length === 0 ? (
+          <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+            Belum ada master model pakaian terdaftar. Klik &ldquo;Tambah Model&rdquo; untuk mengisi model dan tarif jasa.
+          </div>
+        ) : (
+          <>
+            {/* Mobile Model Cards */}
+            <div className="divide-y divide-alora-border md:hidden">
+          {models.map((m) => (
+            <div key={m.id} className="space-y-2.5 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-sm font-bold text-[#14171A]">{m.modelName}</div>
+                  <div className="font-mono text-xs text-[#5A6065]">
+                    {m.modelCode} • {m.category} (
+                    {m.closureType === 'button'
+                      ? `${m.titikKancing} titik`
+                      : m.closureType === 'zipper'
+                        ? 'Resleting'
+                        : 'Polos'}
+                    )
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => startEditModel(m)}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
+                >
+                  <Edit3 className="h-3 w-3" /> Ubah
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-xs tabular-nums">
+                <div>
+                  <span className="font-sans text-[10px] text-[#5A6065]">Jahit: </span>
+                  {formatRp(m.sewingRateRp, currentUser)}
+                </div>
+                <div>
+                  <span className="font-sans text-[10px] text-[#5A6065]">CMT: </span>
+                  {formatRp(m.cmtRateRp, currentUser)}
+                </div>
+                <div>
+                  <span className="font-sans text-[10px] text-[#5A6065]">Kancing/ttk: </span>
+                  {formatRp(m.lubangRatePerTitikRp + m.pasangRatePerTitikRp, currentUser)}
+                </div>
+                <div className="font-bold text-[#7A562D]">
+                  <span className="font-sans text-[10px] text-[#5A6065]">Jual: </span>
+                  {formatRp(m.sellingPriceEstimateRp, currentUser)}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-alora-border bg-alora-linen/60 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <th className="px-4 py-2.5">Kode &amp; Nama Model</th>
+                <th className="px-4 py-2.5">Bukaan</th>
+                <th className="px-4 py-2.5 text-right">Jahit / Pcs</th>
+                <th className="px-4 py-2.5 text-right">CMT / Pcs</th>
+                <th className="px-4 py-2.5 text-right">Lubang / Titik</th>
+                <th className="px-4 py-2.5 text-right">Pasang / Titik</th>
+                <th className="px-4 py-2.5 text-right">Harga Jual</th>
+                <th className="px-4 py-2.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-alora-border">
+              {models.map((m) => (
+                <tr key={m.id} className="hover:bg-alora-linen/50">
+                  <td className="px-4 py-2.5">
+                    <div className="font-semibold text-[#14171A]">{m.modelName}</div>
+                    <div className="font-mono text-[11px] text-[#5A6065]">
+                      {m.modelCode} — {m.category}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5 font-mono tabular-nums text-[#474D52]">
+                    {m.closureType === 'button'
+                      ? `Kancing (${m.titikKancing} ttk)`
+                      : m.closureType === 'zipper'
+                        ? 'Resleting'
+                        : 'Polos'}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-[#14171A]">
+                    {formatRp(m.sewingRateRp, currentUser)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                    {formatRp(m.cmtRateRp, currentUser)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                    {formatRp(m.lubangRatePerTitikRp, currentUser)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                    {formatRp(m.pasangRatePerTitikRp, currentUser)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#7A562D]">
+                    {formatRp(m.sellingPriceEstimateRp, currentUser)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => startEditModel(m)}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                    >
+                      <Edit3 className="h-3 w-3" /> Ubah Tarif
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+          </>
+        )}
+      </section>
+
+      <SpkHppAccordion models={models} spks={spks} report={report} currentUser={currentUser} />
+
+      <ConfirmDialog
+        open={confirmSave}
+        title="Simpan Tarif Model Pakaian?"
+        description="Tarif baru langsung digunakan pada perhitungan QC selanjutnya dan memperbarui catatan upah yang belum lunas."
+        confirmLabel="Simpan Tarif"
+        details={[
+          { label: 'Model', value: `${draft.modelCode} — ${draft.modelName}` },
+          { label: 'Jahit Internal', value: formatRp(draft.sewingRateRp, currentUser) },
+          { label: 'CMT Maklon', value: formatRp(draft.cmtRateRp, currentUser) },
+          {
+            label: 'Lubang + Pasang / Titik',
+            value: `${formatRp(draft.lubangRatePerTitikRp)} + ${formatRp(draft.pasangRatePerTitikRp)}`,
+          },
+          { label: 'Harga Jual', value: formatRp(draft.sellingPriceEstimateRp, currentUser) },
+        ]}
+        onConfirm={commitUpsertModel}
+        onCancel={() => setConfirmSave(false)}
+      />
+    </div>
+  );
+};

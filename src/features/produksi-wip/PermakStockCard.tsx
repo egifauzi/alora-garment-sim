@@ -1,0 +1,210 @@
+import React, { useEffect, useState } from 'react';
+import { Plus, Recycle, X } from 'lucide-react';
+import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
+import { formatQty } from '../../utils/formatters';
+
+export interface PermakStockCardProps {
+  canWrite: boolean;
+  spks: ProductionSpk[];
+  fabricMotifs: FabricMotif[];
+  remnantPermakStocks: RemnantPermakStock[];
+  onLogPermakManual: (params: {
+    motifId: string;
+    meters: number;
+    spkId?: string;
+    notes?: string;
+  }) => ActionResult;
+  onFeedback: (fb: { ok: boolean; text: string }) => void;
+}
+
+export const PermakStockCard: React.FC<PermakStockCardProps> = ({
+  canWrite,
+  spks,
+  fabricMotifs,
+  remnantPermakStocks,
+  onLogPermakManual,
+  onFeedback,
+}) => {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [motifId, setMotifId] = useState(fabricMotifs[0]?.id ?? '');
+  const [meters, setMeters] = useState<number>(1);
+  const [spkId, setSpkId] = useState<string>('');
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!fabricMotifs.some((m) => m.id === motifId)) {
+      setMotifId(fabricMotifs[0]?.id ?? '');
+    }
+  }, [fabricMotifs, motifId]);
+
+  useEffect(() => {
+    if (spkId && !spks.some((s) => s.id === spkId)) {
+      setSpkId('');
+    }
+  }, [spks, spkId]);
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canWrite || !motifId) return;
+    const res = onLogPermakManual({
+      motifId,
+      meters: Number(meters),
+      spkId: spkId || undefined,
+      notes: notes.trim() || 'Sisa kain permak',
+    });
+    onFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setModalOpen(false);
+      setNotes('');
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
+      <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <Recycle className="h-4 w-4 text-alora-navy" />
+          <h3 className="font-display text-sm font-bold text-[#14171A]">Cadangan Permak (Meter)</h3>
+        </div>
+        {canWrite && fabricMotifs.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setMotifId(fabricMotifs[0]?.id ?? '');
+              setMeters(1);
+              setModalOpen(true);
+            }}
+            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
+          >
+            <Plus className="h-3.5 w-3.5" /> Tambah
+          </button>
+        )}
+      </div>
+
+      {fabricMotifs.length === 0 ? (
+        <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada motif kain terdaftar.</div>
+      ) : (
+        <>
+          <div className="divide-y divide-alora-border md:hidden">
+            {fabricMotifs.map((m) => {
+              const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
+              return (
+                <div key={m.id} className="flex items-center justify-between px-4 py-3 text-xs">
+                  <div>
+                    <div className="font-semibold text-[#14171A]">{m.motifName} ({m.colorVariant})</div>
+                    <div className="font-mono text-[11px] text-[#5A6065]">{m.motifCode}</div>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
+                    {formatQty(bal, 'm')}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-alora-border bg-alora-linen/50 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                  <th className="px-4 py-2.5">Kode</th>
+                  <th className="px-4 py-2.5">Motif &amp; Warna</th>
+                  <th className="px-4 py-2.5 text-right">Saldo</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-alora-border">
+                {fabricMotifs.map((m) => {
+                  const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
+                  return (
+                    <tr key={m.id} className="hover:bg-alora-linen/40">
+                      <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-alora-navy">{m.motifCode}</td>
+                      <td className="px-4 py-2.5 text-[#14171A]">
+                        {m.motifName} <span className="text-[#5A6065]">({m.colorVariant})</span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums">
+                        <span className={bal <= 0 ? 'text-red-700' : 'text-emerald-800'}>{formatQty(bal, 'm')}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+              <h3 className="font-display text-sm font-semibold">Tambah Cadangan Permak</h3>
+              <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="space-y-3.5 p-5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Motif Kain</label>
+                <select
+                  value={motifId}
+                  onChange={(e) => setMotifId(e.target.value)}
+                  className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3.5 text-xs font-semibold text-[#14171A]"
+                >
+                  {fabricMotifs.length === 0 ? (
+                    <option value="">— Belum ada motif tersedia —</option>
+                  ) : (
+                    fabricMotifs.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.motifCode} — {m.motifName} ({m.colorVariant})
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Panjang (Meter)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={0.1}
+                    required
+                    value={meters}
+                    onChange={(e) => setMeters(Number(e.target.value))}
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK (Opsional)</label>
+                  <select value={spkId} onChange={(e) => setSpkId(e.target.value)} className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-alora-linen py-2 pr-9 pl-3 text-xs">
+                    <option value="">Tanpa SPK</option>
+                    {spks.map((s) => (
+                      <option key={s.id} value={s.id}>{s.spkCode}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan</label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Potongan sisa gelar..."
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setModalOpen(false)} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+                  Batal
+                </button>
+                <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                  Simpan Meter
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,107 @@
+import React, { useEffect } from 'react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'navy' | 'danger';
+  details?: Array<{ label: string; value: string }>;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
+  open,
+  title,
+  description,
+  confirmLabel = 'Konfirmasi',
+  cancelLabel = 'Batal',
+  variant = 'navy',
+  details,
+  onConfirm,
+  onCancel,
+}) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        onConfirm();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCancel, onConfirm]);
+
+  if (!open) return null;
+
+  const isDanger = variant === 'danger';
+
+  return (
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-xl sm:p-6">
+        <div className="flex items-start gap-3.5">
+          <div
+            className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+              isDanger
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : 'border-alora-border bg-alora-linen text-alora-navy'
+            }`}
+          >
+            {isDanger ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-base font-semibold text-[#14171A]">{title}</h3>
+            <p className="mt-1 text-sm text-[#5A6065]">{description}</p>
+          </div>
+        </div>
+
+        {details && details.length > 0 && (
+          <div className="mt-4 rounded-xl border border-alora-border bg-alora-linen px-3.5 py-3">
+            <dl className="space-y-1.5 text-xs">
+              {details.map((d) => (
+                <div key={d.label} className="flex items-center justify-between gap-2">
+                  <dt className="text-[#5A6065]">{d.label}</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-[#14171A]">
+                    {d.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen"
+          >
+            {cancelLabel} (Esc)
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold text-white ${
+              isDanger
+                ? 'bg-red-700 hover:bg-red-800'
+                : 'bg-alora-navy hover:bg-alora-navy-light'
+            }`}
+          >
+            {confirmLabel} (Enter)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

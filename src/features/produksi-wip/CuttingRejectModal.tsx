@@ -1,0 +1,254 @@
+import React, { useEffect, useState } from 'react';
+import { AlertOctagon, QrCode, X } from 'lucide-react';
+import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
+import { formatQty, normalizeQrPayload } from '../../utils/formatters';
+import { ConfirmDialog, ScannerModal, StatusBadge } from '../../components/shared';
+
+export interface CuttingRejectModalProps {
+  canWrite: boolean;
+  scannerOpen: boolean;
+  selectedRoll: FabricRoll | null;
+  fabricRolls: FabricRoll[];
+  fabricMotifs: FabricMotif[];
+  spks: ProductionSpk[];
+  onCloseScanner: () => void;
+  onSelectRollForReject: (roll: FabricRoll | null) => void;
+  onFlagDefectiveRoll: (params: {
+    qrCode: string;
+    yardReturned: number;
+    defectReason: string;
+  }) => ActionResult<FabricRoll>;
+  onFeedback: (fb: { ok: boolean; text: string }) => void;
+}
+
+const DEFECT_PRESETS = ['Belang', 'Sobek Pabrik', 'Cacat Cetak', 'Noda Oli Tenun'];
+
+export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
+  canWrite,
+  scannerOpen,
+  selectedRoll,
+  fabricRolls,
+  fabricMotifs,
+  spks,
+  onCloseScanner,
+  onSelectRollForReject,
+  onFlagDefectiveRoll,
+  onFeedback,
+}) => {
+  const [yardReturned, setYardReturned] = useState<number>(0);
+  const [defectCategory, setDefectCategory] = useState<string>('Belang');
+  const [customNote, setCustomNote] = useState<string>('');
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (selectedRoll) {
+      setYardReturned(selectedRoll.yardInitial);
+      setDefectCategory('Belang');
+      setCustomNote('');
+      setLocalError(null);
+    }
+  }, [selectedRoll]);
+
+  const validateCuttingRollQr = (qrRaw: string) => {
+    const qr = normalizeQrPayload(qrRaw);
+    const roll = fabricRolls.find((r) => r.qrCode === qr);
+    if (!roll) return { valid: false, errorMessage: `QR Roll ${qr} tidak terdaftar.` };
+    if (roll.status !== 'issued_to_cutting' && roll.status !== 'consumed_in_spk') {
+      return { valid: false, errorMessage: `Roll ${qr} berstatus "${roll.status}" (bukan roll Meja Gelar).` };
+    }
+    const mtf = fabricMotifs.find((m) => m.id === roll.motifId);
+    return { valid: true, label: `${mtf?.motifName ?? roll.motifId} (${roll.yardInitial} yd)` };
+  };
+
+  const handleScannedSingle = (qrCodes: string[]) => {
+    const code = normalizeQrPayload(qrCodes[0] ?? '');
+    const roll = fabricRolls.find((r) => r.qrCode === code);
+    onCloseScanner();
+    if (roll) onSelectRollForReject(roll);
+  };
+
+  const motif = selectedRoll ? fabricMotifs.find((m) => m.id === selectedRoll.motifId) : undefined;
+  const spk = selectedRoll?.spkId ? spks.find((s) => s.id === selectedRoll.spkId) : undefined;
+  const finalReason = customNote.trim() ? `${defectCategory} — ${customNote.trim()}` : defectCategory;
+  const yardUsedPreview = selectedRoll
+    ? Math.max(0, Number((selectedRoll.yardInitial - yardReturned).toFixed(2)))
+    : 0;
+
+  const handleSubmitReject = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canWrite || !selectedRoll) return;
+    if (!Number.isFinite(yardReturned) || yardReturned <= 0 || yardReturned > selectedRoll.yardInitial) {
+      setLocalError(`Yard diretur wajib 0.1 s/d ${selectedRoll.yardInitial} yard.`);
+      return;
+    }
+    setLocalError(null);
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmReject = () => {
+    setConfirmOpen(false);
+    if (!selectedRoll) return;
+    const res = onFlagDefectiveRoll({
+      qrCode: selectedRoll.qrCode,
+      yardReturned: Number(yardReturned.toFixed(2)),
+      defectReason: finalReason,
+    });
+    onFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) onSelectRollForReject(null);
+  };
+
+  return (
+    <>
+      <ScannerModal
+        open={scannerOpen}
+        title="Scan Kain Reject / Cacat Pabrik"
+        subtitle="Khusus roll cacat di Meja Gelar (Kain Oke tidak perlu scan ulang)"
+        mode="single"
+        validateCode={validateCuttingRollQr}
+        onCommitBatch={handleScannedSingle}
+        onClose={onCloseScanner}
+      />
+
+      {selectedRoll && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
+          <div className="w-full max-w-lg rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-red-800 px-5 py-3.5 text-white">
+              <div className="flex items-center gap-2">
+                <AlertOctagon className="h-4 w-4 text-amber-200" />
+                <h3 className="font-display text-sm font-semibold">Retur Roll Cacat ke Karantina</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectRollForReject(null)}
+                className="rounded-lg p-1.5 text-red-100 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReject} className="space-y-4 p-5">
+              <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#14171A]">
+                    <QrCode className="h-3.5 w-3.5 text-alora-navy" />
+                    {selectedRoll.qrCode} (#R{selectedRoll.rollNumber})
+                  </span>
+                  {spk && <StatusBadge label={spk.spkCode} tone="navy" mono />}
+                </div>
+                <div className="mt-1 font-semibold text-[#14171A]">
+                  {motif ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})` : selectedRoll.motifId}
+                </div>
+                <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#5A6065]">
+                  <span>{selectedRoll.supplierName}</span>
+                  <span>Awal: {formatQty(selectedRoll.yardInitial, 'yd')}</span>
+                </div>
+              </div>
+
+              {localError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
+                  {localError}
+                </div>
+              )}
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-[#14171A]">Yard Diretur</label>
+                  <button
+                    type="button"
+                    onClick={() => setYardReturned(selectedRoll.yardInitial)}
+                    className="rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 font-mono text-[11px] font-semibold text-[#14171A]"
+                  >
+                    1 Roll Utuh ({selectedRoll.yardInitial} yd)
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0.1}
+                  max={selectedRoll.yardInitial}
+                  required
+                  value={yardReturned}
+                  onChange={(e) => setYardReturned(Number(e.target.value))}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                />
+                <div className="mt-2 flex items-center justify-between rounded-xl border border-alora-border bg-alora-stone px-3 py-2 font-mono text-[11px] tabular-nums">
+                  <span className="text-[#5A6065]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
+                  <span className="font-bold text-red-700">Karantina: {Number(yardReturned || 0)} yd</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Jenis Cacat</label>
+                <div className="flex flex-wrap gap-2">
+                  {DEFECT_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setDefectCategory(preset)}
+                      className={`min-h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                        defectCategory === preset
+                          ? 'border-red-700 bg-red-700 text-white'
+                          : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan (Opsional)</label>
+                <input
+                  type="text"
+                  value={customNote}
+                  onChange={(e) => setCustomNote(e.target.value)}
+                  placeholder="Contoh: Belang setelah gelar 20 yard"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectRollForReject(null)}
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={!canWrite}
+                  className="min-h-11 rounded-xl bg-red-700 px-5 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-45"
+                >
+                  Pindahkan ke Karantina
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        variant="danger"
+        title="Pindahkan ke Karantina Retur?"
+        description="Roll cacat masuk antrean Surat Jalan Retur Supplier di Gudang Kain."
+        confirmLabel="Konfirmasi Karantina"
+        details={
+          selectedRoll
+            ? [
+                { label: 'QR Roll', value: selectedRoll.qrCode },
+                { label: 'Yard Diretur', value: `${yardReturned} yd` },
+                { label: 'Terpakai SPK', value: `${yardUsedPreview} yd` },
+                { label: 'Cacat', value: finalReason },
+              ]
+            : []
+        }
+        onConfirm={handleConfirmReject}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+};

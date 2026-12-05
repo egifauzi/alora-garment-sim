@@ -1,0 +1,247 @@
+import React from 'react';
+import { StatusBadge } from '../../components/shared';
+import type { BadgeTone } from '../../components/shared';
+import type {
+  InventoryCategory,
+  InventoryItem,
+  InventoryTransaction,
+  InventoryTxType,
+  ProductionSpk,
+  UserProfile,
+} from '../../types';
+import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import type { InventoryModalMode } from './InventoryActionModal';
+
+export const CATEGORY_LABELS: Record<InventoryCategory, string> = {
+  aksesoris: 'Aksesoris Garmen',
+  kemasan: 'Label & Kemasan',
+  sparepart: 'Sparepart Mesin',
+};
+
+export const TX_BADGE: Record<InventoryTxType, { label: string; tone: BadgeTone }> = {
+  in: { label: 'Stok Masuk', tone: 'success' },
+  out: { label: 'Stok Keluar', tone: 'navy' },
+  return_from_spk: { label: 'Retur SPK', tone: 'gold' },
+  opname: { label: 'Stock Opname', tone: 'warning' },
+};
+
+interface InventoryItemsMobileCardsProps {
+  items: InventoryItem[];
+  canWrite: boolean;
+  showFinancials: boolean;
+  currentUser: UserProfile | null;
+  opnameFocus?: boolean;
+  onOpenModal: (mode: InventoryModalMode) => void;
+}
+
+export const InventoryItemsMobileCards: React.FC<
+  InventoryItemsMobileCardsProps
+> = ({
+  items,
+  canWrite,
+  showFinancials,
+  currentUser,
+  opnameFocus = false,
+  onOpenModal,
+}) => {
+  if (items.length === 0) {
+    return (
+      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+        Tidak ada barang aksesoris atau sparepart sesuai filter.
+      </div>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-alora-border md:hidden">
+      {items.map((item) => {
+        const isCritical = item.currentStock <= item.minStock;
+        return (
+          <div key={item.id} className="space-y-3 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-mono text-xs font-bold text-[#5A6065]">
+                  {item.skuCode} • {CATEGORY_LABELS[item.category]}
+                </div>
+                <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
+                  {item.name}
+                </div>
+              </div>
+              <StatusBadge
+                label={isCritical ? 'Stok Menipis' : 'Aman'}
+                tone={isCritical ? 'danger' : 'success'}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">
+              <div>
+                <div className="text-[11px] text-[#5A6065]">Stok Saat Ini</div>
+                <div
+                  className={`font-mono text-sm font-extrabold ${
+                    isCritical ? 'text-red-700' : 'text-alora-navy'
+                  }`}
+                >
+                  {formatQty(item.currentStock, item.unit)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#5A6065]">Batas Minimum</div>
+                <div className="font-mono text-sm font-semibold text-[#474D52]">
+                  {formatQty(item.minStock, item.unit)}
+                </div>
+              </div>
+              {showFinancials ? (
+                <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-[11px]">
+                  <span className="text-[#5A6065]">
+                    {formatRp(item.unitPriceRp, currentUser)} / {item.unit}
+                  </span>
+                  <span className="font-mono font-bold text-[#14171A]">
+                    Total {formatRp(item.currentStock * item.unitPriceRp, currentUser)}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            {canWrite ? (
+              opnameFocus ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenModal({ kind: 'tx', txType: 'opname', item })
+                  }
+                  className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                >
+                  Input Hitung Fisik (Stock Opname)
+                </button>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenModal({ kind: 'tx', txType: 'in', item })
+                    }
+                    className="min-h-11 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-2 text-xs font-semibold text-emerald-900"
+                  >
+                    + Masuk
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenModal({ kind: 'tx', txType: 'out', item })
+                    }
+                    className="min-h-11 rounded-xl bg-alora-navy px-2 py-2 text-xs font-semibold text-white"
+                  >
+                    - Keluar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenModal({
+                        kind: 'tx',
+                        txType: 'return_from_spk',
+                        item,
+                      })
+                    }
+                    className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-xs font-semibold text-[#14171A]"
+                  >
+                    Retur SPK
+                  </button>
+                </div>
+              )
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+interface InventoryTxMobileCardsProps {
+  transactions: InventoryTransaction[];
+  itemMap: Map<string, InventoryItem>;
+  spkMap: Map<string, ProductionSpk>;
+  showFinancials: boolean;
+  currentUser: UserProfile | null;
+}
+
+export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
+  transactions,
+  itemMap,
+  spkMap,
+  showFinancials,
+  currentUser,
+}) => {
+  if (transactions.length === 0) {
+    return (
+      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+        Belum ada catatan riwayat mutasi.
+      </div>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-alora-border md:hidden">
+      {transactions.map((tx) => {
+        const item = itemMap.get(tx.itemId);
+        const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
+        const badge = TX_BADGE[tx.txType];
+        const signedPrefix =
+          tx.txType === 'in' || tx.txType === 'return_from_spk'
+            ? '+'
+            : tx.txType === 'out'
+            ? '-'
+            : tx.qty > 0
+            ? '+'
+            : '';
+
+        return (
+          <div key={tx.id} className="space-y-2 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-sm font-bold text-[#14171A]">
+                  {item?.name ?? tx.itemId}
+                </div>
+                <div className="font-mono text-[11px] text-[#5A6065]">
+                  {item?.skuCode} • {formatDateWib(tx.createdAt, true)}
+                </div>
+              </div>
+              <span
+                className={`font-mono text-sm font-extrabold tabular-nums ${
+                  tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
+                    ? 'text-red-700'
+                    : 'text-emerald-800'
+                }`}
+              >
+                {signedPrefix}
+                {formatQty(tx.qty, item?.unit)}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <StatusBadge label={badge.label} tone={badge.tone} />
+                {tx.allocationTarget === 'spk' ? (
+                  <StatusBadge
+                    label={spk?.spkCode ?? tx.spkId ?? 'SPK'}
+                    tone="navy"
+                    mono
+                  />
+                ) : (
+                  <span className="text-[11px] text-[#5A6065]">Umum Lantai</span>
+                )}
+              </div>
+              {showFinancials ? (
+                <span className="font-mono font-semibold text-[#14171A]">
+                  {formatRp(tx.unitPriceRp, currentUser)}
+                </span>
+              ) : null}
+            </div>
+            {tx.notes ? (
+              <div className="text-xs text-[#474D52]">{tx.notes}</div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

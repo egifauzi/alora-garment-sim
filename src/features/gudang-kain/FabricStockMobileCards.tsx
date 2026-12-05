@@ -1,0 +1,125 @@
+import React from 'react';
+import { Printer } from 'lucide-react';
+import { StatusBadge } from '../../components/shared';
+import type {
+  FabricMotif,
+  FabricRoll,
+  FabricType,
+  ProductionSpk,
+  UserProfile,
+} from '../../types';
+import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { FABRIC_STATUS_META, padRollNum } from './fabricUiHelpers';
+
+interface FabricStockMobileCardsProps {
+  rolls: FabricRoll[];
+  motifMap: Map<string, FabricMotif>;
+  typeMap: Map<string, FabricType>;
+  spkMap: Map<string, ProductionSpk>;
+  showFinancials: boolean;
+  currentUser: UserProfile | null;
+  onPrintRoll: (roll: FabricRoll, motif?: FabricMotif) => void;
+}
+
+export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
+  rolls,
+  motifMap,
+  typeMap,
+  spkMap,
+  showFinancials,
+  currentUser,
+  onPrintRoll,
+}) => {
+  if (rolls.length === 0) {
+    return (
+      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+        Tidak ada data roll kain sesuai filter.
+      </div>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-alora-border md:hidden">
+      {rolls.map((roll) => {
+        const motif = motifMap.get(roll.motifId);
+        const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
+        const meta = FABRIC_STATUS_META[roll.status];
+        const linkedSpk = roll.spkId ? spkMap.get(roll.spkId) : undefined;
+
+        return (
+          <div key={roll.id} className="space-y-2.5 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-mono text-xs font-bold text-[#14171A]">
+                  {roll.qrCode}{' '}
+                  <span className="text-alora-navy">
+                    • {padRollNum(roll.rollNumber)}
+                  </span>
+                </div>
+                <div className="mt-0.5 text-sm font-bold text-[#14171A]">
+                  {motif?.motifName ?? roll.motifId}
+                </div>
+                <div className="text-xs text-[#5A6065]">
+                  {fType?.name ?? 'Kain'} • {motif?.colorVariant}
+                </div>
+              </div>
+              <StatusBadge label={meta.label} tone={meta.tone} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">
+              <div>
+                <span className="text-[11px] text-[#5A6065]">Panjang Awal</span>
+                <div className="font-mono text-sm font-bold text-[#14171A]">
+                  {formatQty(roll.yardInitial, 'Yard')}
+                </div>
+              </div>
+              <div>
+                <span className="text-[11px] text-[#5A6065]">Lokasi Rak</span>
+                <div className="font-mono text-sm font-bold text-alora-navy">
+                  {roll.rackLocation}
+                </div>
+              </div>
+              {roll.yardUsedInSpk > 0 || roll.yardReturned > 0 ? (
+                <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-[11px]">
+                  <span className="text-[#5A6065]">
+                    Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}
+                  </span>
+                  {roll.yardReturned > 0 ? (
+                    <span className="font-semibold text-red-700">
+                      Retur: {formatQty(roll.yardReturned, 'Yd')}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              {showFinancials ? (
+                <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-[11px]">
+                  <span className="text-[#5A6065]">Harga Beli / Yard</span>
+                  <span className="font-mono font-semibold text-[#14171A]">
+                    {roll.priceStatus === 'pending_finance'
+                      ? 'Menunggu Nota'
+                      : formatRp(roll.pricePerYardRp, currentUser)}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <div className="text-[11px] text-[#5A6065]">
+                {roll.supplierName} • {formatDateWib(roll.receivedAt)}
+                {linkedSpk ? ` • ${linkedSpk.spkCode}` : ''}
+              </div>
+              <button
+                type="button"
+                onClick={() => onPrintRoll(roll, motif)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+              >
+                <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                <span>Label QR</span>
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

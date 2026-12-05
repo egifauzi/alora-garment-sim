@@ -1,0 +1,290 @@
+import type {
+  ActionResult,
+  AuditLogEntry,
+  ButtoningAssignment,
+  ButtoningMode,
+  ClosureType,
+  CompanySettings,
+  CustomerReturn,
+  FabricMotif,
+  FabricRoll,
+  FabricType,
+  FactoryValuationReport,
+  FgTrackingMode,
+  FinishedGoodsBatch,
+  FinishedGoodsUnit,
+  GarmentGrade,
+  GarmentSize,
+  InventoryAllocationTarget,
+  InventoryCategory,
+  InventoryItem,
+  InventoryTransaction,
+  InventoryTxType,
+  MasterModel,
+  MinStockAlert,
+  NavTabId,
+  OutboundLog,
+  PayrollRangeSummary,
+  PayrollRun,
+  PieceRateLedgerRow,
+  ProductionSpk,
+  QcInspection,
+  RemnantPermakStock,
+  RemnantPermakTx,
+  SewingAssignment,
+  SizeCutBreakdown,
+  SpkMotifItem,
+  SteamEntry,
+  SupplierReturnStatus,
+  SupplierSettlementType,
+  SuratJalanRetur,
+  UserProfile,
+  UserRole,
+  WasteLog,
+  Worker,
+  WorkerType,
+} from '../types';
+
+export interface AloraDataset {
+  users: UserProfile[];
+  companySettings: CompanySettings;
+  models: MasterModel[];
+  workers: Worker[];
+  fabricTypes: FabricType[];
+  fabricMotifs: FabricMotif[];
+  fabricRolls: FabricRoll[];
+  suratJalanReturs: SuratJalanRetur[];
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  remnantPermakStocks: RemnantPermakStock[];
+  remnantPermakTxs: RemnantPermakTx[];
+  wasteLogs: WasteLog[];
+  sewingAssignments: SewingAssignment[];
+  buttoningAssignments: ButtoningAssignment[];
+  qcInspections: QcInspection[];
+  steamEntries: SteamEntry[];
+  fgBatches: FinishedGoodsBatch[];
+  fgUnits: FinishedGoodsUnit[];
+  outboundLogs: OutboundLog[];
+  customerReturns: CustomerReturn[];
+  inventoryItems: InventoryItem[];
+  inventoryTransactions: InventoryTransaction[];
+  pieceRateLedger: PieceRateLedgerRow[];
+  payrollRuns: PayrollRun[];
+  auditLogs: AuditLogEntry[];
+}
+
+export interface ReceiveFabricRollsPayload {
+  fabricTypeId: string;
+  motifName: string;
+  colorVariant: string;
+  photoUrl?: string;
+  minStockYards?: number;
+  supplierName: string;
+  rackLocation: string;
+  rollCount: number;
+  yardPerRoll: number;
+  rollYards?: number[];
+  pricePerYardRp: number;
+  priceStatus?: 'confirmed' | 'pending_finance';
+  forceNewLot?: boolean;
+}
+
+export interface CreateSpkPayload {
+  modelId: string;
+  titikKancing?: number;
+  notes?: string;
+  motifs: Array<{ motifId: string; targetRolls: number }>;
+}
+
+export interface UpsertModelPayload {
+  id?: string;
+  modelCode: string;
+  modelName: string;
+  category: string;
+  samplePhotoUrl?: string;
+  closureType: ClosureType;
+  titikKancing: number;
+  sewingRateRp: number;
+  cmtRateRp: number;
+  lubangRatePerTitikRp: number;
+  pasangRatePerTitikRp: number;
+  sellingPriceEstimateRp: number;
+}
+
+export interface AloraStoreContextValue extends AloraDataset {
+  currentUser: UserProfile | null;
+  isDevSession: boolean;
+  splashReplayCount: number;
+  activeTab: NavTabId;
+  setActiveTab: (tab: NavTabId) => void;
+  loginWithCredentials: (email: string, pinOrPassword: string) => ActionResult<UserProfile>;
+  loginAsRole: (roleOrUserId: UserRole | string) => ActionResult<UserProfile>;
+  devSwitchRole: (role: UserRole) => ActionResult<UserProfile>;
+  resetSimulationData: () => void;
+  clearAllOperationalData: () => void;
+  replaySplashScreen: () => void;
+  logout: () => void;
+
+  // Computed live selectors
+  minStockAlerts: MinStockAlert[];
+  valuationReport: FactoryValuationReport;
+  getValuationByPeriod: (fromDate?: string, toDate?: string) => FactoryValuationReport;
+  getPayrollSummary: (fromDate: string, toDate: string, includePaid?: boolean) => PayrollRangeSummary;
+
+  // 1. Gudang Kain & Retur Supplier
+  addFabricType: (code: string, name: string, description?: string) => ActionResult<FabricType>;
+  receiveFabricRolls: (payload: ReceiveFabricRollsPayload) => ActionResult<{ motif: FabricMotif; rolls: FabricRoll[] }>;
+  scanInFabricRolls: (qrCodes: string[], rackLocation?: string) => ActionResult<{ count: number }>;
+  scanOutRollsToSpk: (spkId: string, qrCodes: string[]) => ActionResult<{ count: number }>;
+  createSuratJalanRetur: (params: {
+    supplierName: string;
+    rollIds: string[];
+    notes?: string;
+  }) => ActionResult<SuratJalanRetur>;
+  updateSuratJalanReturStatus: (params: {
+    sjId: string;
+    status: SupplierReturnStatus;
+    settlementType?: SupplierSettlementType;
+    settlementAmountRp?: number;
+  }) => ActionResult;
+  settleRollFinancePrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
+
+  // 2. Perencanaan SPK & Cutting / Meja Gelar
+  createMultiMotifSpk: (payload: CreateSpkPayload) => ActionResult<ProductionSpk>;
+  flagDefectiveRollAtCutting: (params: {
+    qrCode: string;
+    yardReturned: number;
+    defectReason: string;
+  }) => ActionResult<FabricRoll>;
+  saveSpkCuttingBreakdown: (params: {
+    spkMotifId: string;
+    sizeCutBreakdown: SizeCutBreakdown;
+    permakMetersAdded?: number;
+  }) => ActionResult;
+  logRemnantPermakManual: (params: {
+    motifId: string;
+    meters: number;
+    spkId?: string;
+    notes?: string;
+  }) => ActionResult;
+  logWasteMajun: (params: { weightKg: number; spkId?: string; buyerNotes?: string }) => ActionResult<WasteLog>;
+  markWasteSold: (params: {
+    wasteId: string;
+    soldDate: string;
+    soldAmountRp: number;
+    buyerNotes?: string;
+  }) => ActionResult;
+
+  // 3. Jahit, Proses Kancing, Final QC & Tempat Uap
+  assignSewingWork: (params: {
+    spkMotifId: string;
+    workerId: string;
+    assignedPcs: number;
+    notes?: string;
+  }) => ActionResult<SewingAssignment>;
+  transferSewingWork: (params: {
+    sourceAssignmentId: string;
+    targetWorkerId: string;
+    transferPcs: number;
+    notes?: string;
+  }) => ActionResult;
+  assignButtoningWork: (params: {
+    spkMotifId: string;
+    sewingAssignmentId?: string;
+    mode: ButtoningMode;
+    lubangWorkerId: string;
+    pasangWorkerId: string;
+    qtyPcs: number;
+  }) => ActionResult<ButtoningAssignment>;
+  recordQcInspection: (params: {
+    sewingAssignmentId: string;
+    buttoningAssignmentId?: string;
+    passedGradeAPcs: number;
+    reworkSeamPcs: number;
+    reworkPanelPcs: number;
+    permakMetersUsed: number;
+    gradeBKainPcs: number;
+    gradeBJahitPcs: number;
+    notes?: string;
+  }) => ActionResult<QcInspection>;
+  recordSteamHandover: (params: {
+    spkMotifId: string;
+    steamedPcs: number;
+    trackingMode: FgTrackingMode;
+    sizeLabel?: GarmentSize | 'MIX';
+    rackLocation?: string;
+  }) => ActionResult<{ batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }>;
+
+  // 4. Gudang Barang Jadi Dual-Mode & Customer Returns
+  scanInFgBatchOrUnits: (params: {
+    batchId: string;
+    scannedQrs: string[];
+    rackLocation?: string;
+  }) => ActionResult<{ count: number }>;
+  recordFgOutbound: (params: {
+    batchId: string;
+    qtyPcs: number;
+    destination: string;
+    scannedUnitQrs?: string[];
+  }) => ActionResult<OutboundLog>;
+  logCustomerReturn: (params: {
+    batchId: string;
+    outboundId?: string;
+    qtyPcs: number;
+    reason: string;
+  }) => ActionResult<CustomerReturn>;
+  resolveCustomerReturnQc: (params: {
+    returnId: string;
+    finalGrade: GarmentGrade;
+  }) => ActionResult;
+
+  // 5. Aksesoris & Sparepart
+  addInventoryItem: (params: {
+    skuCode: string;
+    name: string;
+    category: InventoryCategory;
+    unit: string;
+    minStock: number;
+    unitPriceRp: number;
+  }) => ActionResult<InventoryItem>;
+  recordInventoryTransaction: (params: {
+    itemId: string;
+    txType: InventoryTxType;
+    allocationTarget?: InventoryAllocationTarget;
+    spkId?: string;
+    qty: number;
+    unitPriceRp?: number;
+    notes?: string;
+  }) => ActionResult;
+
+  // 6. Owner, Finance & Toggleable Payroll Borongan
+  updateCompanySettings: (patch: Partial<Omit<CompanySettings, 'id' | 'updatedAt'>>) => ActionResult;
+  upsertMasterModel: (payload: UpsertModelPayload) => ActionResult<MasterModel>;
+  upsertWorker: (params: {
+    id?: string;
+    workerCode: string;
+    fullName: string;
+    workerType: WorkerType;
+    mandorGroup: string;
+    phone: string;
+    isActive?: boolean;
+  }) => ActionResult<Worker>;
+  updateUserRoleCapabilities: (params: {
+    userId: string;
+    role: UserRole;
+    extraCapabilities: UserRole[];
+    isActive: boolean;
+  }) => ActionResult;
+  adjustPieceRateLedgerRow: (params: {
+    rowId: string;
+    unitRateRp?: number;
+    adjustmentRp: number;
+    adjustmentNote?: string;
+  }) => ActionResult;
+  commitPayrollRun: (params: {
+    fromDate: string;
+    toDate: string;
+    notes?: string;
+  }) => ActionResult<PayrollRun>;
+}

@@ -1,0 +1,244 @@
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, ChevronDown, ChevronUp, PackageSearch, X } from 'lucide-react';
+import type { MinStockAlert } from '../../types';
+import { formatQty } from '../../utils/formatters';
+import { StatusBadge } from '../../components/shared';
+
+export interface MinStockBannerDrawerProps {
+  alerts: MinStockAlert[];
+}
+
+type SourceFilter = 'all' | MinStockAlert['source'];
+
+const SOURCE_LABELS: Record<MinStockAlert['source'], string> = {
+  kain: 'Kain',
+  aksesoris: 'Aksesoris',
+  sparepart: 'Sparepart',
+  kemasan: 'Kemasan',
+};
+
+export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ alerts }) => {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [inlineExpanded, setInlineExpanded] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
+
+  const counts = useMemo(
+    () => ({
+      kain: alerts.filter((a) => a.source === 'kain').length,
+      aksesoris: alerts.filter((a) => a.source === 'aksesoris').length,
+      sparepart: alerts.filter((a) => a.source === 'sparepart').length,
+      kemasan: alerts.filter((a) => a.source === 'kemasan').length,
+    }),
+    [alerts]
+  );
+
+  const filteredAlerts = useMemo(
+    () => (sourceFilter === 'all' ? alerts : alerts.filter((a) => a.source === sourceFilter)),
+    [alerts, sourceFilter]
+  );
+
+  if (alerts.length === 0) {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-3 text-xs text-[#14171A] shadow-2xs">
+        <div className="flex items-center gap-2.5 font-medium">
+          <PackageSearch className="h-4 w-4 shrink-0 text-emerald-700" />
+          <span>Stok fisik Kain, Aksesoris &amp; Sparepart aman di atas batas minimum.</span>
+        </div>
+        <StatusBadge label="Stok Aman" tone="success" />
+      </div>
+    );
+  }
+
+  const filterButtons: Array<{ id: SourceFilter; label: string; count: number }> = [
+    { id: 'all', label: 'Semua', count: alerts.length },
+    { id: 'kain', label: 'Kain', count: counts.kain },
+    { id: 'aksesoris', label: 'Aksesoris', count: counts.aksesoris },
+    { id: 'sparepart', label: 'Sparepart', count: counts.sparepart },
+    ...(counts.kemasan > 0 ? [{ id: 'kemasan' as const, label: 'Kemasan', count: counts.kemasan }] : []),
+  ];
+
+  const renderAlertList = () => (
+    <div>
+      {/* Mobile Cards (< md) */}
+      <div className="divide-y divide-alora-border md:hidden">
+        {filteredAlerts.map((item) => (
+          <div key={item.id} className="space-y-1.5 bg-white p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono font-bold text-[#14171A]">{item.code}</span>
+              <StatusBadge
+                label={SOURCE_LABELS[item.source]}
+                tone={item.source === 'kain' ? 'danger' : 'warning'}
+              />
+            </div>
+            <div className="font-medium text-[#14171A]">{item.name}</div>
+            <div className="flex items-center justify-between rounded-lg bg-alora-linen px-3 py-1.5 font-mono text-[11px] tabular-nums">
+              <span className="text-[#5A6065]">
+                Stok: <strong className="text-red-700">{formatQty(item.currentQty, item.unit)}</strong> / Min{' '}
+                {formatQty(item.minQty, item.unit)}
+              </span>
+              <span className="font-bold text-red-800">-{formatQty(item.deficitQty, item.unit)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table (md+) */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr className="border-b border-alora-border bg-alora-linen text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <th className="px-4 py-2.5">Kategori</th>
+              <th className="px-4 py-2.5">Kode</th>
+              <th className="px-4 py-2.5">Bahan / Komponen</th>
+              <th className="px-4 py-2.5 text-right">Stok Fisik</th>
+              <th className="px-4 py-2.5 text-right">Minimum</th>
+              <th className="px-4 py-2.5 text-right">Defisit</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-alora-border bg-white">
+            {filteredAlerts.map((item) => (
+              <tr key={item.id} className="hover:bg-alora-linen/60">
+                <td className="px-4 py-2.5">
+                  <StatusBadge
+                    label={SOURCE_LABELS[item.source]}
+                    tone={item.source === 'kain' ? 'danger' : 'warning'}
+                  />
+                </td>
+                <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">{item.code}</td>
+                <td className="px-4 py-2.5 font-medium text-[#14171A]">{item.name}</td>
+                <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
+                  {formatQty(item.currentQty, item.unit)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">
+                  {formatQty(item.minQty, item.unit)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-red-800">
+                  -{formatQty(item.deficitQty, item.unit)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <div className="overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/75 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-100 text-red-700">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-xs font-bold uppercase tracking-wide text-[#14171A]">
+                  Peringatan Stok Minimum
+                </span>
+                <span className="rounded-full bg-red-700 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+                  {alerts.length} Item
+                </span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2.5 font-mono text-[11px] tabular-nums text-[#5A6065]">
+                <span>Kain {counts.kain}</span>
+                <span>•</span>
+                <span>Aksesoris {counts.aksesoris}</span>
+                <span>•</span>
+                <span>Sparepart {counts.sparepart}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen sm:min-h-9"
+            >
+              Panel Detail
+            </button>
+            <button
+              type="button"
+              onClick={() => setInlineExpanded((v) => !v)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:min-h-9"
+            >
+              <span>{inlineExpanded ? 'Tutup' : 'Lihat Daftar'}</span>
+              {inlineExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+        </div>
+
+        {inlineExpanded && (
+          <div className="border-t border-amber-200">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-alora-border bg-alora-linen px-4 py-2">
+              {filterButtons.map((fb) => (
+                <button
+                  key={fb.id}
+                  type="button"
+                  onClick={() => setSourceFilter(fb.id)}
+                  className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    sourceFilter === fb.id
+                      ? 'border-alora-navy bg-alora-navy text-white'
+                      : 'border-alora-border bg-white text-[#474D52] hover:bg-alora-stone'
+                  }`}
+                >
+                  {fb.label} <span className="font-mono tabular-nums">({fb.count})</span>
+                </button>
+              ))}
+            </div>
+            {renderAlertList()}
+          </div>
+        )}
+      </div>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50">
+          <div className="flex h-full w-full max-w-xl flex-col border-l border-alora-border bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-alora-border bg-alora-navy px-4 py-3.5 text-white">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-alora-gold" />
+                <h3 className="font-display text-sm font-semibold">
+                  Stok Minimum Fisik ({alerts.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-alora-border bg-alora-linen px-4 py-2.5">
+              {filterButtons.map((fb) => (
+                <button
+                  key={fb.id}
+                  type="button"
+                  onClick={() => setSourceFilter(fb.id)}
+                  className={`min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    sourceFilter === fb.id
+                      ? 'border-alora-navy bg-alora-navy text-white'
+                      : 'border-alora-border bg-white text-[#474D52]'
+                  }`}
+                >
+                  {fb.label} <span className="font-mono tabular-nums">({fb.count})</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 overflow-y-auto">{renderAlertList()}</div>
+            <div className="border-t border-alora-border bg-alora-linen p-4">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                Tutup Panel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

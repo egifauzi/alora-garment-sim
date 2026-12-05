@@ -1,0 +1,265 @@
+import type { UserProfile } from '../types';
+import { applyAdminAndPayrollHelpers } from './adminAndPayrollActions';
+import {
+  applyAddFabricType,
+  applyCreateSuratJalanRetur,
+  applyReceiveFabricRolls,
+  applyScanInFabricRolls,
+  applyScanOutRollsToSpk,
+  applyUpdateSuratJalanStatus,
+} from './fabricActions';
+import {
+  applyLogCustomerReturn,
+  applyRecordFgOutbound,
+  applyResolveCustomerReturnQc,
+  applyScanInFgBatchOrUnits,
+} from './fgActions';
+import { applyAddInventoryItem, applyInventoryTransaction } from './inventoryActions';
+import { applyRecordQcInspection, applyRecordSteamHandover } from './qcAndSteamActions';
+import {
+  applyAssignButtoning,
+  applyAssignSewingWork,
+  applyCreateMultiMotifSpk,
+  applyFlagDefectiveRollAtCutting,
+  applySaveCuttingBreakdown,
+  applyTransferSewingWork,
+  applyWasteAndPermakHelpers,
+} from './spkAndSewingActions';
+import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
+
+type BoundMethods = Omit<
+  AloraStoreContextValue,
+  | keyof AloraDataset
+  | 'currentUser'
+  | 'isDevSession'
+  | 'splashReplayCount'
+  | 'activeTab'
+  | 'setActiveTab'
+  | 'loginWithCredentials'
+  | 'loginAsRole'
+  | 'devSwitchRole'
+  | 'resetSimulationData'
+  | 'clearAllOperationalData'
+  | 'replaySplashScreen'
+  | 'logout'
+  | 'minStockAlerts'
+  | 'valuationReport'
+  | 'getValuationByPeriod'
+  | 'getPayrollSummary'
+>;
+
+export function bindStoreActions(
+  dataset: AloraDataset,
+  currentUser: UserProfile | null,
+  commit: (next: AloraDataset) => void
+): BoundMethods {
+  return {
+    addFabricType: (code, name, description) => {
+      const res = applyAddFabricType(dataset, code, name, description);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.fabricType };
+      }
+      return { ok: false, message: res.message };
+    },
+    receiveFabricRolls: (payload) => {
+      const res = applyReceiveFabricRolls(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: { motif: res.data.motif, rolls: res.data.rolls } };
+      }
+      return { ok: false, message: res.message };
+    },
+    scanInFabricRolls: (qrCodes, rackLocation) => {
+      const res = applyScanInFabricRolls(dataset, currentUser, qrCodes, rackLocation);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: { count: res.data.count } };
+      }
+      return { ok: false, message: res.message };
+    },
+    scanOutRollsToSpk: (spkId, qrCodes) => {
+      const res = applyScanOutRollsToSpk(dataset, currentUser, spkId, qrCodes);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: { count: res.data.count } };
+      }
+      return { ok: false, message: res.message };
+    },
+    createSuratJalanRetur: (params) => {
+      const res = applyCreateSuratJalanRetur(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.sj };
+      }
+      return { ok: false, message: res.message };
+    },
+    updateSuratJalanReturStatus: (params) => {
+      const res = applyUpdateSuratJalanStatus(dataset, currentUser, params);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    settleRollFinancePrice: (rollIds, pricePerYardRp) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settle_roll_price', rollIds, pricePerYardRp });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    createMultiMotifSpk: (payload) => {
+      const res = applyCreateMultiMotifSpk(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.spk };
+      }
+      return { ok: false, message: res.message };
+    },
+    flagDefectiveRollAtCutting: (params) => {
+      const res = applyFlagDefectiveRollAtCutting(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.roll };
+      }
+      return { ok: false, message: res.message };
+    },
+    saveSpkCuttingBreakdown: (params) => {
+      const res = applySaveCuttingBreakdown(dataset, currentUser, params);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    logRemnantPermakManual: (params) => {
+      const res = applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'permak', ...params });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    logWasteMajun: (params) => {
+      const res = applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'waste_add', ...params });
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.waste };
+      }
+      return { ok: false, message: res.message };
+    },
+    markWasteSold: (params) => {
+      const res = applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'waste_sold', ...params });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    assignSewingWork: (params) => {
+      const res = applyAssignSewingWork(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.assignment };
+      }
+      return { ok: false, message: res.message };
+    },
+    transferSewingWork: (params) => {
+      const res = applyTransferSewingWork(dataset, currentUser, params);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    assignButtoningWork: (params) => {
+      const res = applyAssignButtoning(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.buttoning };
+      }
+      return { ok: false, message: res.message };
+    },
+    recordQcInspection: (params) => {
+      const res = applyRecordQcInspection(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.qc };
+      }
+      return { ok: false, message: res.message };
+    },
+    recordSteamHandover: (params) => {
+      const res = applyRecordSteamHandover(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: { batch: res.data.batch, units: res.data.units } };
+      }
+      return { ok: false, message: res.message };
+    },
+    scanInFgBatchOrUnits: (params) => {
+      const res = applyScanInFgBatchOrUnits(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: { count: res.data.count } };
+      }
+      return { ok: false, message: res.message };
+    },
+    recordFgOutbound: (params) => {
+      const res = applyRecordFgOutbound(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.outbound };
+      }
+      return { ok: false, message: res.message };
+    },
+    logCustomerReturn: (params) => {
+      const res = applyLogCustomerReturn(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.customerReturn };
+      }
+      return { ok: false, message: res.message };
+    },
+    resolveCustomerReturnQc: (params) => {
+      const res = applyResolveCustomerReturnQc(dataset, currentUser, params);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    addInventoryItem: (params) => {
+      const res = applyAddInventoryItem(dataset, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.item };
+      }
+      return { ok: false, message: res.message };
+    },
+    recordInventoryTransaction: (params) => {
+      const res = applyInventoryTransaction(dataset, currentUser, params);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    updateCompanySettings: (patch) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settings', patch });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    upsertMasterModel: (payload) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'upsert_model', payload });
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.model };
+      }
+      return { ok: false, message: res.message };
+    },
+    upsertWorker: (params) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'upsert_worker', ...params });
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.worker };
+      }
+      return { ok: false, message: res.message };
+    },
+    updateUserRoleCapabilities: (params) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'update_user', ...params });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    adjustPieceRateLedgerRow: (params) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'adjust_ledger', ...params });
+      if (res.ok && res.data) commit(res.data.next);
+      return { ok: res.ok, message: res.message };
+    },
+    commitPayrollRun: (params) => {
+      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'commit_payroll', ...params });
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.payrollRun };
+      }
+      return { ok: false, message: res.message };
+    },
+  };
+}
