@@ -159,7 +159,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                           {out.unitQrs.slice(0, 3).map((qr) => (
                             <span
                               key={qr}
-                              className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] text-[#474D52]"
+                              className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] text-[#334155]"
                             >
                               {qr}
                             </span>

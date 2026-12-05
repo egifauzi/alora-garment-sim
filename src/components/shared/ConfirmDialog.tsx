@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export interface ConfirmDialogProps {
@@ -24,6 +24,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const titleId = useId();
+  const descId = useId();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -48,6 +51,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
     >
       <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-xl sm:p-6">
         <div className="flex items-start gap-3.5">
@@ -61,8 +66,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             {isDanger ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-display text-base font-semibold text-[#14171A]">{title}</h3>
-            <p className="mt-1 text-sm text-[#5A6065]">{description}</p>
+            <h3 id={titleId} className="font-display text-base font-semibold text-[#14171A]">{title}</h3>
+            <p id={descId} className="mt-1 text-sm text-[#334155]">{description}</p>
           </div>
         </div>
 
@@ -71,7 +76,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             <dl className="space-y-1.5 text-xs">
               {details.map((d) => (
                 <div key={d.label} className="flex items-center justify-between gap-2">
-                  <dt className="text-[#5A6065]">{d.label}</dt>
+                  <dt className="text-[#334155]">{d.label}</dt>
                   <dd className="font-mono font-semibold tabular-nums text-[#14171A]">
                     {d.value}
                   </dd>

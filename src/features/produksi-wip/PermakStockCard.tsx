@@ -152,11 +152,21 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-          <div className="w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div
+          className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tambah Cadangan Permak"
+        >
+          <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
               <h3 className="font-display text-sm font-semibold">Tambah Cadangan Permak</h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup form tambah cadangan permak"
+                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -213,7 +223,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+                <button type="button" onClick={() => setModalOpen(false)} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
                   Batal
                 </button>
                 <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">

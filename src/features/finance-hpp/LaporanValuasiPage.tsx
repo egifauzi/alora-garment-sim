@@ -41,7 +41,7 @@ export const LaporanValuasiPage: React.FC = () => {
             <h2 className="font-display text-base font-bold text-[#14171A]">
               Khusus Owner &amp; Admin Finance
             </h2>
-            <p className="mt-1 text-xs text-[#5A6065]">
+            <p className="mt-1 text-xs text-[#334155]">
               Laporan nilai persediaan, HPP seri produksi, dan margin penjualan hanya terbuka untuk Owner dan Admin Finance.
             </p>
             <button
@@ -81,12 +81,12 @@ export const LaporanValuasiPage: React.FC = () => {
               className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
                 active
                   ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                  : 'text-[#4A5056] hover:bg-white hover:text-[#14171A]'
+                  : 'text-[#334155] hover:bg-white hover:text-[#14171A]'
               }`}
             >
               <Icon
                 className={`h-3.5 w-3.5 ${
-                  active ? 'text-alora-gold-light' : 'text-[#6B7177]'
+                  active ? 'text-alora-gold-light' : 'text-[#334155]'
                 }`}
               />
               <span>{t.label}</span>
@@ -130,6 +130,7 @@ export const LaporanValuasiPage: React.FC = () => {
       {subTab === 'hpp_tarif' && (
         <ModelTariffAndSpkHppTab
           models={models}
+          fabricMotifs={fabricMotifs}
           spks={spks}
           report={valuationReport}
           currentUser={currentUser}

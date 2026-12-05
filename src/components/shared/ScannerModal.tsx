@@ -106,7 +106,12 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     staged.length > 0 && (!expectedCount || staged.length === expectedCount);
 
   return (
-    <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-xl">
         <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white">
           <div className="flex items-center gap-2.5">
@@ -140,6 +145,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               ref={inputRef}
               data-scan-input="true"
               type="text"
+              aria-label="Kode QR manual atau hasil pemindaian"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value.toUpperCase())}
               placeholder="Scan USB/BT atau ketik kode QR lalu Enter..."
@@ -166,7 +172,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           {cameraOpen && (
             <Suspense
               fallback={
-                <div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#5A6065]">
+                <div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#334155]">
                   Memuat modul kamera QR...
                 </div>
               }
@@ -180,6 +186,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
 
           {feedback && (
             <div
+              role="status"
+              aria-live="polite"
               className={`rounded-xl border px-3.5 py-2.5 font-mono text-xs ${
                 feedback.ok
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -201,7 +209,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               </div>
               <div className="max-h-48 divide-y divide-alora-border/60 overflow-y-auto">
                 {staged.length === 0 ? (
-                  <div className="px-3.5 py-6 text-center text-xs text-[#5A6065]">
+                  <div className="px-3.5 py-6 text-center text-xs text-[#334155]">
                     Belum ada QR yang di-scan.
                   </div>
                 ) : (
@@ -214,14 +222,14 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                         <span className="font-mono font-semibold text-[#14171A]">
                           {item.qrCode}
                         </span>
-                        <span className="ml-2 text-[#5A6065]">{item.label}</span>
+                        <span className="ml-2 text-[#334155]">{item.label}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() =>
                           setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
                         }
-                        className="flex h-9 w-9 items-center justify-center rounded-lg text-[#5A6065] hover:bg-red-50 hover:text-red-700"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-[#526071] hover:bg-red-50 hover:text-red-700"
                         aria-label={`Hapus ${item.qrCode}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

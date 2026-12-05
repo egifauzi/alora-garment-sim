@@ -1,16 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
+  FabricMotif,
   FactoryValuationReport,
   MasterModel,
   ProductionSpk,
+  SpkStatus,
   UserProfile,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
+const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
+  planned: 'border-l-[#64748B]',
+  cutting: 'border-l-alora-gold',
+  in_progress: 'border-l-alora-navy',
+  completed: 'border-l-emerald-700',
+  cancelled: 'border-l-red-700',
+};
+
 interface SpkHppAccordionProps {
   models: MasterModel[];
+  fabricMotifs: FabricMotif[];
   spks: ProductionSpk[];
   report: FactoryValuationReport;
   currentUser: UserProfile;
@@ -18,6 +29,7 @@ interface SpkHppAccordionProps {
 
 export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
   models,
+  fabricMotifs,
   spks,
   report,
   currentUser,
@@ -41,6 +53,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
   }, [spks]);
 
   const modelMap = new Map(models.map((m) => [m.id, m]));
+  const motifMap = new Map(fabricMotifs.map((m) => [m.id, m]));
 
   const toggleSpkExpand = (spkId: string) => {
     setExpandedSpkIds((prev) => ({ ...prev, [spkId]: !prev[spkId] }));
@@ -52,13 +65,13 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
         <h2 className="font-display text-sm font-bold text-[#14171A]">
           Rincian HPP Efektif per SPK &amp; Motif Kain
         </h2>
-        <p className="text-xs text-[#5A6065]">
+        <p className="text-xs text-[#334155]">
           Pilih baris SPK untuk melihat biaya kain bersih, aksesoris seri, upah lolos QC, serta HPP per baju.
         </p>
       </div>
 
       {spks.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+        <div className="px-5 py-8 text-center text-xs text-[#334155]">
           Belum ada SPK produksi untuk dihitung HPP-nya.
         </div>
       ) : (
@@ -79,15 +92,22 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
               <div key={spk.id}>
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => toggleSpkExpand(spk.id)}
-                  className="flex w-full flex-col gap-3 px-4 py-3.5 text-left transition-colors hover:bg-alora-linen/60 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  className={`flex w-full flex-col gap-3 border-l-4 bg-[#ECE9DF]/75 px-4 py-3.5 text-left transition-colors hover:bg-[#ECE9DF] sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
                 >
                   <div className="flex items-start gap-2.5">
                     {isOpen ? (
                       <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-alora-navy" />
                     ) : (
-                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#5A6065]" />
+                      <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#334155]" />
                     )}
+                    <EntityThumbnail
+                      src={model?.samplePhotoUrl}
+                      alt={model?.modelName ?? spk.modelId}
+                      fallbackCode={model?.modelCode ?? spk.spkCode}
+                      size="sm"
+                    />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-bold text-alora-navy">
@@ -98,7 +118,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                         </span>
                         <StatusBadge label={`${motifs.length} Motif`} tone="navy" mono />
                       </div>
-                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#5A6065]">
+                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
                         Hasil Potong: {formatQty(spkCut, 'pcs')} • Harga Jual:{' '}
                         {formatRp(model?.sellingPriceEstimateRp ?? 0, currentUser)}/pcs
                       </div>
@@ -107,19 +127,19 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
 
                   <div className="grid grid-cols-3 gap-3 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs sm:border-none sm:bg-transparent sm:p-0 sm:text-right">
                     <div>
-                      <div className="text-[10px] uppercase text-[#5A6065]">Bahan &amp; Acc</div>
+                      <div className="text-[10px] uppercase text-[#334155]">Bahan &amp; Acc</div>
                       <div className="font-mono font-semibold tabular-nums text-[#14171A]">
                         {formatRp(spkMatPool, currentUser)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase text-[#5A6065]">Upah QC</div>
+                      <div className="text-[10px] uppercase text-[#334155]">Upah QC</div>
                       <div className="font-mono font-semibold tabular-nums text-[#14171A]">
                         {formatRp(spkLabor, currentUser)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase text-[#5A6065]">HPP Terkirim</div>
+                      <div className="text-[10px] uppercase text-[#334155]">HPP Terkirim</div>
                       <div className="font-mono font-semibold tabular-nums text-emerald-800">
                         {formatRp(spkShippedCogs, currentUser)}
                       </div>
@@ -142,10 +162,18 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                             className="space-y-2 rounded-xl border border-alora-border bg-white p-3.5 text-xs"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="font-bold text-[#14171A]">{mb.motifName}</div>
-                                <div className="font-mono text-[11px] text-[#5A6065]">
-                                  {formatQty(mb.netFabricYards, 'yd')} bersih • {mb.cutPcs} potong
+                              <div className="flex items-start gap-2.5">
+                                <EntityThumbnail
+                                  src={motifMap.get(mb.motifId)?.photoUrl}
+                                  alt={mb.motifName}
+                                  fallbackCode={motifMap.get(mb.motifId)?.motifCode}
+                                  size="xs"
+                                />
+                                <div>
+                                  <div className="font-bold text-[#14171A]">{mb.motifName}</div>
+                                  <div className="font-mono text-[11px] text-[#334155]">
+                                    {formatQty(mb.netFabricYards, 'yd')} bersih • {mb.cutPcs} potong
+                                  </div>
                                 </div>
                               </div>
                               <StatusBadge
@@ -160,22 +188,22 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                             </div>
                             <div className="grid grid-cols-2 gap-2 border-t border-alora-border pt-2 font-mono text-[11px] tabular-nums">
                               <div>
-                                <span className="font-sans text-[#5A6065]">Kain Bersih: </span>
+                                <span className="font-sans text-[#334155]">Kain Bersih: </span>
                                 {formatRp(mb.netFabricUsedRp, currentUser)}
                               </div>
                               <div>
-                                <span className="font-sans text-[#5A6065]">Aksesoris: </span>
+                                <span className="font-sans text-[#334155]">Aksesoris: </span>
                                 {formatRp(mb.allocatedAccessoriesRp, currentUser)}
                               </div>
                               <div>
-                                <span className="font-sans text-[#5A6065]">Upah QC: </span>
+                                <span className="font-sans text-[#334155]">Upah QC: </span>
                                 {formatRp(
                                   mb.earnedLaborGradeARp + mb.earnedLaborGradeBRp,
                                   currentUser
                                 )}
                               </div>
                               <div className="font-semibold text-emerald-800">
-                                <span className="font-sans text-[#5A6065]">Margin A: </span>
+                                <span className="font-sans text-[#334155]">Margin A: </span>
                                 {mb.unitHppGradeAExact > 0
                                   ? `${formatRp(marginRp, currentUser)}/pcs`
                                   : '-'}
@@ -190,7 +218,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                     <div className="hidden overflow-x-auto rounded-xl border border-alora-border bg-white md:block">
                       <table className="w-full border-collapse text-left text-xs">
                         <thead>
-                          <tr className="border-b border-alora-border bg-alora-linen text-[11px] font-semibold uppercase text-[#5A6065]">
+                          <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                             <th className="px-3.5 py-2.5">Motif Kain</th>
                             <th className="px-3.5 py-2.5 text-right">Kain Bersih</th>
                             <th className="px-3.5 py-2.5 text-right">Aksesoris</th>
@@ -210,21 +238,31 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                             return (
                               <tr key={mb.spkMotifId} className="hover:bg-alora-linen/40">
                                 <td className="px-3.5 py-2.5">
-                                  <div className="font-semibold text-[#14171A]">{mb.motifName}</div>
-                                  <div className="font-mono text-[11px] tabular-nums text-[#5A6065]">
-                                    {formatQty(mb.netFabricYards, 'yd')} bersih
-                                    {mb.quarantineReturnRp > 0
-                                      ? ` (Retur ${formatRp(mb.quarantineReturnRp, currentUser)})`
-                                      : ''}
+                                  <div className="flex items-center gap-2.5">
+                                    <EntityThumbnail
+                                      src={motifMap.get(mb.motifId)?.photoUrl}
+                                      alt={mb.motifName}
+                                      fallbackCode={motifMap.get(mb.motifId)?.motifCode}
+                                      size="xs"
+                                    />
+                                    <div>
+                                      <div className="font-semibold text-[#14171A]">{mb.motifName}</div>
+                                      <div className="font-mono text-[11px] tabular-nums text-[#334155]">
+                                        {formatQty(mb.netFabricYards, 'yd')} bersih
+                                        {mb.quarantineReturnRp > 0
+                                          ? ` (Retur ${formatRp(mb.quarantineReturnRp, currentUser)})`
+                                          : ''}
+                                      </div>
+                                    </div>
                                   </div>
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                                   {formatRp(mb.netFabricUsedRp, currentUser)}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                                   {formatRp(mb.allocatedAccessoriesRp, currentUser)}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                                   {formatRp(
                                     mb.earnedLaborGradeARp + mb.earnedLaborGradeBRp,
                                     currentUser
@@ -233,7 +271,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                 <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#14171A]">
                                   {mb.cutPcs} / {mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs} pcs
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                                   {formatRp(mb.unitMaterialCostExact, currentUser)}
                                 </td>
                                 <td className="px-3.5 py-2.5 text-right font-mono font-bold tabular-nums text-alora-navy">

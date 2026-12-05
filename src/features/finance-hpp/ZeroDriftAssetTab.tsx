@@ -103,7 +103,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
       <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-alora-border bg-alora-linen px-4 py-4 sm:px-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-gold/40 bg-alora-gold-muted text-[#7A562D]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-gold/40 bg-alora-gold-muted text-alora-gold-ink">
               <Scale className="h-4 w-4" />
             </div>
             <div>
@@ -121,7 +121,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   mono
                 />
               </div>
-              <p className="mt-0.5 text-xs text-[#5A6065]">
+              <p className="mt-0.5 text-xs text-[#334155]">
                 Seluruh kain keluar SPK, aksesoris seri, dan upah lolos QC tercatat seimbang hingga barang terkirim.
               </p>
             </div>
@@ -142,7 +142,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#474D52]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#334155]">
                   Total Biaya Masuk ke SPK
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-alora-navy">
@@ -151,19 +151,19 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5A6065]">1. Kain Keluar ke SPK</dt>
+                  <dt className="text-[#334155]">1. Kain Keluar ke SPK</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inGrossKainRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5A6065]">2. Pemakaian Aksesoris Bersih SPK</dt>
+                  <dt className="text-[#334155]">2. Pemakaian Aksesoris Bersih SPK</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inNetAccRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5A6065]">3. Upah Borongan Lolos QC</dt>
+                  <dt className="text-[#334155]">3. Upah Borongan Lolos QC</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inLaborRp, currentUser)}
                   </dd>
@@ -173,7 +173,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#474D52]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#334155]">
                   Total Posisi Persediaan &amp; HPP SPK
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-emerald-800">
@@ -182,19 +182,19 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5A6065]">1. Klaim Retur Kain Cacat</dt>
+                  <dt className="text-[#334155]">1. Klaim Retur Kain Cacat</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.quarantineClaimRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5A6065]">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
+                  <dt className="text-[#334155]">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.wipAssetRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#5A6065]">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
+                  <dt className="text-[#334155]">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.fgAssetRp + display.shippedCogsRp, currentUser)}
                   </dd>
@@ -212,11 +212,11 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-[#14171A]">{row.bucket}</span>
-                  <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[10px] font-semibold text-[#5A6065]">
+                  <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[10px] font-semibold text-[#334155]">
                     {row.category}
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-[#5A6065]">
+                <div className="mt-1 font-mono text-[11px] text-[#334155]">
                   {row.physicalNote}
                 </div>
                 <div className="mt-2 font-mono text-sm font-bold tabular-nums text-alora-navy">
@@ -249,8 +249,8 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                 {assetRows.map((row) => (
                   <tr key={row.bucket} className="hover:bg-alora-linen/50">
                     <td className="px-4 py-3 font-semibold text-[#14171A]">{row.bucket}</td>
-                    <td className="px-4 py-3 text-[#5A6065]">{row.category}</td>
-                    <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-[#5A6065]">
+                    <td className="px-4 py-3 text-[#334155]">{row.category}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-[#334155]">
                       {row.physicalNote}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-[#14171A]">

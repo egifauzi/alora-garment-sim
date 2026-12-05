@@ -1,0 +1,280 @@
+import React from 'react';
+import { CheckSquare, QrCode, Truck } from 'lucide-react';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import type {
+  FabricMotif,
+  FinishedGoodsBatch,
+  FinishedGoodsUnit,
+  MasterModel,
+  ProductionSpk,
+  SpkMotifItem,
+} from '../../types';
+import { OUTBOUND_CHANNELS } from './fgUiHelpers';
+
+export interface FgOutboundFormCardProps {
+  readyBatches: FinishedGoodsBatch[];
+  selectedBatchId: string;
+  selectedBatch: FinishedGoodsBatch | null;
+  selectedModel?: MasterModel;
+  selectedMotif?: FabricMotif;
+  spkMap: Map<string, ProductionSpk>;
+  spkMotifMap: Map<string, SpkMotifItem>;
+  modelMap: Map<string, MasterModel>;
+  motifMap: Map<string, FabricMotif>;
+  channel: string;
+  channelNote: string;
+  batchQty: number;
+  inStockUnitsForSelected: FinishedGoodsUnit[];
+  onSelectBatch: (batchId: string) => void;
+  onChangeChannel: (channel: string) => void;
+  onChangeChannelNote: (note: string) => void;
+  onChangeBatchQty: (qty: number) => void;
+  onSubmitBatch: (e: React.FormEvent) => void;
+  onOpenScanner: () => void;
+  onFullRemainingClearance: () => void;
+}
+
+const INPUT_CLS =
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+
+export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
+  readyBatches,
+  selectedBatchId,
+  selectedBatch,
+  selectedModel,
+  selectedMotif,
+  spkMap,
+  spkMotifMap,
+  modelMap,
+  motifMap,
+  channel,
+  channelNote,
+  batchQty,
+  inStockUnitsForSelected,
+  onSelectBatch,
+  onChangeChannel,
+  onChangeChannelNote,
+  onChangeBatchQty,
+  onSubmitBatch,
+  onOpenScanner,
+  onFullRemainingClearance,
+}) => {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <Truck className="h-4 w-4 text-alora-navy" />
+          <h3 className="font-display text-sm font-bold text-[#14171A]">
+            Form Pengiriman Barang Jadi
+          </h3>
+        </div>
+        {selectedBatch ? (
+          <StatusBadge
+            label={
+              selectedBatch.trackingMode === 'per_pcs'
+                ? 'Mode Per Pcs (Wajib Scan Polybag)'
+                : 'Mode Per Batch (Input Jumlah)'
+            }
+            tone={selectedBatch.trackingMode === 'per_pcs' ? 'gold' : 'navy'}
+          />
+        ) : null}
+      </div>
+
+      {readyBatches.length === 0 ? (
+        <div className="p-6 text-center text-xs text-[#334155]">
+          Belum ada stok barang jadi siap jual di rak.
+        </div>
+      ) : (
+        <div className="space-y-4 p-5">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+            <div>
+              <label
+                htmlFor="fg-outbound-batch"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
+                Pilih Batch Siap Jual
+              </label>
+              <select
+                id="fg-outbound-batch"
+                value={selectedBatchId}
+                onChange={(e) => onSelectBatch(e.target.value)}
+                className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+              >
+                {readyBatches.map((b) => {
+                  const spk = spkMap.get(b.spkId);
+                  const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+                  const sm = spkMotifMap.get(b.spkMotifId);
+                  const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+                  return (
+                    <option key={b.id} value={b.id}>
+                      {b.batchQr} • Grade {b.grade} —{' '}
+                      {mdl?.modelName ?? b.spkId} ({mtf?.motifName ?? ''}) •{' '}
+                      {b.inStockPcs} Pcs
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="fg-outbound-channel"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
+                Saluran Penjualan
+              </label>
+              <select
+                id="fg-outbound-channel"
+                value={channel}
+                onChange={(e) => onChangeChannel(e.target.value)}
+                className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+              >
+                {OUTBOUND_CHANNELS.map((ch) => (
+                  <option key={ch} value={ch}>
+                    {ch}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="fg-outbound-note"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
+                Keterangan Resi / Penerima
+              </label>
+              <input
+                id="fg-outbound-note"
+                type="text"
+                value={channelNote}
+                onChange={(e) => onChangeChannelNote(e.target.value)}
+                placeholder="Contoh: Pasar Baru / Resi..."
+                className={INPUT_CLS}
+              />
+            </div>
+          </div>
+
+          {selectedBatch ? (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3.5 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <EntityThumbnail
+                  src={selectedModel?.samplePhotoUrl}
+                  alt={selectedModel?.modelName ?? selectedBatch.spkId}
+                  secondarySrc={selectedMotif?.photoUrl}
+                  secondaryAlt={selectedMotif?.motifName}
+                  fallbackCode={selectedModel?.modelCode}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-bold text-[#14171A]">
+                    {selectedModel?.modelName ?? selectedBatch.spkId}
+                  </div>
+                  <div className="truncate text-[11px] text-[#334155]">
+                    {selectedMotif
+                      ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})`
+                      : selectedBatch.spkMotifId}{' '}
+                    • Rak {selectedBatch.rackLocation}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                <StatusBadge
+                  label={`Grade ${selectedBatch.grade}`}
+                  tone={selectedBatch.grade === 'A' ? 'navy' : 'warning'}
+                />
+                <span className="font-extrabold text-alora-navy">
+                  {selectedBatch.inStockPcs} Pcs
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {selectedBatch?.trackingMode === 'batch' ? (
+            <form
+              onSubmit={onSubmitBatch}
+              className="flex flex-col gap-3 rounded-xl border border-alora-border bg-alora-linen p-4 sm:flex-row sm:items-end sm:justify-between"
+            >
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label
+                    htmlFor="fg-outbound-qty"
+                    className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                  >
+                    Jumlah Kirim (Maks {selectedBatch.inStockPcs} Pcs)
+                  </label>
+                  <input
+                    id="fg-outbound-qty"
+                    type="number"
+                    min={1}
+                    max={selectedBatch.inStockPcs}
+                    value={batchQty}
+                    onChange={(e) => onChangeBatchQty(Number(e.target.value))}
+                    className="min-h-11 sm:min-h-10 w-36 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums text-[#14171A]"
+                  />
+                </div>
+                <span className="pb-2 font-mono text-xs tabular-nums text-[#334155]">
+                  Sisa di rak:{' '}
+                  <strong className="text-[#14171A]">
+                    {Math.max(0, selectedBatch.inStockPcs - batchQty)} Pcs
+                  </strong>
+                </span>
+              </div>
+              <button
+                type="submit"
+                className="min-h-11 rounded-xl bg-alora-navy px-5 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                Proses Pengiriman Batch
+              </button>
+            </form>
+          ) : null}
+
+          {selectedBatch?.trackingMode === 'per_pcs' ? (
+            <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-xs text-[#334155]">
+                  Tersedia{' '}
+                  <strong className="font-mono tabular-nums text-[#14171A]">
+                    {inStockUnitsForSelected.length} polybag satuan
+                  </strong>{' '}
+                  di batch ini. Scan fisik polybag atau kirim seluruh sisa batch.
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={onOpenScanner}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                  >
+                    <QrCode className="h-4 w-4 text-alora-gold" />
+                    <span>Scan QR Polybag</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onFullRemainingClearance}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                  >
+                    <CheckSquare className="h-4 w-4 text-emerald-700" />
+                    <span>
+                      Kirim 100% Sisa ({inStockUnitsForSelected.length} Pcs)
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {inStockUnitsForSelected.map((u) => (
+                  <span
+                    key={u.id}
+                    className="rounded-lg border border-alora-border bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#14171A]"
+                  >
+                    {u.unitQr} ({u.sizeLabel})
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+};

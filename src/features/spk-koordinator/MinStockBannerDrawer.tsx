@@ -72,7 +72,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
             </div>
             <div className="font-medium text-[#14171A]">{item.name}</div>
             <div className="flex items-center justify-between rounded-lg bg-alora-linen px-3 py-1.5 font-mono text-[11px] tabular-nums">
-              <span className="text-[#5A6065]">
+              <span className="text-[#334155]">
                 Stok: <strong className="text-red-700">{formatQty(item.currentQty, item.unit)}</strong> / Min{' '}
                 {formatQty(item.minQty, item.unit)}
               </span>
@@ -86,7 +86,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-alora-border bg-alora-linen text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
               <th className="px-4 py-2.5">Kategori</th>
               <th className="px-4 py-2.5">Kode</th>
               <th className="px-4 py-2.5">Bahan / Komponen</th>
@@ -109,7 +109,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
                   {formatQty(item.currentQty, item.unit)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                   {formatQty(item.minQty, item.unit)}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-red-800">
@@ -140,7 +140,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                   {alerts.length} Item
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2.5 font-mono text-[11px] tabular-nums text-[#5A6065]">
+              <div className="mt-0.5 flex flex-wrap items-center gap-2.5 font-mono text-[11px] tabular-nums text-[#334155]">
                 <span>Kain {counts.kain}</span>
                 <span>•</span>
                 <span>Aksesoris {counts.aksesoris}</span>
@@ -180,7 +180,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                   className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                     sourceFilter === fb.id
                       ? 'border-alora-navy bg-alora-navy text-white'
-                      : 'border-alora-border bg-white text-[#474D52] hover:bg-alora-stone'
+                      : 'border-alora-border bg-white text-[#334155] hover:bg-alora-stone'
                   }`}
                 >
                   {fb.label} <span className="font-mono tabular-nums">({fb.count})</span>
@@ -193,8 +193,13 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
       </div>
 
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/50">
-          <div className="flex h-full w-full max-w-xl flex-col border-l border-alora-border bg-white shadow-xl">
+        <div
+          className="alora-scrim-frost fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Panel Stok Minimum Fisik"
+        >
+          <div className="alora-modal-enter flex h-full w-full max-w-xl flex-col border-l border-alora-border bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-alora-border bg-alora-navy px-4 py-3.5 text-white">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-alora-gold" />
@@ -205,6 +210,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
+                aria-label="Tutup panel stok minimum"
                 className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
@@ -219,7 +225,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                   className={`min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                     sourceFilter === fb.id
                       ? 'border-alora-navy bg-alora-navy text-white'
-                      : 'border-alora-border bg-white text-[#474D52]'
+                      : 'border-alora-border bg-white text-[#334155]'
                   }`}
                 >
                   {fb.label} <span className="font-mono tabular-nums">({fb.count})</span>

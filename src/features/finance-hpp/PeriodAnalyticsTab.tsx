@@ -117,9 +117,12 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
       const mKey = `${spk?.modelId ?? 'mdl'}__${sm?.motifId ?? ob.spkMotifId}`;
       const curMtf = mtfMap.get(mKey) ?? {
         key: mKey,
+        modelCode: model?.modelCode,
         modelName: model?.modelName ?? '-',
+        modelPhotoUrl: model?.samplePhotoUrl,
         motifCode: motif?.motifCode ?? '-',
         motifName: motif ? `${motif.motifName} (${motif.colorVariant})` : '-',
+        motifPhotoUrl: motif?.photoUrl,
         shippedPcs: 0,
         estRevenueRp: 0,
         estCogsRp: 0,
@@ -152,10 +155,14 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
       <section className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]">
+            <label
+              htmlFor="finance-period-from"
+              className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]"
+            >
               <Calendar className="h-3.5 w-3.5 text-alora-navy" /> Dari Tanggal (WIB)
             </label>
             <input
+              id="finance-period-from"
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
@@ -163,10 +170,14 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+            <label
+              htmlFor="finance-period-to"
+              className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+            >
               Sampai Tanggal (WIB)
             </label>
             <input
+              id="finance-period-to"
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
@@ -232,11 +243,11 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 Volume Pengiriman per Model
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-[#5A6065]">Satuan: Pcs</span>
+            <span className="font-mono text-[11px] text-[#334155]">Satuan: Pcs</span>
           </div>
 
           {chartData.length === 0 ? (
-            <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+            <div className="px-5 py-8 text-center text-xs text-[#334155]">
               Belum ada master model maupun data pengiriman pada periode ini.
             </div>
           ) : (
@@ -255,10 +266,10 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                       <text x={0} y={14} fill="#14171A" fontSize="11" fontWeight="600">
                         {item.modelName}
                       </text>
-                      <text x={0} y={28} fill="#5A6065" fontSize="10" fontFamily="monospace">
+                      <text x={0} y={28} fill="#334155" fontSize="10" fontFamily="monospace">
                         {item.modelCode}
                       </text>
-                      <rect x={175} y={6} width={250} height={20} rx={4} fill="#F6F5F1" stroke="#E3E0D7" />
+                      <rect x={175} y={6} width={250} height={20} rx={4} fill="#F6F5F1" stroke="#CFC9BA" />
                       <rect
                         x={175}
                         y={6}
@@ -285,7 +296,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
             </h3>
           </div>
           {channelStats.length === 0 ? (
-            <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+            <div className="px-5 py-8 text-center text-xs text-[#334155]">
               Tidak ada pengiriman barang jadi pada rentang tanggal ini.
             </div>
           ) : (
@@ -299,7 +310,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                         {formatQty(ch.qtyPcs, 'pcs')} ({ch.shipmentCount}x)
                       </span>
                     </div>
-                    <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#5A6065]">
+                    <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#334155]">
                       <span>Omzet: {formatRp(ch.estRevenueRp, currentUser)}</span>
                       <span>HPP: {formatRp(ch.estCogsRp, currentUser)}</span>
                     </div>
@@ -309,7 +320,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-alora-border bg-alora-linen/60 text-[11px] font-semibold uppercase text-[#5A6065]">
+                    <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                       <th className="px-4 py-2.5">Kanal Tujuan</th>
                       <th className="px-4 py-2.5 text-right">Kirim</th>
                       <th className="px-4 py-2.5 text-right">Qty Pcs</th>
@@ -321,7 +332,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                     {channelStats.map((ch) => (
                       <tr key={ch.channel} className="hover:bg-alora-linen/50">
                         <td className="px-4 py-2.5 font-semibold text-[#14171A]">{ch.channel}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">
+                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                           {ch.shipmentCount}x
                         </td>
                         <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">
@@ -330,7 +341,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#14171A]">
                           {formatRp(ch.estRevenueRp, currentUser)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">
+                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                           {formatRp(ch.estCogsRp, currentUser)}
                         </td>
                       </tr>

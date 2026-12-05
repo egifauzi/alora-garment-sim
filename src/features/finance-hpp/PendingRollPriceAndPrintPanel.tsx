@@ -110,7 +110,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
               <h3 className="font-display text-sm font-bold text-[#14171A]">
                 Konfirmasi Harga Faktur Kain Supplier
               </h3>
-              <p className="text-xs text-[#5A6065]">
+              <p className="text-xs text-[#334155]">
                 Lengkapi harga per yard bagi kiriman kain yang masuk sebelum nota tagihan tiba.
               </p>
             </div>
@@ -145,7 +145,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                   >
                     <div>
                       <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
-                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#5A6065]">
+                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
                         Supplier: {grp.supplierName} • {grp.rolls.length} roll (
                         {formatQty(totalYards, 'yd')})
                       </div>
@@ -155,6 +155,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                         type="number"
                         min={1}
                         placeholder="Harga / Yard (Rp)"
+                        aria-label={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
                         value={rawVal}
                         onChange={(e) =>
                           setPriceInputs((prev) => ({ ...prev, [grp.key]: e.target.value }))

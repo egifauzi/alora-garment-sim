@@ -91,7 +91,7 @@ export const SpkKoordinatorPage: React.FC = () => {
               tone={canWriteSpk ? 'navy' : 'neutral'}
             />
           </div>
-          <p className="mt-0.5 text-xs text-[#5A6065]">
+          <p className="mt-0.5 text-xs text-[#334155]">
             SPK Cutting multi-motif, katalog model fisik &amp; pantauan kuantitas produksi
           </p>
         </div>
@@ -156,7 +156,7 @@ export const SpkKoordinatorPage: React.FC = () => {
               className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                 active
                   ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
-                  : 'text-[#474D52] hover:bg-alora-linen'
+                  : 'text-[#334155] hover:bg-alora-linen'
               }`}
             >
               {item.icon}
@@ -177,6 +177,8 @@ export const SpkKoordinatorPage: React.FC = () => {
 
       {feedback && (
         <div
+          role="status"
+          aria-live="polite"
           className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-medium ${
             feedback.ok
               ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
@@ -184,7 +186,12 @@ export const SpkKoordinatorPage: React.FC = () => {
           }`}
         >
           <span>{feedback.text}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="rounded-lg p-1 hover:bg-black/5">
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Tutup notifikasi"
+            className="rounded-lg p-1 hover:bg-black/5"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>

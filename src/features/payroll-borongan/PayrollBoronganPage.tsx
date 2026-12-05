@@ -98,7 +98,7 @@ export const PayrollBoronganPage: React.FC = () => {
             <h2 className="font-display text-base font-bold text-[#14171A]">
               Khusus Owner &amp; Admin Finance
             </h2>
-            <p className="mt-1 text-xs text-[#5A6065]">
+            <p className="mt-1 text-xs text-[#334155]">
               Rekap upah borongan penjahit, mitra CMT, dan operator kancing dikelola oleh Owner dan Admin Finance.
             </p>
             <button
@@ -120,7 +120,7 @@ export const PayrollBoronganPage: React.FC = () => {
         <h2 className="font-display text-base font-bold text-[#14171A]">
           Modul Payroll Borongan Sedang Disembunyikan
         </h2>
-        <p className="mt-1 text-xs text-[#5A6065]">
+        <p className="mt-1 text-xs text-[#334155]">
           Aktifkan kembali sakelar modul Payroll melalui Pengaturan &amp; User.
         </p>
         {hasRoleCapability(currentUser, 'owner') && (
@@ -207,10 +207,11 @@ export const PayrollBoronganPage: React.FC = () => {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]">
+              <label htmlFor="payroll-from-date" className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]">
                 <Calendar className="h-3.5 w-3.5 text-alora-navy" /> Dari Tanggal (WIB)
               </label>
               <input
+                id="payroll-from-date"
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
@@ -218,8 +219,9 @@ export const PayrollBoronganPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Sampai Tanggal (WIB)</label>
+              <label htmlFor="payroll-to-date" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Sampai Tanggal (WIB)</label>
               <input
+                id="payroll-to-date"
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
@@ -228,13 +230,13 @@ export const PayrollBoronganPage: React.FC = () => {
             </div>
 
             <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-alora-linen p-1 text-xs">
-              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#474D52] hover:bg-white">
+              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white">
                 Semua Belum Lunas
               </button>
-              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#474D52] hover:bg-white">
+              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white">
                 7 Hari
               </button>
-              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#474D52] hover:bg-white">
+              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white">
                 Bulan Ini
               </button>
             </div>
@@ -279,6 +281,7 @@ export const PayrollBoronganPage: React.FC = () => {
         <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <input
             type="text"
+            aria-label="Catatan pembayaran borongan"
             value={runNotes}
             onChange={(e) => setRunNotes(e.target.value)}
             placeholder="Catatan pembayaran opsional (cth: Kas & Transfer Minggu Pertama Desember)"

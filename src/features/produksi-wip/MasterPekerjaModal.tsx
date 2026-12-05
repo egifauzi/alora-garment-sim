@@ -89,14 +89,24 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Master Pekerja"
+    >
+      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-alora-gold" />
             <h3 className="font-display text-sm font-semibold">Master Pekerja ({workers.length})</h3>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup master pekerja"
+            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -197,7 +207,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
           <div className={`p-4 ${canWrite ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
             {workers.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#5A6065]">Belum ada pekerja terdaftar.</div>
+              <div className="p-6 text-center text-xs text-[#334155]">Belum ada pekerja terdaftar.</div>
             ) : (
               <div className="space-y-2">
                 {workers.map((w) => (

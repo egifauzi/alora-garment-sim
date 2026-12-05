@@ -46,7 +46,7 @@ export const InventoryItemsMobileCards: React.FC<
 }) => {
   if (items.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
         Tidak ada barang aksesoris atau sparepart sesuai filter.
       </div>
     );
@@ -60,7 +60,7 @@ export const InventoryItemsMobileCards: React.FC<
           <div key={item.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="font-mono text-xs font-bold text-[#5A6065]">
+                <div className="font-mono text-xs font-bold text-[#334155]">
                   {item.skuCode} • {CATEGORY_LABELS[item.category]}
                 </div>
                 <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
@@ -75,7 +75,7 @@ export const InventoryItemsMobileCards: React.FC<
 
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">
               <div>
-                <div className="text-[11px] text-[#5A6065]">Stok Saat Ini</div>
+                <div className="text-[11px] text-[#334155]">Stok Saat Ini</div>
                 <div
                   className={`font-mono text-sm font-extrabold ${
                     isCritical ? 'text-red-700' : 'text-alora-navy'
@@ -85,14 +85,14 @@ export const InventoryItemsMobileCards: React.FC<
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#5A6065]">Batas Minimum</div>
-                <div className="font-mono text-sm font-semibold text-[#474D52]">
+                <div className="text-[11px] text-[#334155]">Batas Minimum</div>
+                <div className="font-mono text-sm font-semibold text-[#334155]">
                   {formatQty(item.minStock, item.unit)}
                 </div>
               </div>
               {showFinancials ? (
                 <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-[11px]">
-                  <span className="text-[#5A6065]">
+                  <span className="text-[#334155]">
                     {formatRp(item.unitPriceRp, currentUser)} / {item.unit}
                   </span>
                   <span className="font-mono font-bold text-[#14171A]">
@@ -173,7 +173,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
 }) => {
   if (transactions.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-[#5A6065] md:hidden">
+      <div className="py-8 text-center text-xs text-[#334155] md:hidden">
         Belum ada catatan riwayat mutasi.
       </div>
     );
@@ -201,7 +201,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                 <div className="text-sm font-bold text-[#14171A]">
                   {item?.name ?? tx.itemId}
                 </div>
-                <div className="font-mono text-[11px] text-[#5A6065]">
+                <div className="font-mono text-[11px] text-[#334155]">
                   {item?.skuCode} • {formatDateWib(tx.createdAt, true)}
                 </div>
               </div>
@@ -227,7 +227,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                     mono
                   />
                 ) : (
-                  <span className="text-[11px] text-[#5A6065]">Umum Lantai</span>
+                  <span className="text-[11px] text-[#334155]">Umum Lantai</span>
                 )}
               </div>
               {showFinancials ? (
@@ -237,7 +237,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
               ) : null}
             </div>
             {tx.notes ? (
-              <div className="text-xs text-[#474D52]">{tx.notes}</div>
+              <div className="text-xs text-[#334155]">{tx.notes}</div>
             ) : null}
           </div>
         );

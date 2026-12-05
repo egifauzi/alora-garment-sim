@@ -128,7 +128,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
             <h2 className="font-display text-sm font-bold text-[#14171A]">
               Manajemen Akun Staf &amp; Wewenang Divisi
             </h2>
-            <p className="text-xs text-[#5A6065]">
+            <p className="text-xs text-[#334155]">
               Atur jabatan utama dan wewenang tambahan (misal: Admin Gudang merangkap Aksesoris).
             </p>
           </div>
@@ -150,7 +150,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-sm font-bold text-[#14171A]">{u.fullName}</div>
-                  <div className="mt-0.5 font-mono text-xs text-[#5A6065]">{u.email}</div>
+                  <div className="mt-0.5 font-mono text-xs text-[#334155]">{u.email}</div>
                 </div>
                 <button
                   type="button"
@@ -175,10 +175,11 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#5A6065]">
+                <label htmlFor={`role-mobile-${u.id}`} className="mb-1 block text-[11px] font-semibold text-[#334155]">
                   Jabatan Utama ({effectiveCount} modul terbuka)
                 </label>
                 <select
+                  id={`role-mobile-${u.id}`}
                   disabled={isSelfOwner}
                   value={u.role}
                   onChange={(e) => {
@@ -202,7 +203,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               </div>
 
               <div>
-                <div className="mb-1.5 text-[11px] font-semibold text-[#5A6065]">
+                <div className="mb-1.5 text-[11px] font-semibold text-[#334155]">
                   Wewenang Tambahan Lintas Gudang
                 </div>
                 {renderCapabilityButtons(u)}
@@ -216,7 +217,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-alora-border bg-alora-linen/70 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
               <th className="px-4 py-3">Nama Staf &amp; Email</th>
               <th className="px-4 py-3">Jabatan Utama</th>
               <th className="px-4 py-3">Wewenang Tambahan</th>
@@ -236,13 +237,14 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                 <tr key={u.id} className="hover:bg-alora-linen/50">
                   <td className="px-4 py-3 align-top">
                     <div className="font-semibold text-[#14171A]">{u.fullName}</div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[#5A6065]">
+                    <div className="mt-0.5 font-mono text-[11px] text-[#334155]">
                       {u.email}
                     </div>
                   </td>
 
                   <td className="px-4 py-3 align-top">
                     <select
+                      aria-label={`Jabatan utama ${u.fullName}`}
                       disabled={isSelfOwner}
                       value={u.role}
                       onChange={(e) => {
@@ -271,7 +273,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                     <span className="font-mono text-xs font-semibold tabular-nums text-[#14171A]">
                       {effectiveTabs.length} Menu
                     </span>
-                    <div className="mt-0.5 text-[11px] text-[#5A6065]">
+                    <div className="mt-0.5 text-[11px] text-[#334155]">
                       {ROLE_PERMISSIONS[u.role].canViewFinancials
                         ? 'Akses Finansial'
                         : 'Fisik Operasional'}

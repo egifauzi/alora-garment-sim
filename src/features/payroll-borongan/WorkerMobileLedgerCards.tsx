@@ -74,7 +74,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                 <div className="font-mono font-bold text-[#14171A]">
                   {spk?.spkCode ?? row.spkId} • Grade {row.gradeAttributed}
                 </div>
-                <div className="text-[11px] text-[#5A6065]">
+                <div className="text-[11px] text-[#334155]">
                   {model?.modelName ?? '-'} ({motif?.motifName ?? '-'}) •{' '}
                   {formatDateWib(row.earnedAt)}
                 </div>
@@ -88,7 +88,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
               <div className="space-y-2 border-t border-alora-border pt-2.5">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-[#5A6065]">
+                    <label className="mb-1 block text-[10px] font-semibold text-[#334155]">
                       Tarif Satuan (Rp)
                     </label>
                     <input
@@ -102,7 +102,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-[#5A6065]">
+                    <label className="mb-1 block text-[10px] font-semibold text-[#334155]">
                       Koreksi (+/- Rp)
                     </label>
                     <input
@@ -117,6 +117,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                 </div>
                 <input
                   type="text"
+                  aria-label="Catatan penyesuaian"
                   value={draft.adjustmentNote}
                   onChange={(e) =>
                     onChangeDraft({ ...draft, adjustmentNote: e.target.value })
@@ -135,7 +136,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                   <button
                     type="button"
                     onClick={() => onChangeDraft(null)}
-                    className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#474D52]"
+                    className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155]"
                   >
                     Batal
                   </button>
@@ -143,7 +144,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
               </div>
             ) : (
               <div className="flex items-center justify-between border-t border-alora-border pt-2">
-                <span className="font-mono text-[11px] tabular-nums text-[#474D52]">
+                <span className="font-mono text-[11px] tabular-nums text-[#334155]">
                   {isButtonSection
                     ? `${row.qtyPcs}x${row.titikKancing} ttk @ ${formatRp(row.unitRateRp)}`
                     : `${row.qtyPcs} pcs @ ${formatRp(row.unitRateRp)}`}

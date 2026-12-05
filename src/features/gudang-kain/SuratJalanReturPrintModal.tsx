@@ -161,19 +161,25 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/55 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-alora-border bg-white p-5 shadow-lg">
+      <div
+        className="alora-scrim-frost fixed inset-0 z-40 flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Penyelesaian Retur ${target.sjNumber}`}
+      >
+        <div className="alora-modal-enter w-full max-w-md rounded-2xl border border-alora-border bg-white p-5 shadow-lg">
           <h3 className="font-display text-base font-bold text-[#14171A]">
             Penyelesaian Retur — {target.sjNumber}
           </h3>
-          <p className="mt-1 text-xs text-[#5A6065]">
+          <p className="mt-1 text-xs text-[#334155]">
             Pilih bentuk penyelesaian dari {target.supplierName}.
           </p>
           <div className="mt-3.5">
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+            <label htmlFor="alora-settle-retur-type" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
               Skema Penyelesaian Supplier
             </label>
             <select
+              id="alora-settle-retur-type"
               value={settlementType}
               onChange={(e) =>
                 setSettlementType(e.target.value as SupplierSettlementType)
@@ -189,7 +195,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52] hover:bg-alora-linen"
+              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
             >
               Batal
             </button>

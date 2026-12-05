@@ -39,7 +39,7 @@ export const PengaturanPage: React.FC = () => {
             <h2 className="font-display text-base font-bold text-[#14171A]">
               Khusus Owner (Pak Salas)
             </h2>
-            <p className="mt-1 text-xs text-[#5A6065]">
+            <p className="mt-1 text-xs text-[#334155]">
               Pengaturan identitas pabrik, modul upah borongan, dan wewenang staf dikelola langsung oleh Owner.
             </p>
             <button
@@ -81,6 +81,8 @@ export const PengaturanPage: React.FC = () => {
     <div className="space-y-6">
       {feedback && (
         <div
+          role="status"
+          aria-live="polite"
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
             feedback.ok
               ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
@@ -108,12 +110,12 @@ export const PengaturanPage: React.FC = () => {
                 <h2 className="font-display text-sm font-bold text-[#14171A]">
                   Identitas Resmi Perusahaan
                 </h2>
-                <p className="text-xs text-[#5A6065]">
+                <p className="text-xs text-[#334155]">
                   Tercetak otomatis pada kop Surat Jalan Retur, Laporan Valuasi &amp; Slip Upah A4.
                 </p>
               </div>
             </div>
-            <span className="font-mono text-[11px] text-[#5A6065]">
+            <span className="font-mono text-[11px] text-[#334155]">
               Diperbarui: {formatDateWib(companySettings.updatedAt, true)}
             </span>
           </div>
@@ -121,10 +123,11 @@ export const PengaturanPage: React.FC = () => {
           <form onSubmit={handleSaveCompanyProfile} className="space-y-4 p-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                <label htmlFor="alora-company-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Nama Perusahaan
                 </label>
                 <input
+                  id="alora-company-name"
                   type="text"
                   required
                   value={companyName}
@@ -133,10 +136,11 @@ export const PengaturanPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                <label htmlFor="alora-company-phone" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Telepon Kantor
                 </label>
                 <input
+                  id="alora-company-phone"
                   type="text"
                   required
                   value={phone}
@@ -147,10 +151,11 @@ export const PengaturanPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+              <label htmlFor="alora-company-address" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                 Alamat Pabrik &amp; Gudang
               </label>
               <input
+                id="alora-company-address"
                 type="text"
                 required
                 value={address}
@@ -191,7 +196,7 @@ export const PengaturanPage: React.FC = () => {
                     <div className="text-xs font-bold text-[#14171A]">
                       Rekap &amp; Slip Payroll Borongan
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#5A6065]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#334155]">
                       Tampilkan menu pembayaran upah penjahit, mitra CMT, dan operator kancing bagi Owner serta Admin Finance.
                     </p>
                   </div>
@@ -200,11 +205,12 @@ export const PengaturanPage: React.FC = () => {
                     type="button"
                     role="switch"
                     aria-checked={companySettings.enablePayrollModule}
+                    aria-label="Sakelar Modul Payroll Borongan"
                     onClick={() => setConfirmPayrollToggle(true)}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-colors ${
                       companySettings.enablePayrollModule
                         ? 'bg-alora-navy hover:bg-alora-navy-light'
-                        : 'bg-[#5A6065] hover:bg-[#474D52]'
+                        : 'bg-[#526071] hover:bg-[#334155]'
                     }`}
                   >
                     {companySettings.enablePayrollModule ? (
@@ -224,7 +230,7 @@ export const PengaturanPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t border-alora-border bg-alora-linen/60 px-5 py-3 text-[11px] text-[#5A6065]">
+          <div className="border-t border-alora-border bg-alora-linen/60 px-5 py-3 text-[11px] text-[#334155]">
             Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.
           </div>
         </section>

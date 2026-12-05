@@ -157,10 +157,15 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4">
-        <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-alora-border bg-white shadow-xl">
+      <div className="alora-scrim-frost fixed inset-0 z-40 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inv-modal-title"
+          className="alora-modal-enter max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-alora-border bg-white shadow-xl"
+        >
           <div className="flex items-center justify-between border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
-            <h3 className="font-display text-sm font-bold">
+            <h3 id="inv-modal-title" className="font-display text-sm font-bold">
               {modal.kind === 'add_item'
                 ? 'Tambah Barang Aksesoris / Sparepart'
                 : TX_TITLES[modal.txType]}
@@ -168,6 +173,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Tutup dialog"
               className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
@@ -196,7 +202,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                   <div className="font-display text-sm font-bold text-[#14171A]">
                     {modal.item.name}
                   </div>
-                  <div className="mt-0.5 flex items-center justify-between font-mono text-xs text-[#5A6065]">
+                  <div className="mt-0.5 flex items-center justify-between font-mono text-xs text-[#334155]">
                     <span>{modal.item.skuCode}</span>
                     <span>
                       Stok Sistem:{' '}
@@ -219,7 +225,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                         className={`min-h-11 rounded-xl border px-3 py-2 text-left font-semibold transition ${
                           allocationTarget === 'spk'
                             ? 'border-alora-navy bg-alora-navy text-white'
-                            : 'border-alora-border-strong bg-alora-linen text-[#474D52]'
+                            : 'border-alora-border-strong bg-alora-linen text-[#334155]'
                         }`}
                       >
                         Alokasi Seri SPK
@@ -230,7 +236,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                         className={`min-h-11 rounded-xl border px-3 py-2 text-left font-semibold transition ${
                           allocationTarget === 'umum'
                             ? 'border-alora-navy bg-alora-navy text-white'
-                            : 'border-alora-border-strong bg-alora-linen text-[#474D52]'
+                            : 'border-alora-border-strong bg-alora-linen text-[#334155]'
                         }`}
                       >
                         Umum / Lantai Jahit
@@ -298,7 +304,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
 
                   {modal.txType === 'opname' ? (
                     <div className="flex flex-col justify-end rounded-xl border border-alora-border bg-alora-linen px-3 py-2 font-mono">
-                      <span className="text-[11px] text-[#5A6065]">Selisih Hitung:</span>
+                      <span className="text-[11px] text-[#334155]">Selisih Hitung:</span>
                       <span
                         className={`text-sm font-extrabold tabular-nums ${
                           opnameDelta < 0
@@ -334,7 +340,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 font-semibold text-[#474D52] hover:bg-alora-linen"
+                className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 font-semibold text-[#334155] hover:bg-alora-linen"
               >
                 Batal
               </button>

@@ -171,7 +171,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           </div>
 
           {spkMotifs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#5A6065]">Belum ada SPK / hasil cutting tersedia.</div>
+            <div className="p-8 text-center text-xs text-[#334155]">Belum ada SPK / hasil cutting tersedia.</div>
           ) : (
             <form
               onSubmit={(e) => {

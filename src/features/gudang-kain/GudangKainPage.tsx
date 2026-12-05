@@ -84,7 +84,7 @@ export const GudangKainPage: React.FC = () => {
       {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="font-display text-[11px] font-bold uppercase tracking-[0.08em] text-alora-gold">
+          <span className="font-display text-[11px] font-bold uppercase tracking-[0.08em] text-alora-gold-ink">
             Gudang Bahan Baku
           </span>
           <h1 className="mt-0.5 font-display text-lg font-bold text-[#14171A] sm:text-xl">
@@ -101,8 +101,8 @@ export const GudangKainPage: React.FC = () => {
             <span>Scan Masuk / Keluar Roll</span>
           </button>
         ) : (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-medium text-[#474D52]">
-            <Lock className="h-3.5 w-3.5 text-[#5A6065]" />
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-medium text-[#334155]">
+            <Lock className="h-3.5 w-3.5 text-[#526071]" />
             <span>Mode Pantau — Input khusus Admin Gudang</span>
           </div>
         )}
@@ -148,6 +148,8 @@ export const GudangKainPage: React.FC = () => {
       {/* Feedback Banner */}
       {banner ? (
         <div
+          role="status"
+          aria-live="polite"
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
             banner.ok
               ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
@@ -158,6 +160,7 @@ export const GudangKainPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setBanner(null)}
+            aria-label="Tutup notifikasi"
             className="rounded p-1 hover:bg-black/5"
           >
             <X className="h-4 w-4" />
@@ -192,7 +195,7 @@ export const GudangKainPage: React.FC = () => {
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
                   active
                     ? 'border-alora-gold text-alora-navy'
-                    : 'border-transparent text-[#5A6065] hover:text-[#14171A]'
+                    : 'border-transparent text-[#334155] hover:text-[#14171A]'
                 }`}
               >
                 <span>{tab.label}</span>

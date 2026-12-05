@@ -192,7 +192,12 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
   }
 
   return (
-    <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hasil Inspeksi Label QR"
+    >
       <div className="alora-modal-enter w-full max-w-md overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-alora-gold/25 bg-alora-navy px-4 py-3.5 text-white">
           <div className="flex items-center gap-2">
@@ -203,7 +208,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             type="button"
             onClick={handleCloseAll}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
-            aria-label="Tutup"
+            aria-label="Tutup hasil inspeksi label QR"
           >
             <X className="h-4 w-4" />
           </button>
@@ -213,7 +218,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           {scannedResult ? (
             <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7A562D]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-alora-gold-ink">
                   {scannedResult.kindLabel}
                 </span>
                 <StatusBadge label={scannedResult.statusLabel} tone="navy" />
@@ -222,7 +227,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                 {scannedResult.code}
               </div>
               <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
-              <div className="text-xs text-[#5A6065]">{scannedResult.subtitle}</div>
+              <div className="text-xs text-[#334155]">{scannedResult.subtitle}</div>
 
               <div className="space-y-2 pt-2">
                 {scannedResult.recommendedTabs
@@ -264,7 +269,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             <button
               type="button"
               onClick={handleCloseAll}
-              className="min-h-11 rounded-xl border border-alora-border bg-alora-stone px-4 py-2 text-xs font-medium text-[#474D52] hover:bg-alora-border/40"
+              className="min-h-11 rounded-xl border border-alora-border bg-alora-stone px-4 py-2 text-xs font-medium text-[#334155] hover:bg-alora-border/40"
             >
               Selesai
             </button>

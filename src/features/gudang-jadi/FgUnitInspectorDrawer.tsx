@@ -35,12 +35,13 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
   <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
       <div className="relative">
-        <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#5A6065]" />
+        <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
         <input
           type="text"
           value={search}
           onChange={(e) => onChangeSearch(e.target.value)}
           placeholder="Cari Batch QR, SPK, model..."
+          aria-label="Cari batch QR, SPK, atau model"
           className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-3 pl-9 text-xs text-[#14171A] lg:w-60"
         />
       </div>
@@ -48,6 +49,7 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
       <select
         value={gradeFilter}
         onChange={(e) => onChangeGradeFilter(e.target.value as GarmentGrade | 'ALL')}
+        aria-label="Filter grade barang jadi"
         className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
       >
         <option value="ALL">Semua Grade (A &amp; B)</option>
@@ -58,6 +60,7 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
       <select
         value={modeFilter}
         onChange={(e) => onChangeModeFilter(e.target.value as FgTrackingMode | 'ALL')}
+        aria-label="Filter metode pelacakan"
         className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
       >
         <option value="ALL">Per Batch &amp; Per Pcs</option>
@@ -68,8 +71,11 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
 
     {canWrite ? (
       <div className="flex items-center gap-2 text-xs">
-        <span className="font-semibold text-[#474D52]">Rak Simpan:</span>
+        <label htmlFor="fg-rack-input" className="font-semibold text-[#334155]">
+          Rak Simpan:
+        </label>
         <input
+          id="fg-rack-input"
           type="text"
           value={rackInput}
           onChange={(e) => onChangeRackInput(e.target.value.toUpperCase())}
@@ -104,7 +110,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#474D52] hover:bg-white"
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#334155] hover:bg-white"
         >
           <X className="h-3.5 w-3.5" />
           <span>Tutup</span>
@@ -122,7 +128,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
                 <div className="font-mono font-bold text-[#14171A]">
                   {unit.unitQr}
                 </div>
-                <div className="text-[11px] text-[#5A6065]">
+                <div className="text-[11px] text-[#334155]">
                   Ukuran {unit.sizeLabel}
                 </div>
               </div>

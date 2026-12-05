@@ -53,7 +53,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
           <h3 className="font-display text-sm font-bold text-[#14171A]">Antrean QC Retur Pelanggan</h3>
         </div>
         {pendingCount > 0 && (
-          <span className="rounded-full bg-amber-600 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+          <span className="rounded-full bg-amber-800 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
             {pendingCount} Menunggu
           </span>
         )}
@@ -75,7 +75,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                     </span>
                     <span className="font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</span>
                   </div>
-                  <div className="text-[#474D52]">{cr.reason}</div>
+                  <div className="text-[#334155]">{cr.reason}</div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     {cr.status === 'pending_qc' ? (
                       <StatusBadge label="Menunggu QC" tone="warning" />

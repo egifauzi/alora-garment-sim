@@ -54,14 +54,27 @@
   button:not(:disabled):active {
     transform: scale(0.985);
   }
+}
 
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  button:focus-visible {
-    outline: 2px solid #0B1D3A;
-    outline-offset: 1px;
-  }
+/* Unlayered keyboard focus-visible guarantee so utility focus:outline-none never suppresses keyboard focus */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #0B1D3A !important;
+  outline-offset: 1px;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible {
+  outline: 2px solid #0B1D3A;
+  outline-offset: 2px;
+}
+
+.bg-alora-navy :is(button, a, input, select, textarea, [role="button"]):focus-visible,
+.alora-glass-dark:focus-visible,
+.alora-glass-dark :is(button, a, input, select, textarea, [role="button"]):focus-visible {
+  outline-color: #D4AF7A !important;
 }
 
 /* Unlayered native arrow override so Tailwind preflight never restores default select icon */

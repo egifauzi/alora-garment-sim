@@ -261,7 +261,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
-                    <span className="text-[#474D52]">{cr.reason}</span>
+                    <span className="text-[#334155]">{cr.reason}</span>
                     {cr.status === 'pending_qc' ? (
                       <StatusBadge label="Menunggu QC" tone="warning" />
                     ) : (
@@ -344,7 +344,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                         Grade {cr.originalGrade} -&gt;{' '}
                         {cr.finalGrade ? `Grade ${cr.finalGrade}` : 'Cek QC'}
                       </td>
-                      <td className="py-3 px-4 text-[#474D52]">{cr.reason}</td>
+                      <td className="py-3 px-4 text-[#334155]">{cr.reason}</td>
                       <td className="py-3 px-4">
                         {cr.status === 'pending_qc' ? (
                           <StatusBadge label="Menunggu QC Produksi" tone="warning" />

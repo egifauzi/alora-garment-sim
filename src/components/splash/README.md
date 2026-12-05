@@ -14,8 +14,10 @@ Ringan, tajam di segala resolusi, dan ramah aksesibilitas: splash screen ini men
   6. Settled hold stabil sampai frame `126` (`~0.76s` hold utuh).
 
 ## Aksesibilitas & Fallback
-- `prefers-reduced-motion: reduce` dipantau via `window.matchMedia` + listener `change`: animasi langsung berhenti di frame akhir utuh (`goToAndStop(110, true)`) dan transisi keluar beralih dari slide ke fade opacity `200ms`.
-- Dilengkapi `SplashLottieBoundary` dan listener `error` yang fallback otomatis ke `<AloraLogo variant="navy" size="lg" showWordmark={false} />`.
+- `prefers-reduced-motion: reduce` dipantau via `window.matchMedia` + listener `change`: animasi langsung berhenti di frame akhir utuh (`goToAndStop(110, true)`), bilah progres langsung penuh (`scaleX(1)`) tanpa loop `requestAnimationFrame`, dan transisi keluar beralih dari slide ke fade opacity `200ms`.
+- Operator dapat melewati splash kapan saja lewat tombol **Lewati** atau tombol keyboard **`Esc`**; seluruh timer auto-dismiss dan `requestAnimationFrame` dibatalkan segera sehingga `onComplete` hanya terpanggil maksimal satu kali.
+- Bilah progres menggunakan `transform: scaleX(...)` (`origin-left will-change-transform`) yang terkomposisi di GPU tanpa animasi `width`.
+- Dilengkapi pemeriksaan struktur JSON (`isValidLottie`), `SplashLottieBoundary`, dan listener `error` yang fallback otomatis ke `<AloraLogo variant="navy" size="lg" showWordmark={false} />`.
 
 ## Penggunaan Ulang
 1. Instal dependensi di proyek React + Vite target:

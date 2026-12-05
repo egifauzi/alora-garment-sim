@@ -165,7 +165,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
           <h3 className="font-display text-sm font-bold text-[#14171A]">
             Registrasi Kain Masuk &amp; Label QR Roll
           </h3>
-          <p className="text-xs text-[#5A6065]">
+          <p className="text-xs text-[#334155]">
             Catat yard tiap roll kain baru atau repeat order beserta stiker QR.
           </p>
         </div>
@@ -176,7 +176,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
               onClick={() => onPrintRolls(lastSaved.rolls, lastSaved.motif)}
               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
             >
-              <Printer className="h-3.5 w-3.5 text-alora-gold" />
+              <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />
               <span>Cetak Ulang Label ({lastSaved.rolls.length})</span>
             </button>
           ) : null}
@@ -255,7 +255,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({
             />
 
             <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-xs text-[#5A6065] tabular-nums">
+              <span className="text-xs text-[#334155] tabular-nums">
                 Total akan dibuat:{' '}
                 <strong className="font-mono text-[#14171A]">
                   {rollYards.length} Roll ({formatQty(totalYards, 'Yard')})

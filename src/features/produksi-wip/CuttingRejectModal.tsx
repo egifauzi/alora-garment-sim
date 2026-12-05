@@ -111,8 +111,13 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
       />
 
       {selectedRoll && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-          <div className="w-full max-w-lg rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div
+          className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Retur Roll Cacat ke Karantina"
+        >
+          <div className="alora-modal-enter w-full max-w-lg rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-red-800 px-5 py-3.5 text-white">
               <div className="flex items-center gap-2">
                 <AlertOctagon className="h-4 w-4 text-amber-200" />
@@ -121,6 +126,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectRollForReject(null)}
+                aria-label="Tutup form retur roll cacat"
                 className="rounded-lg p-1.5 text-red-100 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
@@ -139,14 +145,14 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                 <div className="mt-1 font-semibold text-[#14171A]">
                   {motif ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})` : selectedRoll.motifId}
                 </div>
-                <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#5A6065]">
+                <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#334155]">
                   <span>{selectedRoll.supplierName}</span>
                   <span>Awal: {formatQty(selectedRoll.yardInitial, 'yd')}</span>
                 </div>
               </div>
 
               {localError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
                   {localError}
                 </div>
               )}
@@ -173,7 +179,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
                 />
                 <div className="mt-2 flex items-center justify-between rounded-xl border border-alora-border bg-alora-stone px-3 py-2 font-mono text-[11px] tabular-nums">
-                  <span className="text-[#5A6065]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
+                  <span className="text-[#334155]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
                   <span className="font-bold text-red-700">Karantina: {Number(yardReturned || 0)} yd</span>
                 </div>
               </div>
@@ -213,7 +219,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectRollForReject(null)}
-                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]"
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]"
                 >
                   Batal
                 </button>

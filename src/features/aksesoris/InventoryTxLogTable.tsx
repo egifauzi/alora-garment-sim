@@ -51,6 +51,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
           <select
             value={txFilter}
             onChange={(e) => setTxFilter(e.target.value as InventoryTxType | 'ALL')}
+            aria-label="Filter jenis mutasi"
             className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
           >
             <option value="ALL">Semua Jenis Mutasi</option>
@@ -73,7 +74,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs tabular-nums">
           <thead>
-            <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
               <th className="py-3 px-4">Waktu</th>
               <th className="py-3 px-4">Nama &amp; Kode Barang</th>
               <th className="py-3 px-4">Jenis Mutasi</th>
@@ -90,7 +91,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
               <tr>
                 <td
                   colSpan={showFinancials ? 7 : 6}
-                  className="py-8 px-4 text-center text-xs text-[#5A6065]"
+                  className="py-8 px-4 text-center text-xs text-[#334155]"
                 >
                   Belum ada catatan riwayat mutasi sesuai filter.
                 </td>
@@ -111,14 +112,14 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
 
                 return (
                   <tr key={tx.id} className="hover:bg-alora-linen/70">
-                    <td className="py-3 px-4 font-mono text-[11px] text-[#5A6065]">
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
                       {formatDateWib(tx.createdAt, true)}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-[#14171A]">
                         {item?.name ?? tx.itemId}
                       </div>
-                      <div className="font-mono text-[11px] text-[#5A6065]">
+                      <div className="font-mono text-[11px] text-[#334155]">
                         {item?.skuCode}
                       </div>
                     </td>
@@ -151,7 +152,13 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                         {formatRp(tx.unitPriceRp, currentUser)}
                       </td>
                     ) : null}
-                    <td className="py-3 px-4 text-[#474D52]">{tx.notes || '-'}</td>
+                    <td
+                      className={`py-3 px-4 ${
+                        tx.notes ? 'text-[#334155]' : 'text-[#526071]'
+                      }`}
+                    >
+                      {tx.notes || '-'}
+                    </td>
                   </tr>
                 );
               })

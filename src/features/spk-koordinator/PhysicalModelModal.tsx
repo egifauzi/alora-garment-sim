@@ -136,8 +136,13 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={editingId ? 'Edit Model Fisik' : 'Tambah Model Produk'}
+    >
+      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-alora-gold" />
@@ -145,7 +150,12 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               {editingId ? 'Edit Model Fisik' : 'Tambah Model Produk'}
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup form model produk"
+            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -229,7 +239,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 onChange={(e) => setTitikKancing(Math.max(0, Number(e.target.value)))}
                 className="min-h-11 w-28 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] disabled:opacity-50"
               />
-              <span className="text-xs text-[#5A6065]">
+              <span className="text-xs text-[#334155]">
                 {closureType === 'button' ? 'Titik lubang & pasang' : '0 titik (non-kancing)'}
               </span>
             </div>
@@ -239,7 +249,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             {samplePhotoUrl ? (
               <img src={samplePhotoUrl} alt={modelName || 'Sampel'} className="h-16 w-16 shrink-0 rounded-lg border border-alora-border object-cover" />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-alora-border-strong bg-white text-[10px] font-semibold text-[#5A6065]">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-alora-border-strong bg-white text-[10px] font-semibold text-[#334155]">
                 Sampel
               </div>
             )}
@@ -269,7 +279,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
           {canWrite && (
             <div className="flex items-center justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+              <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
                 Batal
               </button>
               <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">

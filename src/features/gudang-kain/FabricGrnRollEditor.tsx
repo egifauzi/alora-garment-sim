@@ -64,7 +64,7 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-medium text-[#474D52]"
+          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-medium text-[#334155]"
         >
           Batal
         </button>
@@ -106,7 +106,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
           )}
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#474D52]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#334155]">
           <div>
             Kode:{' '}
             <span className="font-mono font-bold text-alora-navy">
@@ -121,7 +121,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
             </span>
           </div>
         </div>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-[#5A6065]">
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[#334155]">
           {resolution.reason}
         </p>
 
@@ -168,7 +168,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                 className="rounded-xl border border-alora-border bg-white p-2"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold text-[#5A6065]">
+                  <span className="font-mono text-[10px] font-bold text-[#334155]">
                     {padRollNum(rollNo)}
                   </span>
                   {rollYards.length > 1 ? (
@@ -177,7 +177,8 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                       onClick={() =>
                         onChangeRollYards((prev) => prev.filter((_, i) => i !== idx))
                       }
-                      className="rounded p-0.5 text-[#5A6065] hover:text-red-700"
+                      aria-label={`Hapus roll ${padRollNum(rollNo)}`}
+                      className="rounded p-0.5 text-[#526071] hover:text-red-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -188,6 +189,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                     type="number"
                     min={1}
                     step="0.5"
+                    aria-label={`Panjang yard roll ${padRollNum(rollNo)}`}
                     value={yd}
                     onChange={(e) => {
                       const val = Number(e.target.value);
@@ -197,7 +199,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                     }}
                     className="w-full font-mono text-sm font-bold tabular-nums text-[#14171A] focus:outline-none"
                   />
-                  <span className="text-[11px] font-medium text-[#5A6065]">Yd</span>
+                  <span className="text-[11px] font-medium text-[#334155]">Yd</span>
                 </div>
               </div>
             );

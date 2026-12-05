@@ -60,7 +60,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                     tone={stillAtButtoning ? 'warning' : 'success'}
                   />
                 </div>
-                <div className="text-[#474D52]">
+                <div className="text-[#334155]">
                   {ba.mode === 'combined'
                     ? opLubang?.fullName
                     : `Lubang: ${opLubang?.fullName} • Pasang: ${opPasang?.fullName}`}

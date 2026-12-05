@@ -85,14 +85,24 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Oper Sisa Garapan"
+    >
+      <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
           <div className="flex items-center gap-2">
             <ArrowRightLeft className="h-4 w-4 text-alora-gold" />
             <h3 className="font-display text-sm font-semibold">Oper Sisa Garapan</h3>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup form oper sisa garapan"
+            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -108,7 +118,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           <div className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
             <div>
               <div className="font-semibold text-[#14171A]">{srcWorker?.fullName ?? sourceAssignment.workerId}</div>
-              <div className="text-[#5A6065]">{spk?.spkCode} — {motif?.motifName ?? sm?.motifId}</div>
+              <div className="text-[#334155]">{spk?.spkCode} — {motif?.motifName ?? sm?.motifId}</div>
             </div>
             <span className="rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
               Maks {maxTransferable} Pcs
@@ -159,7 +169,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+            <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
               Batal
             </button>
             <button

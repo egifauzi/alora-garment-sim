@@ -1,12 +1,16 @@
 import React from 'react';
+import { EntityThumbnail } from '../../components/shared';
 import type { UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
 export interface MotifRankingRow {
   key: string;
+  modelCode?: string;
   modelName: string;
+  modelPhotoUrl?: string;
   motifCode: string;
   motifName: string;
+  motifPhotoUrl?: string;
   shippedPcs: number;
   estRevenueRp: number;
   estCogsRp: number;
@@ -29,7 +33,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
         </h3>
       </div>
       {motifRanking.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+        <div className="px-5 py-8 text-center text-xs text-[#334155]">
           Belum ada data motif terkirim pada rentang tanggal ini.
         </div>
       ) : (
@@ -37,29 +41,41 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
           <div className="divide-y divide-alora-border md:hidden">
             {motifRanking.map((row, index) => (
               <div key={row.key} className="space-y-2 p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-alora-navy">
-                    #{index + 1} • {row.modelName}
-                  </span>
-                  <span className="font-mono font-bold tabular-nums text-[#14171A]">
-                    {formatQty(row.shippedPcs, 'pcs')}
-                  </span>
-                </div>
-                <div className="text-[#5A6065]">
-                  <span className="font-mono font-semibold text-[#14171A]">{row.motifCode}</span> —{' '}
-                  {row.motifName}
+                <div className="flex items-start gap-2.5">
+                  <EntityThumbnail
+                    src={row.modelPhotoUrl}
+                    alt={row.modelName}
+                    secondarySrc={row.motifPhotoUrl}
+                    secondaryAlt={row.motifName}
+                    fallbackCode={row.modelCode}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-alora-navy">
+                        #{index + 1} • {row.modelName}
+                      </span>
+                      <span className="shrink-0 font-mono font-bold tabular-nums text-[#14171A]">
+                        {formatQty(row.shippedPcs, 'pcs')}
+                      </span>
+                    </div>
+                    <div className="text-[#334155]">
+                      <span className="font-mono font-semibold text-[#14171A]">{row.motifCode}</span> —{' '}
+                      {row.motifName}
+                    </div>
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-[11px] tabular-nums">
                   <div>
-                    <div className="font-sans text-[10px] text-[#5A6065]">Omzet</div>
+                    <div className="font-sans text-[10px] text-[#334155]">Omzet</div>
                     <div>{formatRp(row.estRevenueRp, currentUser)}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-[10px] text-[#5A6065]">HPP</div>
+                    <div className="font-sans text-[10px] text-[#334155]">HPP</div>
                     <div>{formatRp(row.estCogsRp, currentUser)}</div>
                   </div>
                   <div>
-                    <div className="font-sans text-[10px] text-[#5A6065]">Laba Kotor</div>
+                    <div className="font-sans text-[10px] text-[#334155]">Laba Kotor</div>
                     <div className="font-bold text-emerald-800">
                       {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}
                     </div>
@@ -72,7 +88,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/60 text-[11px] font-semibold uppercase text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-2.5">Urutan</th>
                   <th className="px-4 py-2.5">Model Pakaian</th>
                   <th className="px-4 py-2.5">Kode &amp; Motif Kain</th>
@@ -88,10 +104,30 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                     <td className="px-4 py-2.5 font-mono font-bold tabular-nums text-alora-navy">
                       #{index + 1}
                     </td>
-                    <td className="px-4 py-2.5 font-semibold text-[#14171A]">{row.modelName}</td>
+                    <td className="px-4 py-2.5 font-semibold text-[#14171A]">
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={row.modelPhotoUrl}
+                          alt={row.modelName}
+                          fallbackCode={row.modelCode}
+                          size="sm"
+                        />
+                        <span>{row.modelName}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-2.5">
-                      <span className="font-mono font-semibold text-[#14171A]">{row.motifCode}</span> —{' '}
-                      {row.motifName}
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={row.motifPhotoUrl}
+                          alt={row.motifName}
+                          fallbackCode={row.motifCode}
+                          size="xs"
+                        />
+                        <span>
+                          <span className="font-mono font-semibold text-[#14171A]">{row.motifCode}</span> —{' '}
+                          {row.motifName}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">
                       {formatQty(row.shippedPcs, 'pcs')}
@@ -99,7 +135,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                     <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#14171A]">
                       {formatRp(row.estRevenueRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#5A6065]">
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                       {formatRp(row.estCogsRp, currentUser)}
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-800">

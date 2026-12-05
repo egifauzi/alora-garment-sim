@@ -52,7 +52,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
   return (
     <div className="space-y-3.5">
       <div>
-        <span className="mb-1.5 block text-xs font-semibold text-[#474D52]">
+        <span className="mb-1.5 block text-xs font-semibold text-[#334155]">
           Pilihan Cepat Komponen Pabrik:
         </span>
         <div className="flex flex-wrap gap-1.5">

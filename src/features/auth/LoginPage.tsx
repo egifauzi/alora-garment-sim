@@ -155,19 +155,19 @@ export const LoginPage: React.FC = () => {
         <div className="flex flex-col justify-center bg-white p-6 sm:p-10 lg:col-span-7">
           <div className="mx-auto w-full max-w-md">
             <div className="border-b border-alora-border pb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-alora-gold">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-alora-gold-ink">
                 Otorisasi Akun Kerja
               </div>
               <h2 className="font-display mt-1 text-xl font-bold text-[#14171A] sm:text-2xl">
                 Masuk ke Sistem Kerja
               </h2>
-              <p className="mt-1 text-xs text-[#5A6065]">
+              <p className="mt-1 text-xs text-[#334155]">
                 Gunakan alamat email dan PIN / kata sandi resmi divisi Anda.
               </p>
             </div>
 
             {errorMsg && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-900">
+              <div role="alert" className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-900">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
                 <span>{errorMsg}</span>
               </div>
@@ -182,7 +182,7 @@ export const LoginPage: React.FC = () => {
                   Email Kerja
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7177]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
                   <input
                     id="alora-login-email"
                     type="email"
@@ -204,7 +204,7 @@ export const LoginPage: React.FC = () => {
                   PIN / Kata Sandi
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7177]" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
                   <input
                     id="alora-login-pin"
                     type={showPin ? 'text' : 'password'}
@@ -218,7 +218,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
-                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#6B7177] hover:bg-alora-stone hover:text-[#14171A]"
+                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#526071] hover:bg-alora-stone hover:text-[#14171A]"
                     aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                   >
                     {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

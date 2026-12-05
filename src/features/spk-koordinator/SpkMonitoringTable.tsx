@@ -87,6 +87,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
             <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
             <input
               type="text"
+              aria-label="Cari SPK, model, atau motif"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari SPK, model, motif..."
@@ -94,6 +95,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
             />
           </div>
           <select
+            aria-label="Filter status SPK"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | SpkStatus)}
             className="min-h-11 min-w-0 appearance-none rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-semibold text-[#14171A] sm:min-h-10"

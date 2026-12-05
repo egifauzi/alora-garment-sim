@@ -26,6 +26,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const vtSeqRef = useRef(0);
 
   const effectiveTabs = useMemo(() => {
     const raw = getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule);
@@ -44,6 +45,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   useEffect(() => {
     return () => {
+      vtSeqRef.current += 1;
       if (stageRef.current) {
         stageRef.current.style.viewTransitionName = '';
       }
@@ -61,6 +63,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       const stageEl = stageRef.current;
 
       if (doc && typeof doc.startViewTransition === 'function' && stageEl) {
+        const seq = ++vtSeqRef.current;
         try {
           stageEl.style.viewTransitionName = 'alora-module';
           doc.documentElement.dataset.vtActive = '1';
@@ -72,6 +75,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           });
 
           void vt.finished.finally(() => {
+            if (vtSeqRef.current !== seq) return;
             if (stageRef.current) {
               stageRef.current.style.viewTransitionName = '';
             }
@@ -79,8 +83,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           });
           return;
         } catch {
-          stageEl.style.viewTransitionName = '';
-          delete doc.documentElement.dataset.vtActive;
+          if (vtSeqRef.current === seq) {
+            stageEl.style.viewTransitionName = '';
+            delete doc.documentElement.dataset.vtActive;
+          }
         }
       }
 
@@ -104,6 +110,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       />
 
       <main
+        id="alora-main-content"
         className={`mx-auto w-full max-w-7xl flex-1 px-3 pt-4 sm:px-6 sm:pt-6 ${
           isDevSession ? 'pb-24' : 'pb-4 sm:pb-6'
         }`}

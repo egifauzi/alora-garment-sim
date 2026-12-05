@@ -1,4 +1,4 @@
-import React, { Component, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lottie, type LottieHandle } from 'lottie-react';
 import { AloraLogo } from '../brand/AloraLogo';
 import aloraLogoRevealLottie from './aloraLogoRevealLottie.json';
@@ -6,6 +6,8 @@ import aloraLogoRevealLottie from './aloraLogoRevealLottie.json';
 const SPLASH_SESSION_KEY = 'alora_splash_seen_v1';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const SETTLED_FRAME = 110;
+const isValidLottie =
+  Array.isArray(aloraLogoRevealLottie?.layers) && aloraLogoRevealLottie.layers.length > 0;
 
 export interface AloraSplashScreenProps {
   subtitle?: string;
@@ -62,6 +64,47 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   const lottieRef = useRef<LottieHandle | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const exitTimerRef = useRef<number | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
+  const skipTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const completedRef = useRef(false);
+
+  const clearAutoTimers = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const clearAllTimers = useCallback(() => {
+    clearAutoTimers();
+    if (skipTimerRef.current !== null) {
+      window.clearTimeout(skipTimerRef.current);
+      skipTimerRef.current = null;
+    }
+  }, [clearAutoTimers]);
+
+  const finishSplash = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    if (typeof window !== 'undefined' && oncePerSession) {
+      window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
+    }
+    setVisible(false);
+    setExiting(false);
+    onCompleteRef.current?.();
+  }, [oncePerSession]);
+
+  useEffect(() => () => clearAllTimers(), [clearAllTimers]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -74,8 +117,10 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   useEffect(() => {
     if (replayTrigger > 0) {
+      clearAllTimers();
+      completedRef.current = false;
       setExiting(false);
-      setProgress(0);
+      setProgress(reducedMotion ? 100 : 0);
       setVisible(true);
       if (reducedMotion) {
         stopAtSettledFrame(lottieRef.current);
@@ -84,7 +129,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
         lottieRef.current?.play();
       }
     }
-  }, [replayTrigger, reducedMotion]);
+  }, [replayTrigger, reducedMotion, clearAllTimers]);
 
   useEffect(() => {
     if (visible && reducedMotion) {
@@ -93,34 +138,38 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   }, [visible, reducedMotion]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || skipTimerRef.current !== null || completedRef.current) return;
     const exitDelay = reducedMotion ? 200 : 520;
-    const start = performance.now();
-    let rafId = 0;
 
-    const tick = (now: number) => {
-      const pct = Math.min(100, ((now - start) / durationMs) * 100);
-      setProgress(pct);
-      if (pct < 100) rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
+    if (reducedMotion) {
+      setProgress(100);
+    } else {
+      const start = performance.now();
+      const tick = (now: number) => {
+        const pct = Math.min(100, ((now - start) / durationMs) * 100);
+        setProgress(pct);
+        if (pct < 100) {
+          rafRef.current = window.requestAnimationFrame(tick);
+        } else {
+          rafRef.current = null;
+        }
+      };
+      rafRef.current = window.requestAnimationFrame(tick);
+    }
 
-    const exitTimer = window.setTimeout(() => setExiting(true), durationMs);
-    const hideTimer = window.setTimeout(() => {
-      if (typeof window !== 'undefined' && oncePerSession) {
-        window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
-      }
-      setVisible(false);
-      setExiting(false);
-      onCompleteRef.current?.();
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null;
+      setExiting(true);
+    }, durationMs);
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null;
+      finishSplash();
     }, durationMs + exitDelay);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(hideTimer);
+      clearAutoTimers();
     };
-  }, [visible, durationMs, oncePerSession, reducedMotion]);
+  }, [visible, durationMs, reducedMotion, clearAutoTimers, finishSplash]);
 
   const lottieSubscriptions = useMemo(
     () => ({
@@ -132,18 +181,30 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     [reducedMotion]
   );
 
-  const handleSkip = () => {
-    if (exiting) return;
+  const handleSkip = useCallback(() => {
+    if (exiting || completedRef.current) return;
+    clearAutoTimers();
     setExiting(true);
-    window.setTimeout(() => {
-      if (typeof window !== 'undefined' && oncePerSession) {
-        window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
-      }
-      setVisible(false);
-      setExiting(false);
-      onCompleteRef.current?.();
+    if (skipTimerRef.current !== null) {
+      window.clearTimeout(skipTimerRef.current);
+    }
+    skipTimerRef.current = window.setTimeout(() => {
+      skipTimerRef.current = null;
+      finishSplash();
     }, reducedMotion ? 200 : 360);
-  };
+  }, [exiting, reducedMotion, clearAutoTimers, finishSplash]);
+
+  useEffect(() => {
+    if (!visible || exiting) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        handleSkip();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible, exiting, handleSkip]);
 
   if (!visible) return null;
 
@@ -155,13 +216,14 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   const exitClass = reducedMotion
     ? `transition-opacity duration-200 ease-out ${exiting ? 'opacity-0' : 'opacity-100'}`
-    : `transition-all duration-500 ease-out ${
+    : `transition-[transform,opacity] duration-500 ease-out ${
         exiting ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
       }`;
 
   return (
     <div
-      role="presentation"
+      role="region"
+      aria-label="Layar Pembuka Alora Garment"
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-alora-navy text-white ${exitClass}`}
     >
       <div
@@ -179,7 +241,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
       </div>
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6">
-        {lottieFailed ? (
+        {!isValidLottie || lottieFailed ? (
           staticFallback
         ) : (
           <SplashLottieBoundary fallback={staticFallback}>
@@ -207,8 +269,8 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
           </p>
           <div className="mt-4 h-[2px] w-full max-w-[220px] overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full bg-alora-gold-light transition-[width] duration-75 ease-linear"
-              style={{ width: `${progress}%` }}
+              className="origin-left h-full w-full bg-alora-gold-light will-change-transform"
+              style={{ transform: `scaleX(${reducedMotion ? 1 : progress / 100})` }}
             />
           </div>
         </div>

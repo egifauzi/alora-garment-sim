@@ -56,7 +56,12 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div
+      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Pratinjau Cetak A4 — ${documentTitle}`}
+    >
       <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
           <div>
@@ -90,8 +95,8 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
                   <h1 className="text-lg font-bold tracking-wider uppercase">
                     {companySettings.companyName}
                   </h1>
-                  <p className="text-xs text-[#474D52]">{companySettings.address}</p>
-                  <p className="font-mono text-xs text-[#474D52]">Telp: {companySettings.phone}</p>
+                  <p className="text-xs text-[#334155] print:text-black">{companySettings.address}</p>
+                  <p className="font-mono text-xs text-[#334155] print:text-black">Telp: {companySettings.phone}</p>
                 </div>
               </div>
               <div className="text-right">
@@ -99,10 +104,10 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
                 {documentCode && (
                   <div className="mt-0.5 font-mono text-xs font-semibold">{documentCode}</div>
                 )}
-                <div className="mt-0.5 font-mono text-[11px] text-[#5A6065]">
+                <div className="mt-0.5 font-mono text-[11px] text-[#334155] print:text-black">
                   Tgl Cetak: {formatDateWib(new Date().toISOString(), true)} WIB
                 </div>
-                {subtitle && <div className="mt-0.5 text-xs text-[#474D52]">{subtitle}</div>}
+                {subtitle && <div className="mt-0.5 text-xs text-[#334155] print:text-black">{subtitle}</div>}
               </div>
             </div>
 
@@ -115,7 +120,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
               >
                 {signatures.map((sig) => (
                   <div key={sig.roleTitle} className="flex flex-col justify-between">
-                    <span className="font-medium text-[#474D52]">{sig.roleTitle}</span>
+                    <span className="font-medium text-[#334155] print:text-black">{sig.roleTitle}</span>
                     <div className="mt-14 border-t border-black pt-1 font-semibold">
                       {sig.personName || '( ................................. )'}
                     </div>

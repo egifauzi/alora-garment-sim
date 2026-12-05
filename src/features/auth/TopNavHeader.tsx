@@ -136,6 +136,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             {isOwner && (
               <button
                 type="button"
+                aria-current={isSettingsActive ? 'page' : undefined}
                 onClick={() => onSelectTab('pengaturan')}
                 className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 ${
                   isSettingsActive
@@ -189,11 +190,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => onSelectTab(tab.id)}
                   className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     isActive
                       ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                      : 'border border-transparent text-[#4A5056] hover:bg-[#ECE8DD] hover:text-[#14171A]'
+                      : 'border border-transparent text-[#334155] hover:bg-[#ECE8DD] hover:text-[#14171A]'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -225,7 +227,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 <span>Akses Finansial</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-[11px] font-semibold leading-none text-[#7A562D]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-[11px] font-semibold leading-none text-alora-gold-ink">
                 <Lock className="h-3 w-3" />
                 <span>Mode Operasional</span>
               </span>

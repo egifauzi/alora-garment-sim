@@ -67,7 +67,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                 mono
               />
             </div>
-            <p className="text-xs text-[#5A6065]">
+            <p className="text-xs text-[#334155]">
               Motif kain dan bahan pembantu yang menyentuh batas pengaman gudang.
             </p>
           </div>
@@ -80,7 +80,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
             className={`min-h-10 sm:min-h-9 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
               filter === 'all'
                 ? 'bg-alora-navy text-white'
-                : 'text-[#4A5056] hover:bg-alora-linen'
+                : 'text-[#334155] hover:bg-alora-linen'
             }`}
           >
             Semua ({alerts.length})
@@ -91,7 +91,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
             className={`min-h-10 sm:min-h-9 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
               filter === 'kain'
                 ? 'bg-alora-navy text-white'
-                : 'text-[#4A5056] hover:bg-alora-linen'
+                : 'text-[#334155] hover:bg-alora-linen'
             }`}
           >
             Kain ({fabricCount})
@@ -102,7 +102,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
             className={`min-h-10 sm:min-h-9 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
               filter === 'non_kain'
                 ? 'bg-alora-navy text-white'
-                : 'text-[#4A5056] hover:bg-alora-linen'
+                : 'text-[#334155] hover:bg-alora-linen'
             }`}
           >
             Aksesoris &amp; Part ({nonFabricCount})
@@ -111,7 +111,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
       </div>
 
       {filteredAlerts.length === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+        <div className="px-5 py-8 text-center text-xs text-[#334155]">
           Seluruh motif kain dan stok aksesoris berada di atas batas minimum.
         </div>
       ) : (
@@ -128,26 +128,26 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                 <div key={alert.id} className="space-y-2.5 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <StatusBadge label={badge.label} tone={badge.tone} />
-                    <span className="font-mono text-xs font-semibold text-[#5A6065]">
+                    <span className="font-mono text-xs font-semibold text-[#334155]">
                       {alert.code}
                     </span>
                   </div>
                   <div className="text-sm font-bold text-[#14171A]">{alert.name}</div>
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">Tersedia</div>
+                      <div className="text-[10px] text-[#334155]">Tersedia</div>
                       <div className="font-mono font-bold tabular-nums text-red-700">
                         {formatQty(alert.currentQty, alert.unit)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">Minimum</div>
+                      <div className="text-[10px] text-[#334155]">Minimum</div>
                       <div className="font-mono font-semibold tabular-nums text-[#14171A]">
                         {formatQty(alert.minQty, alert.unit)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#5A6065]">Kurang</div>
+                      <div className="text-[10px] text-[#334155]">Kurang</div>
                       <div className="font-mono font-bold tabular-nums text-red-800">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </div>
@@ -172,7 +172,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-alora-border bg-alora-linen/60 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                   <th className="px-4 py-2.5">Kategori</th>
                   <th className="px-4 py-2.5">Kode</th>
                   <th className="px-4 py-2.5">Nama Bahan</th>
@@ -201,7 +201,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                       <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
                         {formatQty(alert.currentQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                         {formatQty(alert.minQty, alert.unit)}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-red-800">
@@ -218,7 +218,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#6B7177]">Info Gudang</span>
+                          <span className="text-[11px] text-[#334155]">Info Gudang</span>
                         )}
                       </td>
                     </tr>

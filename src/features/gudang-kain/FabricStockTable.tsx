@@ -171,6 +171,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
               <input
                 type="text"
+                aria-label="Cari kode QR, motif, atau rak"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari kode QR, motif, rak..."
@@ -179,6 +180,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
             </div>
 
             <select
+              aria-label="Filter motif kain"
               value={motifFilter}
               onChange={(e) => setMotifFilter(e.target.value)}
               className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
@@ -192,6 +194,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
             </select>
 
             <select
+              aria-label="Filter status roll kain"
               value={statusFilter}
               onChange={(e) =>
                 setStatusFilter(e.target.value as FabricRollStatus | 'ALL')

@@ -152,7 +152,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
         </div>
 
         {buttonEligibleMotifs.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#5A6065]">
+          <div className="p-8 text-center text-xs text-[#334155]">
             Tidak ada SPK berkancing (&gt;0 titik). Model resleting langsung lanjut ke Final QC.
           </div>
         ) : (
@@ -269,7 +269,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
                 />
               </div>
-              <div className="flex min-h-11 items-center justify-between rounded-xl border border-alora-gold/40 bg-alora-gold-muted px-3.5 py-2 font-mono text-xs tabular-nums text-[#7A562D]">
+              <div className="flex min-h-11 items-center justify-between rounded-xl border border-alora-gold/40 bg-alora-gold-muted px-3.5 py-2 font-mono text-xs tabular-nums text-alora-gold-ink">
                 <span>Total:</span>
                 <strong className="text-sm">{totalTitikPreview} Titik</strong>
               </div>

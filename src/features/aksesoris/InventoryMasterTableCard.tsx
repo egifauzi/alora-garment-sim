@@ -51,12 +51,13 @@ export const InventoryMasterTableCard: React.FC<
       <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#5A6065]" />
+            <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
             <input
               type="text"
               value={search}
               onChange={(e) => onChangeSearch(e.target.value)}
               placeholder="Cari benang, kancing, label..."
+              aria-label="Cari barang aksesoris atau sparepart"
               className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-3 pl-9 text-xs text-[#14171A] lg:w-60"
             />
           </div>
@@ -66,6 +67,7 @@ export const InventoryMasterTableCard: React.FC<
             onChange={(e) =>
               onChangeCatFilter(e.target.value as InventoryCategory | 'ALL')
             }
+            aria-label="Filter kategori barang"
             className="appearance-none min-h-11 sm:min-h-10 min-w-0 rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs font-medium text-[#14171A]"
           >
             <option value="ALL">Semua Kategori</option>
@@ -85,7 +87,7 @@ export const InventoryMasterTableCard: React.FC<
           </label>
         </div>
 
-        <span className="font-mono text-xs font-semibold tabular-nums text-[#5A6065]">
+        <span className="font-mono text-xs font-semibold tabular-nums text-[#334155]">
           {items.length} Barang
         </span>
       </div>
@@ -102,7 +104,7 @@ export const InventoryMasterTableCard: React.FC<
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-xs tabular-nums">
           <thead>
-            <tr className="border-b border-alora-border bg-alora-stone text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
               <th className="py-3 px-4">Nama &amp; Kode Barang</th>
               <th className="py-3 px-4">Kategori</th>
               <th className="py-3 px-4 text-right">Stok Saat Ini</th>
@@ -122,7 +124,7 @@ export const InventoryMasterTableCard: React.FC<
               <tr>
                 <td
                   colSpan={(showFinancials ? 2 : 0) + (canWrite ? 6 : 5)}
-                  className="py-8 px-4 text-center text-xs text-[#5A6065]"
+                  className="py-8 px-4 text-center text-xs text-[#334155]"
                 >
                   Tidak ada barang aksesoris atau sparepart sesuai filter.
                 </td>
@@ -136,11 +138,11 @@ export const InventoryMasterTableCard: React.FC<
                       <div className="font-semibold text-[#14171A]">
                         {item.name}
                       </div>
-                      <div className="font-mono text-[11px] text-[#5A6065]">
+                      <div className="font-mono text-[11px] text-[#334155]">
                         {item.skuCode}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-[#474D52]">
+                    <td className="py-3 px-4 text-[#334155]">
                       {CATEGORY_LABELS[item.category]}
                     </td>
                     <td
@@ -150,12 +152,12 @@ export const InventoryMasterTableCard: React.FC<
                     >
                       {formatQty(item.currentStock, item.unit)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-[#5A6065]">
+                    <td className="py-3 px-4 text-right font-mono text-[#334155]">
                       {formatQty(item.minStock, item.unit)}
                     </td>
                     {showFinancials ? (
                       <>
-                        <td className="py-3 px-4 text-right font-mono text-[#474D52]">
+                        <td className="py-3 px-4 text-right font-mono text-[#334155]">
                           {formatRp(item.unitPriceRp, currentUser)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-bold text-[#14171A]">

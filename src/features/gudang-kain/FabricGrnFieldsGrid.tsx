@@ -185,7 +185,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
         </label>
         <div className="flex items-center gap-2.5">
           <label className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-white">
-            <ImagePlus className="h-4 w-4 text-alora-gold" />
+            <ImagePlus className="h-4 w-4 text-alora-gold-ink" />
             <span>Upload Foto</span>
             <input type="file" accept="image/*" onChange={onPhotoUpload} className="hidden" />
           </label>
@@ -197,7 +197,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             />
           ) : null}
           {photoMeta ? (
-            <span className="truncate font-mono text-[10px] text-[#5A6065]">{photoMeta}</span>
+            <span className="truncate font-mono text-[10px] text-[#334155]">{photoMeta}</span>
           ) : null}
         </div>
       </div>

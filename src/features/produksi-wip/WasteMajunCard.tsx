@@ -108,7 +108,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           <Scale className="h-4 w-4 text-alora-navy" />
           <h3 className="font-display text-sm font-bold text-[#14171A]">Waste / Majun (Kg)</h3>
         </div>
-        <span className="rounded-full border border-alora-gold/40 bg-alora-gold-muted px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#7A562D]">
+        <span className="rounded-full border border-alora-gold/40 bg-alora-gold-muted px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums text-alora-gold-ink">
           Karung Siap Jual: {formatQty(storedTotalKg, 'Kg')}
         </span>
       </div>
@@ -124,6 +124,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
               step="0.1"
               min={0.1}
               required
+              aria-label="Berat waste dalam kilogram"
               value={wasteWeightKg}
               onChange={(e) => setWasteWeightKg(e.target.value)}
               placeholder="Berat (Kg)"
@@ -132,6 +133,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           </div>
           <div className="sm:col-span-3">
             <select
+              aria-label="Pilih SPK untuk waste"
               value={wasteSpkId}
               onChange={(e) => setWasteSpkId(e.target.value)}
               className="min-h-11 min-w-0 w-full appearance-none rounded-xl border border-alora-border-strong bg-white py-2 pr-9 pl-3 text-xs text-[#14171A]"
@@ -145,6 +147,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           <div className="sm:col-span-4">
             <input
               type="text"
+              aria-label="Keterangan karung waste"
               value={wasteNotes}
               onChange={(e) => setWasteNotes(e.target.value)}
               placeholder="Keterangan karung..."
@@ -259,11 +262,21 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
       )}
 
       {sellingWaste && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-          <div className="w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div
+          className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Catat Penjualan Waste / Majun"
+        >
+          <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
               <h3 className="font-display text-sm font-semibold">Catat Penjualan Waste / Majun</h3>
-              <button type="button" onClick={() => setSellingWaste(null)} className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+              <button
+                type="button"
+                onClick={() => setSellingWaste(null)}
+                aria-label="Tutup form penjualan waste"
+                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -310,7 +323,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setSellingWaste(null)} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#474D52]">
+                <button type="button" onClick={() => setSellingWaste(null)} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
                   Batal
                 </button>
                 <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">

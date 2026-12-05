@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Edit3, Plus } from 'lucide-react';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type {
   ActionResult,
+  FabricMotif,
   FactoryValuationReport,
   MasterModel,
   ProductionSpk,
@@ -15,6 +16,7 @@ import { SpkHppAccordion } from './SpkHppAccordion';
 
 interface ModelTariffAndSpkHppTabProps {
   models: MasterModel[];
+  fabricMotifs: FabricMotif[];
   spks: ProductionSpk[];
   report: FactoryValuationReport;
   currentUser: UserProfile;
@@ -37,6 +39,7 @@ const EMPTY_DRAFT: UpsertModelPayload = {
 
 export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = ({
   models,
+  fabricMotifs,
   spks,
   report,
   currentUser,
@@ -100,7 +103,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
             <h2 className="font-display text-sm font-bold text-[#14171A]">
               Daftar Tarif Jasa Jahit, Kancing &amp; Harga Jual Model
             </h2>
-            <p className="text-xs text-[#5A6065]">
+            <p className="text-xs text-[#334155]">
               Pembaruan tarif langsung berlaku bagi catatan upah yang belum lunas.
             </p>
           </div>
@@ -126,7 +129,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
         )}
 
         {models.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-[#5A6065]">
+          <div className="px-5 py-8 text-center text-xs text-[#334155]">
             Belum ada master model pakaian terdaftar. Klik &ldquo;Tambah Model&rdquo; untuk mengisi model dan tarif jasa.
           </div>
         ) : (
@@ -136,16 +139,24 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
           {models.map((m) => (
             <div key={m.id} className="space-y-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-sm font-bold text-[#14171A]">{m.modelName}</div>
-                  <div className="font-mono text-xs text-[#5A6065]">
-                    {m.modelCode} • {m.category} (
-                    {m.closureType === 'button'
-                      ? `${m.titikKancing} titik`
-                      : m.closureType === 'zipper'
-                        ? 'Resleting'
-                        : 'Polos'}
-                    )
+                <div className="flex items-start gap-2.5">
+                  <EntityThumbnail
+                    src={m.samplePhotoUrl}
+                    alt={m.modelName}
+                    fallbackCode={m.modelCode}
+                    size="sm"
+                  />
+                  <div>
+                    <div className="text-sm font-bold text-[#14171A]">{m.modelName}</div>
+                    <div className="font-mono text-xs text-[#334155]">
+                      {m.modelCode} • {m.category} (
+                      {m.closureType === 'button'
+                        ? `${m.titikKancing} titik`
+                        : m.closureType === 'zipper'
+                          ? 'Resleting'
+                          : 'Polos'}
+                      )
+                    </div>
                   </div>
                 </div>
                 <button
@@ -158,19 +169,19 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
               </div>
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-xs tabular-nums">
                 <div>
-                  <span className="font-sans text-[10px] text-[#5A6065]">Jahit: </span>
+                  <span className="font-sans text-[10px] text-[#334155]">Jahit: </span>
                   {formatRp(m.sewingRateRp, currentUser)}
                 </div>
                 <div>
-                  <span className="font-sans text-[10px] text-[#5A6065]">CMT: </span>
+                  <span className="font-sans text-[10px] text-[#334155]">CMT: </span>
                   {formatRp(m.cmtRateRp, currentUser)}
                 </div>
                 <div>
-                  <span className="font-sans text-[10px] text-[#5A6065]">Kancing/ttk: </span>
+                  <span className="font-sans text-[10px] text-[#334155]">Kancing/ttk: </span>
                   {formatRp(m.lubangRatePerTitikRp + m.pasangRatePerTitikRp, currentUser)}
                 </div>
-                <div className="font-bold text-[#7A562D]">
-                  <span className="font-sans text-[10px] text-[#5A6065]">Jual: </span>
+                <div className="font-bold text-alora-gold-ink">
+                  <span className="font-sans text-[10px] text-[#334155]">Jual: </span>
                   {formatRp(m.sellingPriceEstimateRp, currentUser)}
                 </div>
               </div>
@@ -182,7 +193,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-alora-border bg-alora-linen/60 text-[11px] font-semibold uppercase tracking-wider text-[#5A6065]">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
                 <th className="px-4 py-2.5">Kode &amp; Nama Model</th>
                 <th className="px-4 py-2.5">Bukaan</th>
                 <th className="px-4 py-2.5 text-right">Jahit / Pcs</th>
@@ -197,12 +208,22 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
               {models.map((m) => (
                 <tr key={m.id} className="hover:bg-alora-linen/50">
                   <td className="px-4 py-2.5">
-                    <div className="font-semibold text-[#14171A]">{m.modelName}</div>
-                    <div className="font-mono text-[11px] text-[#5A6065]">
-                      {m.modelCode} — {m.category}
+                    <div className="flex items-center gap-2.5">
+                      <EntityThumbnail
+                        src={m.samplePhotoUrl}
+                        alt={m.modelName}
+                        fallbackCode={m.modelCode}
+                        size="sm"
+                      />
+                      <div>
+                        <div className="font-semibold text-[#14171A]">{m.modelName}</div>
+                        <div className="font-mono text-[11px] text-[#334155]">
+                          {m.modelCode} — {m.category}
+                        </div>
+                      </div>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 font-mono tabular-nums text-[#474D52]">
+                  <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">
                     {m.closureType === 'button'
                       ? `Kancing (${m.titikKancing} ttk)`
                       : m.closureType === 'zipper'
@@ -212,16 +233,16 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
                   <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(m.sewingRateRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                     {formatRp(m.cmtRateRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                     {formatRp(m.lubangRatePerTitikRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#474D52]">
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
                     {formatRp(m.pasangRatePerTitikRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#7A562D]">
+                  <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-gold-ink">
                     {formatRp(m.sellingPriceEstimateRp, currentUser)}
                   </td>
                   <td className="px-4 py-2.5 text-right">
@@ -242,7 +263,13 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
         )}
       </section>
 
-      <SpkHppAccordion models={models} spks={spks} report={report} currentUser={currentUser} />
+      <SpkHppAccordion
+        models={models}
+        fabricMotifs={fabricMotifs}
+        spks={spks}
+        report={report}
+        currentUser={currentUser}
+      />
 
       <ConfirmDialog
         open={confirmSave}

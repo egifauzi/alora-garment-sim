@@ -163,7 +163,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   <button
                     type="button"
                     onClick={() => onToggleInspect(batch.id)}
-                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold text-[#474D52]"
+                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold text-[#334155]"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <span>Rincian</span>
