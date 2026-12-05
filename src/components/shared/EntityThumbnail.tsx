@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 export interface EntityThumbnailProps {
   src?: string;
+  fallbackSrc?: string;
   alt: string;
   secondarySrc?: string;
   secondaryAlt?: string;
@@ -25,6 +26,7 @@ function buildFallbackText(fallbackCode: string | undefined, alt: string): strin
 
 export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
   src,
+  fallbackSrc,
   alt,
   secondarySrc,
   secondaryAlt,
@@ -33,6 +35,7 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
   className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
+  const [fallbackError, setFallbackError] = useState(false);
   const [secError, setSecError] = useState(false);
 
   useEffect(() => {
@@ -40,11 +43,18 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
   }, [src]);
 
   useEffect(() => {
+    setFallbackError(false);
+  }, [fallbackSrc]);
+
+  useEffect(() => {
     setSecError(false);
   }, [secondarySrc]);
 
   const sizeClass = SIZE_CLASSES[size];
   const hasPrimary = Boolean(src && src.trim().length > 0 && !imgError);
+  const hasFallbackImg = Boolean(
+    !hasPrimary && fallbackSrc && fallbackSrc.trim().length > 0 && !fallbackError,
+  );
   const hasSecondary = Boolean(secondarySrc && secondarySrc.trim().length > 0 && !secError);
   const fallbackLabel = buildFallbackText(fallbackCode, alt);
 
@@ -57,6 +67,15 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
           loading="lazy"
           decoding="async"
           onError={() => setImgError(true)}
+          className={`${sizeClass} shrink-0 rounded-lg border border-alora-border-strong bg-alora-linen object-cover`}
+        />
+      ) : hasFallbackImg ? (
+        <img
+          src={fallbackSrc}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFallbackError(true)}
           className={`${sizeClass} shrink-0 rounded-lg border border-alora-border-strong bg-alora-linen object-cover`}
         />
       ) : (

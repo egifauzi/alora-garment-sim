@@ -79,7 +79,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
     <div className="space-y-5">
       {/* SPK Selector + Exception Reject Scan */}
       <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-4 sm:px-5">
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
             {activeSpk && (
               <EntityThumbnail
@@ -174,7 +174,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedRejectRoll(r)}
-                          className="min-h-9 rounded-xl border border-red-300 bg-white px-3 py-1 text-[11px] font-semibold text-red-700"
+                          className="min-h-11 sm:min-h-10 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-700"
                         >
                           Retur Cacat
                         </button>

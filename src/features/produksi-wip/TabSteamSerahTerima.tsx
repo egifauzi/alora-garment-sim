@@ -16,6 +16,7 @@ import type {
 import {
   ConfirmDialog,
   EntityThumbnail,
+  NumericInput,
   ThermalLabelModal,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -133,14 +134,14 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
-          <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+          <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <h2 className="font-display text-sm font-bold text-[#14171A]">Antrean Grade A Siap Uap</h2>
           </div>
 
           {motifSteamRows.length === 0 ? (
             <div className="p-6 text-center text-xs text-[#334155]">Belum ada antrean barang Lolos QC Grade A.</div>
           ) : (
-            <div className="divide-y divide-alora-border">
+            <div className="max-h-60 divide-y divide-alora-border overflow-y-auto lg:max-h-[460px]">
               {motifSteamRows.map((row) => {
                 const isSelected = row.spkMotif.id === selectedRow?.spkMotif.id;
                 return (
@@ -186,7 +187,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         </div>
 
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2">
               <Flame className="h-4 w-4 text-alora-navy" />
               <h2 className="font-display text-sm font-bold text-[#14171A]">Serah Terima Gudang Jadi</h2>
@@ -206,29 +207,30 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               }
               setConfirmOpen(true);
             }}
-            className="space-y-4 p-5"
+            className="space-y-4 p-4 sm:p-5"
           >
             <div>
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-[#14171A]">Jumlah Selesai Uap (Pcs)</label>
                 {canWrite && (selectedRow?.available ?? 0) > 0 && (
                   <button
                     type="button"
                     onClick={() => setSteamedPcs(selectedRow?.available ?? 0)}
-                    className="font-mono text-[11px] font-bold text-alora-navy underline"
+                    className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 font-mono text-[11px] font-bold text-alora-navy hover:bg-white"
                   >
                     Isi Maks ({selectedRow?.available})
                   </button>
                 )}
               </div>
-              <input
-                type="number"
+              <NumericInput
+                value={steamedPcs}
+                onChange={setSteamedPcs}
                 min={1}
                 max={Math.max(1, selectedRow?.available ?? 1)}
+                showStepper
                 disabled={!canWrite || (selectedRow?.available ?? 0) <= 0}
-                value={steamedPcs}
-                onChange={(e) => setSteamedPcs(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] disabled:opacity-50"
+                ariaLabel="Jumlah Selesai Uap (Pcs)"
+                inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
               />
             </div>
 

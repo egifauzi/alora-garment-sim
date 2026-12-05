@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { AloraLogo } from '../../components/brand/AloraLogo';
 import { EntityThumbnail } from '../../components/shared/EntityThumbnail';
 import aloraLogoRevealLottie from '../../components/splash/aloraLogoRevealLottie.json';
 import {
@@ -219,8 +220,53 @@ describe('Wave 3 UI Contracts & Architectural Invariants', () => {
         )
       ).toHaveLength(0);
       expect(aloraLogoRevealLottie.layers.length).toBeGreaterThan(0);
+      expect(serialized).not.toContain('AtelierRing');
+      expect(aloraLogoRevealLottie.w).toBe(360);
+      expect(aloraLogoRevealLottie.h).toBe(360);
       expect(settledFrame).toBeGreaterThanOrEqual(80);
       expect(settledFrame).toBeLessThanOrEqual(aloraLogoRevealLottie.op);
+    });
+
+    it('renders official AloraLogo across navy, light, strict 1-bit monochrome, and xs thermal size', () => {
+      const navyHtml = renderToStaticMarkup(
+        React.createElement(AloraLogo, { variant: 'navy', size: 'md', showWordmark: false })
+      );
+      const lightHtml = renderToStaticMarkup(
+        React.createElement(AloraLogo, { variant: 'light', size: 'md', showWordmark: false })
+      );
+      const monoHtml = renderToStaticMarkup(
+        React.createElement(AloraLogo, { variant: 'monochrome', size: 'xs', showWordmark: false })
+      );
+
+      expect(navyHtml).toContain('viewBox="0 0 120 120"');
+      expect(navyHtml).toContain('<linearGradient');
+      expect(lightHtml).toContain('viewBox="0 0 120 120"');
+      expect(lightHtml).toContain('<linearGradient');
+
+      expect(monoHtml).toContain('viewBox="0 0 120 120"');
+      expect(monoHtml).toContain('width="18"');
+      expect(monoHtml).toContain('height="18"');
+      expect(monoHtml).not.toContain('<linearGradient');
+      expect(monoHtml).not.toContain('opacity=');
+
+      const paintMatches = [...monoHtml.matchAll(/\b(?:fill|stroke)="([^"]+)"/g)].map((m) => m[1]);
+      expect(paintMatches.length).toBeGreaterThan(0);
+      for (const paint of paintMatches) {
+        expect(['#000000', '#FFFFFF', 'none']).toContain(paint);
+      }
+    });
+
+    it('declares SVG/PNG favicons, apple-touch-icon, and theme-color in index.html', async () => {
+      const fs = await importNodeBuiltin<NodeFsModule>('node:fs');
+      const path = await importNodeBuiltin<NodePathModule>('node:path');
+      const url = await importNodeBuiltin<NodeUrlModule>('node:url');
+      const repoRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '../../..');
+      const indexHtml = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
+
+      expect(indexHtml).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
+      expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />');
+      expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />');
+      expect(indexHtml).toContain('<meta name="theme-color" content="#0B1D3A" />');
     });
   });
 

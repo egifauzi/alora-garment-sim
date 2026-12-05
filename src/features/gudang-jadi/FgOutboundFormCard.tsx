@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckSquare, QrCode, Truck } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -61,7 +61,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
 }) => {
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 text-alora-navy" />
           <h3 className="font-display text-sm font-bold text-[#14171A]">
@@ -85,7 +85,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
           Belum ada stok barang jadi siap jual di rak.
         </div>
       ) : (
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
             <div>
               <label
@@ -195,22 +195,24 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               onSubmit={onSubmitBatch}
               className="flex flex-col gap-3 rounded-xl border border-alora-border bg-alora-linen p-4 sm:flex-row sm:items-end sm:justify-between"
             >
-              <div className="flex flex-wrap items-end gap-3">
-                <div>
+              <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+                <div className="w-full sm:w-44">
                   <label
                     htmlFor="fg-outbound-qty"
                     className="mb-1.5 block text-xs font-semibold text-[#14171A]"
                   >
                     Jumlah Kirim (Maks {selectedBatch.inStockPcs} Pcs)
                   </label>
-                  <input
+                  <NumericInput
                     id="fg-outbound-qty"
-                    type="number"
+                    showStepper
                     min={1}
                     max={selectedBatch.inStockPcs}
+                    ariaLabel="Jumlah Kirim Batch Pcs"
                     value={batchQty}
-                    onChange={(e) => onChangeBatchQty(Number(e.target.value))}
-                    className="min-h-11 sm:min-h-10 w-36 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums text-[#14171A]"
+                    onChange={onChangeBatchQty}
+                    className="w-full"
+                    inputClassName="rounded-xl px-2 text-xs font-bold text-[#14171A]"
                   />
                 </div>
                 <span className="pb-2 font-mono text-xs tabular-nums text-[#334155]">
@@ -261,7 +263,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
                 {inStockUnitsForSelected.map((u) => (
                   <span
                     key={u.id}

@@ -24,7 +24,7 @@ export const LaporanValuasiPage: React.FC = () => {
     getValuationByPeriod,
     settleRollFinancePrice,
     upsertMasterModel,
-    setActiveTab,
+    navigateToTab,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<ValuationSubTab>('rekonsiliasi_aset');
@@ -46,7 +46,7 @@ export const LaporanValuasiPage: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => navigateToTab('dashboard')}
               className="mt-4 min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               Kembali ke Dashboard
@@ -69,30 +69,36 @@ export const LaporanValuasiPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-alora-border bg-alora-linen p-1.5 shadow-2xs">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = subTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSubTab(t.id)}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                active
-                  ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                  : 'text-[#334155] hover:bg-white hover:text-[#14171A]'
-              }`}
-            >
-              <Icon
-                className={`h-3.5 w-3.5 ${
-                  active ? 'text-alora-gold-light' : 'text-[#334155]'
+      <div className="relative overflow-hidden rounded-2xl border border-alora-border bg-alora-linen shadow-2xs">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto p-1.5 pr-6 md:pr-1.5">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = subTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
+                    : 'text-[#334155] hover:bg-white hover:text-[#14171A]'
                 }`}
-              />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+              >
+                <Icon
+                  className={`h-3.5 w-3.5 ${
+                    active ? 'text-alora-gold-light' : 'text-[#334155]'
+                  }`}
+                />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#FAF9F5] to-transparent md:hidden"
+        />
       </div>
 
       {feedback && (
@@ -107,7 +113,7 @@ export const LaporanValuasiPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="ml-4 text-[11px] font-semibold underline"
+            className="ml-3 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold underline"
           >
             Tutup
           </button>

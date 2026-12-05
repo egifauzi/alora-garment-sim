@@ -10,7 +10,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
 
 const SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
 
@@ -53,11 +53,19 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
     setDrafts(next);
   }, [motifsInSpk]);
 
-  const updateSizeQty = (spkMotifId: string, size: GarmentSize, rawVal: string) => {
-    const clean = Math.max(0, Math.floor(Number(rawVal) || 0));
+  const updateSizeQty = (spkMotifId: string, size: GarmentSize, val: number) => {
+    const clean = Math.max(0, Math.floor(Number.isFinite(val) ? val : 0));
     setDrafts((prev) => {
       const cur = prev[spkMotifId] ?? { sizes: { ALL: 0, S: 0, M: 0, L: 0, XL: 0 }, permakMetersAdded: 0 };
       return { ...prev, [spkMotifId]: { ...cur, sizes: { ...cur.sizes, [size]: clean } } };
+    });
+  };
+
+  const updatePermakMeters = (spkMotifId: string, val: number) => {
+    const clean = Math.max(0, Number.isFinite(val) ? val : 0);
+    setDrafts((prev) => {
+      const cur = prev[spkMotifId] ?? { sizes: { ALL: 0, S: 0, M: 0, L: 0, XL: 0 }, permakMetersAdded: 0 };
+      return { ...prev, [spkMotifId]: { ...cur, permakMetersAdded: clean } };
     });
   };
 
@@ -79,7 +87,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-      <div className="flex items-center gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+      <div className="flex items-center gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <Scissors className="h-4 w-4 text-alora-navy" />
         <h2 className="font-display text-sm font-bold text-[#14171A]">
           Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
@@ -122,45 +130,44 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-5 gap-1.5">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {SIZES.map((sz) => (
-                      <div key={sz} className="rounded-xl border border-alora-border bg-alora-linen p-1.5 text-center">
-                        <label className="block font-mono text-[10px] font-bold text-[#334155]">{sz}</label>
-                        <input
-                          type="number"
-                          min={0}
-                          disabled={!canWrite}
+                      <div key={sz} className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
+                        <label className="w-10 shrink-0 font-mono text-xs font-bold text-[#334155]">{sz}</label>
+                        <NumericInput
                           value={draft.sizes[sz] ?? 0}
-                          onChange={(e) => updateSizeQty(sm.id, sz, e.target.value)}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-alora-border-strong bg-white px-1 text-center font-mono text-xs font-bold tabular-nums text-[#14171A] sm:min-h-9"
+                          onChange={(v) => updateSizeQty(sm.id, sz, v)}
+                          min={0}
+                          showStepper
+                          disabled={!canWrite}
+                          ariaLabel={`Qty potong ukuran ${sz}`}
+                          className="flex-1"
+                          inputClassName="text-xs font-bold text-[#14171A]"
                         />
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#14171A]">+ Sisa Permak (m):</span>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min={0}
-                        disabled={!canWrite}
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="flex-1 space-y-1">
+                      <label className="block text-xs font-semibold text-[#14171A]">+ Sisa Permak (m)</label>
+                      <NumericInput
                         value={draft.permakMetersAdded}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            [sm.id]: { ...draft, permakMetersAdded: Math.max(0, Number(e.target.value) || 0) },
-                          }))
-                        }
-                        className="min-h-11 w-24 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-right font-mono text-xs font-bold tabular-nums sm:min-h-9"
+                        onChange={(v) => updatePermakMeters(sm.id, v)}
+                        allowDecimal
+                        step={0.5}
+                        min={0}
+                        showStepper
+                        disabled={!canWrite}
+                        ariaLabel="Sisa Permak (m)"
+                        inputClassName="rounded-xl bg-alora-linen text-xs font-bold text-[#14171A]"
                       />
                     </div>
                     {canWrite && (
                       <button
                         type="button"
                         onClick={() => setPendingConfirmMotif(sm)}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white sm:w-auto"
                       >
                         <Save className="h-3.5 w-3.5" /> Simpan
                       </button>
@@ -210,31 +217,31 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                       </td>
                       {SIZES.map((sz) => (
                         <td key={sz} className="px-1.5 py-2.5 text-center">
-                          <input
-                            type="number"
+                          <NumericInput
+                            value={draft.sizes[sz] ?? 0}
+                            onChange={(v) => updateSizeQty(sm.id, sz, v)}
                             min={0}
                             disabled={!canWrite}
-                            value={draft.sizes[sz] ?? 0}
-                            onChange={(e) => updateSizeQty(sm.id, sz, e.target.value)}
-                            className="min-h-11 w-16 rounded-lg border border-alora-border-strong bg-alora-linen px-2 py-1.5 text-right font-mono text-xs font-bold tabular-nums text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none disabled:opacity-50 sm:min-h-9"
+                            align="right"
+                            ariaLabel={`Qty potong ukuran ${sz}`}
+                            className="mx-auto w-16"
+                            inputClassName="sm:min-h-9 bg-alora-linen px-2 py-1.5 text-xs font-bold text-[#14171A] focus:bg-white"
                           />
                         </td>
                       ))}
                       <td className="px-4 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-alora-navy">{totalDraftPcs} Pcs</td>
                       <td className="px-4 py-2.5 text-right">
-                        <input
-                          type="number"
-                          step="0.1"
+                        <NumericInput
+                          value={draft.permakMetersAdded}
+                          onChange={(v) => updatePermakMeters(sm.id, v)}
+                          allowDecimal
+                          step={0.1}
                           min={0}
                           disabled={!canWrite}
-                          value={draft.permakMetersAdded}
-                          onChange={(e) =>
-                            setDrafts((prev) => ({
-                              ...prev,
-                              [sm.id]: { ...draft, permakMetersAdded: Math.max(0, Number(e.target.value) || 0) },
-                            }))
-                          }
-                          className="min-h-11 w-20 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-right font-mono text-xs font-bold tabular-nums text-[#14171A] sm:min-h-9"
+                          align="right"
+                          ariaLabel="Sisa Permak (m)"
+                          className="ml-auto w-20"
+                          inputClassName="sm:min-h-9 bg-alora-linen px-2.5 py-1.5 text-xs font-bold text-[#14171A] focus:bg-white"
                         />
                       </td>
                       {canWrite && (

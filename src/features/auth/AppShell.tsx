@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import { DevFloatingPanel } from './DevFloatingPanel';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
+import { loadTabModule, preloadTabModules } from './moduleRegistry';
+import { cleanupModuleTransition } from './moduleTransition';
 import { PageTransitionStage } from './PageTransitionStage';
 import { TopNavHeader } from './TopNavHeader';
 import './pageTransition.css';
@@ -19,14 +20,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     isDevSession,
     companySettings,
     activeTab,
-    setActiveTab,
+    tabTransitionMode,
+    navigateToTab,
     logout,
     minStockAlerts,
   } = useAloraStore();
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const vtSeqRef = useRef(0);
 
   const effectiveTabs = useMemo(() => {
     const raw = getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule);
@@ -34,66 +34,23 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   }, [currentUser, companySettings.enablePayrollModule]);
 
   useEffect(() => {
-    if (effectiveTabs.length > 0 && !effectiveTabs.includes(activeTab)) {
-      setActiveTab(effectiveTabs[0]);
-    }
-  }, [effectiveTabs, activeTab, setActiveTab]);
+    if (effectiveTabs.length === 0) return;
+    return preloadTabModules(effectiveTabs);
+  }, [effectiveTabs]);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    setQuickQrOpen(false);
   }, [activeTab]);
 
   useEffect(() => {
     return () => {
-      vtSeqRef.current += 1;
-      if (stageRef.current) {
-        stageRef.current.style.viewTransitionName = '';
-      }
-      if (typeof document !== 'undefined') {
-        delete document.documentElement.dataset.vtActive;
-      }
+      cleanupModuleTransition();
     };
   }, []);
 
-  const handleSelectTab = useCallback(
-    (nextTab: NavTabId) => {
-      if (nextTab === activeTab) return;
-
-      const doc = typeof document !== 'undefined' ? document : null;
-      const stageEl = stageRef.current;
-
-      if (doc && typeof doc.startViewTransition === 'function' && stageEl) {
-        const seq = ++vtSeqRef.current;
-        try {
-          stageEl.style.viewTransitionName = 'alora-module';
-          doc.documentElement.dataset.vtActive = '1';
-
-          const vt = doc.startViewTransition(() => {
-            flushSync(() => {
-              setActiveTab(nextTab);
-            });
-          });
-
-          void vt.finished.finally(() => {
-            if (vtSeqRef.current !== seq) return;
-            if (stageRef.current) {
-              stageRef.current.style.viewTransitionName = '';
-            }
-            delete doc.documentElement.dataset.vtActive;
-          });
-          return;
-        } catch {
-          if (vtSeqRef.current === seq) {
-            stageEl.style.viewTransitionName = '';
-            delete doc.documentElement.dataset.vtActive;
-          }
-        }
-      }
-
-      setActiveTab(nextTab);
-    },
-    [activeTab, setActiveTab]
-  );
+  const handlePrefetchTab = useCallback((tab: NavTabId) => {
+    void loadTabModule(tab).catch(() => undefined);
+  }, []);
 
   if (!currentUser) return null;
 
@@ -104,7 +61,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         companySettings={companySettings}
         activeTab={activeTab}
         minStockAlerts={minStockAlerts}
-        onSelectTab={handleSelectTab}
+        onSelectTab={navigateToTab}
+        onPrefetchTab={handlePrefetchTab}
         onOpenQuickQr={() => setQuickQrOpen(true)}
         onLogout={logout}
       />
@@ -115,7 +73,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           isDevSession ? 'pb-24' : 'pb-4 sm:pb-6'
         }`}
       >
-        <PageTransitionStage ref={stageRef} transitionKey={activeTab}>
+        <PageTransitionStage
+          transitionKey={activeTab}
+          transitionMode={tabTransitionMode}
+        >
           {children}
         </PageTransitionStage>
       </main>

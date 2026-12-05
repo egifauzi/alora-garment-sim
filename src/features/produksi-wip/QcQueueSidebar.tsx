@@ -38,13 +38,13 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
   onSelect,
 }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
-    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
       <h2 className="font-display text-sm font-bold text-[#14171A]">Pilih Garapan Penjahit</h2>
     </div>
     {rows.length === 0 ? (
       <div className="p-6 text-center text-xs text-[#334155]">Belum ada garapan jahit untuk diperiksa.</div>
     ) : (
-      <div className="max-h-[460px] divide-y divide-alora-border overflow-y-auto">
+      <div className="max-h-60 divide-y divide-alora-border overflow-y-auto lg:max-h-[460px]">
         {rows.map(({ assignment, uninspectedPcs }) => {
           const s = spks.find((x) => x.id === assignment.spkId);
           const sm = spkMotifs.find((x) => x.id === assignment.spkMotifId);
@@ -109,7 +109,7 @@ export const QcInspectionHistoryTable: React.FC<{
   workers: Worker[];
 }> = ({ qcInspections, spks, spkMotifs, fabricMotifs, sewingAssignments, workers }) => (
   <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
       <h3 className="font-display text-sm font-bold text-[#14171A]">
         Riwayat Pemeriksaan QC ({qcInspections.length})
       </h3>
@@ -128,11 +128,25 @@ export const QcInspectionHistoryTable: React.FC<{
             const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
             return (
               <div key={q.id} className="space-y-1.5 p-4 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-alora-navy">{spk?.spkCode} — {mtf?.motifName}</span>
-                  <span className="font-mono text-[11px] text-[#334155]">{formatDateWib(q.inspectedAt)}</span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={mtf?.photoUrl}
+                      alt={mtf?.motifName ?? spk?.spkCode ?? ''}
+                      fallbackCode={mtf?.motifCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate font-mono font-bold text-alora-navy">
+                        {spk?.spkCode} — {mtf?.motifName}
+                      </div>
+                      <div className="font-medium text-[#14171A]">{wrk?.fullName ?? '-'}</div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] text-[#334155]">
+                    {formatDateWib(q.inspectedAt)}
+                  </span>
                 </div>
-                <div className="font-medium text-[#14171A]">{wrk?.fullName ?? '-'}</div>
                 <div className="flex flex-wrap gap-2 font-mono text-[11px] tabular-nums">
                   <span className="font-bold text-emerald-700">Grade A: {q.passedGradeAPcs}</span>
                   <span className="text-amber-800">• Rwk: {q.reworkSeamPcs + q.reworkPanelPcs}</span>
@@ -168,8 +182,18 @@ export const QcInspectionHistoryTable: React.FC<{
                   <tr key={q.id} className="hover:bg-alora-linen/40">
                     <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(q.inspectedAt, true)}</td>
                     <td className="px-4 py-2.5">
-                      <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
-                      <span className="text-[#14171A]">{mtf?.motifName}</span>
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mtf?.photoUrl}
+                          alt={mtf?.motifName ?? spk?.spkCode ?? ''}
+                          fallbackCode={mtf?.motifCode}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
+                          <span className="text-[#14171A]">{mtf?.motifName}</span>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5 text-[#14171A]">{wrk?.fullName ?? '-'}</td>
                     <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-700">{q.passedGradeAPcs}</td>

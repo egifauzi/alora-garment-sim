@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { StatusBadge } from '../../components/shared';
+import {
+  EntityThumbnail,
+  getInventoryCategoryIconUri,
+  StatusBadge,
+} from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryTxType } from '../../types';
 import {
@@ -116,11 +120,26 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                       {formatDateWib(tx.createdAt, true)}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#14171A]">
-                        {item?.name ?? tx.itemId}
-                      </div>
-                      <div className="font-mono text-[11px] text-[#334155]">
-                        {item?.skuCode}
+                      <div className="flex items-center gap-2">
+                        <EntityThumbnail
+                          src={item?.photoUrl}
+                          fallbackSrc={
+                            item
+                              ? getInventoryCategoryIconUri(item.category)
+                              : undefined
+                          }
+                          alt={item?.name ?? tx.itemId}
+                          fallbackCode={item?.skuCode ?? tx.itemId}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#14171A]">
+                            {item?.name ?? tx.itemId}
+                          </div>
+                          <div className="font-mono text-[11px] text-[#334155]">
+                            {item?.skuCode}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-4">

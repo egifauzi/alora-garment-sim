@@ -77,19 +77,19 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal cetak stiker"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3 text-xs sm:px-5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-[#14171A]">Ukuran Stiker:</span>
             <button
               type="button"
               onClick={() => setPreset('40x30')}
-              className={`min-h-9 rounded-lg border px-3 py-1.5 font-mono font-medium transition-colors ${
+              className={`min-h-11 rounded-xl border px-3 py-1.5 font-mono font-medium transition-colors ${
                 preset === '40x30'
                   ? 'border-alora-navy bg-alora-navy text-white'
                   : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
@@ -100,7 +100,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             <button
               type="button"
               onClick={() => setPreset('50x30')}
-              className={`min-h-9 rounded-lg border px-3 py-1.5 font-mono font-medium transition-colors ${
+              className={`min-h-11 rounded-xl border px-3 py-1.5 font-mono font-medium transition-colors ${
                 preset === '50x30'
                   ? 'border-alora-navy bg-alora-navy text-white'
                   : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
@@ -135,7 +135,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
                 >
                   <div className="flex items-center justify-between border-b border-black pb-0.5">
                     <div className="flex items-center gap-1">
-                      <AloraLogo variant="monochrome" size="sm" showWordmark={false} />
+                      <AloraLogo variant="monochrome" size="xs" showWordmark={false} />
                       <span className="text-[8px] font-bold tracking-wider">ALORA GARMENT</span>
                     </div>
                     {item.metaRight && (

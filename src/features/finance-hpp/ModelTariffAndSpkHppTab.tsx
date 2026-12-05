@@ -111,7 +111,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
             <button
               type="button"
               onClick={startAddModel}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               <Plus className="h-3.5 w-3.5 text-alora-gold-light" /> Tambah Model
             </button>
@@ -162,7 +162,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
                 <button
                   type="button"
                   onClick={() => startEditModel(m)}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
+                  className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
                 >
                   <Edit3 className="h-3 w-3" /> Ubah
                 </button>

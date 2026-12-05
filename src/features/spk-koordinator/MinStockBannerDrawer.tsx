@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, PackageSearch, X } from 'lucide-react';
 import type { MinStockAlert } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
 
 export interface MinStockBannerDrawerProps {
   alerts: MinStockAlert[];
@@ -70,7 +70,20 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 tone={item.source === 'kain' ? 'danger' : 'warning'}
               />
             </div>
-            <div className="font-medium text-[#14171A]">{item.name}</div>
+            <div className="flex items-center gap-2.5">
+              <EntityThumbnail
+                src={item.photoUrl}
+                fallbackSrc={
+                  item.source !== 'kain'
+                    ? getInventoryCategoryIconUri(item.source)
+                    : undefined
+                }
+                alt={item.name}
+                fallbackCode={item.code}
+                size="sm"
+              />
+              <div className="min-w-0 font-medium text-[#14171A]">{item.name}</div>
+            </div>
             <div className="flex items-center justify-between rounded-lg bg-alora-linen px-3 py-1.5 font-mono text-[11px] tabular-nums">
               <span className="text-[#334155]">
                 Stok: <strong className="text-red-700">{formatQty(item.currentQty, item.unit)}</strong> / Min{' '}
@@ -105,7 +118,22 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                   />
                 </td>
                 <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">{item.code}</td>
-                <td className="px-4 py-2.5 font-medium text-[#14171A]">{item.name}</td>
+                <td className="px-4 py-2.5 font-medium text-[#14171A]">
+                  <div className="flex items-center gap-2.5">
+                    <EntityThumbnail
+                      src={item.photoUrl}
+                      fallbackSrc={
+                        item.source !== 'kain'
+                          ? getInventoryCategoryIconUri(item.source)
+                          : undefined
+                      }
+                      alt={item.name}
+                      fallbackCode={item.code}
+                      size="sm"
+                    />
+                    <span className="min-w-0">{item.name}</span>
+                  </div>
+                </td>
                 <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
                   {formatQty(item.currentQty, item.unit)}
                 </td>
@@ -177,7 +205,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                   key={fb.id}
                   type="button"
                   onClick={() => setSourceFilter(fb.id)}
-                  className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                  className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                     sourceFilter === fb.id
                       ? 'border-alora-navy bg-alora-navy text-white'
                       : 'border-alora-border bg-white text-[#334155] hover:bg-alora-stone'
@@ -211,7 +239,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Tutup panel stok minimum"
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -222,7 +250,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                   key={fb.id}
                   type="button"
                   onClick={() => setSourceFilter(fb.id)}
-                  className={`min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                  className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                     sourceFilter === fb.id
                       ? 'border-alora-navy bg-alora-navy text-white'
                       : 'border-alora-border bg-white text-[#334155]'

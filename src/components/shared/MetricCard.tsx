@@ -35,7 +35,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         </span>
         {icon && <span className="text-[#334155]">{icon}</span>}
       </div>
-      <div className="mt-2 font-mono text-xl font-bold tabular-nums text-[#14171A] sm:text-2xl">
+      <div className="mt-2 break-words font-mono text-lg font-bold tabular-nums text-[#14171A] sm:text-2xl">
         {value}
       </div>
       {sublabel && <div className="mt-1.5 text-xs text-[#334155]">{sublabel}</div>}

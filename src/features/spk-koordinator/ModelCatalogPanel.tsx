@@ -74,7 +74,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onEditModel(m)}
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                  className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
                 >
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </button>

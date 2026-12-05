@@ -82,7 +82,7 @@ export const GudangKainPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <span className="font-display text-[11px] font-bold uppercase tracking-[0.08em] text-alora-gold-ink">
             Gudang Bahan Baku
@@ -109,7 +109,7 @@ export const GudangKainPage: React.FC = () => {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="Roll Tersedia di Rak"
           value={`${stats.inStockCount} Roll`}
@@ -134,6 +134,7 @@ export const GudangKainPage: React.FC = () => {
             value={formatRp(valuationReport.rawFabricInStockRp, currentUser)}
             sublabel="Berdasarkan harga beli roll"
             accent="gold"
+            className="col-span-2 sm:col-span-1"
           />
         ) : (
           <MetricCard
@@ -161,7 +162,7 @@ export const GudangKainPage: React.FC = () => {
             type="button"
             onClick={() => setBanner(null)}
             aria-label="Tutup notifikasi"
-            className="rounded p-1 hover:bg-black/5"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
           >
             <X className="h-4 w-4" />
           </button>
@@ -169,47 +170,53 @@ export const GudangKainPage: React.FC = () => {
       ) : null}
 
       {/* Horizontally Scrollable Sub-Tabs */}
-      <div className="overflow-x-auto no-scrollbar rounded-2xl border border-alora-border bg-white px-2">
-        <div className="flex min-w-max items-center gap-1">
-          {(
-            [
-              { id: 'stok_masuk', label: 'Stok & Kain Masuk' },
-              {
-                id: 'scan_spk',
-                label: 'Scan ke Cutting (SPK)',
-                badge: stats.pendingCount > 0 ? String(stats.pendingCount) : undefined,
-              },
-              {
-                id: 'retur_supplier',
-                label: 'Retur Supplier',
-                badge: stats.karantinaCount > 0 ? String(stats.karantinaCount) : undefined,
-              },
-            ] as const
-          ).map((tab) => {
-            const active = subTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSubTab(tab.id)}
-                className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                  active
-                    ? 'border-alora-gold text-alora-navy'
-                    : 'border-transparent text-[#334155] hover:text-[#14171A]'
-                }`}
-              >
-                <span>{tab.label}</span>
-                {'badge' in tab && tab.badge ? (
-                  <StatusBadge
-                    label={tab.badge}
-                    tone={tab.id === 'retur_supplier' ? 'danger' : 'warning'}
-                    mono
-                  />
-                ) : null}
-              </button>
-            );
-          })}
+      <div className="relative rounded-2xl border border-alora-border bg-white">
+        <div className="overflow-x-auto no-scrollbar px-2">
+          <div className="flex min-w-max items-center gap-1">
+            {(
+              [
+                { id: 'stok_masuk', label: 'Stok & Kain Masuk' },
+                {
+                  id: 'scan_spk',
+                  label: 'Scan ke Cutting (SPK)',
+                  badge: stats.pendingCount > 0 ? String(stats.pendingCount) : undefined,
+                },
+                {
+                  id: 'retur_supplier',
+                  label: 'Retur Supplier',
+                  badge: stats.karantinaCount > 0 ? String(stats.karantinaCount) : undefined,
+                },
+              ] as const
+            ).map((tab) => {
+              const active = subTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubTab(tab.id)}
+                  className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+                    active
+                      ? 'border-alora-gold text-alora-navy'
+                      : 'border-transparent text-[#334155] hover:text-[#14171A]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {'badge' in tab && tab.badge ? (
+                    <StatusBadge
+                      label={tab.badge}
+                      tone={tab.id === 'retur_supplier' ? 'danger' : 'warning'}
+                      mono
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
+        />
       </div>
 
       {subTab === 'stok_masuk' ? (

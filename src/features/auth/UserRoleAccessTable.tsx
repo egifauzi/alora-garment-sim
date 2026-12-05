@@ -103,7 +103,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
             key={opt.role}
             type="button"
             onClick={() => toggleExtraCapability(u, opt.role)}
-            className={`inline-flex min-h-10 sm:min-h-8 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
               checked
                 ? 'border-alora-navy bg-alora-navy text-white'
                 : isGudangCombo
@@ -164,7 +164,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                       `${u.isActive ? 'Nonaktifkan' : 'Aktifkan'} akun ${u.fullName}`
                     )
                   }
-                  className={`min-h-10 sm:min-h-8 rounded-xl border px-3 py-1 text-xs font-semibold ${
+                  className={`min-h-11 sm:min-h-10 rounded-xl border px-3 py-1 text-xs font-semibold ${
                     u.isActive
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                       : 'border-red-300 bg-red-50 text-red-800'

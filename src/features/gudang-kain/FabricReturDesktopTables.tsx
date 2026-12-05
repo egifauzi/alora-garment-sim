@@ -129,6 +129,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
 interface SjReturDesktopTableProps {
   suratJalans: SuratJalanRetur[];
   fabricRolls: FabricRoll[];
+  motifMap: Map<string, FabricMotif>;
   canWrite: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
@@ -139,6 +140,7 @@ interface SjReturDesktopTableProps {
 export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   suratJalans,
   fabricRolls,
+  motifMap,
   canWrite,
   showFinancials,
   currentUser,
@@ -174,13 +176,41 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
             const rolls = fabricRolls.filter((r) => idSet.has(r.id));
             const yards = rolls.reduce((s, r) => s + r.yardReturned, 0);
             const stMeta = SJ_RETUR_STATUS_META[sj.status];
+            const uniqueMotifs: FabricMotif[] = [];
+            const seenMotifIds = new Set<string>();
+            for (const r of rolls) {
+              if (seenMotifIds.has(r.motifId)) continue;
+              seenMotifIds.add(r.motifId);
+              const m = motifMap.get(r.motifId);
+              if (m) uniqueMotifs.push(m);
+            }
+            const firstMotif = uniqueMotifs[0];
 
             return (
               <tr key={sj.id} className="hover:bg-alora-linen/70">
                 <td className="py-3 px-4">
-                  <div className="font-mono font-bold text-[#14171A]">{sj.sjNumber}</div>
-                  <div className="text-[11px] text-[#334155]">
-                    {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
+                  <div className="flex items-center gap-2.5">
+                    {firstMotif ? (
+                      <div className="flex shrink-0 items-center gap-1">
+                        <EntityThumbnail
+                          src={firstMotif.photoUrl}
+                          alt={firstMotif.motifName}
+                          fallbackCode={firstMotif.motifCode}
+                          size="xs"
+                        />
+                        {uniqueMotifs.length > 1 ? (
+                          <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] font-bold text-alora-navy">
+                            +{uniqueMotifs.length - 1}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-[#14171A]">{sj.sjNumber}</div>
+                      <div className="text-[11px] text-[#334155]">
+                        {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td className="py-3 px-4">

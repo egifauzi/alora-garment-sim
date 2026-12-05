@@ -3,7 +3,7 @@ import { ImagePlus, Layers, Trash2, X } from 'lucide-react';
 import type { ActionResult, ClosureType, MasterModel } from '../../types';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import { compressImageFile } from '../../utils/imageCompressor';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, NumericInput } from '../../components/shared';
 import { CLOSURE_LABEL } from './ModelCatalogPanel';
 
 export { CLOSURE_LABEL } from './ModelCatalogPanel';
@@ -154,7 +154,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup form model produk"
-            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -229,15 +229,17 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing per Baju</label>
-            <div className="flex items-center gap-3">
-              <input
-                type="number"
-                min={closureType === 'button' ? 1 : 0}
+            <div className="flex flex-wrap items-center gap-3">
+              <NumericInput
+                showStepper
+                min={0}
                 max={30}
                 disabled={!canWrite || closureType !== 'button'}
+                ariaLabel="Titik Kancing per Baju"
                 value={closureType === 'button' ? titikKancing : 0}
-                onChange={(e) => setTitikKancing(Math.max(0, Number(e.target.value)))}
-                className="min-h-11 w-28 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] disabled:opacity-50"
+                onChange={setTitikKancing}
+                className="w-44"
+                inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A] disabled:opacity-50"
               />
               <span className="text-xs text-[#334155]">
                 {closureType === 'button' ? 'Titik lubang & pasang' : '0 titik (non-kancing)'}
@@ -255,7 +257,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
                   <ImagePlus className="h-3.5 w-3.5" />
                   <span>{compressing ? 'Mengompresi...' : 'Upload Foto Sampel'}</span>
                   <input type="file" accept="image/*" disabled={!canWrite || compressing} onChange={handlePhotoChange} className="hidden" />
@@ -267,7 +269,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                       setSamplePhotoUrl('');
                       setPhotoInfo(null);
                     }}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Hapus
                   </button>

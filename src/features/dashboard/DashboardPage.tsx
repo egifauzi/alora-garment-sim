@@ -16,7 +16,7 @@ export const DashboardPage: React.FC = () => {
     currentUser, companySettings, models, fabricRolls, spks, spkMotifs,
     sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
     fgBatches, outboundLogs, inventoryItems, pieceRateLedger,
-    auditLogs, minStockAlerts, valuationReport, setActiveTab,
+    auditLogs, minStockAlerts, valuationReport, navigateToTab,
   } = useAloraStore();
 
   const showFinancials = canViewFinancials(currentUser);
@@ -113,7 +113,7 @@ export const DashboardPage: React.FC = () => {
           fgGradeB={stats.fgGradeB}
           shippedPcs={stats.shippedPcs}
           unitBalanced={stats.unitBalanced}
-          onNavigateTab={setActiveTab}
+          onNavigateTab={navigateToTab}
         />
       ) : (
         <section className="relative overflow-hidden rounded-2xl border border-alora-gold/35 bg-alora-navy p-5 text-white">
@@ -145,7 +145,7 @@ export const DashboardPage: React.FC = () => {
         </section>
       )}
 
-      <OperationalInsightsStrip insights={insights} onNavigateTab={setActiveTab} />
+      <OperationalInsightsStrip insights={insights} onNavigateTab={navigateToTab} />
 
       <ProductionFlowInfographic
         readyRollCount={stats.readyRollCount}
@@ -161,10 +161,10 @@ export const DashboardPage: React.FC = () => {
         fgGradeB={stats.fgGradeB}
         shippedPcs={stats.shippedPcs}
         allowedTabs={allowedTabs}
-        onNavigateTab={setActiveTab}
+        onNavigateTab={navigateToTab}
       />
 
-      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <MetricCard
           label="Roll Kain Ready"
           value={`${stats.readyRollCount} Roll`}
@@ -209,7 +209,7 @@ export const DashboardPage: React.FC = () => {
         />
       </section>
 
-      <MinStockAlertPanel alerts={minStockAlerts} allowedTabs={allowedTabs} onNavigateTab={setActiveTab} />
+      <MinStockAlertPanel alerts={minStockAlerts} allowedTabs={allowedTabs} onNavigateTab={navigateToTab} />
 
       <SpkPipelineAndAuditPanel
         spks={spks}

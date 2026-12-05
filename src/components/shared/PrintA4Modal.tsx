@@ -76,13 +76,16 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup pratinjau dokumen"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-x-auto overflow-y-auto bg-alora-stone p-3 sm:p-6">
+          <p className="mb-2 text-center text-[11px] font-medium text-[#475569] sm:hidden print:hidden">
+            Geser ke kanan untuk melihat lembar A4 penuh
+          </p>
           <div
             ref={sheetRef}
             className="mx-auto min-w-[640px] max-w-[210mm] rounded-xl border border-alora-border bg-white p-6 text-black shadow-2xs sm:min-w-0 sm:p-8 print:min-w-0 print:border-none print:p-0 print:shadow-none"

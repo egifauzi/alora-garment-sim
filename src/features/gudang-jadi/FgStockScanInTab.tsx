@@ -121,6 +121,10 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     () => (inspectBatch ? fgUnits.filter((u) => u.batchId === inspectBatch.id) : []),
     [fgUnits, inspectBatch]
   );
+  const inspectSpk = inspectBatch ? spkMap.get(inspectBatch.spkId) : undefined;
+  const inspectModel = inspectSpk ? modelMap.get(inspectSpk.modelId) : undefined;
+  const inspectSpkMotif = inspectBatch ? spkMotifMap.get(inspectBatch.spkMotifId) : undefined;
+  const inspectMotif = inspectSpkMotif ? motifMap.get(inspectSpkMotif.motifId) : undefined;
 
   const validateScanInCode = (qrCode: string): StagedScanValidation => {
     if (!scanTargetBatch) {
@@ -243,6 +247,11 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
       <FgUnitInspectorDrawer
         batch={inspectBatch}
         units={inspectUnits}
+        modelPhotoUrl={inspectModel?.samplePhotoUrl}
+        modelName={inspectModel?.modelName}
+        modelCode={inspectModel?.modelCode}
+        motifPhotoUrl={inspectMotif?.photoUrl}
+        motifName={inspectMotif?.motifName}
         onClose={() => setInspectBatchId(null)}
       />
 

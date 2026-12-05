@@ -102,40 +102,46 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           return (
             <div
               key={motif.id}
-              onClick={() =>
-                setMotifFilter((prev) => (prev === motif.id ? 'ALL' : motif.id))
-              }
-              className={`cursor-pointer rounded-2xl border bg-white p-4 transition ${
+              className={`relative rounded-2xl border bg-white p-4 transition ${
                 isSelected
                   ? 'border-alora-navy ring-1 ring-alora-navy'
                   : 'border-alora-border hover:border-alora-border-strong'
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <EntityThumbnail
-                    src={motif.photoUrl}
-                    alt={motif.motifName}
-                    fallbackCode={motif.motifCode}
-                    size="lg"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-mono text-[11px] font-semibold text-[#334155]">
-                      {motif.motifCode}
+              <button
+                type="button"
+                onClick={() =>
+                  setMotifFilter((prev) => (prev === motif.id ? 'ALL' : motif.id))
+                }
+                aria-pressed={isSelected}
+                className="block w-full rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-alora-navy"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <EntityThumbnail
+                      src={motif.photoUrl}
+                      alt={motif.motifName}
+                      fallbackCode={motif.motifCode}
+                      size="lg"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-mono text-[11px] font-semibold text-[#334155]">
+                        {motif.motifCode}
+                      </div>
+                      <div className="mt-0.5 truncate font-display text-sm font-bold text-[#14171A]">
+                        {motif.motifName}
+                      </div>
+                      <div className="text-xs text-[#334155]">{motif.colorVariant}</div>
                     </div>
-                    <div className="mt-0.5 truncate font-display text-sm font-bold text-[#14171A]">
-                      {motif.motifName}
-                    </div>
-                    <div className="text-xs text-[#334155]">{motif.colorVariant}</div>
                   </div>
+                  <StatusBadge
+                    label={isLow ? 'Stok Menipis' : 'Aman'}
+                    tone={isLow ? 'danger' : 'success'}
+                  />
                 </div>
-                <StatusBadge
-                  label={isLow ? 'Stok Menipis' : 'Aman'}
-                  tone={isLow ? 'danger' : 'success'}
-                />
-              </div>
+              </button>
 
-              <div className="mt-3 flex items-end justify-between border-t border-alora-border pt-2.5">
+              <div className="mt-3 flex items-end justify-between gap-2 border-t border-alora-border pt-2.5">
                 <div className="tabular-nums">
                   <div className="font-mono text-sm font-extrabold text-alora-navy">
                     {rollCount} Roll • {formatQty(totalYards, 'Yd')}
@@ -147,13 +153,10 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                 {motifActiveRolls.length > 0 ? (
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPrintRolls(motifActiveRolls, motif);
-                    }}
-                    className="inline-flex min-h-10 sm:min-h-8 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:bg-white"
+                    onClick={() => onPrintRolls(motifActiveRolls, motif)}
+                    className="relative z-10 inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:bg-white"
                   >
-                    <Printer className="h-3 w-3 text-alora-navy" />
+                    <Printer className="h-3.5 w-3.5 text-alora-navy" />
                     <span>QR ({motifActiveRolls.length})</span>
                   </button>
                 ) : null}
@@ -168,7 +171,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]" />
               <input
                 type="text"
                 aria-label="Cari kode QR, motif, atau rak"
@@ -341,7 +344,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onPrintRolls([roll], motif)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                          className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
                         >
                           <Printer className="h-3.5 w-3.5 text-alora-navy" />
                           <span>Cetak QR</span>

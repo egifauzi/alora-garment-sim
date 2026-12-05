@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="Alora Garment">
+  <defs>
+    <linearGradient id="fgd" x1="20" y1="104" x2="66" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8A6136" />
+      <stop offset="48%" stop-color="#B5895A" />
+      <stop offset="100%" stop-color="#D4AF7A" />
+    </linearGradient>
+    <linearGradient id="fgb" x1="58" y1="14" x2="78" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2D1" />
+      <stop offset="42%" stop-color="#E8CC99" />
+      <stop offset="78%" stop-color="#D4AF7A" />
+      <stop offset="100%" stop-color="#B5895A" />
+    </linearGradient>
+    <linearGradient id="fth" x1="16" y1="68" x2="108" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8A6136" />
+      <stop offset="40%" stop-color="#D4AF7A" />
+      <stop offset="72%" stop-color="#FFF2D1" />
+      <stop offset="100%" stop-color="#B5895A" />
+    </linearGradient>
+    <linearGradient id="fsu" x1="14" y1="60" x2="106" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF7" />
+      <stop offset="55%" stop-color="#F4E8D1" />
+      <stop offset="100%" stop-color="#DFC496" />
+    </linearGradient>
+    <linearGradient id="fsl" x1="26" y1="74" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4E8D1" />
+      <stop offset="52%" stop-color="#DFC496" />
+      <stop offset="100%" stop-color="#C5A06B" />
+    </linearGradient>
+    <linearGradient id="fnd" x1="102" y1="20" x2="52" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2D1" />
+      <stop offset="38%" stop-color="#D4AF7A" />
+      <stop offset="74%" stop-color="#B5895A" />
+      <stop offset="100%" stop-color="#8A6136" />
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="20" fill="#0B1D3A" />
+  <g transform="translate(7.2 7.2) scale(0.88)">
+    <path d="M30.5 72.2 C19.2 66.8 15.6 57.8 17.4 49.6 C19.8 39.6 33.4 36.6 50.8 34.8 C58.6 33.9 64.6 32.6 69.2 30.8 C77.6 25.2 87.0 21.8 96.4 25.4 C106.0 29.2 109.8 40.6 105.6 51.4 C102.8 58.6 97.2 62.6 89.8 65.0" stroke="url(#fth)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    <path d="M58.0 14.8 L27.2 86.5 C24.8 93.8 20.6 101.4 12.6 102.4 L12.6 105.0 L38.0 105.0 L38.0 102.4 C30.6 101.4 28.6 95.4 31.2 87.2 L54.4 35.5 L63.8 59.5 Q67.8 57.9 71.8 56.6 L58.6 14.8 Z" fill="url(#fgd)" />
+    <path d="M58.0 14.8 L62.4 14.8 L78.6 55.2 Q74.8 55.4 71.2 56.8 L58.0 14.8 Z" fill="url(#fgb)" />
+    <path d="M14.4 53.5 C15.6 66.0 24.4 74.6 37.8 73.6 C48.8 72.8 57.4 62.0 69.6 60.4 C79.0 59.2 85.4 66.2 91.4 78.6 C96.2 88.6 100.8 97.4 107.6 102.6 C100.2 103.0 93.6 98.2 88.4 87.6 C83.2 77.0 78.4 67.0 69.2 66.6 C59.2 66.2 51.0 75.2 38.6 79.6 C24.6 84.6 11.4 74.8 14.4 53.5 Z" fill="url(#fsu)" />
+    <path d="M23.8 81.0 C37.2 84.2 49.0 77.6 60.2 72.2 C69.0 68.0 75.6 69.4 80.8 78.4 C86.0 87.4 90.8 99.6 101.8 104.8 C92.8 105.6 85.2 102.4 80.0 93.8 C75.0 85.6 71.6 76.2 65.2 75.4 C57.0 74.4 47.0 84.4 33.4 84.2 C29.4 84.1 26.2 83.0 23.8 81.0 Z" fill="url(#fsl)" />
+    <path d="M75.3 58.5 L81.1 61.9 L67.7 83.0 L63.2 80.4 Z" fill="#0B1D3A" />
+    <path d="M102.4 19.4 C104.4 20.6 104.0 22.6 102.8 24.6 L97.2 33.7 L51.8 104.8 L92.3 30.8 L98.2 21.2 C99.4 19.3 100.8 18.5 102.4 19.4 Z" fill="url(#fnd)" />
+    <path d="M100.3 22.8 C101.4 23.5 97.3 31.3 95.0 31.8 C93.9 31.1 98.0 23.3 100.3 22.8 Z" fill="#0B1D3A" />
+  </g>
+</svg>

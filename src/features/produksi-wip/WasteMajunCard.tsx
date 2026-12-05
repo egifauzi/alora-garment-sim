@@ -8,7 +8,7 @@ import {
   formatRp,
   toWibDateKey,
 } from '../../utils/formatters';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, NumericInput, StatusBadge } from '../../components/shared';
 
 export interface WasteMajunCardProps {
   canWrite: boolean;
@@ -40,7 +40,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
 }) => {
   const showFinancialColumn = canViewFinancials(currentUser);
 
-  const [wasteWeightKg, setWasteWeightKg] = useState<string>('');
+  const [wasteWeightKg, setWasteWeightKg] = useState<number | null>(null);
   const [wasteSpkId, setWasteSpkId] = useState<string>('');
   const [wasteNotes, setWasteNotes] = useState<string>('');
 
@@ -69,14 +69,18 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
   const handleAddWaste = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWrite) return;
+    if (wasteWeightKg === null || !Number.isFinite(wasteWeightKg) || wasteWeightKg <= 0) {
+      onFeedback({ ok: false, text: 'Berat waste/majun wajib lebih dari 0 Kg.' });
+      return;
+    }
     const res = onLogWasteMajun({
-      weightKg: Number(wasteWeightKg),
+      weightKg: wasteWeightKg,
       spkId: wasteSpkId || undefined,
       buyerNotes: wasteNotes.trim() || undefined,
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setWasteWeightKg('');
+      setWasteWeightKg(null);
       setWasteNotes('');
     }
   };
@@ -119,16 +123,18 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           className="grid grid-cols-1 gap-2.5 border-b border-alora-border bg-alora-stone/50 p-4 sm:grid-cols-12"
         >
           <div className="sm:col-span-3">
-            <input
-              type="number"
-              step="0.1"
+            <NumericInput
+              value={wasteWeightKg}
+              onChange={() => undefined}
+              onChangeNullable={setWasteWeightKg}
+              allowEmpty
+              allowDecimal
+              step={0.1}
               min={0.1}
               required
-              aria-label="Berat waste dalam kilogram"
-              value={wasteWeightKg}
-              onChange={(e) => setWasteWeightKg(e.target.value)}
               placeholder="Berat (Kg)"
-              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums text-[#14171A]"
+              ariaLabel="Berat waste dalam kilogram"
+              inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
             />
           </div>
           <div className="sm:col-span-3">
@@ -192,7 +198,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                     <button
                       type="button"
                       onClick={() => openSellModal(w)}
-                      className="min-h-10 shrink-0 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy"
+                      className="min-h-11 sm:min-h-10 shrink-0 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy"
                     >
                       Catat Terjual
                     </button>
@@ -268,14 +274,14 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           aria-modal="true"
           aria-label="Catat Penjualan Waste / Majun"
         >
-          <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-            <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+          <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
               <h3 className="font-display text-sm font-semibold">Catat Penjualan Waste / Majun</h3>
               <button
                 type="button"
                 onClick={() => setSellingWaste(null)}
                 aria-label="Tutup form penjualan waste"
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -285,7 +291,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                 e.preventDefault();
                 setConfirmSoldOpen(true);
               }}
-              className="space-y-3.5 p-5"
+              className="space-y-3.5 p-4 sm:p-5"
             >
               <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 font-mono text-xs tabular-nums text-[#14171A]">
                 Berat Karung: <strong>{formatQty(sellingWaste.weightKg, 'Kg')}</strong>
@@ -302,14 +308,14 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Setoran Tunai ke Finance (Rp)</label>
-                <input
-                  type="number"
+                <NumericInput
+                  value={soldAmountRp}
+                  onChange={setSoldAmountRp}
                   min={0}
                   step={500}
                   required
-                  value={soldAmountRp}
-                  onChange={(e) => setSoldAmountRp(Number(e.target.value))}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]"
+                  ariaLabel="Setoran Tunai ke Finance (Rp)"
+                  inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
                 />
               </div>
               <div>

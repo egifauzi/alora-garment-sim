@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type { MinStockAlert, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
@@ -77,7 +77,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`min-h-10 sm:min-h-9 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
+            className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
               filter === 'all'
                 ? 'bg-alora-navy text-white'
                 : 'text-[#334155] hover:bg-alora-linen'
@@ -88,7 +88,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <button
             type="button"
             onClick={() => setFilter('kain')}
-            className={`min-h-10 sm:min-h-9 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
+            className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
               filter === 'kain'
                 ? 'bg-alora-navy text-white'
                 : 'text-[#334155] hover:bg-alora-linen'
@@ -99,7 +99,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <button
             type="button"
             onClick={() => setFilter('non_kain')}
-            className={`min-h-10 sm:min-h-9 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
+            className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
               filter === 'non_kain'
                 ? 'bg-alora-navy text-white'
                 : 'text-[#334155] hover:bg-alora-linen'
@@ -132,7 +132,20 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                       {alert.code}
                     </span>
                   </div>
-                  <div className="text-sm font-bold text-[#14171A]">{alert.name}</div>
+                  <div className="flex items-center gap-2.5">
+                    <EntityThumbnail
+                      src={alert.photoUrl}
+                      fallbackSrc={
+                        alert.source !== 'kain'
+                          ? getInventoryCategoryIconUri(alert.source)
+                          : undefined
+                      }
+                      alt={alert.name}
+                      fallbackCode={alert.code}
+                      size="sm"
+                    />
+                    <div className="min-w-0 text-sm font-bold text-[#14171A]">{alert.name}</div>
+                  </div>
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
                     <div>
                       <div className="text-[10px] text-[#334155]">Tersedia</div>
@@ -157,7 +170,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigateTab(targetTab)}
-                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                      className="inline-flex min-h-11 sm:min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                     >
                       <span>{alert.source === 'kain' ? 'Buka Gudang Kain' : 'Buka Aksesoris'}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -197,7 +210,22 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                       <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">
                         {alert.code}
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-[#14171A]">{alert.name}</td>
+                      <td className="px-4 py-2.5 font-medium text-[#14171A]">
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={alert.photoUrl}
+                            fallbackSrc={
+                              alert.source !== 'kain'
+                                ? getInventoryCategoryIconUri(alert.source)
+                                : undefined
+                            }
+                            alt={alert.name}
+                            fallbackCode={alert.code}
+                            size="sm"
+                          />
+                          <span className="min-w-0">{alert.name}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-red-700">
                         {formatQty(alert.currentQty, alert.unit)}
                       </td>

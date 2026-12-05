@@ -42,7 +42,7 @@ function stopAtSettledFrame(handle: LottieHandle | null): void {
 
 export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   subtitle = 'ATELIER & MANUFACTURING SYSTEM',
-  durationMs = 2400,
+  durationMs = 2100,
   oncePerSession = true,
   replayTrigger = 0,
   onComplete,
@@ -209,8 +209,13 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   if (!visible) return null;
 
   const staticFallback = (
-    <div className="flex h-56 w-56 items-center justify-center sm:h-64 sm:w-64">
-      <AloraLogo variant="navy" size="lg" showWordmark={false} />
+    <div className="flex h-48 w-48 items-center justify-center sm:h-56 sm:w-56">
+      <AloraLogo
+        variant="navy"
+        size="xl"
+        showWordmark={false}
+        className="h-48 w-48 sm:h-56 sm:w-56"
+      />
     </div>
   );
 
@@ -253,7 +258,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
               autoplay={!reducedMotion}
               subscriptions={lottieSubscriptions}
               aria-label="Animasi Emblem Alora Garment"
-              className="h-56 w-56 sm:h-64 sm:w-64"
+              className="h-48 w-48 sm:h-56 sm:w-56"
             />
           </SplashLottieBoundary>
         )}

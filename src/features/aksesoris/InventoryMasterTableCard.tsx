@@ -1,6 +1,10 @@
 import React from 'react';
-import { ClipboardCheck, Search } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { ClipboardCheck, Pencil, Search } from 'lucide-react';
+import {
+  EntityThumbnail,
+  getInventoryCategoryIconUri,
+  StatusBadge,
+} from '../../components/shared';
 import type {
   InventoryCategory,
   InventoryItem,
@@ -51,7 +55,7 @@ export const InventoryMasterTableCard: React.FC<
       <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]" />
             <input
               type="text"
               value={search}
@@ -135,11 +139,22 @@ export const InventoryMasterTableCard: React.FC<
                 return (
                   <tr key={item.id} className="hover:bg-alora-linen/70">
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#14171A]">
-                        {item.name}
-                      </div>
-                      <div className="font-mono text-[11px] text-[#334155]">
-                        {item.skuCode}
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={item.photoUrl}
+                          fallbackSrc={getInventoryCategoryIconUri(item.category)}
+                          alt={item.name}
+                          fallbackCode={item.skuCode}
+                          size="md"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#14171A]">
+                            {item.name}
+                          </div>
+                          <div className="font-mono text-[11px] text-[#334155]">
+                            {item.skuCode}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-4 text-[#334155]">
@@ -177,24 +192,48 @@ export const InventoryMasterTableCard: React.FC<
                     {canWrite ? (
                       <td className="py-3 px-4 text-right">
                         {opnameFocus ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenModal({ kind: 'tx', txType: 'opname', item })
-                            }
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
-                          >
-                            <ClipboardCheck className="h-3.5 w-3.5 text-alora-gold" />
-                            <span>Hitung Opname</span>
-                          </button>
+                          <div className="inline-flex flex-wrap justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenModal({ kind: 'edit_item', item })
+                              }
+                              aria-label={`Edit master ${item.name}`}
+                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenModal({ kind: 'tx', txType: 'opname', item })
+                              }
+                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
+                            >
+                              <ClipboardCheck className="h-3.5 w-3.5 text-alora-gold" />
+                              <span>Hitung Opname</span>
+                            </button>
+                          </div>
                         ) : (
                           <div className="inline-flex flex-wrap justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() =>
+                                onOpenModal({ kind: 'edit_item', item })
+                              }
+                              aria-label={`Edit master ${item.name}`}
+                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
                                 onOpenModal({ kind: 'tx', txType: 'in', item })
                               }
-                              className="min-h-9 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+                              className="min-h-11 sm:min-h-9 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
                             >
                               + Masuk
                             </button>
@@ -203,7 +242,7 @@ export const InventoryMasterTableCard: React.FC<
                               onClick={() =>
                                 onOpenModal({ kind: 'tx', txType: 'out', item })
                               }
-                              className="min-h-9 rounded-lg bg-alora-navy px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
+                              className="min-h-11 sm:min-h-9 rounded-lg bg-alora-navy px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
                             >
                               - Keluar
                             </button>
@@ -216,7 +255,7 @@ export const InventoryMasterTableCard: React.FC<
                                   item,
                                 })
                               }
-                              className="min-h-9 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                              className="min-h-11 sm:min-h-9 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
                             >
                               Retur SPK
                             </button>

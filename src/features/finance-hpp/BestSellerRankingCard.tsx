@@ -65,16 +65,16 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-[11px] tabular-nums">
-                  <div>
+                <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-[11px] tabular-nums sm:grid-cols-3 sm:gap-2">
+                  <div className="flex items-center justify-between gap-2 sm:block">
                     <div className="font-sans text-[10px] text-[#334155]">Omzet</div>
                     <div>{formatRp(row.estRevenueRp, currentUser)}</div>
                   </div>
-                  <div>
+                  <div className="flex items-center justify-between gap-2 sm:block">
                     <div className="font-sans text-[10px] text-[#334155]">HPP</div>
                     <div>{formatRp(row.estCogsRp, currentUser)}</div>
                   </div>
-                  <div>
+                  <div className="flex items-center justify-between gap-2 sm:block">
                     <div className="font-sans text-[10px] text-[#334155]">Laba Kotor</div>
                     <div className="font-bold text-emerald-800">
                       {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}

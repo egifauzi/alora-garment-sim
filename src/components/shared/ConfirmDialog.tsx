@@ -54,7 +54,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       aria-labelledby={titleId}
       aria-describedby={descId}
     >
-      <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-xl sm:p-6">
+      <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-xl sm:p-6">
         <div className="flex items-start gap-3.5">
           <div
             className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
@@ -92,7 +92,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClick={onCancel}
             className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen"
           >
-            {cancelLabel} (Esc)
+            {cancelLabel}
+            <span className="hidden sm:inline"> (Esc)</span>
           </button>
           <button
             type="button"
@@ -103,7 +104,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 : 'bg-alora-navy hover:bg-alora-navy-light'
             }`}
           >
-            {confirmLabel} (Enter)
+            {confirmLabel}
+            <span className="hidden sm:inline"> (Enter)</span>
           </button>
         </div>
       </div>

@@ -1,0 +1,206 @@
+import React from 'react';
+import {
+  EntityThumbnail,
+  getInventoryCategoryIconUri,
+  NumericInput,
+} from '../../components/shared';
+import type {
+  InventoryAllocationTarget,
+  InventoryItem,
+  InventoryTxType,
+  MasterModel,
+  ProductionSpk,
+} from '../../types';
+import { formatQty } from '../../utils/formatters';
+
+const INPUT_CLS =
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+
+interface InventoryTxFormFieldsProps {
+  txType: InventoryTxType;
+  item: InventoryItem;
+  activeSpks: ProductionSpk[];
+  modelMap: Map<string, MasterModel>;
+  qty: number;
+  onChangeQty: (v: number) => void;
+  inUnitPriceInput: string;
+  onChangeInUnitPriceInput: (v: string) => void;
+  allocationTarget: InventoryAllocationTarget;
+  onChangeAllocationTarget: (v: InventoryAllocationTarget) => void;
+  spkId: string;
+  onChangeSpkId: (v: string) => void;
+  notes: string;
+  onChangeNotes: (v: string) => void;
+  opnameDelta: number;
+}
+
+export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
+  txType,
+  item,
+  activeSpks,
+  modelMap,
+  qty,
+  onChangeQty,
+  inUnitPriceInput,
+  onChangeInUnitPriceInput,
+  allocationTarget,
+  onChangeAllocationTarget,
+  spkId,
+  onChangeSpkId,
+  notes,
+  onChangeNotes,
+  opnameDelta,
+}) => {
+  return (
+    <>
+      <div className="flex items-center gap-3 rounded-xl border border-alora-border bg-alora-linen px-4 py-3">
+        <EntityThumbnail
+          src={item.photoUrl}
+          fallbackSrc={getInventoryCategoryIconUri(item.category)}
+          alt={item.name}
+          fallbackCode={item.skuCode}
+          size="md"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-display text-sm font-bold text-[#14171A]">
+            {item.name}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#334155]">
+            <span>{item.skuCode}</span>
+            <span>
+              Stok Sistem:{' '}
+              <strong className="text-[#14171A]">
+                {formatQty(item.currentStock, item.unit)}
+              </strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {txType === 'out' ? (
+        <div>
+          <label className="mb-1.5 block font-semibold text-[#14171A]">
+            Tujuan Pemakaian Barang
+          </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onChangeAllocationTarget('spk')}
+              className={`min-h-11 rounded-xl border px-3 py-2 text-left font-semibold transition ${
+                allocationTarget === 'spk'
+                  ? 'border-alora-navy bg-alora-navy text-white'
+                  : 'border-alora-border-strong bg-alora-linen text-[#334155]'
+              }`}
+            >
+              Alokasi Seri SPK
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeAllocationTarget('umum')}
+              className={`min-h-11 rounded-xl border px-3 py-2 text-left font-semibold transition ${
+                allocationTarget === 'umum'
+                  ? 'border-alora-navy bg-alora-navy text-white'
+                  : 'border-alora-border-strong bg-alora-linen text-[#334155]'
+              }`}
+            >
+              Umum / Lantai Jahit
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {txType === 'return_from_spk' ||
+      (txType === 'out' && allocationTarget === 'spk') ? (
+        <div>
+          <label className="mb-1.5 block font-semibold text-[#14171A]">
+            Pilih Seri SPK Produksi
+          </label>
+          <select
+            value={spkId}
+            onChange={(e) => onChangeSpkId(e.target.value)}
+            className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+          >
+            {activeSpks.length === 0 ? (
+              <option value="">— Belum ada data tersedia —</option>
+            ) : (
+              activeSpks.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.spkCode} — {modelMap.get(s.modelId)?.modelName ?? s.modelId}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1.5 block font-semibold text-[#14171A]">
+            {txType === 'opname'
+              ? `Stok Fisik Aktual (${item.unit})`
+              : `Jumlah (${item.unit})`}
+          </label>
+          <NumericInput
+            showStepper
+            min={txType === 'opname' ? 0 : 1}
+            max={txType === 'out' ? item.currentStock : undefined}
+            ariaLabel={txType === 'opname' ? 'Stok Fisik Aktual' : 'Jumlah Mutasi'}
+            value={qty}
+            onChange={onChangeQty}
+            inputClassName="rounded-xl bg-alora-linen px-2 text-xs font-bold text-[#14171A] focus:bg-white"
+          />
+        </div>
+
+        {txType === 'in' ? (
+          <div>
+            <label className="mb-1.5 block font-semibold text-[#14171A]">
+              Harga Beli Satuan Baru Rp (Opsional)
+            </label>
+            <NumericInput
+              allowEmpty
+              min={0}
+              ariaLabel="Harga Beli Satuan Baru Rp"
+              value={inUnitPriceInput === '' ? null : Number(inUnitPriceInput)}
+              onChange={(next) => onChangeInUnitPriceInput(String(next))}
+              onChangeNullable={(next) =>
+                onChangeInUnitPriceInput(next === null ? '' : String(next))
+              }
+              placeholder="Kosongkan jika tetap"
+              inputClassName="rounded-xl bg-alora-linen text-xs text-[#14171A] focus:bg-white"
+            />
+          </div>
+        ) : null}
+
+        {txType === 'opname' ? (
+          <div className="flex flex-col justify-end rounded-xl border border-alora-border bg-alora-linen px-3 py-2 font-mono">
+            <span className="text-[11px] text-[#334155]">Selisih Hitung:</span>
+            <span
+              className={`text-sm font-extrabold tabular-nums ${
+                opnameDelta < 0
+                  ? 'text-red-700'
+                  : opnameDelta > 0
+                  ? 'text-emerald-700'
+                  : 'text-[#14171A]'
+              }`}
+            >
+              {opnameDelta > 0 ? `+${opnameDelta}` : opnameDelta} {item.unit}
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      <div>
+        <label className="mb-1.5 block font-semibold text-[#14171A]">
+          Catatan Mutasi
+        </label>
+        <input
+          type="text"
+          value={notes}
+          onChange={(e) => onChangeNotes(e.target.value)}
+          placeholder="Contoh: Nota beli #812 / Sisa kancing SPK / Hitung rak..."
+          className={INPUT_CLS}
+        />
+      </div>
+    </>
+  );
+};

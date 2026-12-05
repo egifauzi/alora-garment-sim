@@ -6,6 +6,10 @@ export interface CompressedImageResult {
   sizeBytes: number;
 }
 
+export const INVENTORY_SAMPLE_MAX_DIMENSION = 480;
+export const INVENTORY_SAMPLE_WEBP_QUALITY = 0.72;
+export const INVENTORY_SAMPLE_TARGET_BYTES = 25 * 1024;
+
 /**
  * Client-side WebP compressor for motif & sample model photos (<= 900px).
  * Keeps browser storage & Supabase bucket payloads lightweight on factory Wi-Fi/4G.
@@ -53,4 +57,17 @@ export async function compressImageFile(
     height,
     sizeBytes: blob.size,
   };
+}
+
+/**
+ * Compact 480px WebP q0.72 compressor for optional per-SKU inventory sample photos.
+ */
+export async function compressInventorySamplePhoto(
+  file: File
+): Promise<CompressedImageResult> {
+  return compressImageFile(
+    file,
+    INVENTORY_SAMPLE_MAX_DIMENSION,
+    INVENTORY_SAMPLE_WEBP_QUALITY
+  );
 }

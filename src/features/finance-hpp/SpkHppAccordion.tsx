@@ -125,20 +125,20 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs sm:border-none sm:bg-transparent sm:p-0 sm:text-right">
-                    <div>
+                  <div className="grid grid-cols-1 gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2.5 text-xs sm:grid-cols-3 sm:gap-3 sm:border-none sm:bg-transparent sm:p-0 sm:text-right">
+                    <div className="flex items-center justify-between gap-2 sm:block">
                       <div className="text-[10px] uppercase text-[#334155]">Bahan &amp; Acc</div>
                       <div className="font-mono font-semibold tabular-nums text-[#14171A]">
                         {formatRp(spkMatPool, currentUser)}
                       </div>
                     </div>
-                    <div>
+                    <div className="flex items-center justify-between gap-2 sm:block">
                       <div className="text-[10px] uppercase text-[#334155]">Upah QC</div>
                       <div className="font-mono font-semibold tabular-nums text-[#14171A]">
                         {formatRp(spkLabor, currentUser)}
                       </div>
                     </div>
-                    <div>
+                    <div className="flex items-center justify-between gap-2 sm:block">
                       <div className="text-[10px] uppercase text-[#334155]">HPP Terkirim</div>
                       <div className="font-mono font-semibold tabular-nums text-emerald-800">
                         {formatRp(spkShippedCogs, currentUser)}

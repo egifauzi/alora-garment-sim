@@ -84,7 +84,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           <div className="relative flex-1 sm:w-56">
-            <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#334155]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]" />
             <input
               type="text"
               aria-label="Cari SPK, model, atau motif"
@@ -158,7 +158,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-4 gap-2 rounded-xl border border-alora-border bg-white p-2.5 text-center font-mono text-[11px] tabular-nums">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-white p-2.5 text-center font-mono text-[11px] tabular-nums">
                     <div>
                       <div className="text-[10px] text-[#334155]">Roll</div>
                       <div className="font-bold text-[#14171A]">{totals.rollsScannedOut}/{totals.targetRolls}</div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ConfirmDialog, PrintA4Modal } from '../../components/shared';
 import type {
@@ -162,18 +163,30 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
   return (
     <>
       <div
-        className="alora-scrim-frost fixed inset-0 z-40 flex items-center justify-center p-4"
+        className="alora-scrim-frost fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4"
         role="dialog"
         aria-modal="true"
         aria-label={`Penyelesaian Retur ${target.sjNumber}`}
       >
-        <div className="alora-modal-enter w-full max-w-md rounded-2xl border border-alora-border bg-white p-5 shadow-lg">
-          <h3 className="font-display text-base font-bold text-[#14171A]">
-            Penyelesaian Retur — {target.sjNumber}
-          </h3>
-          <p className="mt-1 text-xs text-[#334155]">
-            Pilih bentuk penyelesaian dari {target.supplierName}.
-          </p>
+        <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-4 shadow-lg sm:rounded-2xl sm:p-5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-[#14171A]">
+                Penyelesaian Retur — {target.sjNumber}
+              </h3>
+              <p className="mt-1 text-xs text-[#334155]">
+                Pilih bentuk penyelesaian dari {target.supplierName}.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup dialog"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#334155] hover:bg-alora-linen hover:text-[#14171A]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
           <div className="mt-3.5">
             <label htmlFor="alora-settle-retur-type" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
               Skema Penyelesaian Supplier

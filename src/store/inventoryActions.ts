@@ -34,6 +34,7 @@ export function computeMinStockAlerts(state: AloraDataset): MinStockAlert[] {
         minQty: motif.minStockYards,
         unit: 'yard',
         deficitQty: motif.minStockYards - stockYards,
+        ...(motif.photoUrl ? { photoUrl: motif.photoUrl } : {}),
       });
     }
   }
@@ -49,6 +50,7 @@ export function computeMinStockAlerts(state: AloraDataset): MinStockAlert[] {
         minQty: item.minStock,
         unit: item.unit,
         deficitQty: Math.max(0, item.minStock - item.currentStock),
+        ...(item.photoUrl ? { photoUrl: item.photoUrl } : {}),
       });
     }
   }
@@ -65,26 +67,111 @@ export function applyAddInventoryItem(
     unit: string;
     minStock: number;
     unitPriceRp: number;
+    photoUrl?: string;
   }
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
-  if (!params.skuCode.trim() || !params.name.trim()) {
+  const normalizedSku = params.skuCode.trim().toUpperCase();
+  const trimmedName = params.name.trim();
+  if (!normalizedSku || !trimmedName) {
     return { ok: false, message: 'Kode SKU dan nama item wajib diisi.' };
   }
+  const cleanedPhoto = params.photoUrl?.trim();
   const item: InventoryItem = {
     id: `inv-${Date.now()}`,
-    skuCode: params.skuCode.trim().toUpperCase(),
-    name: params.name.trim(),
+    skuCode: normalizedSku,
+    name: trimmedName,
     category: params.category,
     unit: params.unit.trim() || 'pcs',
     currentStock: 0,
     minStock: Math.max(0, params.minStock),
     unitPriceRp: Math.max(0, params.unitPriceRp),
+    ...(cleanedPhoto ? { photoUrl: cleanedPhoto } : {}),
     updatedAt: new Date().toISOString(),
   };
   return {
     ok: true,
     message: `Item ${item.name} berhasil ditambahkan.`,
     data: { item, next: { ...state, inventoryItems: [...state.inventoryItems, item] } },
+  };
+}
+
+export function applyEditInventoryItem(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: {
+    itemId: string;
+    skuCode: string;
+    name: string;
+    category: InventoryCategory;
+    unit: string;
+    minStock: number;
+    unitPriceRp: number;
+    photoUrl?: string | null;
+  }
+): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
+  const existing = state.inventoryItems.find((i) => i.id === params.itemId);
+  if (!existing) {
+    return { ok: false, message: 'Item inventory tidak ditemukan.' };
+  }
+
+  const normalizedSku = params.skuCode.trim().toUpperCase();
+  const trimmedName = params.name.trim();
+  if (!normalizedSku || !trimmedName) {
+    return { ok: false, message: 'Kode SKU dan nama item wajib diisi.' };
+  }
+
+  const duplicate = state.inventoryItems.find(
+    (i) => i.id !== existing.id && i.skuCode.trim().toUpperCase() === normalizedSku
+  );
+  if (duplicate) {
+    return {
+      ok: false,
+      message: `Kode SKU ${normalizedSku} sudah digunakan oleh barang lain.`,
+    };
+  }
+
+  const resolvedPhoto =
+    params.photoUrl === undefined
+      ? existing.photoUrl
+      : params.photoUrl === null || params.photoUrl.trim() === ''
+      ? undefined
+      : params.photoUrl.trim();
+
+  const updated: InventoryItem = {
+    id: existing.id,
+    skuCode: normalizedSku,
+    name: trimmedName,
+    category: params.category,
+    unit: params.unit.trim() || existing.unit,
+    currentStock: existing.currentStock,
+    minStock: Math.max(0, params.minStock),
+    unitPriceRp: Math.max(0, params.unitPriceRp),
+    ...(resolvedPhoto ? { photoUrl: resolvedPhoto } : {}),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const nextItems = state.inventoryItems.map((i) =>
+    i.id === existing.id ? updated : i
+  );
+  const log = makeAuditLog(
+    actor,
+    'EDIT_INVENTORY_ITEM',
+    'inventory_items',
+    updated.id,
+    `Perbarui master ${updated.skuCode} — ${updated.name}`
+  );
+
+  return {
+    ok: true,
+    message: `Master barang ${updated.name} berhasil diperbarui.`,
+    data: {
+      item: updated,
+      next: {
+        ...state,
+        inventoryItems: nextItems,
+        auditLogs: [log, ...state.auditLogs],
+      },
+    },
   };
 }
 

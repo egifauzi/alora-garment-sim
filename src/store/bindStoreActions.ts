@@ -14,7 +14,11 @@ import {
   applyResolveCustomerReturnQc,
   applyScanInFgBatchOrUnits,
 } from './fgActions';
-import { applyAddInventoryItem, applyInventoryTransaction } from './inventoryActions';
+import {
+  applyAddInventoryItem,
+  applyEditInventoryItem,
+  applyInventoryTransaction,
+} from './inventoryActions';
 import { applyRecordQcInspection, applyRecordSteamHandover } from './qcAndSteamActions';
 import {
   applyAssignButtoning,
@@ -34,7 +38,9 @@ type BoundMethods = Omit<
   | 'isDevSession'
   | 'splashReplayCount'
   | 'activeTab'
+  | 'tabTransitionMode'
   | 'setActiveTab'
+  | 'navigateToTab'
   | 'loginWithCredentials'
   | 'loginAsRole'
   | 'devSwitchRole'
@@ -43,6 +49,8 @@ type BoundMethods = Omit<
   | 'replaySplashScreen'
   | 'logout'
   | 'minStockAlerts'
+  | 'storageQuota'
+  | 'storageQuotaExceeded'
   | 'valuationReport'
   | 'getValuationByPeriod'
   | 'getPayrollSummary'
@@ -211,6 +219,14 @@ export function bindStoreActions(
     },
     addInventoryItem: (params) => {
       const res = applyAddInventoryItem(dataset, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.item };
+      }
+      return { ok: false, message: res.message };
+    },
+    editInventoryItem: (params) => {
+      const res = applyEditInventoryItem(dataset, currentUser, params);
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: res.data.item };

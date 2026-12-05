@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -95,6 +95,12 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
   const currentBtnSpk = currentBtnMotif
     ? spks.find((s) => s.id === currentBtnMotif.spkId)
     : undefined;
+  const currentBtnModel = currentBtnSpk
+    ? models.find((m) => m.id === currentBtnSpk.modelId)
+    : undefined;
+  const currentBtnMotifObj = currentBtnMotif
+    ? fabricMotifs.find((f) => f.id === currentBtnMotif.motifId)
+    : undefined;
 
   const availableForButtoning = useMemo(() => {
     if (!currentBtnMotif) return 0;
@@ -136,7 +142,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
   return (
     <>
       <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2">
             <CircleDot className="h-4 w-4 text-alora-navy" />
             <h3 className="font-display text-sm font-bold text-[#14171A]">Proses Kancing</h3>
@@ -170,7 +176,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               }
               setConfirmBtnOpen(true);
             }}
-            className="space-y-3.5 p-5"
+            className="space-y-3.5 p-4 sm:p-5"
           >
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif</label>
@@ -190,6 +196,29 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   );
                 })}
               </select>
+              {currentBtnMotif ? (
+                <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3 py-2">
+                  <EntityThumbnail
+                    src={currentBtnModel?.samplePhotoUrl}
+                    alt={currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? ''}
+                    secondarySrc={currentBtnMotifObj?.photoUrl}
+                    secondaryAlt={currentBtnMotifObj?.motifName}
+                    fallbackCode={currentBtnModel?.modelCode ?? currentBtnMotifObj?.motifCode}
+                    size="sm"
+                  />
+                  <div className="min-w-0 text-xs">
+                    <div className="truncate font-bold text-[#14171A]">
+                      {currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? '-'}
+                    </div>
+                    <div className="truncate text-[11px] text-[#334155]">
+                      {currentBtnSpk?.spkCode} •{' '}
+                      {currentBtnMotifObj
+                        ? `${currentBtnMotifObj.motifName} (${currentBtnMotifObj.colorVariant})`
+                        : currentBtnMotif.motifId}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -256,17 +285,18 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Qty Baju (Pcs)</label>
-                <input
-                  type="number"
+                <NumericInput
+                  value={btnQtyPcs}
+                  onChange={setBtnQtyPcs}
                   min={1}
                   max={Math.max(1, availableForButtoning)}
+                  showStepper
                   disabled={!canWrite || availableForButtoning <= 0}
-                  value={btnQtyPcs}
-                  onChange={(e) => setBtnQtyPcs(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
+                  ariaLabel="Qty Baju Kancing (Pcs)"
+                  inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
                 />
               </div>
               <div className="flex min-h-11 items-center justify-between rounded-xl border border-alora-gold/40 bg-alora-gold-muted px-3.5 py-2 font-mono text-xs tabular-nums text-alora-gold-ink">

@@ -11,7 +11,7 @@ export const PengaturanPage: React.FC = () => {
     currentUser,
     users,
     companySettings,
-    setActiveTab,
+    navigateToTab,
     updateCompanySettings,
     updateUserRoleCapabilities,
   } = useAloraStore();
@@ -44,7 +44,7 @@ export const PengaturanPage: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => navigateToTab('dashboard')}
               className="mt-4 min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               Kembali ke Dashboard
@@ -93,7 +93,7 @@ export const PengaturanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="ml-4 text-[11px] font-semibold underline"
+            className="ml-3 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -141,7 +141,8 @@ export const PengaturanPage: React.FC = () => {
                 </label>
                 <input
                   id="alora-company-phone"
-                  type="text"
+                  type="tel"
+                  inputMode="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}

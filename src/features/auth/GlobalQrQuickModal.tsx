@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, QrCode, RotateCcw, X } from 'lucide-react';
-import { ScannerModal, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, getInventoryCategoryIconUri, ScannerModal, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
   FabricRollStatus,
@@ -26,6 +26,11 @@ interface ResolvedQrEntity {
   title: string;
   subtitle: string;
   statusLabel: string;
+  thumbnailSrc?: string;
+  thumbnailFallbackSrc?: string;
+  thumbnailSecondarySrc?: string;
+  thumbnailSecondaryAlt?: string;
+  thumbnailFallbackCode?: string;
   recommendedTabs: Array<{ tab: NavTabId; label: string }>;
 }
 
@@ -62,9 +67,10 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     fgBatches,
     fgUnits,
     spks,
+    spkMotifs,
     models,
     inventoryItems,
-    setActiveTab,
+    navigateToTab,
   } = useAloraStore();
 
   const [scannedResult, setScannedResult] = useState<ResolvedQrEntity | null>(null);
@@ -109,6 +115,8 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           spk ? ` • ${spk.spkCode}` : ''
         }`,
         statusLabel: ROLL_STATUS_ID[matchedRoll.status],
+        thumbnailSrc: motif?.photoUrl,
+        thumbnailFallbackCode: motif?.motifCode ?? matchedRoll.qrCode,
         recommendedTabs: [
           { tab: 'gudang_kain', label: 'Buka Gudang Kain' },
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
@@ -136,6 +144,8 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     if (parentBatch) {
       const spk = spks.find((s) => s.id === parentBatch.spkId);
       const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+      const spkMotif = spkMotifs.find((sm) => sm.id === parentBatch.spkMotifId);
+      const motif = spkMotif ? fabricMotifs.find((m) => m.id === spkMotif.motifId) : undefined;
       const rawFgStatus = matchedUnit ? matchedUnit.status : parentBatch.status;
       setScannedResult({
         code: matchedUnit ? matchedUnit.unitQr : parentBatch.batchQr,
@@ -143,6 +153,10 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         title: `${model?.modelName ?? 'Barang Jadi'} — Grade ${parentBatch.grade}`,
         subtitle: `${spk?.spkCode ?? '-'} • Ukuran ${matchedUnit ? matchedUnit.sizeLabel : parentBatch.sizeLabel} • Rak ${parentBatch.rackLocation} • Stok ${parentBatch.inStockPcs} pcs`,
         statusLabel: FG_STATUS_ID[rawFgStatus],
+        thumbnailSrc: model?.samplePhotoUrl,
+        thumbnailSecondarySrc: motif?.photoUrl,
+        thumbnailSecondaryAlt: motif?.motifName,
+        thumbnailFallbackCode: model?.modelCode ?? parentBatch.batchQr,
         recommendedTabs: [
           { tab: 'gudang_jadi', label: 'Buka Gudang Jadi' },
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
@@ -161,6 +175,9 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         title: matchedInv.name,
         subtitle: `Stok tersedia: ${formatQty(matchedInv.currentStock, matchedInv.unit)}`,
         statusLabel: INV_CATEGORY_ID[matchedInv.category],
+        thumbnailSrc: matchedInv.photoUrl,
+        thumbnailFallbackSrc: getInventoryCategoryIconUri(matchedInv.category),
+        thumbnailFallbackCode: matchedInv.skuCode,
         recommendedTabs: [{ tab: 'aksesoris_sparepart', label: 'Buka Aksesoris' }],
       });
       return;
@@ -223,11 +240,24 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                 </span>
                 <StatusBadge label={scannedResult.statusLabel} tone="navy" />
               </div>
-              <div className="font-mono text-sm font-bold text-alora-navy">
-                {scannedResult.code}
+              <div className="flex items-start gap-3">
+                <EntityThumbnail
+                  src={scannedResult.thumbnailSrc}
+                  fallbackSrc={scannedResult.thumbnailFallbackSrc}
+                  secondarySrc={scannedResult.thumbnailSecondarySrc}
+                  secondaryAlt={scannedResult.thumbnailSecondaryAlt}
+                  alt={scannedResult.title}
+                  fallbackCode={scannedResult.thumbnailFallbackCode}
+                  size="lg"
+                />
+                <div className="min-w-0 space-y-1">
+                  <div className="font-mono text-sm font-bold text-alora-navy">
+                    {scannedResult.code}
+                  </div>
+                  <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
+                  <div className="text-xs text-[#334155]">{scannedResult.subtitle}</div>
+                </div>
               </div>
-              <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
-              <div className="text-xs text-[#334155]">{scannedResult.subtitle}</div>
 
               <div className="space-y-2 pt-2">
                 {scannedResult.recommendedTabs
@@ -237,7 +267,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                       key={target.tab}
                       type="button"
                       onClick={() => {
-                        setActiveTab(target.tab);
+                        navigateToTab(target.tab);
                         handleCloseAll();
                       }}
                       className="inline-flex min-h-11 w-full items-center justify-between rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"

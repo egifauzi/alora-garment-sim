@@ -32,7 +32,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-[11px] font-semibold leading-tight ${
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-0.5 text-[11px] font-semibold leading-tight ${
         mono ? 'font-mono tabular-nums' : ''
       } ${TONE_CLASSES[tone]} ${className}`}
     >

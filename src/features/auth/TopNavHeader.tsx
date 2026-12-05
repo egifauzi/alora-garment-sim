@@ -14,6 +14,7 @@ interface TopNavHeaderProps {
   activeTab: NavTabId;
   minStockAlerts: MinStockAlert[];
   onSelectTab: (tab: NavTabId) => void;
+  onPrefetchTab?: (tab: NavTabId) => void;
   onOpenQuickQr: () => void;
   onLogout: () => void;
 }
@@ -54,6 +55,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
   activeTab,
   minStockAlerts,
   onSelectTab,
+  onPrefetchTab,
   onOpenQuickQr,
   onLogout,
 }) => {
@@ -100,32 +102,35 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
   const isSettingsActive = activeTab === 'pengaturan';
 
   return (
-    <header className="no-print sticky top-0 z-30">
+    <header className="alora-vt-header no-print sticky top-0 z-30">
       {/* Row 1: Deep Navy Atelier Brand & Actions */}
       <div className="border-b border-alora-gold/30 bg-alora-navy text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
           <button
             type="button"
             onClick={() => onSelectTab('dashboard')}
-            className="flex min-w-0 items-center gap-2.5 text-left sm:gap-3"
+            className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
           >
             <AloraLogo variant="navy" size="sm" showWordmark={false} />
             <div className="min-w-0">
-              <div className="font-editorial truncate text-lg font-bold leading-none text-alora-linen sm:text-[22px]">
+              <div className="font-editorial truncate text-base font-bold leading-none text-alora-linen sm:text-[22px]">
                 {companySettings.companyName}
               </div>
-              <div className="mt-1 truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-alora-gold-light sm:text-[10px] sm:tracking-[0.18em]">
+              <div className="mt-1 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-alora-gold-light md:hidden">
+                {roleSpec.shortBadge}
+              </div>
+              <div className="mt-1 hidden truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-alora-gold-light md:block">
                 Inventory &amp; Production System
               </div>
             </div>
           </button>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {canScanQuick && (
               <button
                 type="button"
                 onClick={onOpenQuickQr}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-gold/45 bg-alora-navy-light px-2.5 py-1.5 text-xs font-semibold text-alora-linen transition-colors hover:border-alora-gold sm:px-3"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-alora-gold/45 bg-alora-navy-light px-2.5 py-1.5 text-xs font-semibold text-alora-linen transition-colors hover:border-alora-gold sm:px-3"
               >
                 <QrCode className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
                 <span className="sm:hidden">Scan QR</span>
@@ -136,16 +141,18 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             {isOwner && (
               <button
                 type="button"
+                aria-label="Pengaturan & User"
                 aria-current={isSettingsActive ? 'page' : undefined}
                 onClick={() => onSelectTab('pengaturan')}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 ${
+                onPointerEnter={() => onPrefetchTab?.('pengaturan')}
+                onFocus={() => onPrefetchTab?.('pengaturan')}
+                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors sm:w-auto sm:px-3 ${
                   isSettingsActive
                     ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
                     : 'border-alora-gold/35 bg-white/5 text-alora-linen hover:bg-white/10'
                 }`}
               >
-                <Settings className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">Pengaturan</span>
+                <Settings className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Pengaturan &amp; User</span>
               </button>
             )}
@@ -164,11 +171,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
 
               <button
                 type="button"
+                aria-label="Keluar dari sistem"
                 onClick={onLogout}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/60 px-2.5 py-1.5 text-xs font-semibold text-red-200 transition-colors hover:bg-red-900/70 sm:px-3"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/60 text-xs font-semibold text-red-200 transition-colors hover:bg-red-900/70 sm:w-auto sm:px-3"
               >
-                <LogOut className="h-3.5 w-3.5 shrink-0" />
-                <span>Keluar</span>
+                <LogOut className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden sm:inline">Keluar</span>
               </button>
             </div>
           </div>
@@ -178,42 +186,50 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
       {/* Row 2: Frosted Warm Linen Horizontal Touch-Scrollable Tab Bar */}
       <div className="alora-glass-linen border-b border-alora-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-1.5 sm:px-6">
-          <nav
-            aria-label="Navigasi Modul"
-            className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
-          >
-            {visibleTabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              const badgeCount = getBadgeForTab(tab.id);
+          <div className="relative min-w-0 flex-1">
+            <nav
+              aria-label="Navigasi Modul"
+              className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 pr-6 md:pr-0"
+            >
+              {visibleTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                const badgeCount = getBadgeForTab(tab.id);
 
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onSelectTab(tab.id)}
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                      : 'border border-transparent text-[#334155] hover:bg-[#ECE8DD] hover:text-[#14171A]'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {badgeCount > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${
-                        isActive
-                          ? 'bg-alora-gold text-alora-navy-dark'
-                          : 'bg-red-100 text-red-800'
-                      }`}
-                    >
-                      {badgeCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => onSelectTab(tab.id)}
+                    onPointerEnter={() => onPrefetchTab?.(tab.id)}
+                    onFocus={() => onPrefetchTab?.(tab.id)}
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
+                        : 'border border-transparent text-[#334155] hover:bg-[#ECE8DD] hover:text-[#14171A]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {badgeCount > 0 && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${
+                          isActive
+                            ? 'bg-alora-gold text-alora-navy-dark'
+                            : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#FAF9F5] to-transparent md:hidden"
+            />
+          </div>
 
           <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
             <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 font-mono text-[11px] font-semibold leading-none text-alora-navy">

@@ -4,14 +4,24 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { createBlankAloraState, createInitialAloraState } from '../data/seedIndex';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
+import {
+  runModuleTransition,
+  type TransitionMode,
+} from '../features/auth/moduleTransition';
 import { supabase } from '../services/supabaseClient';
 import type { ActionResult, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs } from '../utils/formatters';
+import {
+  measureLocalStorageQuota,
+  persistLocalStorageJson,
+  type StorageQuotaSnapshot,
+} from '../utils/storageQuota';
 import { bindStoreActions } from './bindStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
 import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
@@ -50,20 +60,60 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     return window.localStorage.getItem(DEV_SESSION_KEY) === '1';
   });
   const [splashReplayCount, setSplashReplayCount] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState<NavTabId>('dashboard');
+  const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() =>
+    measureLocalStorageQuota()
+  );
+  const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
+  const [activeTab, setActiveTabState] = useState<NavTabId>('dashboard');
+  const [tabTransitionMode, setTabTransitionMode] = useState<TransitionMode>('none');
+  const activeTabRef = useRef<NavTabId>(activeTab);
+  activeTabRef.current = activeTab;
+
+  const commitTab = useCallback((tab: NavTabId, mode: TransitionMode) => {
+    activeTabRef.current = tab;
+    setTabTransitionMode(mode);
+    setActiveTabState(tab);
+  }, []);
+
+  const setActiveTab = useCallback(
+    (tab: NavTabId) => {
+      commitTab(tab, 'none');
+    },
+    [commitTab]
+  );
 
   const currentUser: UserProfile | null = useMemo(
     () => dataset.users.find((u) => u.id === currentUserId) ?? null,
     [dataset.users, currentUserId]
   );
 
+  const effectiveAllowedTabs = useMemo(() => {
+    if (!currentUser) return [] as NavTabId[];
+    return getEffectiveAllowedTabs(
+      currentUser,
+      dataset.companySettings.enablePayrollModule
+    ).filter((tab) => (tab === 'pengaturan' ? currentUser.role === 'owner' : true));
+  }, [currentUser, dataset.companySettings.enablePayrollModule]);
+
+  const navigateToTab = useCallback(
+    (nextTab: NavTabId) => {
+      if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) {
+        return;
+      }
+      void runModuleTransition({
+        nextTab,
+        getCurrentTab: () => activeTabRef.current,
+        commitTab,
+      });
+    },
+    [effectiveAllowedTabs, commitTab]
+  );
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(dataset));
-    } catch {
-      // Ignore storage quota warning
-    }
+    const result = persistLocalStorageJson(STORAGE_KEY, dataset);
+    setStorageQuota(result.snapshot);
+    setStorageQuotaExceeded(result.quotaExceeded);
   }, [dataset]);
 
   useEffect(() => {
@@ -86,14 +136,10 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (!currentUser) return;
-    const allowed = getEffectiveAllowedTabs(
-      currentUser,
-      dataset.companySettings.enablePayrollModule
-    );
-    if (allowed.length > 0 && !allowed.includes(activeTab)) {
-      setActiveTab(allowed[0]);
+    if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(activeTab)) {
+      commitTab(effectiveAllowedTabs[0], 'none');
     }
-  }, [currentUser, dataset.companySettings.enablePayrollModule, activeTab]);
+  }, [currentUser, effectiveAllowedTabs, activeTab, commitTab]);
 
   const commit = useCallback((next: AloraDataset) => {
     setDataset((prev) => {
@@ -152,7 +198,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${matched.fullName}`, data: matched };
     },
-    [dataset.users, dataset.companySettings.enablePayrollModule]
+    [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
   const loginAsRole = useCallback(
@@ -171,7 +217,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${target.fullName}`, data: target };
     },
-    [dataset.users, dataset.companySettings.enablePayrollModule]
+    [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
   const devSwitchRole = useCallback(
@@ -189,7 +235,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `DEV switch ke ${target.fullName}`, data: target };
     },
-    [dataset.users, dataset.companySettings.enablePayrollModule]
+    [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
   const resetSimulationData = useCallback(() => {
@@ -207,6 +253,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const logout = useCallback(() => {
     setCurrentUserId(null);
     setIsDevSession(false);
+    setTabTransitionMode('none');
   }, []);
 
   const minStockAlerts = useMemo(() => computeMinStockAlerts(dataset), [dataset]);
@@ -258,7 +305,9 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       isDevSession,
       splashReplayCount,
       activeTab,
+      tabTransitionMode,
       setActiveTab,
+      navigateToTab,
       loginWithCredentials,
       loginAsRole,
       devSwitchRole,
@@ -267,6 +316,8 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       replaySplashScreen,
       logout,
       minStockAlerts,
+      storageQuota,
+      storageQuotaExceeded,
       valuationReport,
       getValuationByPeriod,
       getPayrollSummary,
@@ -278,6 +329,9 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       isDevSession,
       splashReplayCount,
       activeTab,
+      tabTransitionMode,
+      setActiveTab,
+      navigateToTab,
       loginWithCredentials,
       loginAsRole,
       devSwitchRole,
@@ -286,6 +340,8 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       replaySplashScreen,
       logout,
       minStockAlerts,
+      storageQuota,
+      storageQuotaExceeded,
       valuationReport,
       getValuationByPeriod,
       getPayrollSummary,

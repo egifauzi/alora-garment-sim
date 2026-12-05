@@ -1,5 +1,8 @@
 import React from 'react';
+import { NumericInput } from '../../components/shared';
 import type { InventoryCategory } from '../../types';
+import type { StorageQuotaSnapshot } from '../../utils/storageQuota';
+import { InventorySamplePhotoField } from './InventorySamplePhotoField';
 
 const ITEM_PRESETS: Array<{
   sku: string;
@@ -21,6 +24,7 @@ const INPUT_CLS =
   'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
 
 interface AddInventoryItemFieldsProps {
+  isEditMode?: boolean;
   skuCode: string;
   onChangeSkuCode: (v: string) => void;
   itemName: string;
@@ -33,9 +37,14 @@ interface AddInventoryItemFieldsProps {
   onChangeMinStock: (v: number) => void;
   unitPriceRp: number;
   onChangeUnitPriceRp: (v: number) => void;
+  photoUrl: string;
+  onChangePhotoUrl: (v: string) => void;
+  storageQuota: StorageQuotaSnapshot;
+  storageQuotaExceeded: boolean;
 }
 
 export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
+  isEditMode = false,
   skuCode,
   onChangeSkuCode,
   itemName,
@@ -48,32 +57,43 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
   onChangeMinStock,
   unitPriceRp,
   onChangeUnitPriceRp,
+  photoUrl,
+  onChangePhotoUrl,
+  storageQuota,
+  storageQuotaExceeded,
 }) => {
   return (
     <div className="space-y-3.5">
-      <div>
-        <span className="mb-1.5 block text-xs font-semibold text-[#334155]">
-          Pilihan Cepat Komponen Pabrik:
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {ITEM_PRESETS.map((p) => (
-            <button
-              key={p.sku}
-              type="button"
-              onClick={() => {
-                onChangeSkuCode(p.sku);
-                onChangeItemName(p.name);
-                onChangeCategory(p.category);
-                onChangeUnit(p.unit);
-                onChangeMinStock(p.min);
-              }}
-              className="rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
-            >
-              {p.name}
-            </button>
-          ))}
+      {isEditMode ? (
+        <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-[11px] text-[#334155]">
+          Edit master hanya mengubah identitas barang, stok minimum, harga acuan,
+          dan foto sampel. Jumlah stok fisik tidak berubah dari form ini.
         </div>
-      </div>
+      ) : (
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#334155]">
+            Pilihan Cepat Komponen Pabrik:
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {ITEM_PRESETS.map((p) => (
+              <button
+                key={p.sku}
+                type="button"
+                onClick={() => {
+                  onChangeSkuCode(p.sku);
+                  onChangeItemName(p.name);
+                  onChangeCategory(p.category);
+                  onChangeUnit(p.unit);
+                  onChangeMinStock(p.min);
+                }}
+                className="inline-flex min-h-10 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -134,28 +154,38 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Batas Stok Minimum
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
+            ariaLabel="Batas Stok Minimum"
             value={minStock}
-            onChange={(e) => onChangeMinStock(Math.max(0, Number(e.target.value)))}
-            className={`${INPUT_CLS} font-mono font-semibold tabular-nums`}
+            onChange={onChangeMinStock}
+            inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white"
           />
         </div>
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Harga Beli / Satuan (Rp)
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
             placeholder="0"
-            value={unitPriceRp || ''}
-            onChange={(e) => onChangeUnitPriceRp(Math.max(0, Number(e.target.value)))}
-            className={`${INPUT_CLS} font-mono font-semibold tabular-nums`}
+            ariaLabel="Harga Beli per Satuan Rp"
+            value={unitPriceRp}
+            onChange={onChangeUnitPriceRp}
+            inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white"
           />
         </div>
       </div>
+
+      <InventorySamplePhotoField
+        photoUrl={photoUrl}
+        onChangePhotoUrl={onChangePhotoUrl}
+        category={category}
+        skuCode={skuCode}
+        itemName={itemName}
+        storageQuota={storageQuota}
+        storageQuotaExceeded={storageQuotaExceeded}
+      />
     </div>
   );
 };

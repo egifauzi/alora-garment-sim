@@ -49,7 +49,15 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       setStaged([]);
       setFeedback(null);
       setCameraOpen(false);
-      setTimeout(() => inputRef.current?.focus(), 40);
+      setTimeout(() => {
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(pointer: fine)').matches
+        ) {
+          inputRef.current?.focus();
+        }
+      }, 40);
     }
   }, [open]);
 
@@ -124,7 +132,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
             aria-label="Tutup pemindai"
           >
             <X className="h-4 w-4" />
@@ -229,7 +237,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                         onClick={() =>
                           setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
                         }
-                        className="flex h-9 w-9 items-center justify-center rounded-lg text-[#526071] hover:bg-red-50 hover:text-red-700"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#526071] hover:bg-red-50 hover:text-red-700"
                         aria-label={`Hapus ${item.qrCode}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

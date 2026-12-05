@@ -104,7 +104,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
                 <button
                   type="button"
                   onClick={() => onNavigateTab(card.targetTab)}
-                  className="mt-3.5 inline-flex min-h-10 w-full items-center justify-between rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-white"
+                  className="mt-3.5 inline-flex min-h-11 sm:min-h-10 w-full items-center justify-between rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-white"
                 >
                   <span>{card.actionLabel}</span>
                   <ArrowRight className="h-3.5 w-3.5 text-alora-gold-ink" />

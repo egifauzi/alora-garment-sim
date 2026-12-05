@@ -1,5 +1,5 @@
 import React from 'react';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -52,18 +52,28 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
             return (
               <div key={out.id} className="space-y-2 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-mono text-xs font-bold text-[#14171A]">
-                      {batch?.batchQr ?? out.batchId}{' '}
-                      <span className="text-alora-navy">
-                        • {spk?.spkCode}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-sm font-bold text-[#14171A]">
-                      {mdl?.modelName ?? out.spkId}
-                    </div>
-                    <div className="text-xs text-[#334155]">
-                      {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <EntityThumbnail
+                      src={mdl?.samplePhotoUrl}
+                      alt={mdl?.modelName ?? out.spkId}
+                      secondarySrc={mtf?.photoUrl}
+                      secondaryAlt={mtf?.motifName}
+                      fallbackCode={mdl?.modelCode}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-bold text-[#14171A]">
+                        {batch?.batchQr ?? out.batchId}{' '}
+                        <span className="text-alora-navy">
+                          • {spk?.spkCode}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-[#14171A]">
+                        {mdl?.modelName ?? out.spkId}
+                      </div>
+                      <div className="text-xs text-[#334155]">
+                        {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                      </div>
                     </div>
                   </div>
                   <div className="text-right">
@@ -132,11 +142,23 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                       <div className="text-[11px] text-[#334155]">{spk?.spkCode}</div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#14171A]">
-                        {mdl?.modelName ?? out.spkId}
-                      </div>
-                      <div className="text-[11px] text-[#334155]">
-                        {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mdl?.samplePhotoUrl}
+                          alt={mdl?.modelName ?? out.spkId}
+                          secondarySrc={mtf?.photoUrl}
+                          secondaryAlt={mtf?.motifName}
+                          fallbackCode={mdl?.modelCode}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#14171A]">
+                            {mdl?.modelName ?? out.spkId}
+                          </div>
+                          <div className="text-[11px] text-[#334155]">
+                            {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-4">

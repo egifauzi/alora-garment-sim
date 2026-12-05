@@ -153,36 +153,38 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
   return (
     <div className="space-y-6">
       <section className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label
-              htmlFor="finance-period-from"
-              className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]"
-            >
-              <Calendar className="h-3.5 w-3.5 text-alora-navy" /> Dari Tanggal (WIB)
-            </label>
-            <input
-              id="finance-period-from"
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="min-h-11 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs tabular-nums"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="finance-period-to"
-              className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-            >
-              Sampai Tanggal (WIB)
-            </label>
-            <input
-              id="finance-period-to"
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="min-h-11 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs tabular-nums"
-            />
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-end sm:gap-3">
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-end">
+            <div className="min-w-0">
+              <label
+                htmlFor="finance-period-from"
+                className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]"
+              >
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-alora-navy" /> Dari Tanggal (WIB)
+              </label>
+              <input
+                id="finance-period-from"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+              />
+            </div>
+            <div className="min-w-0">
+              <label
+                htmlFor="finance-period-to"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
+                Sampai Tanggal (WIB)
+              </label>
+              <input
+                id="finance-period-to"
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+              />
+            </div>
           </div>
           <button
             type="button"
@@ -190,7 +192,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
               setFromDate('');
               setToDate('');
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen sm:w-auto"
           >
             <RotateCcw className="h-3.5 w-3.5" /> Semua Periode
           </button>
@@ -251,40 +253,43 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
               Belum ada master model maupun data pengiriman pada periode ini.
             </div>
           ) : (
-            <div className="p-4 sm:p-5">
-              <svg
-                viewBox={`0 0 520 ${Math.max(150, chartData.length * 52 + 20)}`}
-                className="h-auto w-full"
-                role="img"
-                aria-label="Grafik batang penjualan per model"
-              >
-                {chartData.map((item, idx) => {
-                  const y = 16 + idx * 50;
-                  const barW = Math.max(4, (item.shippedPcs / maxChartPcs) * 250);
-                  return (
-                    <g key={item.modelCode} transform={`translate(0, ${y})`}>
-                      <text x={0} y={14} fill="#14171A" fontSize="11" fontWeight="600">
-                        {item.modelName}
-                      </text>
-                      <text x={0} y={28} fill="#334155" fontSize="10" fontFamily="monospace">
-                        {item.modelCode}
-                      </text>
-                      <rect x={175} y={6} width={250} height={20} rx={4} fill="#F6F5F1" stroke="#CFC9BA" />
-                      <rect
-                        x={175}
-                        y={6}
-                        width={barW}
-                        height={20}
-                        rx={4}
-                        fill={idx === 0 && item.shippedPcs > 0 ? '#B5895A' : '#0B1D3A'}
-                      />
-                      <text x={435} y={20} fill="#14171A" fontSize="11" fontWeight="700" fontFamily="monospace">
+            <div
+              className="space-y-3 p-4 sm:p-5"
+              role="list"
+              aria-label="Grafik batang penjualan per model"
+            >
+              {chartData.map((item, idx) => {
+                const widthPct =
+                  item.shippedPcs > 0
+                    ? Math.max(4, Math.round((item.shippedPcs / maxChartPcs) * 100))
+                    : 0;
+                const isTop = idx === 0 && item.shippedPcs > 0;
+                return (
+                  <div key={item.modelCode} role="listitem" className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-[#14171A]">
+                          {item.modelName}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#334155]">
+                          {item.modelCode}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-[#14171A]">
                         {item.shippedPcs} pcs
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+                      </span>
+                    </div>
+                    <div className="h-3 w-full overflow-hidden rounded-full border border-[#CFC9BA] bg-alora-stone">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          isTop ? 'bg-alora-gold' : 'bg-alora-navy'
+                        }`}
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

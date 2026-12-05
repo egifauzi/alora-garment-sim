@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, Edit3, Lock } from 'lucide-react';
+import { NumericInput } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
 import type {
   FabricMotif,
@@ -86,32 +87,38 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
 
             {isEditing ? (
               <div className="space-y-2 border-t border-alora-border pt-2.5">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-[10px] font-semibold text-[#334155]">
                       Tarif Satuan (Rp)
                     </label>
-                    <input
-                      type="number"
+                    <NumericInput
+                      allowEmpty
                       min={0}
-                      value={draft.unitRateRp}
-                      onChange={(e) =>
-                        onChangeDraft({ ...draft, unitRateRp: e.target.value })
+                      ariaLabel="Tarif Satuan Rp"
+                      value={draft.unitRateRp === '' || !Number.isFinite(Number(draft.unitRateRp)) ? null : Number(draft.unitRateRp)}
+                      onChange={(next) => onChangeDraft({ ...draft, unitRateRp: String(next) })}
+                      onChangeNullable={(next) =>
+                        onChangeDraft({ ...draft, unitRateRp: next === null ? '' : String(next) })
                       }
-                      className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                      inputClassName="rounded-xl px-2.5 text-xs"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-[10px] font-semibold text-[#334155]">
                       Koreksi (+/- Rp)
                     </label>
-                    <input
-                      type="number"
-                      value={draft.adjustmentRp}
-                      onChange={(e) =>
-                        onChangeDraft({ ...draft, adjustmentRp: e.target.value })
+                    <NumericInput
+                      allowEmpty
+                      allowNegative
+                      showSignToggle
+                      ariaLabel="Koreksi Upah Rp"
+                      value={draft.adjustmentRp === '' || !Number.isFinite(Number(draft.adjustmentRp)) ? null : Number(draft.adjustmentRp)}
+                      onChange={(next) => onChangeDraft({ ...draft, adjustmentRp: String(next) })}
+                      onChangeNullable={(next) =>
+                        onChangeDraft({ ...draft, adjustmentRp: next === null ? '' : String(next) })
                       }
-                      className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                      inputClassName="rounded-xl px-2.5 text-xs"
                     />
                   </div>
                 </div>
@@ -123,20 +130,20 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     onChangeDraft({ ...draft, adjustmentNote: e.target.value })
                   }
                   placeholder="Catatan penyesuaian singkat"
-                  className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs"
+                  className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs"
                 />
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={onSaveEdit}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex min-h-11 sm:min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white"
                   >
                     <Check className="h-3.5 w-3.5" /> Simpan
                   </button>
                   <button
                     type="button"
                     onClick={() => onChangeDraft(null)}
-                    className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155]"
+                    className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155]"
                   >
                     Batal
                   </button>
@@ -157,7 +164,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                   <button
                     type="button"
                     onClick={() => onBeginEdit(row)}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
+                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
                   >
                     <Edit3 className="h-3 w-3" /> Ubah Tarif
                   </button>

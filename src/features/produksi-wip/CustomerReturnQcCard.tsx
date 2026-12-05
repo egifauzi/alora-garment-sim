@@ -3,16 +3,22 @@ import { RotateCcw } from 'lucide-react';
 import type {
   ActionResult,
   CustomerReturn,
+  FabricMotif,
   FinishedGoodsBatch,
   GarmentGrade,
+  MasterModel,
   ProductionSpk,
+  SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface CustomerReturnQcCardProps {
   canWrite: boolean;
   spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  models: MasterModel[];
+  fabricMotifs: FabricMotif[];
   customerReturns: CustomerReturn[];
   fgBatches: FinishedGoodsBatch[];
   onResolveCustomerReturnQc: (params: {
@@ -25,6 +31,9 @@ export interface CustomerReturnQcCardProps {
 export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
   canWrite,
   spks,
+  spkMotifs,
+  models,
+  fabricMotifs,
   customerReturns,
   fgBatches,
   onResolveCustomerReturnQc,
@@ -67,13 +76,36 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
             {customerReturns.map((cr) => {
               const batch = fgBatches.find((b) => b.id === cr.batchId);
               const spk = spks.find((s) => s.id === cr.spkId);
+              const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+              const sm = spkMotifs.find((m) => m.id === cr.spkMotifId);
+              const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
               return (
                 <div key={cr.id} className="space-y-2.5 p-4 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-alora-navy">
-                      {batch?.batchQr ?? cr.batchId} ({spk?.spkCode})
-                    </span>
-                    <span className="font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <EntityThumbnail
+                        src={mdl?.samplePhotoUrl}
+                        alt={mdl?.modelName ?? cr.spkId}
+                        secondarySrc={mtf?.photoUrl}
+                        secondaryAlt={mtf?.motifName}
+                        fallbackCode={mdl?.modelCode}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-mono font-bold text-alora-navy">
+                          {batch?.batchQr ?? cr.batchId} ({spk?.spkCode})
+                        </div>
+                        <div className="font-semibold text-[#14171A]">
+                          {mdl?.modelName ?? cr.spkId}
+                        </div>
+                        {mtf ? (
+                          <div className="text-[11px] text-[#334155]">
+                            {mtf.motifName} ({mtf.colorVariant})
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</span>
                   </div>
                   <div className="text-[#334155]">{cr.reason}</div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -87,14 +119,14 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                         <button
                           type="button"
                           onClick={() => setPendingDecision({ ret: cr, finalGrade: 'A' })}
-                          className="min-h-10 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
+                          className="min-h-11 sm:min-h-10 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
                         >
                           Grade A
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingDecision({ ret: cr, finalGrade: 'B' })}
-                          className="min-h-10 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700"
+                          className="min-h-11 sm:min-h-10 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700"
                         >
                           Grade B
                         </button>
@@ -123,11 +155,32 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                 {customerReturns.map((cr) => {
                   const batch = fgBatches.find((b) => b.id === cr.batchId);
                   const spk = spks.find((s) => s.id === cr.spkId);
+                  const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+                  const sm = spkMotifs.find((m) => m.id === cr.spkMotifId);
+                  const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen/40">
                       <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(cr.returnedAt)}</td>
-                      <td className="px-4 py-2.5 font-mono font-semibold text-[#14171A]">
-                        {batch?.batchQr ?? cr.batchId} <span className="text-[#334155]">({spk?.spkCode})</span>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={mdl?.samplePhotoUrl}
+                            alt={mdl?.modelName ?? cr.spkId}
+                            secondarySrc={mtf?.photoUrl}
+                            secondaryAlt={mtf?.motifName}
+                            fallbackCode={mdl?.modelCode}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-mono font-semibold text-[#14171A]">
+                              {batch?.batchQr ?? cr.batchId} <span className="text-[#334155]">({spk?.spkCode})</span>
+                            </div>
+                            <div className="text-[11px] text-[#334155]">
+                              {mdl?.modelName ?? cr.spkId}
+                              {mtf ? ` • ${mtf.motifName}` : ''}
+                            </div>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 text-[#14171A]">{cr.reason}</td>
                       <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</td>

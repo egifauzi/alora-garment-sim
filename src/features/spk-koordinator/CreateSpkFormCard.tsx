@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 
 export interface CreateSpkFormCardProps {
@@ -157,7 +157,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
 
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-center gap-2">
           <FilePlus2 className="h-4 w-4 text-alora-navy" />
           <h2 className="font-display text-sm font-bold text-[#14171A]">Buat SPK Cutting Multi-Motif</h2>
@@ -167,7 +167,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           <button
             type="button"
             onClick={onOpenNewModelModal}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
           >
             <Plus className="h-3.5 w-3.5" /> Model Baru
           </button>
@@ -175,7 +175,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       </div>
 
       {!canWrite ? (
-        <div className="p-5 text-xs text-[#334155]">
+        <div className="p-4 text-xs text-[#334155] sm:p-5">
           Penerbitan SPK dikhususkan bagi <strong className="text-[#14171A]">Koordinator Produksi</strong>.
         </div>
       ) : activeModels.length === 0 || activeMotifs.length === 0 ? (
@@ -184,7 +184,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           <strong className="text-[#14171A]">Motif Kain Gudang</strong> sudah terdaftar sebelum membuat SPK.
         </div>
       ) : (
-        <form onSubmit={handleSubmitForm} className="space-y-5 p-5">
+        <form onSubmit={handleSubmitForm} className="space-y-5 p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="md:col-span-5">
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Model Pakaian</label>
@@ -215,14 +215,15 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
 
             <div className="md:col-span-3">
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing / Pcs</label>
-              <input
-                type="number"
+              <NumericInput
+                showStepper
                 min={0}
                 max={30}
                 disabled={selectedModel?.closureType !== 'button'}
+                ariaLabel="Titik Kancing per Pcs"
                 value={selectedModel?.closureType === 'button' ? titikKancing : 0}
-                onChange={(e) => setTitikKancing(Math.max(0, Number(e.target.value)))}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] disabled:opacity-50"
+                onChange={setTitikKancing}
+                inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A] disabled:opacity-50"
               />
             </div>
 
@@ -252,7 +253,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 type="button"
                 disabled={motifRows.length >= activeMotifs.length}
                 onClick={handleAddMotifRow}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:opacity-45"
+                className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:opacity-45"
               >
                 <Plus className="h-3.5 w-3.5" /> Tambah Motif
               </button>
@@ -268,7 +269,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                     key={row.rowKey}
                     className="grid grid-cols-1 items-center gap-3 rounded-xl border border-alora-border bg-white p-3 md:grid-cols-12"
                   >
-                    <div className="md:col-span-6">
+                    <div className="md:col-span-5">
                       <label className="mb-1 block text-[11px] font-semibold text-[#334155] md:hidden">Motif Kain</label>
                       <div className="flex items-center gap-2.5">
                         <EntityThumbnail
@@ -303,32 +304,30 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 md:col-span-3 md:justify-end">
+                    <div className="flex items-center justify-between gap-2 md:col-span-4 md:justify-end">
                       <span className="text-[11px] font-semibold text-[#14171A] md:hidden">Target Roll:</span>
                       <div className="flex items-center gap-2">
-                        <input
-                          type="number"
+                        <NumericInput
+                          showStepper
                           min={1}
                           max={99}
+                          ariaLabel={`Target Roll untuk ${selectedMotif?.motifCode ?? row.motifId}`}
                           value={row.targetRolls}
-                          onChange={(e) =>
+                          onChange={(next) =>
                             setMotifRows((prev) =>
-                              prev.map((r) =>
-                                r.rowKey === row.rowKey
-                                  ? { ...r, targetRolls: Math.max(1, Math.floor(Number(e.target.value) || 1)) }
-                                  : r
-                              )
+                              prev.map((r) => (r.rowKey === row.rowKey ? { ...r, targetRolls: next } : r))
                             )
                           }
-                          className={`min-h-11 w-20 rounded-xl border px-3 py-1.5 text-right font-mono text-xs font-bold tabular-nums ${
-                            overStock ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
+                          className="w-40"
+                          inputClassName={`rounded-xl px-2 text-xs font-bold ${
+                            overStock ? 'border-amber-400 bg-amber-50 text-amber-900' : 'bg-alora-linen text-[#14171A]'
                           }`}
                         />
                         <button
                           type="button"
                           disabled={motifRows.length <= 1}
                           onClick={() => setMotifRows((prev) => prev.filter((r) => r.rowKey !== row.rowKey))}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

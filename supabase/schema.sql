@@ -369,6 +369,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_items (
   name TEXT NOT NULL,
   category TEXT NOT NULL CHECK (category IN ('aksesoris', 'sparepart', 'kemasan')),
   unit TEXT NOT NULL DEFAULT 'pcs',
+  photo_url TEXT,
   current_stock NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (current_stock >= 0),
   min_stock NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (min_stock >= 0),
   unit_price_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (unit_price_rp >= 0),

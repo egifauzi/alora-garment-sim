@@ -109,7 +109,7 @@ export const ProduksiWipPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Concise Atelier Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-lg font-bold text-[#14171A]">
@@ -167,37 +167,43 @@ export const ProduksiWipPage: React.FC = () => {
       </div>
 
       {/* Scrollable Mobile-First Sub-Tab Switcher */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-alora-border bg-white p-1.5 shadow-2xs">
-        {tabItems.map((tab) => {
-          const active = subTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setSubTab(tab.id);
-                setFeedback(null);
-              }}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                active
-                  ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
-                  : 'text-[#334155] hover:bg-alora-linen'
-              }`}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-              {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
-                <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                    active ? 'bg-white/20 text-white' : 'bg-alora-linen text-[#14171A]'
-                  }`}
-                >
-                  {tab.badgeCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="relative rounded-2xl border border-alora-border bg-white shadow-2xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5">
+          {tabItems.map((tab) => {
+            const active = subTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setSubTab(tab.id);
+                  setFeedback(null);
+                }}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
+                    : 'text-[#334155] hover:bg-alora-linen'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+                {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-alora-linen text-[#14171A]'
+                    }`}
+                  >
+                    {tab.badgeCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-2xl bg-gradient-to-l from-white to-transparent md:hidden"
+        />
       </div>
 
       {feedback && (
@@ -215,7 +221,7 @@ export const ProduksiWipPage: React.FC = () => {
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="Tutup notifikasi"
-            className="rounded-lg p-1 hover:bg-black/5"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
           >
             <X className="h-4 w-4" />
           </button>

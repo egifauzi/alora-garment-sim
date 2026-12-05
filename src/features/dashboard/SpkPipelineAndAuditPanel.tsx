@@ -150,7 +150,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                     </div>
                     <StatusBadge label={row.statusSpec.label} tone={row.statusSpec.tone} />
                   </div>
-                  <div className="grid grid-cols-4 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center text-xs">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center text-xs">
                     <div>
                       <div className="text-[10px] text-[#334155]">Potong</div>
                       <div className={`font-mono tabular-nums ${countTone(row.cutPcs, 'font-bold text-alora-navy', 'font-medium text-[#526071]')}`}>

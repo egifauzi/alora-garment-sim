@@ -1,5 +1,10 @@
 import React from 'react';
-import { StatusBadge } from '../../components/shared';
+import { Pencil } from 'lucide-react';
+import {
+  EntityThumbnail,
+  getInventoryCategoryIconUri,
+  StatusBadge,
+} from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type {
   InventoryCategory,
@@ -59,12 +64,21 @@ export const InventoryItemsMobileCards: React.FC<
         return (
           <div key={item.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-mono text-xs font-bold text-[#334155]">
-                  {item.skuCode} • {CATEGORY_LABELS[item.category]}
-                </div>
-                <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
-                  {item.name}
+              <div className="flex min-w-0 items-start gap-2.5">
+                <EntityThumbnail
+                  src={item.photoUrl}
+                  fallbackSrc={getInventoryCategoryIconUri(item.category)}
+                  alt={item.name}
+                  fallbackCode={item.skuCode}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold text-[#334155]">
+                    {item.skuCode} • {CATEGORY_LABELS[item.category]}
+                  </div>
+                  <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
+                    {item.name}
+                  </div>
                 </div>
               </div>
               <StatusBadge
@@ -104,47 +118,67 @@ export const InventoryItemsMobileCards: React.FC<
 
             {canWrite ? (
               opnameFocus ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenModal({ kind: 'tx', txType: 'opname', item })
-                  }
-                  className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                >
-                  Input Hitung Fisik (Stock Opname)
-                </button>
+                <div className="grid grid-cols-[auto_1fr] gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal({ kind: 'edit_item', item })}
+                    className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenModal({ kind: 'tx', txType: 'opname', item })
+                    }
+                    className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                  >
+                    Input Hitung Fisik (Stock Opname)
+                  </button>
+                </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenModal({ kind: 'tx', txType: 'in', item })
+                      }
+                      className="min-h-11 whitespace-nowrap rounded-xl border border-emerald-300 bg-emerald-50 px-1.5 py-2 text-[11px] font-semibold text-emerald-900 sm:text-xs"
+                    >
+                      + Masuk
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenModal({ kind: 'tx', txType: 'out', item })
+                      }
+                      className="min-h-11 whitespace-nowrap rounded-xl bg-alora-navy px-1.5 py-2 text-[11px] font-semibold text-white sm:text-xs"
+                    >
+                      - Keluar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenModal({
+                          kind: 'tx',
+                          txType: 'return_from_spk',
+                          item,
+                        })
+                      }
+                      className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-1.5 py-2 text-[11px] font-semibold text-[#14171A] sm:text-xs"
+                    >
+                      Retur SPK
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      onOpenModal({ kind: 'tx', txType: 'in', item })
-                    }
-                    className="min-h-11 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-2 text-xs font-semibold text-emerald-900"
+                    onClick={() => onOpenModal({ kind: 'edit_item', item })}
+                    className="inline-flex min-h-11 sm:min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-[#14171A]"
                   >
-                    + Masuk
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenModal({ kind: 'tx', txType: 'out', item })
-                    }
-                    className="min-h-11 rounded-xl bg-alora-navy px-2 py-2 text-xs font-semibold text-white"
-                  >
-                    - Keluar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenModal({
-                        kind: 'tx',
-                        txType: 'return_from_spk',
-                        item,
-                      })
-                    }
-                    className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-xs font-semibold text-[#14171A]"
-                  >
-                    Retur SPK
+                    <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                    <span>Edit Master &amp; Foto</span>
                   </button>
                 </div>
               )
@@ -197,12 +231,23 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
         return (
           <div key={tx.id} className="space-y-2 p-4">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-sm font-bold text-[#14171A]">
-                  {item?.name ?? tx.itemId}
-                </div>
-                <div className="font-mono text-[11px] text-[#334155]">
-                  {item?.skuCode} • {formatDateWib(tx.createdAt, true)}
+              <div className="flex min-w-0 items-start gap-2">
+                <EntityThumbnail
+                  src={item?.photoUrl}
+                  fallbackSrc={
+                    item ? getInventoryCategoryIconUri(item.category) : undefined
+                  }
+                  alt={item?.name ?? tx.itemId}
+                  fallbackCode={item?.skuCode ?? tx.itemId}
+                  size="xs"
+                />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#14171A]">
+                    {item?.name ?? tx.itemId}
+                  </div>
+                  <div className="font-mono text-[11px] text-[#334155]">
+                    {item?.skuCode} • {formatDateWib(tx.createdAt, true)}
+                  </div>
                 </div>
               </div>
               <span

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Edit3, Lock, X } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { NumericInput, StatusBadge } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
 import type {
   ActionResult,
@@ -230,15 +230,18 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                           </td>
                           <td className="px-3.5 py-2.5 align-top text-right font-mono tabular-nums">
                             {isEditing ? (
-                              <input
-                                type="number"
+                              <NumericInput
+                                allowEmpty
                                 min={0}
-                                aria-label="Tarif satuan Rp"
-                                value={draft.unitRateRp}
-                                onChange={(e) =>
-                                  setDraft({ ...draft, unitRateRp: e.target.value })
+                                align="right"
+                                ariaLabel="Tarif satuan Rp"
+                                value={draft.unitRateRp === '' || !Number.isFinite(Number(draft.unitRateRp)) ? null : Number(draft.unitRateRp)}
+                                onChange={(next) => setDraft({ ...draft, unitRateRp: String(next) })}
+                                onChangeNullable={(next) =>
+                                  setDraft({ ...draft, unitRateRp: next === null ? '' : String(next) })
                                 }
-                                className="min-h-9 w-24 rounded-lg border border-alora-navy bg-white px-2 py-1 text-right font-mono text-xs tabular-nums"
+                                className="ml-auto w-28"
+                                inputClassName="min-h-9 rounded-lg border-alora-navy px-2 py-1 text-xs"
                               />
                             ) : (
                               formatRp(row.unitRateRp, currentUser)
@@ -247,15 +250,19 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                           <td className="px-3.5 py-2.5 align-top text-right">
                             {isEditing ? (
                               <div className="flex flex-col items-end gap-1">
-                                <input
-                                  type="number"
-                                  aria-label="Penyesuaian upah Rp"
-                                  value={draft.adjustmentRp}
-                                  onChange={(e) =>
-                                    setDraft({ ...draft, adjustmentRp: e.target.value })
+                                <NumericInput
+                                  allowEmpty
+                                  allowNegative
+                                  align="right"
+                                  ariaLabel="Penyesuaian upah Rp"
+                                  value={draft.adjustmentRp === '' || !Number.isFinite(Number(draft.adjustmentRp)) ? null : Number(draft.adjustmentRp)}
+                                  onChange={(next) => setDraft({ ...draft, adjustmentRp: String(next) })}
+                                  onChangeNullable={(next) =>
+                                    setDraft({ ...draft, adjustmentRp: next === null ? '' : String(next) })
                                   }
                                   placeholder="+/- Rp"
-                                  className="min-h-9 w-24 rounded-lg border border-alora-border-strong bg-white px-2 py-1 text-right font-mono text-xs tabular-nums"
+                                  className="w-28"
+                                  inputClassName="min-h-9 rounded-lg px-2 py-1 text-xs"
                                 />
                                 <input
                                   type="text"

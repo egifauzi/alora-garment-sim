@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
-import { EntityThumbnail } from '../../components/shared';
+import { EntityThumbnail, NumericInput } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
 
 export interface PermakStockCardProps {
@@ -75,7 +75,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
               setMeters(1);
               setModalOpen(true);
             }}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
+            className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
           >
             <Plus className="h-3.5 w-3.5" /> Tambah
           </button>
@@ -158,19 +158,19 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
           aria-modal="true"
           aria-label="Tambah Cadangan Permak"
         >
-          <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-            <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+          <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
               <h3 className="font-display text-sm font-semibold">Tambah Cadangan Permak</h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Tutup form tambah cadangan permak"
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="space-y-3.5 p-5">
+            <form onSubmit={handleSave} className="space-y-3.5 p-4 sm:p-5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">Motif Kain</label>
                 <select
@@ -189,17 +189,19 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   )}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#14171A]">Panjang (Meter)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min={0.1}
-                    required
+                  <NumericInput
                     value={meters}
-                    onChange={(e) => setMeters(Number(e.target.value))}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
+                    onChange={setMeters}
+                    allowDecimal
+                    step={0.5}
+                    min={0.1}
+                    showStepper
+                    required
+                    ariaLabel="Panjang Cadangan Permak (Meter)"
+                    inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
                   />
                 </div>
                 <div>

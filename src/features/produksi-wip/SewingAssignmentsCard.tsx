@@ -81,7 +81,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenTransfer(sa)}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                    className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                   >
                     <ArrowRightLeft className="h-3.5 w-3.5" /> Oper
                   </button>

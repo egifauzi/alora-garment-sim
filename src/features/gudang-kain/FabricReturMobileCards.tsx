@@ -111,6 +111,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
 interface SjReturMobileListProps {
   suratJalans: SuratJalanRetur[];
   fabricRolls: FabricRoll[];
+  motifMap: Map<string, FabricMotif>;
   canWrite: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
@@ -121,6 +122,7 @@ interface SjReturMobileListProps {
 export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
   suratJalans,
   fabricRolls,
+  motifMap,
   canWrite,
   showFinancials,
   currentUser,
@@ -142,19 +144,45 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
         const rolls = fabricRolls.filter((r) => idSet.has(r.id));
         const yards = rolls.reduce((s, r) => s + r.yardReturned, 0);
         const stMeta = SJ_RETUR_STATUS_META[sj.status];
+        const uniqueMotifs: FabricMotif[] = [];
+        const seenMotifIds = new Set<string>();
+        for (const r of rolls) {
+          if (seenMotifIds.has(r.motifId)) continue;
+          seenMotifIds.add(r.motifId);
+          const m = motifMap.get(r.motifId);
+          if (m) uniqueMotifs.push(m);
+        }
+        const firstMotif = uniqueMotifs[0];
 
         return (
           <div key={sj.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-mono text-xs font-bold text-[#14171A]">
-                  {sj.sjNumber}
-                </div>
-                <div className="text-sm font-bold text-[#14171A]">
-                  {sj.supplierName}
-                </div>
-                <div className="text-[11px] text-[#334155]">
-                  {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
+              <div className="flex min-w-0 items-start gap-2.5">
+                {firstMotif ? (
+                  <div className="flex shrink-0 items-center gap-1 pt-0.5">
+                    <EntityThumbnail
+                      src={firstMotif.photoUrl}
+                      alt={firstMotif.motifName}
+                      fallbackCode={firstMotif.motifCode}
+                      size="sm"
+                    />
+                    {uniqueMotifs.length > 1 ? (
+                      <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] font-bold text-alora-navy">
+                        +{uniqueMotifs.length - 1}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold text-[#14171A]">
+                    {sj.sjNumber}
+                  </div>
+                  <div className="text-sm font-bold text-[#14171A]">
+                    {sj.supplierName}
+                  </div>
+                  <div className="text-[11px] text-[#334155]">
+                    {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
+                  </div>
                 </div>
               </div>
               <StatusBadge label={stMeta.label} tone={stMeta.tone} />

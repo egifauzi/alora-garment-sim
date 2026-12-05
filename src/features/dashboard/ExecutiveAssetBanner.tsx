@@ -109,7 +109,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           <h2 className="font-editorial mt-2.5 text-xl font-semibold text-alora-linen sm:text-2xl">
             Total Nilai Aset Persediaan &amp; Produksi {p.companyName}
           </h2>
-          <div className="mt-1 font-mono text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
+          <div className="mt-1 break-words font-mono text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
             {formatRp(p.totalFactoryAssetRp, p.currentUser)}
           </div>
         </div>
@@ -118,7 +118,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           <button
             type="button"
             onClick={() => p.onNavigateTab('laporan_valuasi')}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-alora-gold/50 bg-alora-navy-light px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-alora-gold lg:self-auto"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-alora-gold/50 bg-alora-navy-light px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-alora-gold sm:w-auto sm:self-start lg:self-auto"
           >
             <span>Buka Laporan Valuasi &amp; HPP</span>
             <ArrowRight className="h-4 w-4 text-alora-gold-light" />

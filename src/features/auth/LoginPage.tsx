@@ -41,10 +41,10 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-8 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-[#DCD6C8] bg-white shadow-sm lg:grid-cols-12">
         {/* Left Brand Panel */}
-        <div className="relative flex flex-col justify-between overflow-hidden bg-alora-navy p-7 text-white sm:p-10 lg:col-span-5">
+        <div className="relative flex flex-col justify-between overflow-hidden bg-alora-navy p-4 text-white lg:col-span-5 lg:p-7 xl:p-10">
           {/* Soft Warm-Gold Radial Light */}
           <div
             aria-hidden="true"
@@ -81,29 +81,29 @@ export const LoginPage: React.FC = () => {
             <rect width="100%" height="100%" fill="url(#aloraWeavePattern)" />
           </svg>
 
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-4 lg:space-y-6">
             {/* Frosted Atelier Glass Identity Plaque */}
-            <div className="alora-glass-dark rounded-2xl p-5">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-alora-gold/40 bg-alora-navy-dark/80">
+            <div className="alora-glass-dark rounded-2xl p-3.5 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/40 bg-alora-navy-dark/80 lg:h-12 lg:w-12">
                   <AloraLogo variant="navy" size="md" showWordmark={false} />
                 </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-alora-gold-light sm:text-[11px]">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-alora-gold-light sm:text-[11px] sm:tracking-[0.2em]">
                     Inventory &amp; Production System
                   </p>
-                  <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium text-alora-linen">
+                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-alora-linen lg:mt-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-alora-gold-light" />
                     <span>Manajemen Produksi Garmen</span>
                   </div>
                 </div>
               </div>
 
-              <h1 className="font-editorial mt-5 text-3xl font-bold leading-[1.06] text-white sm:text-4xl">
+              <h1 className="font-editorial mt-3 text-2xl font-bold leading-[1.06] text-white sm:text-3xl lg:mt-5 lg:text-4xl">
                 {companySettings.companyName}
               </h1>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3.5 text-xs text-alora-linen">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2.5 text-xs text-alora-linen lg:mt-4 lg:pt-3.5">
                 <span>{companySettings.address}</span>
                 <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-alora-gold-light">
                   <Phone className="h-3.5 w-3.5" />
@@ -112,13 +112,13 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="hidden items-center gap-2.5 lg:flex">
               <div className="h-px flex-1 bg-alora-gold/45" />
               <span className="h-1.5 w-1.5 rotate-45 bg-alora-gold-light" />
               <div className="h-px w-10 bg-alora-gold/25" />
             </div>
 
-            <ul className="space-y-3.5 text-[13px] text-[#E6E2D8]">
+            <ul className="hidden space-y-3.5 text-[13px] text-[#E6E2D8] lg:block">
               <li className="flex items-center gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-gold/30 bg-alora-navy-light text-alora-gold-light">
                   <QrCode className="h-4 w-4" />
@@ -146,13 +146,13 @@ export const LoginPage: React.FC = () => {
             </ul>
           </div>
 
-          <div className="relative z-10 mt-8 border-t border-white/12 pt-3.5 text-[11px] text-slate-300">
+          <div className="relative z-10 mt-8 hidden border-t border-white/12 pt-3.5 text-[11px] text-slate-300 lg:block">
             Zona Waktu Pencatatan Buku Besar: <span className="font-mono text-alora-gold-light">Asia/Jakarta (WIB)</span>
           </div>
         </div>
 
         {/* Right Live Production Login Panel */}
-        <div className="flex flex-col justify-center bg-white p-6 sm:p-10 lg:col-span-7">
+        <div className="flex flex-col justify-center bg-white p-5 sm:p-10 lg:col-span-7">
           <div className="mx-auto w-full max-w-md">
             <div className="border-b border-alora-border pb-4">
               <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-alora-gold-ink">
@@ -213,12 +213,12 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setPinOrPassword(e.target.value)}
                     placeholder="Masukkan PIN atau kata sandi"
                     autoComplete="current-password"
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-11 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-12 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
-                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#526071] hover:bg-alora-stone hover:text-[#14171A]"
+                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#526071] hover:bg-alora-stone hover:text-[#14171A]"
                     aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                   >
                     {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

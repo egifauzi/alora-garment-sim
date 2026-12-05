@@ -1,5 +1,6 @@
 import React from 'react';
 import { Save, X } from 'lucide-react';
+import { NumericInput } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type { ClosureType } from '../../types';
 
@@ -27,7 +28,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-[#334155] hover:bg-white hover:text-[#14171A]"
+          className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl px-3 text-xs font-semibold text-[#334155] hover:bg-white hover:text-[#14171A]"
         >
           <X className="h-3.5 w-3.5" /> Batal
         </button>
@@ -88,29 +89,27 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             Titik Kancing / Baju
           </label>
-          <input
-            type="number"
+          <NumericInput
+            showStepper
             min={0}
+            max={30}
             disabled={draft.closureType !== 'button'}
+            ariaLabel="Titik Kancing per Baju"
             value={draft.closureType === 'button' ? draft.titikKancing : 0}
-            onChange={(e) =>
-              onChangeDraft({ ...draft, titikKancing: Number(e.target.value) || 0 })
-            }
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs tabular-nums disabled:bg-alora-linen"
+            onChange={(next) => onChangeDraft({ ...draft, titikKancing: next })}
+            inputClassName="rounded-xl px-2 text-xs disabled:bg-alora-linen"
           />
         </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             Harga Jual / Pcs (Rp)
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
+            ariaLabel="Harga Jual per Pcs Rp"
             value={draft.sellingPriceEstimateRp}
-            onChange={(e) =>
-              onChangeDraft({ ...draft, sellingPriceEstimateRp: Number(e.target.value) || 0 })
-            }
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs tabular-nums"
+            onChange={(next) => onChangeDraft({ ...draft, sellingPriceEstimateRp: next })}
+            inputClassName="rounded-xl text-xs"
           />
         </div>
       </div>
@@ -120,54 +119,48 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             Jahit Internal / Pcs (Rp)
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
+            ariaLabel="Jahit Internal per Pcs Rp"
             value={draft.sewingRateRp}
-            onChange={(e) =>
-              onChangeDraft({ ...draft, sewingRateRp: Number(e.target.value) || 0 })
-            }
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs tabular-nums"
+            onChange={(next) => onChangeDraft({ ...draft, sewingRateRp: next })}
+            inputClassName="rounded-xl text-xs"
           />
         </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             CMT Maklon / Pcs (Rp)
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
+            ariaLabel="CMT Maklon per Pcs Rp"
             value={draft.cmtRateRp}
-            onChange={(e) => onChangeDraft({ ...draft, cmtRateRp: Number(e.target.value) || 0 })}
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs tabular-nums"
+            onChange={(next) => onChangeDraft({ ...draft, cmtRateRp: next })}
+            inputClassName="rounded-xl text-xs"
           />
         </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             Lubang Kancing / Titik (Rp)
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
+            ariaLabel="Lubang Kancing per Titik Rp"
             value={draft.lubangRatePerTitikRp}
-            onChange={(e) =>
-              onChangeDraft({ ...draft, lubangRatePerTitikRp: Number(e.target.value) || 0 })
-            }
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs tabular-nums"
+            onChange={(next) => onChangeDraft({ ...draft, lubangRatePerTitikRp: next })}
+            inputClassName="rounded-xl text-xs"
           />
         </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
             Pasang Kancing / Titik (Rp)
           </label>
-          <input
-            type="number"
+          <NumericInput
             min={0}
+            ariaLabel="Pasang Kancing per Titik Rp"
             value={draft.pasangRatePerTitikRp}
-            onChange={(e) =>
-              onChangeDraft({ ...draft, pasangRatePerTitikRp: Number(e.target.value) || 0 })
-            }
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs tabular-nums"
+            onChange={(next) => onChangeDraft({ ...draft, pasangRatePerTitikRp: next })}
+            inputClassName="rounded-xl text-xs"
           />
         </div>
         <button

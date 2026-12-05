@@ -17,7 +17,7 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { QcInspectionHistoryTable, QcQueueSidebar } from './QcQueueSidebar';
 
@@ -187,8 +187,6 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     onFeedback({ ok: res.ok, text: res.message });
   };
 
-  const toInt = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
-
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -204,7 +202,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         />
 
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2.5">
               {activeSpk ? (
                 <EntityThumbnail src={activeModel?.samplePhotoUrl} alt={activeModel?.modelName ?? activeSpk.spkCode} secondarySrc={activeMotif?.photoUrl} secondaryAlt={activeMotif?.motifName} fallbackCode={activeModel?.modelCode} size="md" />
@@ -240,13 +238,14 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="mx-auto max-w-md rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900">{inlineSavedSummary}</div>
               )}
               {nextPendingRow && (
-                <button type="button" onClick={() => setSelectedAssignmentId(nextPendingRow.assignment.id)} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                <button type="button" onClick={() => setSelectedAssignmentId(nextPendingRow.assignment.id)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
                   Pilih Garapan Berikutnya
                 </button>
               )}
             </div>
           ) : (
           <form
+            key={draftSeq}
             onSubmit={(e) => {
               e.preventDefault();
               if (!canWrite || !liveValidation?.ok) {
@@ -255,23 +254,23 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               }
               setConfirmQcOpen(true);
             }}
-            className="space-y-4 p-5"
+            className="space-y-4 p-4 sm:p-5"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-3.5">
-                <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label className="block text-xs font-bold text-emerald-950">Lolos Grade A (Pcs)</label>
                   {canWrite && uninspectedCap > 0 && (
-                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="rounded-lg border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50">
+                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50">
                       Isi Sisa ({uninspectedCap})
                     </button>
                   )}
                 </div>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={passedGradeAPcs} onChange={(e) => patchDraft({ passedGradeAPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <NumericInput value={passedGradeAPcs} onChange={(v) => patchDraft({ passedGradeAPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Lolos Grade A (Pcs)" inputClassName="rounded-xl border-emerald-300 font-bold text-[#14171A]" />
               </div>
               <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5">
                 <label className="mb-1 block text-xs font-bold text-[#14171A]">Rework Jahitan (0m)</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={reworkSeamPcs} onChange={(e) => patchDraft({ reworkSeamPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <NumericInput value={reworkSeamPcs} onChange={(v) => patchDraft({ reworkSeamPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Rework Jahitan (Pcs)" inputClassName="rounded-xl font-bold text-[#14171A]" />
               </div>
             </div>
 
@@ -283,11 +282,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[#334155]">Baju Ganti Panel (Pcs)</label>
-                  <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={reworkPanelPcs} onChange={(e) => patchDraft({ reworkPanelPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums" />
+                  <NumericInput value={reworkPanelPcs} onChange={(v) => patchDraft({ reworkPanelPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Baju Ganti Panel (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-[#334155]">Meter Kain Permak (m)</label>
-                  <input type="number" step="0.1" min={0} disabled={!canWrite || reworkPanelPcs <= 0} value={reworkPanelPcs > 0 ? permakMetersUsed : 0} onChange={(e) => patchDraft({ permakMetersUsed: Math.max(0, Number(e.target.value) || 0) })} className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums disabled:opacity-50" />
+                  <NumericInput value={reworkPanelPcs > 0 ? permakMetersUsed : 0} onChange={(v) => patchDraft({ permakMetersUsed: v })} min={0} max={permakBalanceMeters} allowDecimal step={0.1} maxDecimals={2} showStepper disabled={!canWrite || reworkPanelPcs <= 0} ariaLabel="Meter Kain Permak (m)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
                 </div>
               </div>
 
@@ -304,10 +303,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                     </span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => routePanelReworkToGradeB('kain')} className="min-h-9 rounded-lg bg-red-700 px-3 py-1 text-[11px] font-semibold text-white">
+                    <button type="button" onClick={() => routePanelReworkToGradeB('kain')} className="min-h-11 sm:min-h-10 rounded-lg bg-red-700 px-3 py-1.5 text-[11px] font-semibold text-white">
                       Ke Grade B (Cacat Kain)
                     </button>
-                    <button type="button" onClick={() => routePanelReworkToGradeB('jahit')} className="min-h-9 rounded-lg border border-red-400 bg-white px-3 py-1 text-[11px] font-semibold text-red-800">
+                    <button type="button" onClick={() => routePanelReworkToGradeB('jahit')} className="min-h-11 sm:min-h-10 rounded-lg border border-red-400 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-800">
                       Ke Grade B (Cacat Jahit)
                     </button>
                   </div>
@@ -318,11 +317,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-red-200 bg-red-50/30 p-3.5">
                 <label className="mb-1 block text-xs font-bold text-red-950">Grade B — Cacat Kain</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={gradeBKainPcs} onChange={(e) => patchDraft({ gradeBKainPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-red-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <NumericInput value={gradeBKainPcs} onChange={(v) => patchDraft({ gradeBKainPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Grade B Cacat Kain (Pcs)" inputClassName="rounded-xl border-red-300 font-bold text-[#14171A]" />
               </div>
               <div className="rounded-xl border border-red-200 bg-red-50/30 p-3.5">
                 <label className="mb-1 block text-xs font-bold text-red-950">Grade B — Cacat Jahit</label>
-                <input type="number" min={0} max={uninspectedCap} disabled={!canWrite || uninspectedCap <= 0} value={gradeBJahitPcs} onChange={(e) => patchDraft({ gradeBJahitPcs: toInt(e.target.value) })} className="min-h-11 w-full rounded-xl border border-red-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A]" />
+                <NumericInput value={gradeBJahitPcs} onChange={(v) => patchDraft({ gradeBJahitPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Grade B Cacat Jahit (Pcs)" inputClassName="rounded-xl border-red-300 font-bold text-[#14171A]" />
               </div>
             </div>
 
@@ -359,7 +358,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         </div>
       </div>
 
-      <CustomerReturnQcCard canWrite={canWrite} spks={spks} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
+      <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
 
       <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 

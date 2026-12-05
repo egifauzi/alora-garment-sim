@@ -31,9 +31,13 @@ export const DevFloatingPanel: React.FC = () => {
 
   return (
     <>
-      <div className="no-print fixed bottom-3 right-3 z-50">
+      <div
+        className={`alora-vt-dev no-print fixed bottom-3 z-50 ${
+          open ? 'inset-x-3 sm:inset-x-auto sm:right-3 sm:w-96' : 'right-3'
+        }`}
+      >
         {open ? (
-          <div className="max-h-[80vh] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-alora-gold/50 bg-alora-navy text-white shadow-xl sm:w-96 sm:max-w-sm">
+          <div className="max-h-[80vh] w-full overflow-y-auto rounded-2xl border border-alora-gold/50 bg-alora-navy text-white shadow-xl">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/12 bg-alora-navy px-4 py-3">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-alora-gold-light" />
@@ -49,7 +53,7 @@ export const DevFloatingPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
                 aria-label="Tutup Panel DEV"
               >
                 <X className="h-4 w-4" />
@@ -120,7 +124,7 @@ export const DevFloatingPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3 py-1.5 font-mono text-[11px] font-bold tracking-wider text-alora-gold-light shadow-lg hover:bg-alora-navy-light"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-2 font-mono text-[11px] font-bold tracking-wider text-alora-gold-light shadow-lg hover:bg-alora-navy-light"
           >
             <Terminal className="h-3.5 w-3.5" />
             <span>DEV</span>

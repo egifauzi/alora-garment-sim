@@ -96,16 +96,16 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
       aria-label="Master Pekerja"
     >
       <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-alora-gold" />
+            <Users className="h-4 w-4 shrink-0 text-alora-gold" />
             <h3 className="font-display text-sm font-semibold">Master Pekerja ({workers.length})</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup master pekerja"
-            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -122,7 +122,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                   <button
                     type="button"
                     onClick={() => loadWorker(undefined)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong px-2.5 py-1 text-[11px] font-semibold text-[#14171A]"
+                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong px-3 py-1.5 text-[11px] font-semibold text-[#14171A]"
                   >
                     <Plus className="h-3 w-3" /> Baru
                   </button>
@@ -186,7 +186,8 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#14171A]">Telepon / WA</label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs"
@@ -194,8 +195,13 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-medium text-[#14171A]">
-                <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+              <label className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="h-4 w-4 rounded border-alora-border-strong"
+                />
                 Aktif menerima garapan
               </label>
 
@@ -227,7 +233,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                       <button
                         type="button"
                         onClick={() => loadWorker(w)}
-                        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                        className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                       >
                         <Pencil className="h-3 w-3" /> Edit
                       </button>

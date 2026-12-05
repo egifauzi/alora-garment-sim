@@ -1,5 +1,6 @@
 import React from 'react';
 import { ImagePlus } from 'lucide-react';
+import { NumericInput } from '../../components/shared';
 import type { FabricMotif, FabricType } from '../../types';
 
 interface FabricGrnFieldsGridProps {
@@ -57,12 +58,12 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   return (
     <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
       <div>
-        <div className="mb-1.5 flex items-center justify-between">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <label className="text-xs font-semibold text-[#14171A]">Jenis Bahan</label>
           <button
             type="button"
             onClick={onToggleNewType}
-            className="text-[11px] font-semibold text-alora-navy hover:underline"
+            className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-[11px] font-semibold text-alora-navy hover:bg-white"
           >
             + Bahan Baru
           </button>
@@ -144,38 +145,40 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
         <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
           Batas Stok Minimum (Yard)
         </label>
-        <input
-          type="number"
+        <NumericInput
+          allowDecimal
           min={0}
+          ariaLabel="Batas Stok Minimum Yard"
           value={minStockYards}
-          onChange={(e) => onChangeMinStockYards(Math.max(0, Number(e.target.value)))}
-          className={`${INPUT_CLS} font-mono font-semibold tabular-nums`}
+          onChange={onChangeMinStockYards}
+          inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white"
         />
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-center justify-between gap-1">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
           <label className="text-xs font-semibold text-[#14171A]">
             Harga Beli / Yard (Rp)
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-amber-900">
+          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[11px] font-semibold text-amber-900">
             <input
               type="checkbox"
               checked={pendingFinance}
               onChange={(e) => onChangePendingFinance(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-alora-border-strong"
+              className="h-4 w-4 rounded border-alora-border-strong"
             />
             Menunggu Nota
           </label>
         </div>
-        <input
-          type="number"
+        <NumericInput
           min={0}
           disabled={pendingFinance}
+          allowEmpty={pendingFinance}
           placeholder="0"
-          value={pendingFinance ? '' : pricePerYardRp || ''}
-          onChange={(e) => onChangePricePerYardRp(Math.max(0, Number(e.target.value)))}
-          className={`${INPUT_CLS} font-mono font-semibold tabular-nums disabled:opacity-50`}
+          ariaLabel="Harga Beli per Yard Rp"
+          value={pendingFinance ? null : pricePerYardRp}
+          onChange={onChangePricePerYardRp}
+          inputClassName="rounded-xl bg-alora-linen text-xs font-semibold text-[#14171A] focus:bg-white disabled:opacity-50"
         />
       </div>
 

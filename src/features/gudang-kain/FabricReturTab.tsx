@@ -172,18 +172,19 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 
       {/* Section 2: Daftar Surat Jalan Retur */}
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <h3 className="font-display text-sm font-bold text-[#14171A]">
             Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
           </h3>
-          <span className="text-xs text-[#334155]">
+          <p className="mt-0.5 text-[11px] text-[#334155]">
             Karantina -&gt; Dikirim ke Supplier -&gt; Selesai Retur
-          </span>
+          </p>
         </div>
 
         <SjReturMobileList
           suratJalans={suratJalanReturs}
           fabricRolls={fabricRolls}
+          motifMap={motifMap}
           canWrite={canWrite}
           showFinancials={showFinancials}
           currentUser={currentUser}
@@ -194,6 +195,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
         <SjReturDesktopTable
           suratJalans={suratJalanReturs}
           fabricRolls={fabricRolls}
+          motifMap={motifMap}
           canWrite={canWrite}
           showFinancials={showFinancials}
           currentUser={currentUser}

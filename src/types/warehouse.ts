@@ -76,6 +76,8 @@ export interface InventoryItem {
   currentStock: number;
   minStock: number;
   unitPriceRp: number;
+  /** Optional sample photo per-SKU (Supabase Storage https:// URL or compressed WebP data URI). */
+  photoUrl?: string;
   updatedAt: string;
 }
 
@@ -100,4 +102,5 @@ export interface MinStockAlert {
   minQty: number;
   unit: string;
   deficitQty: number;
+  photoUrl?: string;
 }

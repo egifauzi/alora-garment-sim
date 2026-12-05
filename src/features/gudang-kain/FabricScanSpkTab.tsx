@@ -342,7 +342,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                     {readyRolls.length === 0 ? (
                       <StatusBadge label="Stok Roll di Rak Kosong" tone="danger" />
                     ) : (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
                         {readyRolls.map((r) => (
                           <span
                             key={r.id}

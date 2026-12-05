@@ -1,16 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
+import { FgCustomerReturnFormCard } from './FgCustomerReturnFormCard';
 
 interface FgCustomerReturnTabProps {
   canWrite: boolean;
   onNotify: (ok: boolean, text: string) => void;
 }
-
-const INPUT_CLS =
-  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
 
 export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
   canWrite,
@@ -102,117 +99,32 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
   return (
     <div className="space-y-5">
       {canWrite ? (
-        <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <RotateCcw className="h-4 w-4 text-alora-navy" />
-              <h3 className="font-display text-sm font-bold text-[#14171A]">
-                Catat Paket Retur Pelanggan / COD
-              </h3>
-            </div>
-            <span className="text-xs text-[#334155]">
-              Barang retur diperiksa ulang di modul Produksi QC sebelum siap jual kembali
-            </span>
-          </div>
-
-          {shippedBatches.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#334155]">
-              Belum ada batch terkirim yang dapat dicatat retur.
-            </div>
-          ) : (
-            <form
-              onSubmit={handleOpenConfirm}
-              className="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2 lg:grid-cols-4"
-            >
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                  Batch Asal Pengiriman
-                </label>
-                <select
-                  value={selectedBatchId}
-                  onChange={(e) => {
-                    setSelectedBatchId(e.target.value);
-                    setSelectedOutboundId('');
-                  }}
-                  className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
-                >
-                  {shippedBatches.length === 0 ? (
-                    <option value="">— Belum ada data tersedia —</option>
-                  ) : (
-                    shippedBatches.map((b) => {
-                      const spk = spkMap.get(b.spkId);
-                      const mdl = spk ? modelMap.get(spk.modelId) : undefined;
-                      return (
-                        <option key={b.id} value={b.id}>
-                          {b.batchQr} — {mdl?.modelName ?? b.spkId} (Kirim:{' '}
-                          {b.shippedPcs} Pcs)
-                        </option>
-                      );
-                    })
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                  Referensi Kirim (Opsional)
-                </label>
-                <select
-                  value={selectedOutboundId}
-                  onChange={(e) => setSelectedOutboundId(e.target.value)}
-                  className={`${INPUT_CLS} appearance-none min-w-0 pr-9`}
-                >
-                  <option value="">Umum pada Batch Ini</option>
-                  {matchingOutbounds.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.destination} ({o.qtyPcs} Pcs •{' '}
-                      {formatDateWib(o.shippedAt)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                  Jumlah Retur (Maks {selectedBatch?.shippedPcs ?? 0} Pcs)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={selectedBatch?.shippedPcs ?? 1}
-                  value={qtyPcs}
-                  onChange={(e) => setQtyPcs(Number(e.target.value))}
-                  className={`${INPUT_CLS} font-mono font-bold tabular-nums`}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                  Alasan Retur Pelanggan
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    className={INPUT_CLS}
-                  />
-                  <button
-                    type="submit"
-                    className="min-h-11 sm:min-h-10 shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                  >
-                    Simpan
-                  </button>
-                </div>
-              </div>
-            </form>
-          )}
-        </div>
+        <FgCustomerReturnFormCard
+          shippedBatches={shippedBatches}
+          selectedBatchId={selectedBatchId}
+          selectedBatch={selectedBatch}
+          selectedOutboundId={selectedOutboundId}
+          matchingOutbounds={matchingOutbounds}
+          qtyPcs={qtyPcs}
+          reason={reason}
+          spkMap={spkMap}
+          spkMotifMap={spkMotifMap}
+          modelMap={modelMap}
+          motifMap={motifMap}
+          onSelectBatch={(batchId) => {
+            setSelectedBatchId(batchId);
+            setSelectedOutboundId('');
+          }}
+          onSelectOutbound={setSelectedOutboundId}
+          onChangeQtyPcs={setQtyPcs}
+          onChangeReason={setReason}
+          onSubmit={handleOpenConfirm}
+        />
       ) : null}
 
       {/* Daftar Retur Pelanggan */}
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <h3 className="font-display text-sm font-bold text-[#14171A]">
             Daftar Paket Retur &amp; Status Pemeriksaan QC ({customerReturns.length})
           </h3>

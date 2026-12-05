@@ -1,3 +1,5 @@
+import type { TransitionMode } from '../features/auth/moduleTransition';
+import type { StorageQuotaSnapshot } from '../utils/storageQuota';
 import type {
   ActionResult,
   AuditLogEntry,
@@ -117,7 +119,9 @@ export interface AloraStoreContextValue extends AloraDataset {
   isDevSession: boolean;
   splashReplayCount: number;
   activeTab: NavTabId;
+  tabTransitionMode: TransitionMode;
   setActiveTab: (tab: NavTabId) => void;
+  navigateToTab: (tab: NavTabId) => void;
   loginWithCredentials: (email: string, pinOrPassword: string) => ActionResult<UserProfile>;
   loginAsRole: (roleOrUserId: UserRole | string) => ActionResult<UserProfile>;
   devSwitchRole: (role: UserRole) => ActionResult<UserProfile>;
@@ -128,6 +132,8 @@ export interface AloraStoreContextValue extends AloraDataset {
 
   // Computed live selectors
   minStockAlerts: MinStockAlert[];
+  storageQuota: StorageQuotaSnapshot;
+  storageQuotaExceeded: boolean;
   valuationReport: FactoryValuationReport;
   getValuationByPeriod: (fromDate?: string, toDate?: string) => FactoryValuationReport;
   getPayrollSummary: (fromDate: string, toDate: string, includePaid?: boolean) => PayrollRangeSummary;
@@ -248,6 +254,17 @@ export interface AloraStoreContextValue extends AloraDataset {
     unit: string;
     minStock: number;
     unitPriceRp: number;
+    photoUrl?: string;
+  }) => ActionResult<InventoryItem>;
+  editInventoryItem: (params: {
+    itemId: string;
+    skuCode: string;
+    name: string;
+    category: InventoryCategory;
+    unit: string;
+    minStock: number;
+    unitPriceRp: number;
+    photoUrl?: string | null;
   }) => ActionResult<InventoryItem>;
   recordInventoryTransaction: (params: {
     itemId: string;

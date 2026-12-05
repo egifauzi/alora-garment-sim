@@ -14,7 +14,7 @@ import type {
   WorkerType,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { MasterPekerjaModal } from './MasterPekerjaModal';
 import { OperGarapanModal } from './OperGarapanModal';
@@ -114,6 +114,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
     () => spkMotifs.find((m) => m.id === selectedSpkMotifId) ?? spkMotifs[0],
     [spkMotifs, selectedSpkMotifId]
   );
+  const currentSpk = currentSpkMotif ? spks.find((s) => s.id === currentSpkMotif.spkId) : undefined;
+  const currentModel = currentSpk ? models.find((m) => m.id === currentSpk.modelId) : undefined;
+  const currentMotif = currentSpkMotif ? fabricMotifs.find((f) => f.id === currentSpkMotif.motifId) : undefined;
 
   const remainingSewingQuota = useMemo(
     () => (currentSpkMotif ? getRemainingSewingQuota(currentSpkMotif, sewingAssignments) : 0),
@@ -139,7 +142,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-3.5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-3.5 shadow-2xs sm:px-5">
         <span className="font-display text-sm font-bold text-[#14171A]">
           Distribusi Garapan Penjahit &amp; Kancing
         </span>
@@ -154,7 +157,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2">
               <Shirt className="h-4 w-4 text-alora-navy" />
               <h3 className="font-display text-sm font-bold text-[#14171A]">Bagi Garapan Jahit</h3>
@@ -183,7 +186,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 }
                 setConfirmSewOpen(true);
               }}
-              className="space-y-3.5 p-5"
+              className="space-y-3.5 p-4 sm:p-5"
             >
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
@@ -203,6 +206,29 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                     );
                   })}
                 </select>
+                {currentSpkMotif ? (
+                  <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3 py-2">
+                    <EntityThumbnail
+                      src={currentModel?.samplePhotoUrl}
+                      alt={currentModel?.modelName ?? currentSpk?.spkCode ?? ''}
+                      secondarySrc={currentMotif?.photoUrl}
+                      secondaryAlt={currentMotif?.motifName}
+                      fallbackCode={currentModel?.modelCode ?? currentMotif?.motifCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0 text-xs">
+                      <div className="truncate font-bold text-[#14171A]">
+                        {currentModel?.modelName ?? currentSpk?.spkCode ?? '-'}
+                      </div>
+                      <div className="truncate text-[11px] text-[#334155]">
+                        {currentSpk?.spkCode} •{' '}
+                        {currentMotif
+                          ? `${currentMotif.motifName} (${currentMotif.colorVariant})`
+                          : currentSpkMotif.motifId}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
@@ -224,26 +250,27 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   </select>
                 </div>
                 <div className="sm:col-span-5">
-                  <div className="mb-1 flex items-center justify-between">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label className="text-xs font-semibold text-[#14171A]">Qty (Pcs)</label>
                     {canWrite && remainingSewingQuota > 0 && (
                       <button
                         type="button"
                         onClick={() => setSewQtyPcs(remainingSewingQuota)}
-                        className="font-mono text-[11px] font-bold text-alora-navy underline"
+                        className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 font-mono text-[11px] font-bold text-alora-navy hover:bg-white"
                       >
                         Maks ({remainingSewingQuota})
                       </button>
                     )}
                   </div>
-                  <input
-                    type="number"
+                  <NumericInput
+                    value={sewQtyPcs}
+                    onChange={setSewQtyPcs}
                     min={1}
                     max={Math.max(1, remainingSewingQuota)}
+                    showStepper
                     disabled={!canWrite || remainingSewingQuota <= 0}
-                    value={sewQtyPcs}
-                    onChange={(e) => setSewQtyPcs(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
+                    ariaLabel="Qty Garapan Jahit (Pcs)"
+                    inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
                   />
                 </div>
               </div>
@@ -301,6 +328,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       <ButtoningTrackingTable
         spks={spks}
         spkMotifs={spkMotifs}
+        models={models}
         fabricMotifs={fabricMotifs}
         workers={workers}
         buttoningAssignments={buttoningAssignments}

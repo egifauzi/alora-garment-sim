@@ -27,6 +27,10 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html,
   body {
     overflow-x: clip;
@@ -101,6 +105,18 @@ select::picker-icon {
 select:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Hide native number input spin buttons as a global safety net */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* ============================================================================
@@ -182,17 +198,6 @@ select:disabled {
   -webkit-backdrop-filter: blur(6px) saturate(125%);
 }
 
-@keyframes aloraTabEnter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes aloraModalEnter {
   from {
     opacity: 0;
@@ -202,10 +207,6 @@ select:disabled {
     opacity: 1;
     transform: none;
   }
-}
-
-.alora-tab-enter {
-  animation: aloraTabEnter 240ms var(--ease-out-expo) backwards;
 }
 
 .alora-modal-enter {
@@ -270,7 +271,6 @@ select:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .alora-tab-enter,
   .alora-modal-enter {
     animation: none !important;
     transform: none !important;

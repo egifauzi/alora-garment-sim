@@ -1,0 +1,148 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  commitNumericDraft, formatNumericValue, sanitizeNumericDraft,
+  shouldSyncNumericDraft, stepNumericValue, toggleNumericSign,
+} from './numericInputLogic';
+export * from './numericInputLogic';
+
+export interface NumericInputProps {
+  id?: string;
+  name?: string;
+  value: number | null;
+  onChange: (next: number) => void;
+  onChangeNullable?: (next: number | null) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  allowDecimal?: boolean;
+  maxDecimals?: number;
+  allowNegative?: boolean;
+  allowEmpty?: boolean;
+  emptyFallback?: number;
+  showStepper?: boolean;
+  showSignToggle?: boolean;
+  unitSuffix?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+  className?: string;
+  inputClassName?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
+export const NumericInput: React.FC<NumericInputProps> = ({
+  id, name, value, onChange, onChangeNullable,
+  min, max, step, allowDecimal = false, maxDecimals = 2, allowNegative = false,
+  allowEmpty = false, emptyFallback, showStepper = false, showSignToggle = false,
+  unitSuffix, placeholder, disabled = false, readOnly = false, required = false,
+  ariaLabel, ariaDescribedBy, className = '', inputClassName = '', align,
+}) => {
+  const [draft, setDraft] = useState<string>(() => formatNumericValue(value));
+  const isFocusedRef = useRef<boolean>(false);
+  const lastCommittedRef = useRef<number | null>(value);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (shouldSyncNumericDraft(isFocusedRef.current, value, lastCommittedRef.current)) {
+      setDraft(formatNumericValue(value));
+      lastCommittedRef.current = value;
+    }
+  }, [value]);
+
+  const emitValue = (next: number | null) => {
+    if (next === null) {
+      lastCommittedRef.current = onChangeNullable ? null : 0;
+      if (onChangeNullable) onChangeNullable(null);
+      else onChange(0);
+      return;
+    }
+    lastCommittedRef.current = next;
+    onChange(next);
+    onChangeNullable?.(next);
+  };
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    isFocusedRef.current = true;
+    if (draft === '0') e.currentTarget.select();
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { draft: nextDraft, parsed } = sanitizeNumericDraft(e.target.value, { allowDecimal, maxDecimals, allowNegative });
+    setDraft(nextDraft);
+    emitValue(parsed);
+  };
+
+  const handleBlur = () => {
+    isFocusedRef.current = false;
+    const committed = commitNumericDraft(draft, { min, max, allowDecimal, maxDecimals, allowNegative, allowEmpty, emptyFallback });
+    setDraft(committed.draft);
+    emitValue(committed.value);
+  };
+
+  const handleStep = (direction: 1 | -1) => {
+    if (disabled || readOnly) return;
+    const base = draft.trim() !== '' && Number.isFinite(Number(draft)) ? Number(draft) : value;
+    const next = stepNumericValue(base, direction, { min, max, step, allowDecimal, maxDecimals, allowNegative });
+    setDraft(formatNumericValue(next));
+    emitValue(next);
+  };
+
+  const handleToggleSign = () => {
+    if (disabled || readOnly || !allowNegative) return;
+    const toggled = toggleNumericSign(draft, value, { min, max, allowDecimal, maxDecimals, allowEmpty });
+    setDraft(toggled.draft);
+    emitValue(toggled.value);
+    if (toggled.draft === '-') inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); handleStep(1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); handleStep(-1); }
+  };
+
+  const numericNow = value !== null && Number.isFinite(value) ? value : undefined;
+  const atMin = min !== undefined && numericNow !== undefined && numericNow <= min;
+  const atMax = max !== undefined && numericNow !== undefined && numericNow >= max;
+  const resolvedAlign = align ?? (showStepper ? 'center' : 'left');
+  const alignCls = resolvedAlign === 'right' ? 'text-right' : resolvedAlign === 'center' ? 'text-center' : 'text-left';
+  const btnCls = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen font-mono text-base font-bold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45';
+  const showControls = showStepper || (showSignToggle && allowNegative);
+
+  return (
+    <div className={`${showControls ? 'flex items-stretch gap-1.5' : 'relative flex items-center'} ${className}`.trim()}>
+      {showSignToggle && allowNegative && (
+        <button type="button" onClick={handleToggleSign} disabled={disabled || readOnly}
+          aria-label={ariaLabel ? `Ubah tanda ${ariaLabel}` : 'Ubah tanda positif/negatif'} className={btnCls}>±</button>
+      )}
+      {showStepper && (
+        <button type="button" onClick={() => handleStep(-1)} disabled={disabled || readOnly || atMin}
+          aria-label={ariaLabel ? `Kurangi ${ariaLabel}` : 'Kurangi nilai'} className={btnCls}>−</button>
+      )}
+      <div className="relative flex-1 min-w-0">
+        <input
+          ref={inputRef} id={id} name={name} type="text"
+          inputMode={allowDecimal ? 'decimal' : 'numeric'}
+          autoComplete="off" spellCheck={false} role="spinbutton"
+          aria-label={ariaLabel} aria-describedby={ariaDescribedBy}
+          aria-valuenow={numericNow} aria-valuemin={min} aria-valuemax={max}
+          value={draft} placeholder={placeholder} disabled={disabled} readOnly={readOnly} required={required}
+          onFocus={handleFocus} onChange={handleChange} onBlur={handleBlur} onKeyDown={handleKeyDown}
+          onWheel={(e) => { if (document.activeElement === e.currentTarget) e.currentTarget.blur(); }}
+          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 font-mono text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName}`.trim()}
+        />
+        {unitSuffix && (
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">
+            {unitSuffix}
+          </span>
+        )}
+      </div>
+      {showStepper && (
+        <button type="button" onClick={() => handleStep(1)} disabled={disabled || readOnly || atMax}
+          aria-label={ariaLabel ? `Tambah ${ariaLabel}` : 'Tambah nilai'} className={btnCls}>+</button>
+      )}
+    </div>
+  );
+};

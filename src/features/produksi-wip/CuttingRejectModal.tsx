@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertOctagon, QrCode, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
-import { ConfirmDialog, ScannerModal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
 
 export interface CuttingRejectModalProps {
   canWrite: boolean;
@@ -117,23 +117,23 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
           aria-modal="true"
           aria-label="Retur Roll Cacat ke Karantina"
         >
-          <div className="alora-modal-enter w-full max-w-lg rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-            <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-red-800 px-5 py-3.5 text-white">
+          <div className="alora-modal-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-red-800 px-4 py-3 text-white sm:px-5">
               <div className="flex items-center gap-2">
-                <AlertOctagon className="h-4 w-4 text-amber-200" />
+                <AlertOctagon className="h-4 w-4 shrink-0 text-amber-200" />
                 <h3 className="font-display text-sm font-semibold">Retur Roll Cacat ke Karantina</h3>
               </div>
               <button
                 type="button"
                 onClick={() => onSelectRollForReject(null)}
                 aria-label="Tutup form retur roll cacat"
-                className="rounded-lg p-1.5 text-red-100 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-red-100 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReject} className="space-y-4 p-5">
+            <form onSubmit={handleSubmitReject} className="space-y-4 p-4 sm:p-5">
               <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#14171A]">
@@ -163,20 +163,22 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setYardReturned(selectedRoll.yardInitial)}
-                    className="rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 font-mono text-[11px] font-semibold text-[#14171A]"
+                    className="inline-flex min-h-11 sm:min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 font-mono text-[11px] font-semibold text-[#14171A]"
                   >
                     1 Roll Utuh ({selectedRoll.yardInitial} yd)
                   </button>
                 </div>
-                <input
-                  type="number"
-                  step="0.1"
+                <NumericInput
+                  value={yardReturned}
+                  onChange={setYardReturned}
+                  allowDecimal
+                  step={0.5}
                   min={0.1}
                   max={selectedRoll.yardInitial}
+                  showStepper
                   required
-                  value={yardReturned}
-                  onChange={(e) => setYardReturned(Number(e.target.value))}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none"
+                  ariaLabel="Yard Diretur"
+                  inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A] focus:bg-white"
                 />
                 <div className="mt-2 flex items-center justify-between rounded-xl border border-alora-border bg-alora-stone px-3 py-2 font-mono text-[11px] tabular-nums">
                   <span className="text-[#334155]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
@@ -192,7 +194,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => setDefectCategory(preset)}
-                      className={`min-h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                      className={`min-h-11 sm:min-h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                         defectCategory === preset
                           ? 'border-red-700 bg-red-700 text-white'
                           : 'border-alora-border-strong bg-alora-linen text-[#14171A]'

@@ -34,7 +34,7 @@ export const PayrollBoronganPage: React.FC = () => {
     adjustPieceRateLedgerRow,
     commitPayrollRun,
     upsertWorker,
-    setActiveTab,
+    navigateToTab,
   } = useAloraStore();
 
   const initialDates = useMemo(() => {
@@ -103,7 +103,7 @@ export const PayrollBoronganPage: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => navigateToTab('dashboard')}
               className="mt-4 min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               Kembali ke Dashboard
@@ -126,7 +126,7 @@ export const PayrollBoronganPage: React.FC = () => {
         {hasRoleCapability(currentUser, 'owner') && (
           <button
             type="button"
-            onClick={() => setActiveTab('pengaturan')}
+            onClick={() => navigateToTab('pengaturan')}
             className="mt-4 min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
           >
             Buka Pengaturan &amp; User
@@ -197,7 +197,7 @@ export const PayrollBoronganPage: React.FC = () => {
           }`}
         >
           <span>{feedback.message}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="ml-4 text-[11px] font-semibold underline">
+          <button type="button" onClick={() => setFeedback(null)} className="ml-3 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold underline">
             Tutup
           </button>
         </div>
@@ -205,38 +205,40 @@ export const PayrollBoronganPage: React.FC = () => {
 
       <section className="space-y-4 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <label htmlFor="payroll-from-date" className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]">
-                <Calendar className="h-3.5 w-3.5 text-alora-navy" /> Dari Tanggal (WIB)
-              </label>
-              <input
-                id="payroll-from-date"
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="min-h-11 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div>
-              <label htmlFor="payroll-to-date" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Sampai Tanggal (WIB)</label>
-              <input
-                id="payroll-to-date"
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="min-h-11 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 font-mono text-xs tabular-nums"
-              />
+          <div className="flex w-full flex-wrap items-end gap-3 lg:w-auto">
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-end">
+              <div className="min-w-0">
+                <label htmlFor="payroll-from-date" className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-alora-navy" /> Dari Tanggal (WIB)
+                </label>
+                <input
+                  id="payroll-from-date"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="payroll-to-date" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Sampai Tanggal (WIB)</label>
+                <input
+                  id="payroll-to-date"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                />
+              </div>
             </div>
 
             <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-alora-linen p-1 text-xs">
-              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white">
+              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white sm:min-h-10">
                 Semua Belum Lunas
               </button>
-              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white">
+              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white sm:min-h-10">
                 7 Hari
               </button>
-              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-10 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white">
+              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#334155] hover:bg-white sm:min-h-10">
                 Bulan Ini
               </button>
             </div>
@@ -310,7 +312,7 @@ export const PayrollBoronganPage: React.FC = () => {
         )}
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="Pekerja Aktif Periode Ini"
           value={`${activeWorkerIds.size} Orang`}
@@ -334,6 +336,7 @@ export const PayrollBoronganPage: React.FC = () => {
           value={formatRp(unpaidSummary.grandTotalRp, currentUser)}
           sublabel={`${unpaidSummary.rowIds.length} baris siap dikunci lunas`}
           accent="gold"
+          className="col-span-2 sm:col-span-1"
         />
       </div>
 

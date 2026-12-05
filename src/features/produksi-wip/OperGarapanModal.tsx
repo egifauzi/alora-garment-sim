@@ -10,7 +10,7 @@ import type {
   Worker,
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, NumericInput } from '../../components/shared';
 
 export interface OperGarapanModalProps {
   sourceAssignment: SewingAssignment | null;
@@ -91,17 +91,17 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
       aria-modal="true"
       aria-label="Oper Sisa Garapan"
     >
-      <div className="alora-modal-enter w-full max-w-md rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+      <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
-            <ArrowRightLeft className="h-4 w-4 text-alora-gold" />
+            <ArrowRightLeft className="h-4 w-4 shrink-0 text-alora-gold" />
             <h3 className="font-display text-sm font-semibold">Oper Sisa Garapan</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup form oper sisa garapan"
-            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -113,7 +113,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
             if (!targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable) return;
             setConfirmOpen(true);
           }}
-          className="space-y-3.5 p-5"
+          className="space-y-3.5 p-4 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
             <div>
@@ -147,14 +147,16 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Dioper (Pcs)</label>
-            <input
-              type="number"
-              min={1}
-              max={maxTransferable}
-              required
+            <NumericInput
               value={transferPcs}
-              onChange={(e) => setTransferPcs(Math.min(maxTransferable, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
-              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-sm font-bold tabular-nums"
+              onChange={setTransferPcs}
+              min={1}
+              max={Math.max(1, maxTransferable)}
+              showStepper
+              required
+              disabled={maxTransferable <= 0}
+              ariaLabel="Jumlah Dioper (Pcs)"
+              inputClassName="rounded-xl bg-alora-linen font-bold text-[#14171A]"
             />
           </div>
 
@@ -174,7 +176,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={maxTransferable <= 0 || !targetWorkerId}
+              disabled={maxTransferable <= 0 || !targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable}
               className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45"
             >
               Konfirmasi Oper

@@ -142,37 +142,43 @@ export const SpkKoordinatorPage: React.FC = () => {
       </div>
 
       {/* Mobile-First Horizontal Sub-Tab Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-alora-border bg-white p-1.5 shadow-2xs">
-        {navItems.map((item) => {
-          const active = subTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setSubTab(item.id);
-                setFeedback(null);
-              }}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                active
-                  ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
-                  : 'text-[#334155] hover:bg-alora-linen'
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              {typeof item.badge === 'number' && (
-                <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                    active ? 'bg-white/20 text-white' : 'bg-alora-linen text-[#14171A]'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="relative overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 pr-6 md:pr-1.5">
+          {navItems.map((item) => {
+            const active = subTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSubTab(item.id);
+                  setFeedback(null);
+                }}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'border-b-2 border-b-alora-gold bg-alora-navy text-white'
+                    : 'text-[#334155] hover:bg-alora-linen'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-alora-linen text-[#14171A]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent md:hidden"
+        />
       </div>
 
       {feedback && (
@@ -190,7 +196,7 @@ export const SpkKoordinatorPage: React.FC = () => {
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="Tutup notifikasi"
-            className="rounded-lg p-1 hover:bg-black/5"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
           >
             <X className="h-4 w-4" />
           </button>

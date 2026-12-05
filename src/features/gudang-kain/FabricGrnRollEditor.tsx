@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { NumericInput, StatusBadge } from '../../components/shared';
 import type { FabricType, RepeatOrderResolution } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { padRollNum } from './fabricUiHelpers';
@@ -125,7 +125,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
           {resolution.reason}
         </p>
 
-        <label className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-alora-border bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]">
+        <label className="mt-3 inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-alora-border bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]">
           <input
             type="checkbox"
             checked={forceNewLot}
@@ -152,7 +152,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
             onClick={() =>
               onChangeRollYards((prev) => [...prev, prev[prev.length - 1] ?? 100])
             }
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-gold-muted"
+            className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-gold-muted"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Tambah Roll</span>
@@ -165,9 +165,9 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-alora-border bg-white p-2"
+                className="rounded-xl border border-alora-border bg-white p-2.5"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span className="font-mono text-[10px] font-bold text-[#334155]">
                     {padRollNum(rollNo)}
                   </span>
@@ -178,28 +178,27 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                         onChangeRollYards((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label={`Hapus roll ${padRollNum(rollNo)}`}
-                      className="rounded p-0.5 text-[#526071] hover:text-red-700"
+                      className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-[#526071] hover:bg-red-50 hover:text-red-700"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                     </button>
                   ) : null}
                 </div>
-                <div className="mt-1 flex items-center gap-1">
-                  <input
-                    type="number"
+                <div className="mt-1.5">
+                  <NumericInput
+                    allowDecimal
+                    step={0.5}
                     min={1}
-                    step="0.5"
-                    aria-label={`Panjang yard roll ${padRollNum(rollNo)}`}
+                    unitSuffix="Yd"
+                    ariaLabel={`Panjang yard roll ${padRollNum(rollNo)}`}
                     value={yd}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
+                    onChange={(next) =>
                       onChangeRollYards((prev) =>
-                        prev.map((item, i) => (i === idx ? val : item))
-                      );
-                    }}
-                    className="w-full font-mono text-sm font-bold tabular-nums text-[#14171A] focus:outline-none"
+                        prev.map((item, i) => (i === idx ? next : item))
+                      )
+                    }
+                    inputClassName="min-h-11 px-2.5 py-2 text-sm font-bold text-[#14171A]"
                   />
-                  <span className="text-[11px] font-medium text-[#334155]">Yd</span>
                 </div>
               </div>
             );

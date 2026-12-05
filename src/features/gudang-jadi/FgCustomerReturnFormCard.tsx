@@ -1,0 +1,197 @@
+import React from 'react';
+import { RotateCcw } from 'lucide-react';
+import { EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import type {
+  FabricMotif,
+  FinishedGoodsBatch,
+  MasterModel,
+  OutboundLog,
+  ProductionSpk,
+  SpkMotifItem,
+} from '../../types';
+import { formatDateWib } from '../../utils/formatters';
+
+interface FgCustomerReturnFormCardProps {
+  shippedBatches: FinishedGoodsBatch[];
+  selectedBatchId: string;
+  selectedBatch: FinishedGoodsBatch | null;
+  selectedOutboundId: string;
+  matchingOutbounds: OutboundLog[];
+  qtyPcs: number;
+  reason: string;
+  spkMap: Map<string, ProductionSpk>;
+  spkMotifMap: Map<string, SpkMotifItem>;
+  modelMap: Map<string, MasterModel>;
+  motifMap: Map<string, FabricMotif>;
+  onSelectBatch: (batchId: string) => void;
+  onSelectOutbound: (outboundId: string) => void;
+  onChangeQtyPcs: (qty: number) => void;
+  onChangeReason: (reason: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+}
+
+const INPUT_CLS =
+  'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:bg-white focus:outline-none';
+
+export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> = ({
+  shippedBatches,
+  selectedBatchId,
+  selectedBatch,
+  selectedOutboundId,
+  matchingOutbounds,
+  qtyPcs,
+  reason,
+  spkMap,
+  spkMotifMap,
+  modelMap,
+  motifMap,
+  onSelectBatch,
+  onSelectOutbound,
+  onChangeQtyPcs,
+  onChangeReason,
+  onSubmit,
+}) => {
+  const selSpk = selectedBatch ? spkMap.get(selectedBatch.spkId) : undefined;
+  const selModel = selSpk ? modelMap.get(selSpk.modelId) : undefined;
+  const selSm = selectedBatch ? spkMotifMap.get(selectedBatch.spkMotifId) : undefined;
+  const selMotif = selSm ? motifMap.get(selSm.motifId) : undefined;
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-2">
+          <RotateCcw className="h-4 w-4 text-alora-navy" />
+          <h3 className="font-display text-sm font-bold text-[#14171A]">
+            Catat Paket Retur Pelanggan / COD
+          </h3>
+        </div>
+        <p className="mt-0.5 text-[11px] text-[#334155]">
+          Barang retur diperiksa ulang di modul Produksi QC sebelum siap jual kembali
+        </p>
+      </div>
+
+      {shippedBatches.length === 0 ? (
+        <div className="p-6 text-center text-xs text-[#334155]">
+          Belum ada batch terkirim yang dapat dicatat retur.
+        </div>
+      ) : (
+        <div className="space-y-3.5 p-4 sm:p-5">
+          <form
+            onSubmit={onSubmit}
+            className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Batch Asal Pengiriman
+              </label>
+              <select
+                value={selectedBatchId}
+                onChange={(e) => onSelectBatch(e.target.value)}
+                className={`${INPUT_CLS} appearance-none min-w-0 pr-9 font-medium`}
+              >
+                {shippedBatches.map((b) => {
+                  const spk = spkMap.get(b.spkId);
+                  const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+                  return (
+                    <option key={b.id} value={b.id}>
+                      {b.batchQr} — {mdl?.modelName ?? b.spkId} (Kirim:{' '}
+                      {b.shippedPcs} Pcs)
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Referensi Kirim (Opsional)
+              </label>
+              <select
+                value={selectedOutboundId}
+                onChange={(e) => onSelectOutbound(e.target.value)}
+                className={`${INPUT_CLS} appearance-none min-w-0 pr-9`}
+              >
+                <option value="">Umum pada Batch Ini</option>
+                {matchingOutbounds.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.destination} ({o.qtyPcs} Pcs • {formatDateWib(o.shippedAt)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Jumlah Retur (Maks {selectedBatch?.shippedPcs ?? 0} Pcs)
+              </label>
+              <NumericInput
+                showStepper
+                min={1}
+                max={selectedBatch?.shippedPcs ?? 1}
+                ariaLabel="Jumlah Retur Pelanggan Pcs"
+                value={qtyPcs}
+                onChange={onChangeQtyPcs}
+                inputClassName="rounded-xl bg-alora-linen px-2 text-xs font-bold text-[#14171A] focus:bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Alasan Retur Pelanggan
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => onChangeReason(e.target.value)}
+                  className={INPUT_CLS}
+                />
+                <button
+                  type="submit"
+                  className="min-h-11 sm:min-h-10 w-full shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:w-auto"
+                >
+                  Simpan
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {selectedBatch ? (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen/70 px-3.5 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <EntityThumbnail
+                  src={selModel?.samplePhotoUrl}
+                  alt={selModel?.modelName ?? selectedBatch.spkId}
+                  secondarySrc={selMotif?.photoUrl}
+                  secondaryAlt={selMotif?.motifName}
+                  fallbackCode={selModel?.modelCode ?? selectedBatch.batchQr}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-bold text-[#14171A]">
+                    {selModel?.modelName ?? selectedBatch.spkId}
+                  </div>
+                  <div className="truncate text-[11px] text-[#334155]">
+                    {selectedBatch.batchQr} • {selSpk?.spkCode ?? '-'} •{' '}
+                    {selMotif
+                      ? `${selMotif.motifName} (${selMotif.colorVariant})`
+                      : selectedBatch.spkMotifId}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                <StatusBadge
+                  label={`Grade ${selectedBatch.grade}`}
+                  tone={selectedBatch.grade === 'A' ? 'navy' : 'warning'}
+                />
+                <span className="font-extrabold text-alora-navy">
+                  Terkirim {selectedBatch.shippedPcs} Pcs
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+};

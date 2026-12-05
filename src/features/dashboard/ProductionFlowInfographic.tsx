@@ -77,10 +77,11 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
       </div>
 
       <div className="p-4 sm:p-5">
-        <div className="flex flex-col lg:flex-row lg:items-stretch">
+        <div className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-row lg:items-stretch lg:gap-0">
           {stages.map((stage, idx) => {
             const Icon = stage.icon;
             const canJump = allowedTabs.includes(stage.targetTab);
+            const isLast = idx === stages.length - 1;
 
             const cardInner = (
               <>
@@ -88,16 +89,16 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                   <span className="font-mono text-[11px] font-bold text-[#7A5326]">
                     TAHAP {stage.stepNum}
                   </span>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light sm:h-9 sm:w-9">
                     <Icon className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="mt-2.5 text-xs font-bold text-[#14171A]">{stage.label}</div>
-                <div className="mt-1 font-mono text-xl font-extrabold tabular-nums text-alora-navy">
+                <div className="mt-2 text-xs font-bold text-[#14171A] sm:mt-2.5">{stage.label}</div>
+                <div className="mt-1 font-mono text-lg font-extrabold tabular-nums text-alora-navy sm:text-xl">
                   {stage.value}
                   <span className="text-xs font-semibold text-[#334155]">{stage.suffix}</span>
                 </div>
-                <div className="mt-1.5 text-[11px] leading-snug text-[#334155]">
+                <div className="mt-1 text-[11px] leading-snug text-[#334155] sm:mt-1.5">
                   {stage.sublabel}
                 </div>
               </>
@@ -109,53 +110,40 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                   <button
                     type="button"
                     onClick={() => onNavigateTab(stage.targetTab)}
-                    className="flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/60 p-3.5 text-left transition-colors hover:border-alora-gold hover:bg-alora-linen"
+                    className={`flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/60 p-3 text-left transition-colors hover:border-alora-gold hover:bg-alora-linen sm:p-3.5 ${
+                      isLast ? 'col-span-2 lg:col-span-1' : ''
+                    }`}
                   >
                     {cardInner}
                   </button>
                 ) : (
-                  <div className="flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/40 p-3.5">
+                  <div
+                    className={`flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen/40 p-3 sm:p-3.5 ${
+                      isLast ? 'col-span-2 lg:col-span-1' : ''
+                    }`}
+                  >
                     {cardInner}
                   </div>
                 )}
 
-                {idx < stages.length - 1 && (
-                  <>
-                    <div aria-hidden="true" className="hidden shrink-0 items-center justify-center px-1 lg:flex">
-                      <svg width="36" height="24" viewBox="0 0 40 24" fill="none">
-                        <path
-                          d="M4 12 H34"
-                          stroke="#B5895A"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M29 7 L35 12 L29 17"
-                          stroke="#0B1D3A"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </div>
-                    <div aria-hidden="true" className="flex items-center justify-center py-1 lg:hidden">
-                      <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
-                        <path
-                          d="M12 2 V16"
-                          stroke="#B5895A"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M8 13 L12 17 L16 13"
-                          stroke="#0B1D3A"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </div>
-                  </>
+                {!isLast && (
+                  <div aria-hidden="true" className="hidden shrink-0 items-center justify-center px-1 lg:flex">
+                    <svg width="36" height="24" viewBox="0 0 40 24" fill="none">
+                      <path
+                        d="M4 12 H34"
+                        stroke="#B5895A"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M29 7 L35 12 L29 17"
+                        stroke="#0B1D3A"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
                 )}
               </React.Fragment>
             );

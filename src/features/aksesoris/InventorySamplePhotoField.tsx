@@ -1,0 +1,246 @@
+import React, { useRef, useState } from 'react';
+import { AlertTriangle, Camera, HardDrive, Trash2 } from 'lucide-react';
+import {
+  EntityThumbnail,
+  getInventoryCategoryIconUri,
+} from '../../components/shared';
+import type { InventoryCategory } from '../../types';
+import {
+  compressInventorySamplePhoto,
+  INVENTORY_SAMPLE_MAX_DIMENSION,
+  INVENTORY_SAMPLE_TARGET_BYTES,
+} from '../../utils/imageCompressor';
+import type { StorageQuotaSnapshot } from '../../utils/storageQuota';
+
+interface InventorySamplePhotoFieldProps {
+  photoUrl: string;
+  onChangePhotoUrl: (nextUrl: string) => void;
+  category: InventoryCategory;
+  skuCode: string;
+  itemName: string;
+  storageQuota: StorageQuotaSnapshot;
+  storageQuotaExceeded: boolean;
+}
+
+function formatKb(bytes: number): string {
+  const kb = Math.max(0, Math.round(bytes / 1024));
+  return `${kb.toLocaleString('id-ID')} KB`;
+}
+
+export const InventorySamplePhotoField: React.FC<
+  InventorySamplePhotoFieldProps
+> = ({
+  photoUrl,
+  onChangePhotoUrl,
+  category,
+  skuCode,
+  itemName,
+  storageQuota,
+  storageQuotaExceeded,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [compressing, setCompressing] = useState(false);
+  const [sizeInfo, setSizeInfo] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const isNearQuota = storageQuota.level !== 'safe' || storageQuotaExceeded;
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setErrorMsg(null);
+    setCompressing(true);
+    try {
+      const result = await compressInventorySamplePhoto(file);
+      onChangePhotoUrl(result.dataUrl);
+      const targetNote =
+        result.sizeBytes > INVENTORY_SAMPLE_TARGET_BYTES
+          ? ' (ukuran di atas target 25 KB)'
+          : '';
+      setSizeInfo(
+        `~${formatKb(result.sizeBytes)} WebP (${result.width}x${result.height}px)${targetNote}`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memproses foto sampel barang.'
+      );
+    } finally {
+      setCompressing(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen p-3">
+      <div className="flex items-start gap-3">
+        <EntityThumbnail
+          src={photoUrl || undefined}
+          fallbackSrc={getInventoryCategoryIconUri(category)}
+          alt={itemName || skuCode || 'Foto sampel barang'}
+          fallbackCode={skuCode || category}
+          size="lg"
+        />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="text-xs font-semibold text-[#14171A]">
+            Foto Sampel per-SKU (Opsional)
+          </div>
+          <p className="text-[11px] leading-relaxed text-[#334155]">
+            Cukup 1 foto per SKU untuk membedakan kancing, benang, atau label
+            serupa. Otomatis dikompres ke WebP {INVENTORY_SAMPLE_MAX_DIMENSION}
+            px. Kosongkan untuk ikon kategori otomatis (0 byte).
+          </p>
+          {sizeInfo ? (
+            <div className="font-mono text-[11px] font-semibold tabular-nums text-emerald-800">
+              Tersimpan: {sizeInfo}
+            </div>
+          ) : photoUrl ? (
+            <div className="font-mono text-[11px] text-[#334155]">
+              {photoUrl.startsWith('http')
+                ? 'Sumber: URL Storage'
+                : 'Sumber: Foto Sampel WebP'}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          className="hidden"
+          aria-label="Unggah Foto Sampel per-SKU"
+        />
+        <button
+          type="button"
+          disabled={compressing}
+          onClick={() => fileInputRef.current?.click()}
+          className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-navy disabled:opacity-50"
+        >
+          <Camera className="h-3.5 w-3.5 text-alora-gold-ink" />
+          <span>
+            {compressing
+              ? 'Mengompres WebP...'
+              : photoUrl
+              ? 'Ganti Foto Sampel'
+              : 'Unggah Foto Sampel'}
+          </span>
+        </button>
+
+        {photoUrl ? (
+          <button
+            type="button"
+            onClick={() => {
+              onChangePhotoUrl('');
+              setSizeInfo(null);
+              setErrorMsg(null);
+            }}
+            className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Hapus Foto</span>
+          </button>
+        ) : null}
+      </div>
+
+      {errorMsg ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] font-medium text-red-800">
+          {errorMsg}
+        </div>
+      ) : null}
+
+      {isNearQuota ? (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-950">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+          <span>
+            {storageQuotaExceeded
+              ? 'Penyimpanan lokal browser penuh. Hapus foto sampel yang tidak perlu atau aktifkan URL Supabase Storage.'
+              : `Penyimpanan lokal terpakai ${storageQuota.usagePercent}%. Foto bersifat opsional per-SKU — gunakan hanya untuk item yang mirip secara visual.`}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+interface StorageQuotaStatusBarProps {
+  quota: StorageQuotaSnapshot;
+  exceeded: boolean;
+}
+
+export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
+  quota,
+  exceeded,
+}) => {
+  const isCritical = exceeded || quota.level === 'critical';
+  const isWarning = !isCritical && quota.level === 'warning';
+  const barPercent = Math.min(100, Math.max(2, quota.usagePercent));
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-3.5 py-2.5 text-xs">
+        <div className="flex items-center gap-2 text-[#14171A]">
+          <HardDrive
+            className={`h-4 w-4 shrink-0 ${
+              isCritical
+                ? 'text-red-700'
+                : isWarning
+                ? 'text-amber-700'
+                : 'text-alora-navy'
+            }`}
+          />
+          <span className="font-semibold">Indikator Penyimpanan Lokal</span>
+        </div>
+        <div className="flex flex-1 items-center justify-end gap-3 sm:max-w-sm">
+          <div className="h-2 w-24 overflow-hidden rounded-full bg-alora-linen sm:w-32">
+            <div
+              style={{ width: `${barPercent}%` }}
+              className={`h-full rounded-full transition-all ${
+                isCritical
+                  ? 'bg-red-600'
+                  : isWarning
+                  ? 'bg-amber-500'
+                  : 'bg-alora-navy'
+              }`}
+            />
+          </div>
+          <span className="whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-[#334155]">
+            {formatKb(quota.usedBytes)} / {formatKb(quota.quotaBytes)} •{' '}
+            {quota.usagePercent}%
+          </span>
+        </div>
+      </div>
+
+      {isCritical || isWarning ? (
+        <div
+          role="alert"
+          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs ${
+            isCritical
+              ? 'border-red-300 bg-red-50 text-red-900'
+              : 'border-amber-300 bg-amber-50 text-amber-950'
+          }`}
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="space-y-0.5">
+            <div className="font-semibold">
+              {exceeded
+                ? 'Kuota Penyimpanan Lokal Penuh — Perubahan Terbaru Belum Tersimpan di Browser'
+                : isCritical
+                ? 'Penyimpanan Lokal Hampir Penuh (>= 90%)'
+                : 'Penggunaan Penyimpanan Lokal Mendekati Batas (>= 75%)'}
+            </div>
+            <p className="text-[11px] leading-relaxed">
+              Foto sampel bersifat opsional per-SKU (barang generik cukup memakai
+              ikon kategori 0 byte) dan skema data siap berpindah ke URL
+              Supabase Storage saat Go-Live.
+            </p>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};

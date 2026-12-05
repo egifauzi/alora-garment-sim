@@ -2,16 +2,18 @@ import React from 'react';
 import type {
   ButtoningAssignment,
   FabricMotif,
+  MasterModel,
   ProductionSpk,
   QcInspection,
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface ButtoningTrackingTableProps {
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
+  models?: MasterModel[];
   fabricMotifs: FabricMotif[];
   workers: Worker[];
   buttoningAssignments: ButtoningAssignment[];
@@ -21,6 +23,7 @@ export interface ButtoningTrackingTableProps {
 export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
   spks,
   spkMotifs,
+  models,
   fabricMotifs,
   workers,
   buttoningAssignments,
@@ -40,6 +43,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
         <div className="divide-y divide-alora-border md:hidden">
           {buttoningAssignments.map((ba) => {
             const spk = spks.find((s) => s.id === ba.spkId);
+            const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
             const sm = spkMotifs.find((m) => m.id === ba.spkMotifId);
             const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
             const opLubang = workers.find((w) => w.id === ba.lubangWorkerId);
@@ -51,10 +55,25 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
 
             return (
               <div key={ba.id} className="space-y-1.5 p-4 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-alora-navy">
-                    {spk?.spkCode} — {mtf?.motifName}
-                  </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={mdl ? mdl.samplePhotoUrl : mtf?.photoUrl}
+                      alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? ''}
+                      secondarySrc={mdl ? mtf?.photoUrl : undefined}
+                      secondaryAlt={mdl ? mtf?.motifName : undefined}
+                      fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate font-mono font-bold text-alora-navy">
+                        {spk?.spkCode} — {mtf?.motifName}
+                      </div>
+                      {mdl ? (
+                        <div className="truncate text-[11px] font-medium text-[#14171A]">{mdl.modelName}</div>
+                      ) : null}
+                    </div>
+                  </div>
                   <StatusBadge
                     label={stillAtButtoning ? 'Sedang di Proses Kancing' : 'Lanjut QC'}
                     tone={stillAtButtoning ? 'warning' : 'success'}
@@ -88,6 +107,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
             <tbody className="divide-y divide-alora-border">
               {buttoningAssignments.map((ba) => {
                 const spk = spks.find((s) => s.id === ba.spkId);
+                const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((m) => m.id === ba.spkMotifId);
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
                 const opLubang = workers.find((w) => w.id === ba.lubangWorkerId);
@@ -100,8 +120,25 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                 return (
                   <tr key={ba.id} className="hover:bg-alora-linen/40">
                     <td className="px-4 py-2.5">
-                      <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>{' '}
-                      <span className="text-[#14171A]">{mtf?.motifName}</span>
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mdl ? mdl.samplePhotoUrl : mtf?.photoUrl}
+                          alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? ''}
+                          secondarySrc={mdl ? mtf?.photoUrl : undefined}
+                          secondaryAlt={mdl ? mtf?.motifName : undefined}
+                          fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div>
+                            <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>{' '}
+                            <span className="text-[#14171A]">{mtf?.motifName}</span>
+                          </div>
+                          {mdl ? (
+                            <div className="text-[11px] text-[#334155]">{mdl.modelName}</div>
+                          ) : null}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5">
                       <StatusBadge

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FileCheck2 } from 'lucide-react';
-import { ConfirmDialog, PrintA4Modal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput, PrintA4Modal, StatusBadge } from '../../components/shared';
 import type {
   ActionResult,
   FabricMotif,
@@ -61,7 +61,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
     const pending = fabricRolls.filter((r) => r.priceStatus === 'pending_finance');
     const grouped = new Map<
       string,
-      { key: string; motifLabel: string; supplierName: string; rolls: FabricRoll[] }
+      { key: string; motif?: FabricMotif; motifLabel: string; supplierName: string; rolls: FabricRoll[] }
     >();
     for (const r of pending) {
       const m = motifMap.get(r.motifId);
@@ -72,6 +72,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
       } else {
         grouped.set(key, {
           key,
+          motif: m,
           motifLabel: m ? `${m.motifCode} — ${m.motifName} (${m.colorVariant})` : r.motifId,
           supplierName: r.supplierName,
           rolls: [r],
@@ -143,24 +144,39 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                     key={grp.key}
                     className="flex flex-col gap-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div>
-                      <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
-                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
-                        Supplier: {grp.supplierName} • {grp.rolls.length} roll (
-                        {formatQty(totalYards, 'yd')})
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={grp.motif?.photoUrl}
+                        alt={grp.motif?.motifName ?? grp.motifLabel}
+                        fallbackCode={grp.motif?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
+                        <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                          Supplier: {grp.supplierName} • {grp.rolls.length} roll (
+                          {formatQty(totalYards, 'yd')})
+                        </div>
                       </div>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <input
-                        type="number"
+                      <NumericInput
+                        value={rawVal === '' ? null : Number(rawVal)}
+                        allowEmpty
                         min={1}
                         placeholder="Harga / Yard (Rp)"
-                        aria-label={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
-                        value={rawVal}
-                        onChange={(e) =>
-                          setPriceInputs((prev) => ({ ...prev, [grp.key]: e.target.value }))
+                        ariaLabel={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
+                        onChange={(next) =>
+                          setPriceInputs((prev) => ({ ...prev, [grp.key]: String(next) }))
                         }
-                        className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 font-mono text-xs tabular-nums focus:border-alora-navy focus:bg-white focus:outline-none sm:w-44"
+                        onChangeNullable={(next) =>
+                          setPriceInputs((prev) => ({
+                            ...prev,
+                            [grp.key]: next === null ? '' : String(next),
+                          }))
+                        }
+                        className="w-full sm:w-44"
+                        inputClassName="rounded-xl bg-alora-linen px-3.5 text-xs focus:bg-white"
                       />
                       <button
                         type="button"
