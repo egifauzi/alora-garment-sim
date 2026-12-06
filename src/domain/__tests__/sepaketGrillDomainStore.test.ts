@@ -118,8 +118,8 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     const kaya = createRichDemoAloraState();
     const owner = kaya.users.find((u) => u.role === 'owner')!;
     const kayaHtml = renderWithStore(kaya, 'owner', 'kaya', React.createElement(LaporanValuasiPage));
-    expect(kayaHtml).toContain(formatRp(80_780_819, owner));
-    expect(kayaHtml).toContain(formatRp(53_263_000, owner));
+    expect(kayaHtml).toContain(formatRp(85_920_819, owner));
+    expect(kayaHtml).toContain(formatRp(58_403_000, owner));
     expect(kayaHtml).toContain(formatRp(27_517_819, owner));
     expect(kayaHtml).not.toContain(formatRp(62_038_000, owner));
 

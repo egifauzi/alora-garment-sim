@@ -162,12 +162,12 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
       shippedCogsRp: 5_272_721,
       totalSpkAccountedRp: 41_565_540,
       rawFabricInStockRp: 38_720_000,
-      accessoriesInStockRp: 5_768_000,
+      accessoriesInStockRp: 10_908_000,
       fabricAssetRp: 47_495_000,
-      accAssetRp: 5_768_000,
+      accAssetRp: 10_908_000,
       wipAssetRp: 20_088_270,
       fgAssetRp: 7_429_549,
-      totalFactoryAssetRp: 80_780_819,
+      totalFactoryAssetRp: 85_920_819,
     });
 
     expect(report.unallocatedFloorSuppliesRp).toBe(276_000);
@@ -194,7 +194,7 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
       React.createElement(DashboardPage)
     );
     expect(dashboardHtml).toContain('Unit Seimbang 100%');
-    expect(dashboardHtml).toContain(formatRp(80_780_819, kaya.users[0]));
+    expect(dashboardHtml).toContain(formatRp(85_920_819, kaya.users[0]));
   });
 
   it('(c) satisfies every volume & lifecycle stage coverage minimum across master, rolls, SPKs, FG, 2-stage retur, floor & payroll', () => {
@@ -204,9 +204,9 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(kaya.models).toHaveLength(7);
     expect(kaya.fabricTypes).toHaveLength(5);
     expect(kaya.fabricMotifs).toHaveLength(14);
-    expect(kaya.workers).toHaveLength(12);
-    expect(kaya.inventoryItems).toHaveLength(10);
-    expect(kaya.fabricMotifs.filter((m) => m.photoUrl === '')).toHaveLength(2);
+    expect(kaya.workers).toHaveLength(21);
+    expect(kaya.inventoryItems).toHaveLength(17);
+    expect(kaya.fabricMotifs.filter((m) => m.photoUrl === '')).toHaveLength(0);
     expect(kaya.inventoryItems.filter((i) => !i.photoUrl)).toHaveLength(2);
     for (const url of [
       ...kaya.models.map((m) => m.samplePhotoUrl),
@@ -315,7 +315,7 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(kaya.wasteLogs).toHaveLength(5);
     expect(kaya.remnantPermakStocks).toHaveLength(6);
     expect(kaya.remnantPermakTxs).toHaveLength(8);
-    expect(kaya.inventoryTransactions).toHaveLength(34);
+    expect(kaya.inventoryTransactions).toHaveLength(41);
     for (const item of kaya.inventoryItems) {
       const stockFromTxs = kaya.inventoryTransactions
         .filter((t) => t.itemId === item.id)
@@ -340,7 +340,7 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(evaluateDataset(ringkas1).buckets.totalFactoryAssetRp).toBe(
       19_834_200
     );
-    expect(evaluateDataset(kaya1).buckets.totalFactoryAssetRp).toBe(80_780_819);
+    expect(evaluateDataset(kaya1).buckets.totalFactoryAssetRp).toBe(85_920_819);
   });
 
   it('(e) renders DevFloatingPanel with both Dataset Ringkas (Baseline) and Dataset Demo Kaya options', () => {

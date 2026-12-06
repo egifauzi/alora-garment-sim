@@ -135,6 +135,13 @@ export const RICH_INVENTORY_ITEMS: InventoryItem[] = [
   { id: 'inv-karung-bal', skuCode: 'KEM-KRG-80', name: 'Karung Goni Packing Grosir', category: 'kemasan', unit: 'lembar', currentStock: 65, minStock: 50, unitPriceRp: 4500, updatedAt: '2026-12-04T17:00:00+07:00' },
   { id: 'inv-jarum-db1', skuCode: 'SPR-JRM-DB1', name: 'Jarum Jahit Organ DBx1 #11', category: 'sparepart', unit: 'bungkus', currentStock: 8, minStock: 12, unitPriceRp: 24000, photoUrl: RICH_INVENTORY_SWATCHES['SPR-JRM-DB1'], updatedAt: '2026-12-04T09:00:00+07:00' },
   { id: 'inv-oli-mesin', skuCode: 'SPR-OLI-1L', name: 'Oli Mesin High-Speed Juki 1 Liter', category: 'sparepart', unit: 'botol', currentStock: 11, minStock: 6, unitPriceRp: 45000, photoUrl: RICH_INVENTORY_SWATCHES['SPR-OLI-1L'], updatedAt: '2026-12-03T09:00:00+07:00' },
+  { id: 'inv-kancing-batok', skuCode: 'ACC-KNC-BTK', name: 'Kancing Batok Kelapa 18mm', category: 'aksesoris', unit: 'pcs', currentStock: 950, minStock: 500, unitPriceRp: 300, photoUrl: RICH_INVENTORY_SWATCHES['ACC-KNC-BTK'], updatedAt: '2026-12-04T16:00:00+07:00' },
+  { id: 'inv-tali-kur', skuCode: 'ACC-TLK-05', name: 'Tali Kur Prusik 5mm Marun', category: 'aksesoris', unit: 'roll', currentStock: 20, minStock: 10, unitPriceRp: 22000, photoUrl: RICH_INVENTORY_SWATCHES['ACC-TLK-05'], updatedAt: '2026-12-04T16:10:00+07:00' },
+  { id: 'inv-renda-katun', skuCode: 'ACC-RND-03', name: 'Renda Katun Bordir 3cm', category: 'aksesoris', unit: 'roll', currentStock: 12, minStock: 8, unitPriceRp: 45000, photoUrl: RICH_INVENTORY_SWATCHES['ACC-RND-03'], updatedAt: '2026-12-04T16:20:00+07:00' },
+  { id: 'inv-sekoci-set', skuCode: 'SPR-SKC-01', name: 'Sekoci & Rumah Sekoci Mesin Jahit', category: 'sparepart', unit: 'set', currentStock: 18, minStock: 10, unitPriceRp: 38000, photoUrl: RICH_INVENTORY_SWATCHES['SPR-SKC-01'], updatedAt: '2026-12-03T09:10:00+07:00' },
+  { id: 'inv-pisau-potong', skuCode: 'SPR-PSO-08', name: 'Pisau Mesin Potong KM 8 Inch', category: 'sparepart', unit: 'pcs', currentStock: 5, minStock: 3, unitPriceRp: 185000, photoUrl: RICH_INVENTORY_SWATCHES['SPR-PSO-08'], updatedAt: '2026-12-03T09:20:00+07:00' },
+  { id: 'inv-dinamo-servo', skuCode: 'SPR-DNM-SV1', name: 'Dinamo Servo Mesin Jahit 550W', category: 'sparepart', unit: 'unit', currentStock: 3, minStock: 2, unitPriceRp: 550000, photoUrl: RICH_INVENTORY_SWATCHES['SPR-DNM-SV1'], updatedAt: '2026-12-03T09:30:00+07:00' },
+  { id: 'inv-lampu-led', skuCode: 'SPR-LMP-LED', name: 'Lampu LED Mesin Jahit Magnet 30 Titik', category: 'sparepart', unit: 'pcs', currentStock: 22, minStock: 12, unitPriceRp: 28000, photoUrl: RICH_INVENTORY_SWATCHES['SPR-LMP-LED'], updatedAt: '2026-12-03T09:40:00+07:00' },
 ];
 
 export const RICH_INVENTORY_TXS: InventoryTransaction[] = [
@@ -148,6 +155,13 @@ export const RICH_INVENTORY_TXS: InventoryTransaction[] = [
   { id: 'itx-k08', itemId: 'inv-karung-bal', txType: 'in', allocationTarget: 'umum', qty: 75, unitPriceRp: 4500, notes: 'Stok karung bal ekspedisi', createdAt: '2026-11-15T10:30:00+07:00' },
   { id: 'itx-k09', itemId: 'inv-jarum-db1', txType: 'in', allocationTarget: 'umum', qty: 12, unitPriceRp: 24000, notes: 'Stok jarum jahit Organ DBx1', createdAt: '2026-11-15T10:45:00+07:00' },
   { id: 'itx-k10', itemId: 'inv-oli-mesin', txType: 'in', allocationTarget: 'umum', qty: 14, unitPriceRp: 45000, notes: 'Stok oli mesin high-speed', createdAt: '2026-11-15T11:00:00+07:00' },
+  { id: 'itx-k35', itemId: 'inv-kancing-batok', txType: 'in', allocationTarget: 'umum', qty: 950, unitPriceRp: 300, notes: 'Belanja kancing batok kelapa untuk gamis & tunik', createdAt: '2026-11-15T11:10:00+07:00' },
+  { id: 'itx-k36', itemId: 'inv-tali-kur', txType: 'in', allocationTarget: 'umum', qty: 20, unitPriceRp: 22000, notes: 'Belanja tali kur prusik untuk serut pinggang & hoodie', createdAt: '2026-11-15T11:20:00+07:00' },
+  { id: 'itx-k37', itemId: 'inv-renda-katun', txType: 'in', allocationTarget: 'umum', qty: 12, unitPriceRp: 45000, notes: 'Belanja renda katun bordir untuk gamis premium', createdAt: '2026-11-15T11:30:00+07:00' },
+  { id: 'itx-k38', itemId: 'inv-sekoci-set', txType: 'in', allocationTarget: 'umum', qty: 18, unitPriceRp: 38000, notes: 'Stok sekoci & rumah sekoci cadangan Blok A-C', createdAt: '2026-11-15T11:40:00+07:00' },
+  { id: 'itx-k39', itemId: 'inv-pisau-potong', txType: 'in', allocationTarget: 'umum', qty: 5, unitPriceRp: 185000, notes: 'Stok pisau mesin potong KM meja gelar', createdAt: '2026-11-15T11:50:00+07:00' },
+  { id: 'itx-k40', itemId: 'inv-dinamo-servo', txType: 'in', allocationTarget: 'umum', qty: 3, unitPriceRp: 550000, notes: 'Stok dinamo servo cadangan mesin high-speed', createdAt: '2026-11-15T12:00:00+07:00' },
+  { id: 'itx-k41', itemId: 'inv-lampu-led', txType: 'in', allocationTarget: 'umum', qty: 22, unitPriceRp: 28000, notes: 'Stok lampu LED magnet untuk stasiun jahit', createdAt: '2026-11-15T12:10:00+07:00' },
   // SPK-001 allocations + excess return (net 154,000 across 110 cut pcs)
   { id: 'itx-k11', itemId: 'inv-kancing-navy', txType: 'out', allocationTarget: 'spk', spkId: 'spk-kaya-001', qty: 600, unitPriceRp: 150, notes: 'Alokasi kancing SPK-2611-001 Melisa', createdAt: '2026-11-17T16:40:00+07:00' },
   { id: 'itx-k12', itemId: 'inv-kancing-navy', txType: 'return_from_spk', allocationTarget: 'spk', spkId: 'spk-kaya-001', qty: 50, unitPriceRp: 150, notes: 'Pengembalian lebihan 50 pcs kancing SPK-2611-001', createdAt: '2026-11-21T16:30:00+07:00' },

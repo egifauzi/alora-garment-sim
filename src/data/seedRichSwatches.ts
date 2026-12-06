@@ -107,6 +107,22 @@ export const RICH_MOTIF_SWATCHES = {
       </g>
     </svg>`
   ),
+  'mtf-linen-espresso': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#4E3B2C"/>
+      <g stroke="#D8C7AE" stroke-width="1" opacity="0.35">
+        <line x1="0" y1="16" x2="64" y2="16"/><line x1="0" y1="32" x2="64" y2="32"/><line x1="0" y1="48" x2="64" y2="48"/>
+        <line x1="16" y1="0" x2="16" y2="64"/><line x1="32" y1="0" x2="32" y2="64"/><line x1="48" y1="0" x2="48" y2="64"/>
+      </g>
+    </svg>`
+  ),
+  'mtf-shakila-emerald': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#1F4D3A"/>
+      <line x1="0" y1="64" x2="64" y2="0" stroke="#D4AF7A" stroke-width="6" opacity="0.4"/>
+      <line x1="-16" y1="48" x2="48" y2="-16" stroke="#FAF9F5" stroke-width="2" opacity="0.3"/>
+    </svg>`
+  ),
   'mtf-shakila-champagne': toSvgDataUri(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
       <rect width="64" height="64" fill="#DFC9A6"/>
@@ -177,6 +193,60 @@ export const RICH_INVENTORY_SWATCHES = {
       <rect x="21" y="22" width="22" height="30" rx="4" fill="#0B1D3A"/>
       <rect x="27" y="13" width="10" height="9" rx="2" fill="#B5895A"/>
       <circle cx="32" cy="37" r="5" fill="#D4AF7A"/>
+    </svg>`
+  ),
+  'ACC-KNC-BTK': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#F5F3EC"/>
+      <circle cx="32" cy="32" r="16" fill="#8E725B" stroke="#5D4632" stroke-width="2"/>
+      <circle cx="27" cy="27" r="2" fill="#F5EFE6"/><circle cx="37" cy="27" r="2" fill="#F5EFE6"/>
+      <circle cx="27" cy="37" r="2" fill="#F5EFE6"/><circle cx="37" cy="37" r="2" fill="#F5EFE6"/>
+    </svg>`
+  ),
+  'ACC-TLK-05': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#0B1D3A"/>
+      <path d="M14 44 Q32 12 50 44" fill="none" stroke="#7A1F2B" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="50" cy="44" r="4" fill="#D4AF7A"/>
+    </svg>`
+  ),
+  'ACC-RND-03': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#FAF9F5"/>
+      <g fill="none" stroke="#B5895A" stroke-width="2">
+        <path d="M8 24 q4 -8 8 0 q4 8 8 0 q4 -8 8 0 q4 8 8 0 q4 -8 8 0"/>
+        <path d="M8 42 q4 -8 8 0 q4 8 8 0 q4 -8 8 0 q4 8 8 0 q4 -8 8 0"/>
+      </g>
+    </svg>`
+  ),
+  'SPR-SKC-01': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#EAE6DD"/>
+      <circle cx="32" cy="32" r="14" fill="none" stroke="#0B1D3A" stroke-width="3"/>
+      <circle cx="32" cy="32" r="5" fill="#B5895A"/>
+      <line x1="32" y1="18" x2="32" y2="27" stroke="#0B1D3A" stroke-width="3"/>
+    </svg>`
+  ),
+  'SPR-PSO-08': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#0B1D3A"/>
+      <circle cx="32" cy="32" r="16" fill="#C0C6CE" stroke="#D4AF7A" stroke-width="2"/>
+      <circle cx="32" cy="32" r="4" fill="#0B1D3A"/>
+    </svg>`
+  ),
+  'SPR-DNM-SV1': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#F5F3EC"/>
+      <rect x="16" y="20" width="32" height="24" rx="5" fill="#0B1D3A"/>
+      <circle cx="32" cy="32" r="6" fill="#D4AF7A"/>
+      <rect x="24" y="46" width="16" height="4" rx="2" fill="#B5895A"/>
+    </svg>`
+  ),
+  'SPR-LMP-LED': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#18202C"/>
+      <rect x="14" y="27" width="36" height="10" rx="5" fill="#FAF9F5"/>
+      <g fill="#D4AF7A"><circle cx="22" cy="32" r="2"/><circle cx="32" cy="32" r="2"/><circle cx="42" cy="32" r="2"/></g>
     </svg>`
   ),
 } as const;

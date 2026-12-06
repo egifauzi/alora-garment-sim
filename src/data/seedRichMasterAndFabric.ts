@@ -68,11 +68,20 @@ export const RICH_WORKERS: Worker[] = [
   { id: 'wrk-dadan', workerCode: 'JHT-005', fullName: 'Kang Dadan Ramdani', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok C', phone: '0813-2100-1005', isActive: true, createdAt: '2026-11-02T08:00:00+07:00' },
   { id: 'wrk-ai', workerCode: 'JHT-006', fullName: 'Teh Ai Rohimah', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok C', phone: '0813-2100-1006', isActive: true, createdAt: '2026-11-03T08:00:00+07:00' },
   { id: 'wrk-cecep', workerCode: 'JHT-007', fullName: 'Mang Cecep Mulyana', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok A', phone: '0813-2100-1007', isActive: true, createdAt: '2026-11-03T08:00:00+07:00' },
+  { id: 'wrk-yana', workerCode: 'JHT-008', fullName: 'Kang Yana Mulyana', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok A', phone: '0813-2100-1008', isActive: true, createdAt: '2026-11-04T08:00:00+07:00' },
+  { id: 'wrk-siti', workerCode: 'JHT-009', fullName: 'Teh Siti Maesaroh', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok B', phone: '0813-2100-1009', isActive: true, createdAt: '2026-11-04T08:00:00+07:00' },
+  { id: 'wrk-iwan', workerCode: 'JHT-010', fullName: 'Kang Iwan Setiawan', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok C', phone: '0813-2100-1010', isActive: true, createdAt: '2026-11-05T08:00:00+07:00' },
+  { id: 'wrk-dewi', workerCode: 'JHT-011', fullName: 'Teh Dewi Lestari', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok A', phone: '0813-2100-1011', isActive: true, createdAt: '2026-11-05T08:00:00+07:00' },
+  { id: 'wrk-endang', workerCode: 'JHT-012', fullName: 'Mang Endang Koswara', workerType: 'penjahit_internal', mandorGroup: 'Mandor Blok B', phone: '0813-2100-1012', isActive: true, createdAt: '2026-11-06T08:00:00+07:00' },
   { id: 'wrk-cmt-berkah', workerCode: 'CMT-01', fullName: 'CMT Berkah Kawalu', workerType: 'cmt_maklon', mandorGroup: 'Mitra Eksternal', phone: '0812-9900-4411', isActive: true, createdAt: '2026-11-01T08:00:00+07:00' },
   { id: 'wrk-cmt-mandiri', workerCode: 'CMT-02', fullName: 'CMT Mandiri Mangkubumi', workerType: 'cmt_maklon', mandorGroup: 'Mitra Eksternal', phone: '0812-9900-4422', isActive: true, createdAt: '2026-11-04T08:00:00+07:00' },
+  { id: 'wrk-cmt-sejahtera', workerCode: 'CMT-03', fullName: 'CMT Sejahtera Indah', workerType: 'cmt_maklon', mandorGroup: 'Mitra Eksternal', phone: '0812-9900-4433', isActive: true, createdAt: '2026-11-06T08:00:00+07:00' },
   { id: 'wrk-knc-yani', workerCode: 'KNC-01', fullName: 'Bi Yani Suryati', workerType: 'operator_kancing', mandorGroup: 'Finishing Kancing', phone: '0813-2100-2001', isActive: true, createdAt: '2026-11-01T08:00:00+07:00' },
   { id: 'wrk-knc-rudi', workerCode: 'KNC-02', fullName: 'Rudi Hermawan', workerType: 'operator_kancing', mandorGroup: 'Finishing Kancing', phone: '0813-2100-2002', isActive: true, createdAt: '2026-11-01T08:00:00+07:00' },
   { id: 'wrk-knc-tati', workerCode: 'KNC-03', fullName: 'Teh Tati Kartini', workerType: 'operator_kancing', mandorGroup: 'Finishing Kancing', phone: '0813-2100-2003', isActive: true, createdAt: '2026-11-05T08:00:00+07:00' },
+  { id: 'wrk-knc-wati', workerCode: 'KNC-04', fullName: 'Teh Wati Susilawati', workerType: 'operator_kancing', mandorGroup: 'Finishing Kancing', phone: '0813-2100-2004', isActive: true, createdAt: '2026-11-06T08:00:00+07:00' },
+  { id: 'wrk-knc-imam', workerCode: 'KNC-05', fullName: 'Imam Syafei', workerType: 'operator_kancing', mandorGroup: 'Finishing Kancing', phone: '0813-2100-2005', isActive: true, createdAt: '2026-11-07T08:00:00+07:00' },
+  { id: 'wrk-knc-nur', workerCode: 'KNC-06', fullName: 'Teh Nurjanah', workerType: 'operator_kancing', mandorGroup: 'Finishing Kancing', phone: '0813-2100-2006', isActive: true, createdAt: '2026-11-07T08:00:00+07:00' },
 ];
 
 export const RICH_FABRIC_TYPES: FabricType[] = [
@@ -95,9 +104,9 @@ export const RICH_FABRIC_MOTIFS: FabricMotif[] = [
   { id: 'mtf-poplin-kotak', fabricTypeId: 'ft-poplin', motifCode: 'MTF-PPLN-001', motifName: 'Kotak Gingham', colorVariant: 'Navy White', photoUrl: RICH_MOTIF_SWATCHES['mtf-poplin-kotak'], minStockYards: 140, isActive: true, createdAt: '2026-11-14T08:00:00+07:00' },
   { id: 'mtf-poplin-salur', fabricTypeId: 'ft-poplin', motifCode: 'MTF-PPLN-002', motifName: 'Garis Kemeja', colorVariant: 'Sky Sand', photoUrl: RICH_MOTIF_SWATCHES['mtf-poplin-salur'], minStockYards: 120, isActive: true, createdAt: '2026-11-14T09:00:00+07:00' },
   { id: 'mtf-linen-oat', fabricTypeId: 'ft-linen-angel', motifCode: 'MTF-LNAG-001', motifName: 'Tenun Natural Oat', colorVariant: 'Warm Oat', photoUrl: RICH_MOTIF_SWATCHES['mtf-linen-oat'], minStockYards: 150, isActive: true, createdAt: '2026-11-15T08:00:00+07:00' },
-  { id: 'mtf-linen-espresso', fabricTypeId: 'ft-linen-angel', motifCode: 'MTF-LNAG-002', motifName: 'Tenun Natural Kopi', colorVariant: 'Espresso', photoUrl: '', minStockYards: 120, isActive: true, createdAt: '2026-11-15T09:00:00+07:00' },
+  { id: 'mtf-linen-espresso', fabricTypeId: 'ft-linen-angel', motifCode: 'MTF-LNAG-002', motifName: 'Tenun Natural Kopi', colorVariant: 'Espresso', photoUrl: RICH_MOTIF_SWATCHES['mtf-linen-espresso'], minStockYards: 120, isActive: true, createdAt: '2026-11-15T09:00:00+07:00' },
   { id: 'mtf-shakila-champagne', fabricTypeId: 'ft-shakila', motifCode: 'MTF-SHKL-001', motifName: 'Polos Jatuh Champagne', colorVariant: 'Champagne Gold', photoUrl: RICH_MOTIF_SWATCHES['mtf-shakila-champagne'], minStockYards: 140, isActive: true, createdAt: '2026-11-16T08:00:00+07:00' },
-  { id: 'mtf-shakila-emerald', fabricTypeId: 'ft-shakila', motifCode: 'MTF-SHKL-002', motifName: 'Polos Jatuh Cemara', colorVariant: 'Pine Green', photoUrl: '', minStockYards: 120, isActive: true, createdAt: '2026-11-16T09:00:00+07:00' },
+  { id: 'mtf-shakila-emerald', fabricTypeId: 'ft-shakila', motifCode: 'MTF-SHKL-002', motifName: 'Polos Jatuh Cemara', colorVariant: 'Pine Green', photoUrl: RICH_MOTIF_SWATCHES['mtf-shakila-emerald'], minStockYards: 120, isActive: true, createdAt: '2026-11-16T09:00:00+07:00' },
 ];
 
 export const RICH_FABRIC_ROLLS: FabricRoll[] = [

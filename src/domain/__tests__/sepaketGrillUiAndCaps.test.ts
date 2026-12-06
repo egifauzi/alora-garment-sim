@@ -98,10 +98,16 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
     const kaya = createRichDemoAloraState();
     const kopi = kaya.fabricMotifs.find((m) => m.motifCode === 'MTF-LNAG-002')!;
     const cemara = kaya.fabricMotifs.find((m) => m.motifCode === 'MTF-SHKL-002')!;
+    // Demo Kaya now ships photos for every motif; the monogram fallback path is
+    // exercised with explicit photo-less variants of the same two motifs.
+    const photolessMotifs = kaya.fabricMotifs.map((m) =>
+      m.id === kopi.id || m.id === cemara.id ? { ...m, photoUrl: '' } : m,
+    );
+    const kayaPhotoless = { ...kaya, fabricMotifs: photolessMotifs };
     const closedComboHtml = renderToStaticMarkup(
       React.createElement(MotifCombobox, {
         fabricTypes: kaya.fabricTypes,
-        fabricMotifs: kaya.fabricMotifs,
+        fabricMotifs: photolessMotifs,
         fabricRolls: kaya.fabricRolls,
         selectedFabricTypeId: kopi.fabricTypeId,
         value: kopi.motifName,
@@ -115,7 +121,7 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
 
     const gudang = kaya.users.find((u) => u.role === 'admin_gudang')!;
     const stockKopiHtml = renderWithStoreUser(
-      kaya,
+      kayaPhotoless,
       gudang,
       React.createElement(FabricStockTable, { onPrintRolls: () => undefined, initialMotifFilter: kopi.id }),
     );
@@ -123,7 +129,7 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
     expect(stockKopiHtml).not.toContain('>TN</span>');
 
     const stockCemaraHtml = renderWithStoreUser(
-      kaya,
+      kayaPhotoless,
       gudang,
       React.createElement(FabricStockTable, { onPrintRolls: () => undefined, initialMotifFilter: cemara.id }),
     );
