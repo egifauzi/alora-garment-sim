@@ -43,7 +43,7 @@ const BASE_TRIGGER =
 
 export const AloraSelect: React.FC<AloraSelectProps> = ({
   id, value, onChange, options, children, disabled = false,
-  placeholder = 'Pilih opsi...', showSelectedThumbnail = false,
+  placeholder = 'Pilih opsi...', showSelectedThumbnail = true,
   searchable, searchPlaceholder = 'Ketik untuk menyaring opsi...',
   defaultOpen = false, 'aria-label': ariaLabel, className,
 }) => {

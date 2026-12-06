@@ -31,6 +31,12 @@ export interface CreateSpkFormCardProps {
   onCreatedSuccess?: () => void;
 }
 
+function resolveSpkTitikFloor(model: MasterModel | undefined, candidate?: number): number {
+  if (!model || model.closureType !== 'button') return 0;
+  const raw = candidate !== undefined ? candidate : model.titikKancing;
+  return Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : 1;
+}
+
 export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   canWrite,
   models,
@@ -47,7 +53,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   const activeMotifs = useMemo(() => fabricMotifs.filter((m) => m.isActive), [fabricMotifs]);
 
   const [modelId, setModelId] = useState<string>(activeModels[0]?.id ?? '');
-  const [titikKancing, setTitikKancing] = useState<number>(activeModels[0]?.titikKancing ?? 0);
+  const [titikKancing, setTitikKancing] = useState<number>(() => resolveSpkTitikFloor(activeModels[0]));
   const [notes, setNotes] = useState('');
   const [motifRows, setMotifRows] = useState<MotifDraftRow[]>(() =>
     activeMotifs[0] ? [{ rowKey: 'row-1', motifId: activeMotifs[0].id, targetRolls: 1 }] : []
@@ -58,7 +64,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
     if (!activeModels.some((m) => m.id === modelId)) {
       const first = activeModels[0];
       setModelId(first?.id ?? '');
-      setTitikKancing(first?.closureType === 'button' ? first.titikKancing : 0);
+      setTitikKancing(resolveSpkTitikFloor(first));
     }
   }, [activeModels, modelId]);
 
@@ -78,7 +84,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
     const m = activeModels.find((item) => item.id === selectedModelIdExternal);
     if (m) {
       setModelId(m.id);
-      setTitikKancing(m.closureType === 'button' ? m.titikKancing : 0);
+      setTitikKancing(resolveSpkTitikFloor(m));
     }
   }, [selectedModelIdExternal, activeModels]);
 
@@ -107,7 +113,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   const handleModelChange = (nextId: string) => {
     setModelId(nextId);
     const m = activeModels.find((item) => item.id === nextId);
-    if (m) setTitikKancing(m.closureType === 'button' ? m.titikKancing : 0);
+    if (m) setTitikKancing(resolveSpkTitikFloor(m));
   };
 
   const handleAddMotifRow = () => {
@@ -147,6 +153,11 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       onFeedback({ ok: false, text: 'Target Roll setiap motif minimal 1 Roll.' });
       return;
     }
+    if (selectedModel.closureType === 'button' && (!Number.isFinite(titikKancing) || Math.floor(titikKancing) < 1)) {
+      setTitikKancing(1);
+      onFeedback({ ok: false, text: 'Model berkancing wajib memiliki minimal 1 titik kancing pada SPK.' });
+      return;
+    }
     setConfirmOpen(true);
   };
 
@@ -155,7 +166,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
     if (!selectedModel) return;
     const res = onCreateSpk({
       modelId: selectedModel.id,
-      titikKancing: selectedModel.closureType === 'button' ? Math.max(0, Math.floor(titikKancing)) : 0,
+      titikKancing: resolveSpkTitikFloor(selectedModel, titikKancing),
       notes: notes.trim() || undefined,
       motifs: motifRows.map((r) => ({ motifId: r.motifId, targetRolls: Math.max(1, Math.floor(r.targetRolls)) })),
     });
@@ -245,12 +256,12 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing / Pcs</label>
               <NumericInput
                 showStepper
-                min={0}
+                min={selectedModel?.closureType === 'button' ? 1 : 0}
                 max={30}
                 disabled={selectedModel?.closureType !== 'button'}
                 ariaLabel="Titik Kancing per Pcs"
-                value={selectedModel?.closureType === 'button' ? titikKancing : 0}
-                onChange={setTitikKancing}
+                value={resolveSpkTitikFloor(selectedModel, titikKancing)}
+                onChange={(nextVal) => setTitikKancing(resolveSpkTitikFloor(selectedModel, nextVal))}
                 inputClassName="rounded-xl bg-white font-bold text-[#14171A] disabled:opacity-50"
               />
             </div>
@@ -308,7 +319,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
         confirmLabel="Terbitkan SPK"
         details={[
           { label: 'Model Pakaian', value: selectedModel ? `${selectedModel.modelCode} — ${selectedModel.modelName}` : '-' },
-          { label: 'Titik Kancing', value: `${selectedModel?.closureType === 'button' ? titikKancing : 0} Titik` },
+          { label: 'Titik Kancing', value: `${resolveSpkTitikFloor(selectedModel, titikKancing)} Titik` },
           { label: 'Target Produksi', value: `${motifRows.length} Motif (${totalTargetRolls} Roll)` },
         ]}
         warnings={spkWarnings}

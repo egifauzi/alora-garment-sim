@@ -4,6 +4,7 @@ import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/share
 import type { BadgeTone } from '../../components/shared';
 import type {
   AuditLogEntry,
+  ButtoningAssignment,
   FabricRoll,
   FinishedGoodsBatch,
   MasterModel,
@@ -22,6 +23,7 @@ interface SpkPipelineAndAuditPanelProps {
   models: MasterModel[];
   fabricRolls: FabricRoll[];
   sewingAssignments: SewingAssignment[];
+  buttoningAssignments?: ButtoningAssignment[];
   qcInspections: QcInspection[];
   fgBatches: FinishedGoodsBatch[];
   outboundLogs: OutboundLog[];
@@ -51,13 +53,14 @@ const countTone = (val: number, activeCls: string, passiveCls = 'text-[#526071]'
 
 const SpkPipelineColGroup: React.FC = () => (
   <colgroup>
-    <col className="w-[27%]" />
-    <col className="w-[12%]" />
-    <col className="w-[9%]" />
-    <col className="w-[9%]" />
-    <col className="w-[10%]" />
+    <col className="w-[24%]" />
     <col className="w-[11%]" />
-    <col className="w-[22%]" />
+    <col className="w-[8%]" />
+    <col className="w-[8%]" />
+    <col className="w-[11%]" />
+    <col className="w-[9%]" />
+    <col className="w-[11%]" />
+    <col className="w-[18%]" />
   </colgroup>
 );
 
@@ -67,6 +70,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
   models,
   fabricRolls,
   sewingAssignments,
+  buttoningAssignments = [],
   qcInspections,
   fgBatches,
   outboundLogs,
@@ -83,6 +87,9 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
     const sewnPcs = sewingAssignments
       .filter((sa) => sa.spkId === spk.id)
       .reduce((s, sa) => s + Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs), 0);
+    const buttonedPcs = buttoningAssignments
+      .filter((ba) => ba.spkId === spk.id)
+      .reduce((s, ba) => s + ba.qtyPcs, 0);
     const qcs = qcInspections.filter((q) => q.spkId === spk.id);
     const qcGradeA = qcs.reduce((s, q) => s + q.passedGradeAPcs, 0);
     const qcGradeB = qcs.reduce((s, q) => s + q.gradeBKainPcs + q.gradeBJahitPcs, 0);
@@ -102,6 +109,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
       rollsOut,
       cutPcs,
       sewnPcs,
+      buttonedPcs,
       qcGradeA,
       qcGradeB,
       fgReady,
@@ -195,13 +203,24 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                       </div>
                     </div>
                   </div>
+                  <div className="flex items-center justify-between rounded-lg border border-alora-border bg-alora-linen/75 px-2.5 py-1.5 text-xs tabular-nums">
+                    <span className="font-medium text-alora-muted">Kancing</span>
+                    {row.spk.titikKancing > 0 ? (
+                      <span className={countTone(row.buttonedPcs, 'font-semibold text-[#14171A]')}>
+                        {row.buttonedPcs}/{row.sewnPcs} Pcs{' '}
+                        <span className="font-normal text-alora-passive">({row.spk.titikKancing} titik)</span>
+                      </span>
+                    ) : (
+                      <span className="text-alora-passive">—</span>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
 
             {/* Desktop Card-Table — Shared Deep Navy header + independent SPK cards */}
             <div className="hidden overflow-x-auto bg-alora-stone/85 p-4 md:block">
-              <div className="min-w-[640px] space-y-3">
+              <div className="min-w-[720px] space-y-3">
                 <div className="overflow-hidden rounded-xl border border-alora-navy bg-alora-navy">
                   <table className="w-full table-fixed border-collapse text-left text-xs">
                     <SpkPipelineColGroup />
@@ -211,6 +230,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                         <th className="px-2.5 py-2.5 text-right">Motif / Roll</th>
                         <th className="px-2.5 py-2.5 text-right">Potong</th>
                         <th className="px-2.5 py-2.5 text-right">Jahit</th>
+                        <th className="px-2.5 py-2.5 text-right">Kancing</th>
                         <th className="px-2.5 py-2.5 text-right">QC (A / B)</th>
                         <th className="px-2.5 py-2.5 text-right">Ready / Kirim</th>
                         <th className="px-3 py-2.5 text-right">Status</th>
@@ -254,6 +274,18 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                             </td>
                             <td className={`px-2.5 py-3 text-right tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]')}`}>
                               {formatQty(row.sewnPcs, 'pcs')}
+                            </td>
+                            <td className="px-2.5 py-3 text-right tabular-nums">
+                              {row.spk.titikKancing > 0 ? (
+                                <div className="leading-tight">
+                                  <div className={countTone(row.buttonedPcs, 'font-semibold text-[#14171A]')}>
+                                    {row.buttonedPcs}/{row.sewnPcs} Pcs
+                                  </div>
+                                  <div className="text-xs text-alora-passive">{row.spk.titikKancing} titik</div>
+                                </div>
+                              ) : (
+                                <span className="text-alora-passive">—</span>
+                              )}
                             </td>
                             <td className="px-2.5 py-3 text-right tabular-nums">
                               <span className={countTone(row.qcGradeA, 'font-semibold text-alora-success-ink')}>{row.qcGradeA}</span>

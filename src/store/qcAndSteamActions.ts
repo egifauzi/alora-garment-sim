@@ -1,3 +1,4 @@
+import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
@@ -54,11 +55,13 @@ export function applyRecordQcInspection(
     titikKancing: spk.titikKancing,
     buttoningAssignments: state.buttoningAssignments,
     qcInspections: state.qcInspections,
+    pieceRateLedger: state.pieceRateLedger,
     remnantStocks: state.remnantPermakStocks,
     ...params,
   });
   if (!check.ok) return { ok: false, message: check.message };
 
+  const preferredBtnId = params.buttoningAssignmentId?.trim() || undefined;
   const now = new Date().toISOString();
   const salt = Math.random().toString(36).slice(2, 6);
   const qc: QcInspection = {
@@ -66,7 +69,7 @@ export function applyRecordQcInspection(
     spkId: spk.id,
     spkMotifId: sm.id,
     sewingAssignmentId: sa.id,
-    buttoningAssignmentId: params.buttoningAssignmentId,
+    buttoningAssignmentId: preferredBtnId,
     passedGradeAPcs: params.passedGradeAPcs,
     reworkSeamPcs: params.reworkSeamPcs,
     reworkPanelPcs: params.reworkPanelPcs,
@@ -136,91 +139,61 @@ export function applyRecordQcInspection(
   pushSewRow('A', params.passedGradeAPcs, 'sewA');
   pushSewRow('B', params.gradeBKainPcs, 'sewB');
 
-  const btnAssign =
-    state.buttoningAssignments.find((b) => b.id === params.buttoningAssignmentId) ??
-    state.buttoningAssignments.find((b) => b.spkMotifId === sm.id);
-
-  if (spk.titikKancing > 0 && btnAssign) {
-    const appendBtn = (grade: 'A' | 'B', qty: number) => {
-      if (qty <= 0) return;
-      if (btnAssign.mode === 'combined' || btnAssign.lubangWorkerId === btnAssign.pasangWorkerId) {
-        const rate = model.lubangRatePerTitikRp + model.pasangRatePerTitikRp;
+  if (spk.titikKancing > 0) {
+    const btnSlices = allocateButtoningQcSlices({
+      buttoningAssignments: state.buttoningAssignments,
+      pieceRateLedger: state.pieceRateLedger,
+      spkMotifId: sm.id,
+      preferredButtoningAssignmentId: preferredBtnId,
+      passedGradeAPcs: params.passedGradeAPcs,
+      gradeBTotalPcs: params.gradeBKainPcs + params.gradeBJahitPcs,
+    });
+    btnSlices.forEach((slice, sliceIdx) => {
+      if (slice.qtyPcs <= 0) return;
+      const ba = slice.assignment;
+      const pushBtnRow = (
+        workerId: string,
+        roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang',
+        unitRateRp: number,
+        tag: string
+      ) => {
         newLedgerRows.push({
-          id: `prl-${Date.now()}-${salt}-btnC-${grade}`,
+          id: `prl-${Date.now()}-${salt}-${tag}-${slice.grade}-${sliceIdx}`,
           qcInspectionId: qc.id,
+          buttoningAssignmentId: ba.id,
           spkId: spk.id,
           spkMotifId: sm.id,
           modelId: model.id,
-          workerId: btnAssign.lubangWorkerId,
-          roleCategory: 'button_combined',
-          gradeAttributed: grade,
-          qtyPcs: qty,
+          workerId,
+          roleCategory,
+          gradeAttributed: slice.grade,
+          qtyPcs: slice.qtyPcs,
           titikKancing: spk.titikKancing,
-          unitRateRp: rate,
+          unitRateRp,
           adjustmentRp: 0,
-          grossPayRp: qty * spk.titikKancing * rate,
+          grossPayRp: computePieceRateGrossRp({
+            roleCategory,
+            qtyPcs: slice.qtyPcs,
+            titikKancing: spk.titikKancing,
+            unitRateRp,
+            adjustmentRp: 0,
+          }),
           status: 'unpaid',
           earnedAt: now,
         });
-      } else {
-        newLedgerRows.push(
-          {
-            id: `prl-${Date.now()}-${salt}-btnL-${grade}`,
-            qcInspectionId: qc.id,
-            spkId: spk.id,
-            spkMotifId: sm.id,
-            modelId: model.id,
-            workerId: btnAssign.lubangWorkerId,
-            roleCategory: 'button_lubang',
-            gradeAttributed: grade,
-            qtyPcs: qty,
-            titikKancing: spk.titikKancing,
-            unitRateRp: model.lubangRatePerTitikRp,
-            adjustmentRp: 0,
-            grossPayRp: qty * spk.titikKancing * model.lubangRatePerTitikRp,
-            status: 'unpaid',
-            earnedAt: now,
-          },
-          {
-            id: `prl-${Date.now()}-${salt}-btnP-${grade}`,
-            qcInspectionId: qc.id,
-            spkId: spk.id,
-            spkMotifId: sm.id,
-            modelId: model.id,
-            workerId: btnAssign.pasangWorkerId,
-            roleCategory: 'button_pasang',
-            gradeAttributed: grade,
-            qtyPcs: qty,
-            titikKancing: spk.titikKancing,
-            unitRateRp: model.pasangRatePerTitikRp,
-            adjustmentRp: 0,
-            grossPayRp: qty * spk.titikKancing * model.pasangRatePerTitikRp,
-            status: 'unpaid',
-            earnedAt: now,
-          }
+      };
+      if (ba.mode === 'combined' || ba.lubangWorkerId === ba.pasangWorkerId) {
+        pushBtnRow(
+          ba.lubangWorkerId,
+          'button_combined',
+          model.lubangRatePerTitikRp + model.pasangRatePerTitikRp,
+          'btnC'
         );
+      } else {
+        pushBtnRow(ba.lubangWorkerId, 'button_lubang', model.lubangRatePerTitikRp, 'btnL');
+        pushBtnRow(ba.pasangWorkerId, 'button_pasang', model.pasangRatePerTitikRp, 'btnP');
       }
-    };
-    const totalButtonedOnMotif = state.buttoningAssignments
-      .filter((b) => b.spkMotifId === sm.id)
-      .reduce((s, b) => s + b.qtyPcs, 0);
-    const alreadyButtonCreditedOnMotif = state.pieceRateLedger
-      .filter(
-        (lr) =>
-          lr.spkMotifId === sm.id &&
-          (lr.roleCategory === 'button_combined' || lr.roleCategory === 'button_lubang')
-      )
-      .reduce((s, lr) => s + lr.qtyPcs, 0);
-    const remainingButtonCapForB = Math.max(
-      0,
-      totalButtonedOnMotif - alreadyButtonCreditedOnMotif - params.passedGradeAPcs
-    );
-    const cappedGradeBButtonPcs = Math.min(
-      params.gradeBKainPcs + params.gradeBJahitPcs,
-      remainingButtonCapForB
-    );
-    appendBtn('A', params.passedGradeAPcs);
-    appendBtn('B', cappedGradeBButtonPcs);
+    });
   }
 
   let nextFgBatches = state.fgBatches;

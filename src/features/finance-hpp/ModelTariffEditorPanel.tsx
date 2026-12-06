@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Save, X } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Calendar, Save, X } from 'lucide-react';
 import { AloraSelect, NumericInput } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type { ClosureType } from '../../types';
@@ -20,10 +20,19 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
   onCancel,
 }) => {
   const [formError, setFormError] = useState<string | null>(null);
+  const cutoffInputId = useId();
+  const cutoffHintId = useId();
 
   const handleValidateSave = () => {
     if (!draft.modelCode.trim() || !draft.modelName.trim()) {
       setFormError('Kode model dan nama model wajib diisi.');
+      return;
+    }
+    if (
+      draft.closureType === 'button' &&
+      (!Number.isFinite(draft.titikKancing) || Math.floor(draft.titikKancing) < 1)
+    ) {
+      setFormError('Model berkancing wajib memiliki minimal 1 titik kancing.');
       return;
     }
     setFormError(null);
@@ -100,6 +109,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             value={draft.closureType}
             onChange={(e) => {
               const nextClosure = e.target.value as ClosureType;
+              setFormError(null);
               onChangeDraft({
                 ...draft,
                 closureType: nextClosure,
@@ -120,12 +130,19 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           </label>
           <NumericInput
             showStepper
-            min={0}
+            min={draft.closureType === 'button' ? 1 : 0}
             max={30}
             disabled={draft.closureType !== 'button'}
             ariaLabel="Titik Kancing per Baju"
-            value={draft.closureType === 'button' ? draft.titikKancing : 0}
-            onChange={(next) => onChangeDraft({ ...draft, titikKancing: next })}
+            value={draft.closureType === 'button' ? Math.max(1, draft.titikKancing) : 0}
+            onChange={(next) => {
+              setFormError(null);
+              onChangeDraft({
+                ...draft,
+                titikKancing:
+                  draft.closureType === 'button' ? Math.max(1, Math.floor(next)) : 0,
+              });
+            }}
             inputClassName="rounded-xl px-2 text-xs disabled:bg-alora-linen"
           />
         </div>
@@ -144,7 +161,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
         </div>
       </div>
 
-      <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Jahit Internal / Pcs (Rp)
@@ -197,10 +214,49 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             inputClassName="rounded-xl text-xs"
           />
         </div>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-3 rounded-xl border border-alora-border bg-white p-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <label
+            htmlFor={cutoffInputId}
+            className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#14171A]"
+          >
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-alora-navy" aria-hidden="true" />
+            Berlaku Mulai Tanggal (Opsional — Cut-Off Upah)
+          </label>
+          <p id={cutoffHintId} className="mb-1.5 text-xs text-[#334155]">
+            Kosongkan untuk memperbarui semua baris belum dibayar, atau isi tanggal agar baris sebelum tanggal ini tidak berubah.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id={cutoffInputId}
+              type="date"
+              aria-describedby={cutoffHintId}
+              value={draft.effectiveFromDate ?? ''}
+              onChange={(e) =>
+                onChangeDraft({
+                  ...draft,
+                  effectiveFromDate: e.target.value || undefined,
+                })
+              }
+              className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs tabular-nums sm:w-52"
+            />
+            {draft.effectiveFromDate ? (
+              <button
+                type="button"
+                onClick={() => onChangeDraft({ ...draft, effectiveFromDate: undefined })}
+                className="min-h-11 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-[#334155] hover:bg-white hover:text-[#14171A]"
+              >
+                Kosongkan Tanggal
+              </button>
+            ) : null}
+          </div>
+        </div>
         <button
           type="button"
           onClick={handleValidateSave}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
         >
           <Save className="h-3.5 w-3.5 text-alora-gold-light" /> Simpan Tarif
         </button>

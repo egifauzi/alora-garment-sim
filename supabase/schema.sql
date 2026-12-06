@@ -190,7 +190,7 @@ CREATE TABLE IF NOT EXISTS public.production_spk (
     status IN ('planned', 'cutting', 'in_progress', 'partial_warehouse', 'completed', 'cancelled')
   ),
   notes TEXT,
-  created_by UUID REFERENCES public.profiles(id),
+  created_by TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   completed_at TIMESTAMPTZ
@@ -406,17 +406,19 @@ CREATE TABLE IF NOT EXISTS public.payroll_runs (
   total_button_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
   total_adjustment_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
   grand_total_rp NUMERIC(16,2) NOT NULL DEFAULT 0,
+  ledger_row_ids TEXT[] NOT NULL DEFAULT '{}',
   notes TEXT,
   paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  paid_by UUID REFERENCES public.profiles(id),
+  paid_by TEXT NOT NULL,
   CONSTRAINT chk_payroll_dates CHECK (end_date >= start_date)
 );
 
 CREATE TABLE IF NOT EXISTS public.piece_rate_ledger (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  qc_inspection_id UUID REFERENCES public.qc_inspections(id) ON DELETE CASCADE,
-  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
-  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  qc_inspection_id UUID REFERENCES public.qc_inspections(id) ON DELETE RESTRICT,
+  buttoning_assignment_id UUID REFERENCES public.buttoning_assignments(id) ON DELETE SET NULL,
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE RESTRICT,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE RESTRICT,
   model_id UUID NOT NULL REFERENCES public.master_models(id) ON DELETE RESTRICT,
   worker_id UUID NOT NULL REFERENCES public.workers(id) ON DELETE RESTRICT,
   role_category TEXT NOT NULL CHECK (
@@ -426,6 +428,7 @@ CREATE TABLE IF NOT EXISTS public.piece_rate_ledger (
   qty_pcs INTEGER NOT NULL CHECK (qty_pcs > 0),
   titik_kancing INTEGER NOT NULL DEFAULT 0 CHECK (titik_kancing >= 0),
   unit_rate_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (unit_rate_rp >= 0),
+  is_manual_rate_override BOOLEAN NOT NULL DEFAULT FALSE,
   adjustment_rp NUMERIC(14,2) NOT NULL DEFAULT 0,
   adjustment_note TEXT,
   gross_pay_rp NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (gross_pay_rp >= 0),
@@ -434,6 +437,27 @@ CREATE TABLE IF NOT EXISTS public.piece_rate_ledger (
   earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   paid_at TIMESTAMPTZ
 );
+
+-- Relational PayrollRun history lookup: read historical runs via piece_rate_ledger.payroll_run_id alongside payroll_runs.ledger_row_ids
+CREATE INDEX IF NOT EXISTS idx_piece_rate_ledger_payroll_run_id ON public.piece_rate_ledger(payroll_run_id);
+
+CREATE OR REPLACE FUNCTION public.prevent_paid_piece_rate_delete()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF OLD.status = 'paid' THEN
+    RAISE EXCEPTION 'Cannot delete paid piece_rate_ledger row %', OLD.id;
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_paid_piece_rate_delete ON public.piece_rate_ledger;
+CREATE TRIGGER trg_prevent_paid_piece_rate_delete
+  BEFORE DELETE ON public.piece_rate_ledger
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prevent_paid_piece_rate_delete();
 
 -- ----------------------------------------------------------------------------
 -- 10. IMMUTABLE AUDIT LOGS
@@ -531,38 +555,113 @@ CREATE POLICY spk_rolls_write ON public.spk_rolls FOR ALL TO authenticated
   USING (public.has_capability('admin_gudang') OR public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
   WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
 
--- Floor production tables: admin_produksi
+-- Floor production tables: admin_produksi (+ koordinator_produksi, admin_finance & owner on worker roster)
 CREATE POLICY workers_select ON public.workers FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY workers_write ON public.workers FOR ALL TO authenticated
-  USING (public.current_user_role() IN ('admin_produksi', 'koordinator_produksi', 'owner'))
-  WITH CHECK (public.current_user_role() IN ('admin_produksi', 'koordinator_produksi', 'owner'));
+  USING (
+    public.has_capability('admin_produksi')
+    OR public.current_user_role() IN ('koordinator_produksi', 'admin_finance', 'owner')
+  )
+  WITH CHECK (
+    public.has_capability('admin_produksi')
+    OR public.current_user_role() IN ('koordinator_produksi', 'admin_finance', 'owner')
+  );
 
-CREATE POLICY permak_stock_all ON public.remnant_permak_stock FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
-CREATE POLICY permak_tx_all ON public.remnant_permak_tx FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+CREATE POLICY permak_stock_select ON public.remnant_permak_stock FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY permak_stock_insert ON public.remnant_permak_stock FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY permak_stock_update ON public.remnant_permak_stock FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY permak_stock_delete ON public.remnant_permak_stock FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
+
+CREATE POLICY permak_tx_select ON public.remnant_permak_tx FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY permak_tx_insert ON public.remnant_permak_tx FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY permak_tx_update ON public.remnant_permak_tx FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY permak_tx_delete ON public.remnant_permak_tx FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
+
 CREATE POLICY waste_logs_select ON public.waste_logs FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY waste_logs_write ON public.waste_logs FOR ALL TO authenticated
   USING (public.has_capability('admin_produksi'))
   WITH CHECK (public.has_capability('admin_produksi'));
-CREATE POLICY sewing_all ON public.sewing_assignments FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
-CREATE POLICY buttoning_all ON public.buttoning_assignments FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
-CREATE POLICY qc_all ON public.qc_inspections FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
-CREATE POLICY steam_all ON public.steam_entries FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
+
+CREATE POLICY sewing_select ON public.sewing_assignments FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY sewing_insert ON public.sewing_assignments FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY sewing_update ON public.sewing_assignments FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY sewing_delete ON public.sewing_assignments FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
+
+CREATE POLICY buttoning_select ON public.buttoning_assignments FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY buttoning_insert ON public.buttoning_assignments FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY buttoning_update ON public.buttoning_assignments FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY buttoning_delete ON public.buttoning_assignments FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
+
+CREATE POLICY qc_select ON public.qc_inspections FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY qc_insert ON public.qc_inspections FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY qc_update ON public.qc_inspections FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY qc_delete ON public.qc_inspections FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
+
+CREATE POLICY steam_select ON public.steam_entries FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY steam_insert ON public.steam_entries FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY steam_update ON public.steam_entries FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY steam_delete ON public.steam_entries FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
 
 -- Finished Goods & Returns: admin_gudang & admin_produksi
-CREATE POLICY fg_batches_all ON public.finished_goods_batches FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_produksi');
-CREATE POLICY fg_units_all ON public.finished_goods_units FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_produksi');
-CREATE POLICY outbound_all ON public.outbound_logs FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang'));
-CREATE POLICY cust_returns_all ON public.customer_returns FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_produksi');
+CREATE POLICY fg_batches_select ON public.finished_goods_batches FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY fg_batches_insert ON public.finished_goods_batches FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+CREATE POLICY fg_batches_update ON public.finished_goods_batches FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+CREATE POLICY fg_batches_delete ON public.finished_goods_batches FOR DELETE TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+
+CREATE POLICY fg_units_select ON public.finished_goods_units FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY fg_units_insert ON public.finished_goods_units FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+CREATE POLICY fg_units_update ON public.finished_goods_units FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+CREATE POLICY fg_units_delete ON public.finished_goods_units FOR DELETE TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+
+CREATE POLICY outbound_select ON public.outbound_logs FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY outbound_insert ON public.outbound_logs FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_gudang'));
+CREATE POLICY outbound_update ON public.outbound_logs FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_gudang'))
+  WITH CHECK (public.has_capability('admin_gudang'));
+CREATE POLICY outbound_delete ON public.outbound_logs FOR DELETE TO authenticated
+  USING (public.has_capability('admin_gudang'));
+
+CREATE POLICY cust_returns_select ON public.customer_returns FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY cust_returns_insert ON public.customer_returns FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+CREATE POLICY cust_returns_update ON public.customer_returns FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
+CREATE POLICY cust_returns_delete ON public.customer_returns FOR DELETE TO authenticated
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_produksi'));
 
 -- Accessories & Spareparts: admin_inventory (including extra_capabilities on admin_gudang)
 CREATE POLICY inv_items_select ON public.inventory_items FOR SELECT TO authenticated USING (TRUE);
@@ -583,9 +682,12 @@ CREATE POLICY payroll_runs_finance ON public.payroll_runs FOR ALL TO authenticat
 CREATE POLICY piece_rate_select_finance ON public.piece_rate_ledger FOR SELECT TO authenticated
   USING (public.current_user_role() IN ('owner', 'admin_finance'));
 CREATE POLICY piece_rate_insert_floor_or_fin ON public.piece_rate_ledger FOR INSERT TO authenticated
-  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance', 'admin_produksi'));
+  WITH CHECK (
+    public.has_capability('admin_produksi')
+    OR public.current_user_role() IN ('owner', 'admin_finance')
+  );
 CREATE POLICY piece_rate_update_finance ON public.piece_rate_ledger FOR UPDATE TO authenticated
-  USING (public.current_user_role() IN ('owner', 'admin_finance'))
+  USING ((public.current_user_role() IN ('owner', 'admin_finance')) AND status = 'unpaid')
   WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance'));
 
 -- Audit logs: all authenticated can insert; owner & admin_finance & koordinator_produksi can read

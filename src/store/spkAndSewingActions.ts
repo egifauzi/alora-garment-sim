@@ -38,13 +38,22 @@ export function applyCreateMultiMotifSpk(
   if (!model) return { ok: false, message: 'Master model tidak ditemukan.' };
   if (payload.motifs.length === 0) return { ok: false, message: 'Pilih minimal 1 motif kain untuk SPK.' };
 
+  const rawTitik =
+    model.closureType === 'button'
+      ? (payload.titikKancing !== undefined ? payload.titikKancing : model.titikKancing)
+      : 0;
+  if (model.closureType === 'button' && (!Number.isFinite(rawTitik) || Math.floor(rawTitik) < 1)) {
+    return { ok: false, message: 'Model berkancing wajib memiliki minimal 1 titik kancing pada SPK.' };
+  }
+
   const now = new Date().toISOString();
   const seq = state.spks.length + 1;
+  const spkSalt = Math.random().toString(36).slice(2, 6);
   const spk: ProductionSpk = {
-    id: `spk-${Date.now()}`,
+    id: `spk-${Date.now()}-${seq}-${spkSalt}`,
     spkCode: `SPK-2612-${String(seq).padStart(3, '0')}`,
     modelId: model.id,
-    titikKancing: model.closureType === 'button' ? (payload.titikKancing ?? model.titikKancing) : 0,
+    titikKancing: model.closureType === 'button' ? Math.floor(rawTitik) : 0,
     status: 'planned',
     notes: payload.notes,
     createdBy: actor?.fullName ?? 'Koordinator Produksi',
@@ -254,14 +263,23 @@ export function applyAssignSewingWork(
     return { ok: false, message: 'Pembagian garapan jahit hanya diizinkan untuk Admin Produksi.' };
   }
   const sm = state.spkMotifs.find((i) => i.id === params.spkMotifId);
-  const worker = state.workers.find((w) => w.id === params.workerId);
+  const workerCandidates = state.workers.filter((w) => w.id === params.workerId);
+  const worker =
+    workerCandidates.find(
+      (w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')
+    ) ?? workerCandidates[0];
   if (!sm || !worker) return { ok: false, message: 'Motif SPK atau penjahit tidak ditemukan.' };
+  if (!worker.isActive) return { ok: false, message: `Penjahit ${worker.fullName} sedang berstatus nonaktif.` };
+  if (worker.workerType !== 'penjahit_internal' && worker.workerType !== 'cmt_maklon') {
+    return { ok: false, message: `Pekerja ${worker.fullName} bukan penjahit internal atau CMT maklon.` };
+  }
 
   const check = validateSewingAssignment({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs });
   if (!check.ok) return { ok: false, message: check.message };
 
+  const sewSalt = Math.random().toString(36).slice(2, 6);
   const assignment: SewingAssignment = {
-    id: `sew-${Date.now()}`,
+    id: `sew-${Date.now()}-${state.sewingAssignments.length + 1}-${sewSalt}`,
     spkId: sm.spkId,
     spkMotifId: sm.id,
     workerId: worker.id,
@@ -287,14 +305,25 @@ export function applyTransferSewingWork(
     return { ok: false, message: 'Oper garapan jahit hanya diizinkan untuk Admin Produksi.' };
   }
   const src = state.sewingAssignments.find((s) => s.id === params.sourceAssignmentId);
-  const targetWorker = state.workers.find((w) => w.id === params.targetWorkerId);
+  const targetCandidates = state.workers.filter((w) => w.id === params.targetWorkerId);
+  const targetWorker =
+    targetCandidates.find(
+      (w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')
+    ) ?? targetCandidates[0];
   if (!src || !targetWorker) return { ok: false, message: 'Data garapan asal atau penjahit tujuan tidak ditemukan.' };
+  if (!targetWorker.isActive) {
+    return { ok: false, message: `Penjahit tujuan ${targetWorker.fullName} sedang berstatus nonaktif.` };
+  }
+  if (targetWorker.workerType !== 'penjahit_internal' && targetWorker.workerType !== 'cmt_maklon') {
+    return { ok: false, message: `Pekerja tujuan ${targetWorker.fullName} bukan penjahit internal atau CMT maklon.` };
+  }
 
   const check = validateSewingTransfer({ sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs });
   if (!check.ok) return { ok: false, message: check.message };
 
+  const xferSalt = Math.random().toString(36).slice(2, 6);
   const newAssignment: SewingAssignment = {
-    id: `sew-${Date.now()}`,
+    id: `sew-${Date.now()}-${state.sewingAssignments.length + 1}-${xferSalt}`,
     spkId: src.spkId,
     spkMotifId: src.spkMotifId,
     workerId: targetWorker.id,
@@ -323,27 +352,40 @@ export function applyAssignButtoning(
   const spk = sm ? state.spks.find((s) => s.id === sm.spkId) : undefined;
   if (!sm || !spk) return { ok: false, message: 'SPK / Motif tidak ditemukan.' };
 
+  const effectivePasangId = params.mode === 'combined' ? params.lubangWorkerId : params.pasangWorkerId;
+  const pickBtnOp = (wId: string) => {
+    const list = state.workers.filter((w) => w.id === wId);
+    return list.find((w) => w.isActive && w.workerType === 'operator_kancing') ?? list[0];
+  };
+  const lubangWorker = pickBtnOp(params.lubangWorkerId);
+  const pasangWorker = pickBtnOp(effectivePasangId);
+  if (!lubangWorker || !pasangWorker) return { ok: false, message: 'Operator kancing tidak ditemukan.' };
+  if (!lubangWorker.isActive || !pasangWorker.isActive) {
+    return { ok: false, message: 'Operator kancing yang dipilih sedang berstatus nonaktif.' };
+  }
+  if (lubangWorker.workerType !== 'operator_kancing' || pasangWorker.workerType !== 'operator_kancing') {
+    return { ok: false, message: 'Proses Kancing hanya dapat ditugaskan kepada Operator Kancing.' };
+  }
+
   const check = validateButtoningQuota({
-    titikKancing: spk.titikKancing,
-    spkMotifId: sm.id,
-    sewingAssignments: state.sewingAssignments,
-    buttoningAssignments: state.buttoningAssignments,
-    requestedPcs: params.qtyPcs,
+    titikKancing: spk.titikKancing, spkMotifId: sm.id, sewingAssignments: state.sewingAssignments,
+    buttoningAssignments: state.buttoningAssignments, qcInspections: state.qcInspections,
+    pieceRateLedger: state.pieceRateLedger, requestedPcs: params.qtyPcs,
   });
   if (!check.ok) return { ok: false, message: check.message };
 
   const now = new Date().toISOString();
+  const btnSalt = Math.random().toString(36).slice(2, 6);
   const buttoning: ButtoningAssignment = {
-    id: `btn-${Date.now()}`,
+    id: `btn-${Date.now()}-${state.buttoningAssignments.length + 1}-${btnSalt}`,
     spkId: spk.id,
     spkMotifId: sm.id,
     sewingAssignmentId: params.sewingAssignmentId,
     mode: params.mode,
     lubangWorkerId: params.lubangWorkerId,
-    pasangWorkerId: params.mode === 'combined' ? params.lubangWorkerId : params.pasangWorkerId,
+    pasangWorkerId: effectivePasangId,
     qtyPcs: params.qtyPcs,
     titikKancing: spk.titikKancing,
-    completedAt: now,
     createdAt: now,
   };
   const log = makeAuditLog(actor, 'ASSIGN_BUTTONING', 'buttoning_assignments', buttoning.id, `Proses Kancing ${params.qtyPcs} Pcs`);

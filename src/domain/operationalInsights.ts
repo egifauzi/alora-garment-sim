@@ -13,11 +13,12 @@ import type {
   SpkMotifItem,
   SteamEntry,
   UserProfile,
+  Worker,
 } from '../types';
+import { canActorManagePayroll } from '../store/adminAndPayrollHelpers';
 import {
   canViewFinancials,
   hasRoleCapability,
-  ROLE_PERMISSIONS,
 } from '../utils/formatters';
 import { getRemainingSewingQuota } from './quotaGuards';
 
@@ -43,6 +44,7 @@ export interface BuildOperationalInsightsParams {
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
+  workers?: Worker[];
   sewingAssignments: SewingAssignment[];
   buttoningAssignments: ButtoningAssignment[];
   qcInspections: QcInspection[];
@@ -52,6 +54,8 @@ export interface BuildOperationalInsightsParams {
   pieceRateLedger: PieceRateLedgerRow[];
   enablePayrollModule: boolean;
 }
+
+export type OperationalInsightsInput = BuildOperationalInsightsParams;
 
 const SEVERITY_RANK: Record<InsightSeverity, number> = { critical: 0, attention: 1, healthy: 2 };
 
@@ -112,7 +116,13 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
     }
   }
 
-  if (hasRoleCapability(params.viewer, 'admin_produksi')) {
+  const isFloorProd = hasRoleCapability(params.viewer, 'admin_produksi');
+  const canSeeButtonQueue =
+    isFloorProd ||
+    hasRoleCapability(params.viewer, 'owner') ||
+    hasRoleCapability(params.viewer, 'koordinator_produksi');
+
+  if (isFloorProd) {
     const unallocatedCutPcs = params.spkMotifs.reduce(
       (sum, sm) => sum + getRemainingSewingQuota(sm, params.sewingAssignments),
       0
@@ -131,7 +141,9 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
         isFinancial: false,
       });
     }
+  }
 
+  if (canSeeButtonQueue) {
     const spkMap = new Map(params.spks.map((s) => [s.id, s]));
     let pendingButtonPcs = 0;
     let waitingSteamPcs = 0;
@@ -144,15 +156,35 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
         const buttoned = params.buttoningAssignments
           .filter((ba) => ba.spkMotifId === sm.id)
           .reduce((s, ba) => s + ba.qtyPcs, 0);
-        if (netSewn > buttoned) pendingButtonPcs += netSewn - buttoned;
+        const totalInspectedGradeB = params.qcInspections
+          .filter((q) => q.spkMotifId === sm.id)
+          .reduce((s, q) => s + q.gradeBKainPcs + q.gradeBJahitPcs, 0);
+        const motifGradeBRows = params.pieceRateLedger.filter(
+          (lr) => lr.spkMotifId === sm.id && lr.gradeAttributed === 'B'
+        );
+        const combinedB = motifGradeBRows
+          .filter((lr) => lr.roleCategory === 'button_combined')
+          .reduce((s, lr) => s + lr.qtyPcs, 0);
+        const lubangB = motifGradeBRows
+          .filter((lr) => lr.roleCategory === 'button_lubang')
+          .reduce((s, lr) => s + lr.qtyPcs, 0);
+        const pasangB = motifGradeBRows
+          .filter((lr) => lr.roleCategory === 'button_pasang')
+          .reduce((s, lr) => s + lr.qtyPcs, 0);
+        const buttonedGradeBCredited = combinedB + Math.max(lubangB, pasangB);
+        const unbuttonedGradeB = Math.max(0, totalInspectedGradeB - buttonedGradeBCredited);
+        const needButtonPcs = Math.max(0, netSewn - unbuttonedGradeB);
+        if (needButtonPcs > buttoned) pendingButtonPcs += needButtonPcs - buttoned;
       }
-      const passedA = params.qcInspections
-        .filter((q) => q.spkMotifId === sm.id)
-        .reduce((s, q) => s + q.passedGradeAPcs, 0);
-      const steamed = params.steamEntries
-        .filter((st) => st.spkMotifId === sm.id)
-        .reduce((s, st) => s + st.steamedGradeAPcs, 0);
-      if (passedA > steamed) waitingSteamPcs += passedA - steamed;
+      if (isFloorProd) {
+        const passedA = params.qcInspections
+          .filter((q) => q.spkMotifId === sm.id)
+          .reduce((s, q) => s + q.passedGradeAPcs, 0);
+        const steamed = params.steamEntries
+          .filter((st) => st.spkMotifId === sm.id)
+          .reduce((s, st) => s + st.steamedGradeAPcs, 0);
+        if (passedA > steamed) waitingSteamPcs += passedA - steamed;
+      }
     }
 
     if (pendingButtonPcs > 0) {
@@ -163,13 +195,13 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
         title: 'Garapan Menunggu Proses Kancing',
         metricBadge: `${pendingButtonPcs} Pcs`,
         detail: 'Baju model berkancing dari penjahit belum tercatat masuk ke operator kancing.',
-        actionLabel: 'Catat Proses Kancing',
+        actionLabel: isFloorProd ? 'Catat Proses Kancing' : 'Pantau Antrean Kancing',
         targetTab: 'produksi_cutting_jahit',
         targetIntent: { subTab: 'sewing_button', focusSection: 'buttoning' },
         isFinancial: false,
       });
     }
-    if (waitingSteamPcs > 0) {
+    if (isFloorProd && waitingSteamPcs > 0) {
       push({
         id: 'ins-antrean-uap',
         severity: 'attention',
@@ -219,15 +251,38 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
         isFinancial: true,
       });
     }
-    const zeroRateModels = params.models.filter((m) => m.isActive && m.sewingRateRp === 0).length;
+    const hasActiveCmtWorker = (params.workers ?? []).some(
+      (w) => w.isActive && w.workerType === 'cmt_maklon'
+    );
+    let hasMissingSewing = false;
+    let hasMissingButton = false;
+    let hasMissingCmt = false;
+    let zeroRateModels = 0;
+    for (const m of params.models) {
+      if (!m.isActive) continue;
+      const missingSew = m.sewingRateRp === 0;
+      const missingBtn =
+        m.closureType === 'button' && m.lubangRatePerTitikRp + m.pasangRatePerTitikRp === 0;
+      const missingCmt = hasActiveCmtWorker && m.cmtRateRp === 0;
+      if (missingSew || missingBtn || missingCmt) {
+        zeroRateModels += 1;
+        if (missingSew) hasMissingSewing = true;
+        if (missingBtn) hasMissingButton = true;
+        if (missingCmt) hasMissingCmt = true;
+      }
+    }
     if (zeroRateModels > 0) {
+      const missingParts: string[] = [];
+      if (hasMissingSewing) missingParts.push('tarif jahit');
+      if (hasMissingButton) missingParts.push('tarif lubang/pasang kancing');
+      if (hasMissingCmt) missingParts.push('tarif CMT maklon');
       push({
         id: 'ins-tarif-kosong',
         severity: 'critical',
         category: 'Tarif Model',
-        title: 'Model Aktif Belum Memiliki Tarif Jahit',
+        title: 'Model Aktif Belum Memiliki Tarif Lengkap',
         metricBadge: `${zeroRateModels} Model`,
-        detail: 'Lengkapi tarif upah jahit agar perhitungan HPP dan upah borongan akurat.',
+        detail: `Lengkapi ${missingParts.join(', ')} yang masih Rp 0 agar perhitungan HPP dan upah borongan akurat.`,
         actionLabel: 'Lengkapi Tarif Model',
         targetTab: 'laporan_valuasi',
         targetIntent: { subTab: 'hpp_tarif' },
@@ -236,11 +291,7 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
     }
   }
 
-  if (
-    params.viewer !== null &&
-    ROLE_PERMISSIONS[params.viewer.role].canManagePayroll &&
-    params.enablePayrollModule
-  ) {
+  if (canActorManagePayroll(params.viewer) && params.enablePayrollModule) {
     const unpaidCount = params.pieceRateLedger.filter((lr) => lr.status === 'unpaid').length;
     if (unpaidCount > 0) {
       push({

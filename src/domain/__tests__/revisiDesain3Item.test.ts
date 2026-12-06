@@ -59,10 +59,29 @@ describe('Revisi Desain 3 Item — Locking Regression Suite (Items 0, 1, 2)', ()
       showThumbnail: true,
     };
 
-    const closedWithoutOptIn = renderToStaticMarkup(
+    const closedDefaultThumb = renderToStaticMarkup(
       React.createElement(AloraSelect, { value: m0.id, onChange: () => undefined, options: [opt] }),
     );
-    expect(closedWithoutOptIn).not.toContain('<img');
+    expect(closedDefaultThumb).toContain('<img');
+
+    const closedSentinelAll = renderToStaticMarkup(
+      React.createElement(AloraSelect, {
+        value: 'ALL',
+        onChange: () => undefined,
+        options: [{ value: 'ALL', label: 'Semua Motif' }, opt],
+      }),
+    );
+    expect(closedSentinelAll).not.toContain('<img');
+
+    const closedExplicitOptOut = renderToStaticMarkup(
+      React.createElement(AloraSelect, {
+        value: m0.id,
+        showSelectedThumbnail: false,
+        onChange: () => undefined,
+        options: [opt],
+      }),
+    );
+    expect(closedExplicitOptOut).not.toContain('<img');
 
     const closedWithPhoto = renderToStaticMarkup(
       React.createElement(AloraSelect, {

@@ -3,6 +3,7 @@ import type {
   ButtoningAssignment,
   FinishedGoodsBatch,
   FinishedGoodsUnit,
+  PieceRateLedgerRow,
   QcInspection,
   RemnantPermakStock,
   SewingAssignment,
@@ -10,6 +11,10 @@ import type {
   SteamEntry,
 } from '../types';
 import { normalizeQrPayload } from '../utils/formatters';
+import {
+  computeButtoningBatchFifoStatuses,
+  getUnbuttonedGradeBPcsOnMotif,
+} from './buttoningFifoEngine';
 
 export { resolveRepeatOrderMotif } from './repeatOrderMotif';
 
@@ -82,11 +87,35 @@ export function validateSewingTransfer(params: {
   return { ok: true, message: 'Oper garapan valid.' };
 }
 
+export function getRemainingButtoningQuota(params: {
+  spkMotifId: string;
+  sewingAssignments: SewingAssignment[];
+  buttoningAssignments: ButtoningAssignment[];
+  qcInspections?: QcInspection[];
+  pieceRateLedger?: PieceRateLedgerRow[];
+}): number {
+  const totalNetSewn = params.sewingAssignments
+    .filter((sa) => sa.spkMotifId === params.spkMotifId)
+    .reduce((s, sa) => s + Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs), 0);
+  const alreadyButtoned = params.buttoningAssignments
+    .filter((ba) => ba.spkMotifId === params.spkMotifId)
+    .reduce((s, ba) => s + ba.qtyPcs, 0);
+  const unbuttonedGradeB = getUnbuttonedGradeBPcsOnMotif(
+    params.spkMotifId,
+    params.qcInspections ?? [],
+    params.pieceRateLedger,
+    params.buttoningAssignments
+  );
+  return Math.max(0, totalNetSewn - alreadyButtoned - unbuttonedGradeB);
+}
+
 export function validateButtoningQuota(params: {
   titikKancing: number;
   spkMotifId: string;
   sewingAssignments: SewingAssignment[];
   buttoningAssignments: ButtoningAssignment[];
+  qcInspections?: QcInspection[];
+  pieceRateLedger?: PieceRateLedgerRow[];
   requestedPcs: number;
 }): ActionResult {
   if (params.titikKancing <= 0) {
@@ -98,13 +127,7 @@ export function validateButtoningQuota(params: {
   if (!Number.isInteger(params.requestedPcs) || params.requestedPcs <= 0) {
     return { ok: false, message: 'Jumlah masuk Proses Kancing harus > 0 Pcs.' };
   }
-  const totalNetSewn = params.sewingAssignments
-    .filter((sa) => sa.spkMotifId === params.spkMotifId)
-    .reduce((s, sa) => s + Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs), 0);
-  const alreadyButtoned = params.buttoningAssignments
-    .filter((ba) => ba.spkMotifId === params.spkMotifId)
-    .reduce((s, ba) => s + ba.qtyPcs, 0);
-  const available = Math.max(0, totalNetSewn - alreadyButtoned);
+  const available = getRemainingButtoningQuota(params);
   if (params.requestedPcs > available) {
     return {
       ok: false,
@@ -138,6 +161,7 @@ export function validateQcInspectionInput(params: {
   titikKancing: number;
   buttoningAssignments: ButtoningAssignment[];
   qcInspections: QcInspection[];
+  pieceRateLedger?: PieceRateLedgerRow[];
   remnantStocks: RemnantPermakStock[];
   passedGradeAPcs: number;
   reworkSeamPcs: number;
@@ -190,18 +214,26 @@ export function validateQcInspectionInput(params: {
     };
   }
 
-  // If model has buttons, ensure motif has sufficient buttoning logged before passing Grade A
+  // If model has buttons, ensure motif has sufficient unconsumed buttoning quota before passing Grade A
   if (params.titikKancing > 0 && passedGradeAPcs > 0) {
-    const totalButtoned = params.buttoningAssignments
-      .filter((b) => b.spkMotifId === params.assignment.spkMotifId)
-      .reduce((s, b) => s + b.qtyPcs, 0);
-    const alreadyPassedMotif = params.qcInspections
-      .filter((q) => q.spkMotifId === params.assignment.spkMotifId)
-      .reduce((s, q) => s + q.passedGradeAPcs, 0);
-    if (alreadyPassedMotif + passedGradeAPcs > totalButtoned) {
+    const motifBtnAssignments = params.buttoningAssignments.filter(
+      (b) => b.spkMotifId === params.assignment.spkMotifId
+    );
+    const totalButtoned = motifBtnAssignments.reduce((s, b) => s + b.qtyPcs, 0);
+    const statusMap = computeButtoningBatchFifoStatuses({
+      buttoningAssignments: motifBtnAssignments,
+      qcInspections: params.qcInspections,
+      pieceRateLedger: params.pieceRateLedger,
+    });
+    const availableButtoned = motifBtnAssignments.reduce(
+      (s, b) => s + (statusMap.get(b.id)?.remainingPcs ?? b.qtyPcs),
+      0
+    );
+    const consumedButtoned = totalButtoned - availableButtoned;
+    if (passedGradeAPcs > availableButtoned) {
       return {
         ok: false,
-        message: `Model berkancing (${params.titikKancing} titik): baru ${totalButtoned} Pcs tercatat di Proses Kancing (sudah lolos QC ${alreadyPassedMotif} Pcs).`,
+        message: `Model berkancing (${params.titikKancing} titik): sisa kuota kancing siap QC hanya ${availableButtoned} Pcs (tercatat kancing ${totalButtoned} Pcs, sudah diproses QC ${consumedButtoned} Pcs).`,
       };
     }
   }

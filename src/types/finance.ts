@@ -11,6 +11,7 @@ export type LedgerPayStatus = 'unpaid' | 'paid';
 export interface PieceRateLedgerRow {
   id: string;
   qcInspectionId?: string;
+  buttoningAssignmentId?: string;
   spkId: string;
   spkMotifId: string;
   modelId: string;
@@ -20,6 +21,7 @@ export interface PieceRateLedgerRow {
   qtyPcs: number;
   titikKancing: number;
   unitRateRp: number;
+  isManualRateOverride?: boolean;
   adjustmentRp: number;
   adjustmentNote?: string;
   grossPayRp: number;
@@ -55,6 +57,7 @@ export interface WorkerPayrollSummary {
   totalPoints: number;
   basePayRp: number;
   adjustmentRp: number;
+  effectiveAdjustmentRp?: number;
   netPayRp: number;
 }
 
@@ -66,6 +69,7 @@ export interface PayrollRangeSummary {
   totalTailorRp: number;
   totalButtonRp: number;
   totalAdjustmentRp: number;
+  effectiveTotalAdjustmentRp?: number;
   grandTotalRp: number;
   rowIds: string[];
 }

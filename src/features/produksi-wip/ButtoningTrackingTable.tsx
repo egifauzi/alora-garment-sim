@@ -3,11 +3,13 @@ import type {
   ButtoningAssignment,
   FabricMotif,
   MasterModel,
+  PieceRateLedgerRow,
   ProductionSpk,
   QcInspection,
   SpkMotifItem,
   Worker,
 } from '../../types';
+import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
 import {
   buildSpkMotifSwatchStack,
   EmptyState,
@@ -32,6 +34,7 @@ export interface ButtoningTrackingTableProps {
   workers: Worker[];
   buttoningAssignments: ButtoningAssignment[];
   qcInspections: QcInspection[];
+  pieceRateLedger?: PieceRateLedgerRow[];
   initialQuery?: string;
 }
 
@@ -44,12 +47,23 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
   workers,
   buttoningAssignments,
   qcInspections,
+  pieceRateLedger,
   initialQuery = '',
 }) => {
   const [listState, dispatchList] = useReducer(
     reduceProduksiListState,
     initialQuery,
     createProduksiListState,
+  );
+
+  const fifoStatuses = useMemo(
+    () =>
+      computeButtoningBatchFifoStatuses({
+        buttoningAssignments,
+        qcInspections,
+        pieceRateLedger,
+      }),
+    [buttoningAssignments, qcInspections, pieceRateLedger],
   );
 
   const filteredButtoning = useMemo(
@@ -74,9 +88,10 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
           opPasang?.workerCode,
           opPasang?.fullName,
           modeText,
+          fifoStatuses.get(ba.id)?.statusLabel,
         ]);
       }),
-    [buttoningAssignments, spks, models, spkMotifs, fabricMotifs, workers, listState.query],
+    [buttoningAssignments, spks, models, spkMotifs, fabricMotifs, workers, fifoStatuses, listState.query],
   );
 
   const visibleButtoning = useMemo(
@@ -139,13 +154,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                   : undefined;
                 const opLubang = workers.find((w) => w.id === ba.lubangWorkerId);
                 const opPasang = workers.find((w) => w.id === ba.pasangWorkerId);
-                const passedQcMotif = qcInspections
-                  .filter((q) => q.spkMotifId === ba.spkMotifId)
-                  .reduce(
-                    (s, q) => s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs,
-                    0,
-                  );
-                const stillAtButtoning = passedQcMotif < ba.qtyPcs;
+                const fifoStatus = fifoStatuses.get(ba.id);
 
                 return (
                   <div key={ba.id} className="space-y-1.5 p-4 text-xs">
@@ -175,8 +184,8 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                         </div>
                       </div>
                       <StatusBadge
-                        label={stillAtButtoning ? 'Sedang di Proses Kancing' : 'Lanjut QC'}
-                        tone={stillAtButtoning ? 'warning' : 'success'}
+                        label={fifoStatus?.statusLabel ?? `Menunggu QC: ${ba.qtyPcs} Pcs`}
+                        tone={fifoStatus?.statusTone ?? 'warning'}
                       />
                     </div>
                     <div className="text-[#334155]">
@@ -220,13 +229,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                       : undefined;
                     const opLubang = workers.find((w) => w.id === ba.lubangWorkerId);
                     const opPasang = workers.find((w) => w.id === ba.pasangWorkerId);
-                    const passedQcMotif = qcInspections
-                      .filter((q) => q.spkMotifId === ba.spkMotifId)
-                      .reduce(
-                        (s, q) => s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs,
-                        0,
-                      );
-                    const stillAtButtoning = passedQcMotif < ba.qtyPcs;
+                    const fifoStatus = fifoStatuses.get(ba.id);
 
                     return (
                       <tr key={ba.id} className="hover:bg-alora-linen">
@@ -273,8 +276,8 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                         </td>
                         <td className="px-4 py-2.5">
                           <StatusBadge
-                            label={stillAtButtoning ? 'Sedang di Proses Kancing' : 'Lanjut QC'}
-                            tone={stillAtButtoning ? 'warning' : 'success'}
+                            label={fifoStatus?.statusLabel ?? `Menunggu QC: ${ba.qtyPcs} Pcs`}
+                            tone={fifoStatus?.statusTone ?? 'warning'}
                           />
                         </td>
                       </tr>

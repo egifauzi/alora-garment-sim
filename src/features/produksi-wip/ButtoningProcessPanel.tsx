@@ -6,11 +6,15 @@ import type {
   ButtoningMode,
   FabricMotif,
   MasterModel,
+  PieceRateLedgerRow,
   ProductionSpk,
+  QcInspection,
   SewingAssignment,
   SpkMotifItem,
   Worker,
 } from '../../types';
+import { buildButtonMotifSelectOptions } from '../../domain/buttoningFifoEngine';
+import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type AloraSelectOption } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
@@ -24,6 +28,8 @@ export interface ButtoningProcessPanelProps {
   workers: Worker[];
   sewingAssignments: SewingAssignment[];
   buttoningAssignments: ButtoningAssignment[];
+  qcInspections?: QcInspection[];
+  pieceRateLedger?: PieceRateLedgerRow[];
   onAssignButtoning: (params: {
     spkMotifId: string;
     sewingAssignmentId?: string;
@@ -44,6 +50,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
   workers,
   sewingAssignments,
   buttoningAssignments,
+  qcInspections,
+  pieceRateLedger,
   onAssignButtoning,
   onFeedback,
 }) => {
@@ -104,32 +112,17 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
   const availableForButtoning = useMemo(() => {
     if (!currentBtnMotif) return 0;
-    const netSewn = sewingAssignments
-      .filter((sa) => sa.spkMotifId === currentBtnMotif.id)
-      .reduce((s, sa) => s + Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs), 0);
-    const alreadyBtn = buttoningAssignments
-      .filter((ba) => ba.spkMotifId === currentBtnMotif.id)
-      .reduce((s, ba) => s + ba.qtyPcs, 0);
-    return Math.max(0, netSewn - alreadyBtn);
-  }, [currentBtnMotif, sewingAssignments, buttoningAssignments]);
+    return getRemainingButtoningQuota({
+      spkMotifId: currentBtnMotif.id,
+      sewingAssignments,
+      buttoningAssignments,
+      qcInspections,
+      pieceRateLedger,
+    });
+  }, [currentBtnMotif, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger]);
 
   const buttonMotifOptions = useMemo<AloraSelectOption[]>(
-    () =>
-      buttonEligibleMotifs.map((sm) => {
-        const spk = spks.find((x) => x.id === sm.spkId);
-        const m = fabricMotifs.find((x) => x.id === sm.motifId);
-        const mdl = spk ? models.find((x) => x.id === spk.modelId) : undefined;
-        return {
-          value: sm.id,
-          label: `${spk?.spkCode ?? ''} — ${m?.motifName ?? sm.motifId}`,
-          sublabel: `${mdl?.modelName ?? ''}${m?.colorVariant ? ` • ${m.colorVariant}` : ''}`,
-          badge: `${mdl?.titikKancing ?? spk?.titikKancing ?? 0} ttk`,
-          thumbnailSrc: m?.photoUrl,
-          thumbnailAlt: m?.motifName,
-          thumbnailColorHint: m?.colorVariant,
-          showThumbnail: true,
-        };
-      }),
+    () => buildButtonMotifSelectOptions(buttonEligibleMotifs, spks, fabricMotifs, models),
     [buttonEligibleMotifs, spks, fabricMotifs, models]
   );
 

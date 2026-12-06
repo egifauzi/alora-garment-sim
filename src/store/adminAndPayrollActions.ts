@@ -250,6 +250,7 @@ export function applyAdminAndPayrollHelpers(
       row.id,
       `Penyesuaian upah borongan ${row.id}`
     );
+    const nextManualFlag = unitRate !== row.unitRateRp ? true : row.isManualRateOverride;
     return {
       ok: true,
       message: 'Tarif / koreksi item borongan diperbarui.',
@@ -261,6 +262,7 @@ export function applyAdminAndPayrollHelpers(
               ? {
                   ...r,
                   unitRateRp: unitRate,
+                  ...(nextManualFlag ? { isManualRateOverride: true } : {}),
                   adjustmentRp: op.adjustmentRp,
                   adjustmentNote: storedNote,
                   grossPayRp: gross,

@@ -202,6 +202,23 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                       </div>
                     </div>
 
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen/75 px-3 py-1.5 text-xs tabular-nums">
+                      <span className="text-[#334155]">
+                        Jahit: <strong className={spkActiveNumClass(totals.sewnAssignedNet)}>{totals.sewnAssignedNet} Pcs</strong>
+                      </span>
+                      <span className="text-[#334155]">
+                        Kancing:{' '}
+                        {spk.titikKancing > 0 ? (
+                          <strong className={spkActiveNumClass(totals.buttonedPcs)}>
+                            {totals.buttonedPcs} Pcs{' '}
+                            <span className="font-normal text-alora-passive">({spk.titikKancing} ttk)</span>
+                          </strong>
+                        ) : (
+                          <span className="text-alora-passive">—</span>
+                        )}
+                      </span>
+                    </div>
+
                     {isOpen && (
                       <div className="space-y-2 border-l-2 border-alora-gold/80 pl-2.5">
                         {motifs.map((m) => (

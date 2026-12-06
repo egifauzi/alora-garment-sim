@@ -264,7 +264,7 @@ describe('Musyawarah 08 — Bagian L (F-G22 5-Status Model, Soft-Block Over-Issu
 
     const spkRes = applyCreateMultiMotifSpk(stateWithStock, koordinator, {
       modelId: seed.models[0].id,
-      titikKancing: 0,
+      titikKancing: seed.models[0].titikKancing,
       motifs: [{ motifId: motifWithRolls.id, targetRolls: 1 }],
     });
     expect(spkRes.ok).toBe(true);

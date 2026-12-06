@@ -6,6 +6,7 @@ import {
   ScannerSelectableList,
   type ScannerSelectableItem,
 } from './ScannerSelectableList';
+import { SelectOptionThumb } from './SelectOptionThumb';
 
 export type { ScannerSelectableItem };
 
@@ -27,6 +28,7 @@ export interface ScannerModalProps {
   validateCode?: (qrCode: string) => StagedScanValidation;
   selectableItems?: ScannerSelectableItem[];
   selectableEmptyText?: string;
+  initialStagedCodes?: string[];
   onCommitBatch: (qrCodes: string[]) => void;
   onClose: () => void;
 }
@@ -46,22 +48,37 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   validateCode,
   selectableItems,
   selectableEmptyText,
+  initialStagedCodes,
   onCommitBatch,
   onClose,
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [staged, setStaged] = useState<StagedEntry[]>([]);
+  const [staged, setStaged] = useState<StagedEntry[]>(() =>
+    (initialStagedCodes ?? []).map((raw) => {
+      const qrCode = normalizeQrPayload(raw);
+      return { qrCode, label: qrCode };
+    }),
+  );
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [openSession, setOpenSession] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const stagedQrs = useMemo(() => new Set(staged.map((s) => s.qrCode)), [staged]);
+  const selectableByQr = useMemo(
+    () => new Map((selectableItems ?? []).map((si) => [normalizeQrPayload(si.qrCode), si])),
+    [selectableItems],
+  );
 
   useEffect(() => {
     if (!open) return;
     setInputValue('');
-    setStaged([]);
+    setStaged(
+      (initialStagedCodes ?? []).map((raw) => {
+        const qrCode = normalizeQrPayload(raw);
+        return { qrCode, label: qrCode };
+      }),
+    );
     setFeedback(null);
     setCameraOpen(false);
     setOpenSession((prev) => prev + 1);
@@ -298,24 +315,33 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 </p>
               ) : (
                 <div className="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-                  {staged.map((item) => (
-                    <span
-                      key={item.qrCode}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2.5 text-xs text-[#14171A]"
-                    >
-                      <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
-                        }
-                        className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger"
-                        aria-label={`Batal pilih ${item.qrCode}`}
+                  {staged.map((item) => {
+                    const matched = selectableByQr.get(normalizeQrPayload(item.qrCode));
+                    const showChipThumb = Boolean(
+                      matched && (matched.showThumbnail || matched.thumbnailSrc),
+                    );
+                    return (
+                      <span
+                        key={item.qrCode}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2 text-xs text-[#14171A]"
                       >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
+                        {showChipThumb && matched ? (
+                          <SelectOptionThumb option={matched} size="sm" />
+                        ) : null}
+                        <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
+                          }
+                          className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger"
+                          aria-label={`Batal pilih ${item.qrCode}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>

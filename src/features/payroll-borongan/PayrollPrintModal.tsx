@@ -1,33 +1,49 @@
 import React from 'react';
 import { PrintA4Modal } from '../../components/shared';
+import {
+  computeEffectiveRowAdjustmentRp,
+  computePieceRateBaseRp,
+  resolveWorkerEffectiveAdjustmentRp,
+} from '../../domain/payrollEngine';
 import type {
   CompanySettings,
   MasterModel,
   PayrollRangeSummary,
   ProductionSpk,
+  UserProfile,
   WorkerPayrollSummary,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
+import {
+  buildPayrollPrintSignatures,
+  formatSignedAdjustmentRp,
+} from './payrollPageHelpers';
 
-interface PayrollPrintModalProps {
+export interface PayrollPrintModalProps {
   open: boolean;
+  mode?: 'preview' | 'historical_run';
   documentCode: string;
   subtitle: string;
   summary: PayrollRangeSummary;
   companySettings: CompanySettings;
   spks: ProductionSpk[];
   models: MasterModel[];
+  currentUser?: UserProfile | null;
+  users?: readonly UserProfile[];
   onClose: () => void;
 }
 
 export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
   open,
+  mode = 'preview',
   documentCode,
   subtitle,
   summary,
   companySettings,
   spks,
   models,
+  currentUser,
+  users,
   onClose,
 }) => {
   const spkMap = new Map(spks.map((s) => [s.id, s]));
@@ -38,20 +54,41 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
     ...summary.buttoners.map((w) => ({ categoryLabel: 'Operator Kancing', worker: w })),
   ];
 
+  const flatRows = allWorkers.flatMap(({ worker }) => worker.rows);
+  const paidRowCount = flatRows.filter((r) => r.status === 'paid').length;
+  const isPreviewWithPaidRows = mode !== 'historical_run' && paidRowCount > 0;
+
+  const unpaidOnlyGrandTotalRp = flatRows
+    .filter((r) => r.status === 'unpaid')
+    .reduce((sum, r) => sum + r.grossPayRp, 0);
+  const paidOnlyGrandTotalRp = flatRows
+    .filter((r) => r.status === 'paid')
+    .reduce((sum, r) => sum + r.grossPayRp, 0);
+
+  const signatures = buildPayrollPrintSignatures({
+    currentUser,
+    users,
+    companySettings,
+  });
+
   return (
     <PrintA4Modal
       open={open}
       documentTitle="Rekap & Slip Upah Borongan Produksi"
       documentCode={documentCode}
       subtitle={subtitle}
-      signatures={[
-        { roleTitle: 'Disiapkan Oleh (Admin Finance)' },
-        { roleTitle: 'Koordinator Produksi', personName: 'Pak Amin' },
-        { roleTitle: 'Disetujui Oleh (Owner)', personName: 'Pak Salas' },
-      ]}
+      signatures={signatures}
       onClose={onClose}
     >
       <div className="space-y-6">
+        {isPreviewWithPaidRows && (
+          <div className="rounded border border-black bg-slate-100 px-3 py-2 text-xs">
+            <strong>Catatan Pratinjau (Termasuk Arsip Lunas):</strong> Baris bertanda{' '}
+            <strong>[Sudah Lunas]</strong> telah dibayarkan pada periode sebelumnya dan dipisahkan dari{' '}
+            <strong>Total Tagihan Baru Periode Ini (Belum Lunas)</strong> agar tidak pernah ditagihkan ulang.
+          </div>
+        )}
+
         {/* 1. Master Recap Table */}
         <div>
           <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">
@@ -64,47 +101,104 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                 <th className="border-r border-black px-2 py-1.5 text-left">Nama Pekerja</th>
                 <th className="border-r border-black px-2 py-1.5 text-left">Divisi / Mandor</th>
                 <th className="border-r border-black px-2 py-1.5 text-right">Volume QC</th>
+                <th className="border-r border-black px-2 py-1.5 text-right">
+                  {isPreviewWithPaidRows ? 'Upah Dasar Baru (Rp)' : 'Upah Dasar (Rp)'}
+                </th>
                 <th className="border-r border-black px-2 py-1.5 text-right">Koreksi (+/-)</th>
-                <th className="px-2 py-1.5 text-right">Upah Bersih (Rp)</th>
+                <th className="px-2 py-1.5 text-right">
+                  {isPreviewWithPaidRows ? 'Tagihan Baru (Rp)' : 'Upah Bersih (Rp)'}
+                </th>
               </tr>
             </thead>
             <tbody>
-              {allWorkers.map(({ categoryLabel, worker }) => (
-                <tr
-                  key={`${categoryLabel}-${worker.workerId}`}
-                  className="border-b border-slate-300"
-                >
-                  <td className="border-r border-black px-2 py-1 font-mono font-semibold">
-                    {worker.workerCode}
+              {allWorkers.map(({ categoryLabel, worker }) => {
+                const unpaidRows = worker.rows.filter((r) => r.status === 'unpaid');
+                const workerUnpaidBaseRp = unpaidRows.reduce((s, r) => s + computePieceRateBaseRp(r), 0);
+                const workerUnpaidRawAdjRp = unpaidRows.reduce((s, r) => s + r.adjustmentRp, 0);
+                const workerUnpaidNetRp = unpaidRows.reduce((s, r) => s + r.grossPayRp, 0);
+                const workerPaidNetRp = worker.rows
+                  .filter((r) => r.status === 'paid')
+                  .reduce((s, r) => s + r.grossPayRp, 0);
+
+                const shownBaseRp = isPreviewWithPaidRows ? workerUnpaidBaseRp : worker.basePayRp;
+                const shownEffectiveAdjRp = isPreviewWithPaidRows
+                  ? workerUnpaidNetRp - workerUnpaidBaseRp
+                  : resolveWorkerEffectiveAdjustmentRp(worker);
+                const shownRawAdjRp = isPreviewWithPaidRows ? workerUnpaidRawAdjRp : worker.adjustmentRp;
+                const shownNetRp = isPreviewWithPaidRows ? workerUnpaidNetRp : worker.netPayRp;
+
+                return (
+                  <tr
+                    key={`${categoryLabel}-${worker.workerId}`}
+                    className="border-b border-slate-300"
+                  >
+                    <td className="border-r border-black px-2 py-1 font-mono font-semibold">
+                      {worker.workerCode}
+                    </td>
+                    <td className="border-r border-black px-2 py-1 font-medium">
+                      <div>{worker.workerName}</div>
+                      {isPreviewWithPaidRows && workerPaidNetRp > 0 && (
+                        <div className="text-xs tabular-nums text-slate-600">
+                          {workerUnpaidNetRp === 0
+                            ? '[Sudah Lunas]'
+                            : `[Arsip Sudah Lunas: ${formatRp(workerPaidNetRp)}]`}
+                        </div>
+                      )}
+                    </td>
+                    <td className="border-r border-black px-2 py-1">
+                      {categoryLabel} ({worker.mandorGroup})
+                    </td>
+                    <td className="border-r border-black px-2 py-1 text-right tabular-nums">
+                      {formatQty(worker.totalPcs, 'pcs')}
+                      {categoryLabel === 'Operator Kancing' ? ` (${worker.totalPoints} ttk)` : ''}
+                    </td>
+                    <td className="border-r border-black px-2 py-1 text-right tabular-nums">
+                      {formatRp(shownBaseRp)}
+                    </td>
+                    <td className="border-r border-black px-2 py-1 text-right tabular-nums">
+                      <div>{formatSignedAdjustmentRp(shownEffectiveAdjRp)}</div>
+                      {shownEffectiveAdjRp !== shownRawAdjRp && (
+                        <div className="text-xs text-slate-600">
+                          (klaim {formatSignedAdjustmentRp(shownRawAdjRp)})
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-2 py-1 text-right font-bold tabular-nums">
+                      {formatRp(shownNetRp)}
+                    </td>
+                  </tr>
+                );
+              })}
+
+              {isPreviewWithPaidRows ? (
+                <>
+                  <tr className="border-t-2 border-black bg-slate-100 font-bold">
+                    <td className="border-r border-black px-2 py-1.5" colSpan={6}>
+                      Total Tagihan Baru Periode Ini (Belum Lunas)
+                    </td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">
+                      {formatRp(unpaidOnlyGrandTotalRp)}
+                    </td>
+                  </tr>
+                  <tr className="border-t border-black bg-white font-medium text-slate-700">
+                    <td className="border-r border-black px-2 py-1.5" colSpan={6}>
+                      Arsip Baris Sudah Lunas di Rentang Ini (Tidak Ditagihkan Ulang)
+                    </td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">
+                      {formatRp(paidOnlyGrandTotalRp)}
+                    </td>
+                  </tr>
+                </>
+              ) : (
+                <tr className="border-t-2 border-black bg-slate-100 font-bold">
+                  <td className="border-r border-black px-2 py-1.5" colSpan={6}>
+                    GRAND TOTAL PEMBAYARAN BORONGAN PERIODE INI
                   </td>
-                  <td className="border-r border-black px-2 py-1 font-medium">
-                    {worker.workerName}
-                  </td>
-                  <td className="border-r border-black px-2 py-1">
-                    {categoryLabel} ({worker.mandorGroup})
-                  </td>
-                  <td className="border-r border-black px-2 py-1 text-right tabular-nums">
-                    {formatQty(worker.totalPcs, 'pcs')}
-                    {categoryLabel === 'Operator Kancing'
-                      ? ` (${worker.totalPoints} ttk)`
-                      : ''}
-                  </td>
-                  <td className="border-r border-black px-2 py-1 text-right tabular-nums">
-                    {formatRp(worker.adjustmentRp)}
-                  </td>
-                  <td className="px-2 py-1 text-right font-bold tabular-nums">
-                    {formatRp(worker.netPayRp)}
+                  <td className="px-2 py-1.5 text-right tabular-nums">
+                    {formatRp(summary.grandTotalRp)}
                   </td>
                 </tr>
-              ))}
-              <tr className="border-t-2 border-black bg-slate-100 font-bold">
-                <td className="border-r border-black px-2 py-1.5" colSpan={5}>
-                  GRAND TOTAL PEMBAYARAN BORONGAN PERIODE INI
-                </td>
-                <td className="px-2 py-1.5 text-right tabular-nums">
-                  {formatRp(summary.grandTotalRp)}
-                </td>
-              </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -116,68 +210,126 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
               II. Slip Borongan Masing-Masing Pekerja (Potong Garis Putus-Putus)
             </h3>
             <div className="grid grid-cols-2 gap-3">
-              {allWorkers.map(({ categoryLabel, worker }) => (
-                <div
-                  key={`slip-${categoryLabel}-${worker.workerId}`}
-                  className="break-inside-avoid rounded border border-dashed border-black p-3 text-xs"
-                >
-                  <div className="flex items-start justify-between border-b border-black pb-1.5">
-                    <div>
-                      <div className="font-bold uppercase">
-                        {companySettings.companyName}
-                      </div>
-                      <div className="text-xs text-slate-700">
-                        {companySettings.address}
-                      </div>
-                    </div>
-                    <div className="text-right text-xs tabular-nums">
-                      <div>SLIP BORONGAN</div>
+              {allWorkers.map(({ categoryLabel, worker }) => {
+                const unpaidRows = worker.rows.filter((r) => r.status === 'unpaid');
+                const workerUnpaidBaseRp = unpaidRows.reduce((s, r) => s + computePieceRateBaseRp(r), 0);
+                const workerUnpaidNetRp = unpaidRows.reduce((s, r) => s + r.grossPayRp, 0);
+                const workerPaidNetRp = worker.rows
+                  .filter((r) => r.status === 'paid')
+                  .reduce((s, r) => s + r.grossPayRp, 0);
+                const slipBaseRp = isPreviewWithPaidRows ? workerUnpaidBaseRp : worker.basePayRp;
+                const slipEffectiveAdjRp = isPreviewWithPaidRows
+                  ? workerUnpaidNetRp - workerUnpaidBaseRp
+                  : resolveWorkerEffectiveAdjustmentRp(worker);
+                const hasAnyAdjustment = worker.rows.some((r) => r.adjustmentRp !== 0);
+
+                return (
+                  <div
+                    key={`slip-${categoryLabel}-${worker.workerId}`}
+                    className="break-inside-avoid rounded border border-dashed border-black p-3 text-xs"
+                  >
+                    <div className="flex items-start justify-between border-b border-black pb-1.5">
                       <div>
-                        {summary.fromDate}..{summary.toDate}
+                        <div className="font-bold uppercase">{companySettings.companyName}</div>
+                        <div className="text-xs text-slate-700">{companySettings.address}</div>
+                      </div>
+                      <div className="text-right text-xs tabular-nums">
+                        <div>SLIP BORONGAN</div>
+                        <div>{summary.fromDate}..{summary.toDate}</div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="mt-1.5 flex justify-between font-semibold">
-                    <span>
-                      <span className="font-mono">{worker.workerCode}</span> — {worker.workerName}
-                    </span>
-                    <span>{categoryLabel}</span>
-                  </div>
+                    <div className="mt-1.5 flex justify-between font-semibold">
+                      <span>
+                        <span className="font-mono">{worker.workerCode}</span> — {worker.workerName}
+                      </span>
+                      <span>{categoryLabel}</span>
+                    </div>
 
-                  <div className="mt-1.5 space-y-1 border-t border-slate-300 pt-1.5">
-                    {worker.rows.map((r) => {
-                      const spk = spkMap.get(r.spkId);
-                      const model = modelMap.get(r.modelId);
-                      return (
-                        <div key={r.id} className="flex justify-between text-xs tabular-nums">
-                          <span className="truncate pr-2">
-                            <span className="font-mono">{spk?.spkCode ?? r.spkId} ({model?.modelCode ?? '-'})</span> |{' '}
-                            {r.roleCategory === 'sewing'
-                              ? `${r.qtyPcs} pcs x ${formatRp(r.unitRateRp)}`
-                              : `${r.qtyPcs}x${r.titikKancing}ttk x ${formatRp(r.unitRateRp)}`}
-                          </span>
-                          <span className="shrink-0 tabular-nums">
-                            {formatRp(r.grossPayRp)}
-                          </span>
+                    <div className="mt-1.5 space-y-1 border-t border-slate-300 pt-1.5">
+                      {worker.rows.map((r) => {
+                        const spk = spkMap.get(r.spkId);
+                        const model = modelMap.get(r.modelId);
+                        const rowBaseRp = computePieceRateBaseRp(r);
+                        const effectiveRowAdjRp = computeEffectiveRowAdjustmentRp(r);
+                        const adjPrefix = r.adjustmentRp > 0 ? '+ Koreksi' : '- Potongan';
+
+                        return (
+                          <div key={r.id} className="space-y-0.5">
+                            <div className="flex justify-between text-xs tabular-nums">
+                              <span className="truncate pr-2">
+                                <span className="font-mono">
+                                  {spk?.spkCode ?? r.spkId} ({model?.modelCode ?? '-'})
+                                </span>{' '}
+                                |{' '}
+                                {r.roleCategory === 'sewing'
+                                  ? `${r.qtyPcs} pcs x ${formatRp(r.unitRateRp)}`
+                                  : `${r.qtyPcs}x${r.titikKancing}ttk x ${formatRp(r.unitRateRp)}`}
+                                {isPreviewWithPaidRows && r.status === 'paid' ? ' [Sudah Lunas]' : ''}
+                              </span>
+                              <span className="shrink-0 tabular-nums">
+                                {formatRp(r.adjustmentRp !== 0 ? rowBaseRp : r.grossPayRp)}
+                              </span>
+                            </div>
+                            {r.adjustmentRp !== 0 && (
+                              <div className="flex justify-between pl-2 text-xs tabular-nums text-slate-700">
+                                <span className="truncate pr-2">
+                                  {adjPrefix}
+                                  {r.adjustmentNote ? `: ${r.adjustmentNote}` : ''}
+                                  {effectiveRowAdjRp !== r.adjustmentRp
+                                    ? ` (klaim ${formatSignedAdjustmentRp(r.adjustmentRp)})`
+                                    : ''}
+                                </span>
+                                <span className="shrink-0 tabular-nums">
+                                  {formatSignedAdjustmentRp(effectiveRowAdjRp)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {hasAnyAdjustment && (
+                      <div className="mt-1.5 space-y-0.5 border-t border-slate-300 pt-1 text-xs tabular-nums text-slate-700">
+                        <div className="flex justify-between">
+                          <span>Sub-Total Upah Dasar:</span>
+                          <span>{formatRp(slipBaseRp)}</span>
                         </div>
-                      );
-                    })}
-                  </div>
+                        <div className="flex justify-between">
+                          <span>Koreksi / Potongan Efektif:</span>
+                          <span>{formatSignedAdjustmentRp(slipEffectiveAdjRp)}</span>
+                        </div>
+                      </div>
+                    )}
 
-                  <div className="mt-2 flex items-center justify-between border-t border-black pt-1.5 font-bold">
-                    <span>TOTAL DITERIMA:</span>
-                    <span className="text-xs tabular-nums">
-                      {formatRp(worker.netPayRp)}
-                    </span>
-                  </div>
+                    {isPreviewWithPaidRows ? (
+                      <div className="mt-2 space-y-0.5 border-t border-black pt-1.5 tabular-nums">
+                        <div className="flex items-center justify-between font-bold">
+                          <span>TOTAL TAGIHAN BARU (BELUM LUNAS):</span>
+                          <span>{formatRp(workerUnpaidNetRp)}</span>
+                        </div>
+                        {workerPaidNetRp > 0 && (
+                          <div className="flex items-center justify-between text-xs text-slate-700">
+                            <span>Arsip Sudah Lunas (Tidak Ditagihkan):</span>
+                            <span>{formatRp(workerPaidNetRp)}</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-2 flex items-center justify-between border-t border-black pt-1.5 font-bold">
+                        <span>TOTAL DITERIMA:</span>
+                        <span className="text-xs tabular-nums">{formatRp(worker.netPayRp)}</span>
+                      </div>
+                    )}
 
-                  <div className="mt-4 flex justify-between text-xs text-slate-700">
-                    <span>Kasir Finance</span>
-                    <span>Penerima ({worker.workerName})</span>
+                    <div className="mt-4 flex justify-between text-xs text-slate-700">
+                      <span>Kasir Finance</span>
+                      <span>Penerima ({worker.workerName})</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

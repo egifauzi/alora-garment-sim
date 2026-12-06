@@ -9,6 +9,17 @@ import type {
 } from '../types';
 import { toWibDateKey } from '../utils/formatters';
 
+export function computePieceRateBaseRp(row: {
+  roleCategory: PieceRateLedgerRow['roleCategory'];
+  qtyPcs: number;
+  titikKancing: number;
+  unitRateRp: number;
+}): number {
+  return row.roleCategory === 'sewing'
+    ? row.qtyPcs * row.unitRateRp
+    : row.qtyPcs * row.titikKancing * row.unitRateRp;
+}
+
 /**
  * Pure calculator for Gross Pay of a single piece-rate row:
  * - sewing: qtyPcs * unitRateRp + adjustmentRp
@@ -21,45 +32,92 @@ export function computePieceRateGrossRp(row: {
   unitRateRp: number;
   adjustmentRp: number;
 }): number {
-  const base =
-    row.roleCategory === 'sewing'
-      ? row.qtyPcs * row.unitRateRp
-      : row.qtyPcs * row.titikKancing * row.unitRateRp;
-  return Math.max(0, base + row.adjustmentRp);
+  return Math.max(0, computePieceRateBaseRp(row) + row.adjustmentRp);
 }
 
 /**
- * Propagate tariff updates on a MasterModel to all UNPAID piece_rate_ledger rows
- * of that model (PAID rows stay locked & immutable!).
+ * Reconciled per-row adjustment (`grossPayRp - basePayRp`) so negative deductions
+ * clamped at `Rp 0` reconcile cleanly (`basePayRp + effectiveAdjustmentRp === grossPayRp`).
+ */
+export function computeEffectiveRowAdjustmentRp(row: {
+  roleCategory: PieceRateLedgerRow['roleCategory'];
+  qtyPcs: number;
+  titikKancing: number;
+  unitRateRp: number;
+  grossPayRp: number;
+}): number {
+  return row.grossPayRp - computePieceRateBaseRp(row);
+}
+
+export function resolveWorkerEffectiveAdjustmentRp(worker: {
+  basePayRp: number;
+  netPayRp: number;
+  effectiveAdjustmentRp?: number;
+}): number {
+  return worker.effectiveAdjustmentRp ?? worker.netPayRp - worker.basePayRp;
+}
+
+export function resolveExpectedModelUnitRateRp(
+  model: MasterModel,
+  roleCategory: PieceRateLedgerRow['roleCategory'],
+  workerType?: Worker['workerType']
+): number {
+  if (roleCategory === 'sewing') {
+    return workerType === 'cmt_maklon' && model.cmtRateRp > 0
+      ? model.cmtRateRp
+      : model.sewingRateRp;
+  }
+  if (roleCategory === 'button_lubang') return model.lubangRatePerTitikRp;
+  if (roleCategory === 'button_pasang') return model.pasangRatePerTitikRp;
+  return model.lubangRatePerTitikRp + model.pasangRatePerTitikRp;
+}
+
+/**
+ * Propagate tariff updates on a MasterModel to eligible UNPAID piece_rate_ledger rows
+ * of that model:
+ * - PAID rows stay locked & immutable.
+ * - Rows with manual rate overrides (`isManualRateOverride` or `unitRateRp > 0` differing
+ *   from `previousModel` expected rate) stay protected.
+ * - When `effectiveFromDate` (`YYYY-MM-DD` WIB) is set, rows earned before that WIB date
+ *   stay untouched.
  */
 export function recalculateUnpaidLedgerForModel(params: {
   ledger: PieceRateLedgerRow[];
   model: MasterModel;
   workers: Worker[];
+  effectiveFromDate?: string;
+  previousModel?: MasterModel;
 }): PieceRateLedgerRow[] {
   const workerMap = new Map(params.workers.map((w) => [w.id, w]));
+  const cutoffDate = params.effectiveFromDate?.trim() || undefined;
 
   return params.ledger.map((row) => {
     if (row.status === 'paid' || row.modelId !== params.model.id) {
       return row;
     }
-
+    if (row.isManualRateOverride === true) {
+      return row;
+    }
     const worker = workerMap.get(row.workerId);
-    let unitRateRp = row.unitRateRp;
-    if (row.roleCategory === 'sewing') {
-      unitRateRp =
-        worker?.workerType === 'cmt_maklon' && params.model.cmtRateRp > 0
-          ? params.model.cmtRateRp
-          : params.model.sewingRateRp;
-    } else if (row.roleCategory === 'button_lubang') {
-      unitRateRp = params.model.lubangRatePerTitikRp;
-    } else if (row.roleCategory === 'button_pasang') {
-      unitRateRp = params.model.pasangRatePerTitikRp;
-    } else if (row.roleCategory === 'button_combined') {
-      unitRateRp =
-        params.model.lubangRatePerTitikRp + params.model.pasangRatePerTitikRp;
+    if (params.previousModel && row.unitRateRp > 0) {
+      const prevExpected = resolveExpectedModelUnitRateRp(
+        params.previousModel,
+        row.roleCategory,
+        worker?.workerType
+      );
+      if (row.unitRateRp !== prevExpected) {
+        return row;
+      }
+    }
+    if (cutoffDate && toWibDateKey(row.earnedAt) < cutoffDate) {
+      return row;
     }
 
+    const unitRateRp = resolveExpectedModelUnitRateRp(
+      params.model,
+      row.roleCategory,
+      worker?.workerType
+    );
     const grossPayRp = computePieceRateGrossRp({
       roleCategory: row.roleCategory,
       qtyPcs: row.qtyPcs,
@@ -78,7 +136,7 @@ export function recalculateUnpaidLedgerForModel(params: {
 
 /**
  * Flexible Date-Range Aggregator (`fromDate`..`toDate` inclusive in Asia/Jakarta WIB).
- * Pulls ONLY `status === 'unpaid'` rows so previously paid rows can NEVER double-pay.
+ * Pulls ONLY `status === 'unpaid'` rows by default so previously paid rows can NEVER double-pay.
  */
 export function buildPayrollRangeSummary(params: {
   ledger: PieceRateLedgerRow[];
@@ -114,11 +172,7 @@ export function buildPayrollRangeSummary(params: {
         for (const r of wRows) {
           totalPcs += r.qtyPcs;
           totalPoints += r.qtyPcs * r.titikKancing;
-          const rowBase =
-            r.roleCategory === 'sewing'
-              ? r.qtyPcs * r.unitRateRp
-              : r.qtyPcs * r.titikKancing * r.unitRateRp;
-          basePayRp += rowBase;
+          basePayRp += computePieceRateBaseRp(r);
           adjustmentRp += r.adjustmentRp;
           netPayRp += r.grossPayRp;
         }
@@ -133,6 +187,7 @@ export function buildPayrollRangeSummary(params: {
           totalPoints,
           basePayRp,
           adjustmentRp,
+          effectiveAdjustmentRp: netPayRp - basePayRp,
           netPayRp,
         };
       })
@@ -148,6 +203,10 @@ export function buildPayrollRangeSummary(params: {
   const totalTailorRp = tailors.reduce((s, t) => s + t.netPayRp, 0);
   const totalButtonRp = buttoners.reduce((s, b) => s + b.netPayRp, 0);
   const totalAdjustmentRp = filtered.reduce((s, r) => s + r.adjustmentRp, 0);
+  const effectiveTotalAdjustmentRp = filtered.reduce(
+    (s, r) => s + computeEffectiveRowAdjustmentRp(r),
+    0
+  );
 
   return {
     fromDate: params.fromDate,
@@ -157,6 +216,7 @@ export function buildPayrollRangeSummary(params: {
     totalTailorRp,
     totalButtonRp,
     totalAdjustmentRp,
+    effectiveTotalAdjustmentRp,
     grandTotalRp: totalTailorRp + totalButtonRp,
     rowIds: filtered.map((r) => r.id),
   };
@@ -164,7 +224,7 @@ export function buildPayrollRangeSummary(params: {
 
 /**
  * Atomic Mark-Paid Locking:
- * Transitions matching unpaid rows in `[fromDate..toDate]` (or explicit `rowIds`)
+ * Transitions matching unpaid rows in `[fromDate..toDate]`
  * to `status: 'paid'`, attaches `payrollRunId`, and creates an immutable `PayrollRun`.
  * Re-running on an overlapping date range yields 0% double-pay!
  */

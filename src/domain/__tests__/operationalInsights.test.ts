@@ -99,10 +99,18 @@ describe('A2UI + EGM Operational Insights Engine & Financial Privacy Guard', () 
     expect(ownerCards.map((c) => c.id)).toEqual([
       'ins-nota-kain',
       'ins-tarif-kosong',
+      'ins-antrean-kancing',
       'ins-upah-belum-lunas',
     ]);
     expect(ownerCards[0].severity).toBe('critical');
-    expect(ownerCards.every((c) => c.isFinancial)).toBe(true);
+    expect(
+      ownerCards
+        .filter((c) => c.id !== 'ins-antrean-kancing')
+        .every((c) => c.isFinancial)
+    ).toBe(true);
+    expect(
+      ownerCards.find((c) => c.id === 'ins-antrean-kancing')?.actionLabel
+    ).toBe('Pantau Antrean Kancing');
 
     // Granting extraCapabilities unlocks warehouse/production write cards cleanly
     const ownerWithGudang: UserProfile = {

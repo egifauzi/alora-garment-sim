@@ -13,7 +13,7 @@ import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
 
 export const DashboardPage: React.FC = () => {
   const {
-    currentUser, companySettings, models, fabricRolls, spks, spkMotifs,
+    currentUser, companySettings, models, workers, fabricRolls, spks, spkMotifs,
     sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
     fgBatches, outboundLogs, inventoryItems, pieceRateLedger,
     auditLogs, minStockAlerts, valuationReport, navigateToTab,
@@ -75,13 +75,13 @@ export const DashboardPage: React.FC = () => {
   const insights = useMemo(
     () =>
       buildOperationalInsights({
-        viewer: currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models,
+        viewer: currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
         sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
         fgBatches, minStockAlerts, pieceRateLedger,
         enablePayrollModule: companySettings.enablePayrollModule,
       }),
     [
-      currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models,
+      currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
       sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
       fgBatches, minStockAlerts, pieceRateLedger, companySettings.enablePayrollModule,
     ]
@@ -221,6 +221,7 @@ export const DashboardPage: React.FC = () => {
         models={models}
         fabricRolls={fabricRolls}
         sewingAssignments={sewingAssignments}
+        buttoningAssignments={buttoningAssignments}
         qcInspections={qcInspections}
         fgBatches={fgBatches}
         outboundLogs={outboundLogs}

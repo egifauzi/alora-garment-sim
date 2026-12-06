@@ -1,63 +1,42 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import type {
-  ActionResult,
-  ButtoningAssignment,
-  CustomerReturn,
-  FabricMotif,
-  FinishedGoodsBatch,
-  GarmentGrade,
-  MasterModel,
-  ProductionSpk,
-  QcInspection,
-  RemnantPermakStock,
-  SewingAssignment,
-  SpkMotifItem,
-  Worker,
+  ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FinishedGoodsBatch, GarmentGrade,
+  MasterModel, PieceRateLedgerRow, ProductionSpk, QcInspection, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
+import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { formatQty } from '../../utils/formatters';
 import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
+import { FinalQcButtoningSelector, QcPanelReworkSection } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
 import { QcInspectionHistoryTable, QcQueueSidebar } from './QcQueueSidebar';
 
 export interface TabFinalQcSortirProps {
-  canWrite: boolean;
-  canPrintQr?: boolean;
-  spks: ProductionSpk[];
-  spkMotifs: SpkMotifItem[];
-  models: MasterModel[];
-  fabricMotifs: FabricMotif[];
-  workers: Worker[];
-  sewingAssignments: SewingAssignment[];
-  buttoningAssignments: ButtoningAssignment[];
-  qcInspections: QcInspection[];
-  remnantPermakStocks: RemnantPermakStock[];
-  customerReturns: CustomerReturn[];
-  fgBatches: FinishedGoodsBatch[];
+  canWrite: boolean; canPrintQr?: boolean; spks: ProductionSpk[]; spkMotifs: SpkMotifItem[];
+  models: MasterModel[]; fabricMotifs: FabricMotif[]; workers: Worker[];
+  sewingAssignments: SewingAssignment[]; buttoningAssignments: ButtoningAssignment[];
+  qcInspections: QcInspection[]; pieceRateLedger?: PieceRateLedgerRow[];
+  remnantPermakStocks: RemnantPermakStock[]; customerReturns: CustomerReturn[]; fgBatches: FinishedGoodsBatch[];
   onRecordQcInspection: (params: {
-    sewingAssignmentId: string;
-    buttoningAssignmentId?: string;
-    passedGradeAPcs: number;
-    reworkSeamPcs: number;
-    reworkPanelPcs: number;
-    permakMetersUsed: number;
-    gradeBKainPcs: number;
-    gradeBJahitPcs: number;
-    idempotencyKey?: string;
-    notes?: string;
+    sewingAssignmentId: string; buttoningAssignmentId?: string; passedGradeAPcs: number;
+    reworkSeamPcs: number; reworkPanelPcs: number; permakMetersUsed: number;
+    gradeBKainPcs: number; gradeBJahitPcs: number; idempotencyKey?: string; notes?: string;
   }) => ActionResult<QcInspection>;
   onResolveCustomerReturnQc: (params: { returnId: string; finalGrade: GarmentGrade }) => ActionResult;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
 }
 
-const EMPTY_DRAFT = { passedGradeAPcs: 0, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 0, gradeBJahitPcs: 0, notes: '' };
+const EMPTY_DRAFT = {
+  passedGradeAPcs: 0, reworkSeamPcs: 0, reworkPanelPcs: 0,
+  permakMetersUsed: 0, gradeBKainPcs: 0, gradeBJahitPcs: 0, notes: '',
+};
 
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, workers,
-  sewingAssignments, buttoningAssignments, qcInspections, remnantPermakStocks,
+  sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks,
   customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
 }) => {
   const inspectableRows = useMemo(
@@ -68,6 +47,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
     () => inspectableRows.find((r) => r.uninspectedPcs > 0)?.assignment.id ?? sewingAssignments[0]?.id ?? ''
   );
+  const [selectedBtnAssignmentId, setSelectedBtnAssignmentId] = useState<string>('');
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const { passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs, notes } = draft;
   const [confirmQcOpen, setConfirmQcOpen] = useState(false);
@@ -86,15 +66,14 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
   const resetDraftInputs = () => {
     setDraft(EMPTY_DRAFT);
+    setSelectedBtnAssignmentId('');
     setDraftSeq((s) => s + 1);
   };
 
   useEffect(() => {
     if (!inspectableRows.some((r) => r.assignment.id === selectedAssignmentId)) {
       setSelectedAssignmentId(
-        inspectableRows.find((r) => r.uninspectedPcs > 0)?.assignment.id ??
-          inspectableRows[0]?.assignment.id ??
-          ''
+        inspectableRows.find((r) => r.uninspectedPcs > 0)?.assignment.id ?? inspectableRows[0]?.assignment.id ?? ''
       );
     }
   }, [inspectableRows, selectedAssignmentId]);
@@ -122,14 +101,15 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     [activeSm, remnantPermakStocks]
   );
 
-  const matchedBtnAssignment = useMemo(
-    () =>
-      activeSa
-        ? buttoningAssignments.find((b) => b.sewingAssignmentId === activeSa.id) ??
-          buttoningAssignments.find((b) => b.spkMotifId === activeSa.spkMotifId)
-        : undefined,
-    [activeSa, buttoningAssignments]
-  );
+  const resolvedPreferredBtnId = useMemo(() => {
+    if (!activeSa || !selectedBtnAssignmentId) return undefined;
+    const statuses = computeButtoningBatchFifoStatuses({ buttoningAssignments, qcInspections, pieceRateLedger });
+    const match = buttoningAssignments.find(
+      (b) => b.id === selectedBtnAssignmentId && b.spkMotifId === activeSa.spkMotifId
+    );
+    if (!match || (statuses.get(match.id)?.remainingPcs ?? match.qtyPcs) <= 0) return undefined;
+    return match.id;
+  }, [activeSa, selectedBtnAssignmentId, buttoningAssignments, qcInspections, pieceRateLedger]);
 
   const totalActioned = passedGradeAPcs + reworkSeamPcs + reworkPanelPcs + gradeBKainPcs + gradeBJahitPcs;
   const panelReworkBlocked =
@@ -139,20 +119,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const liveValidation = useMemo(() => {
     if (!activeSa || !activeSm || !activeSpk) return null;
     return validateQcInspectionInput({
-      assignment: activeSa,
-      motifId: activeSm.motifId,
-      titikKancing: activeSpk.titikKancing,
-      buttoningAssignments,
-      qcInspections,
-      remnantStocks: remnantPermakStocks,
-      passedGradeAPcs,
-      reworkSeamPcs,
-      reworkPanelPcs,
-      permakMetersUsed,
-      gradeBKainPcs,
-      gradeBJahitPcs,
+      assignment: activeSa, motifId: activeSm.motifId, titikKancing: activeSpk.titikKancing,
+      buttoningAssignments, qcInspections, pieceRateLedger, remnantStocks: remnantPermakStocks,
+      passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs,
     });
-  }, [activeSa, activeSm, activeSpk, buttoningAssignments, qcInspections, remnantPermakStocks, passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs]);
+  }, [activeSa, activeSm, activeSpk, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks, passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs]);
 
   const routePanelReworkToGradeB = (kind: 'kain' | 'jahit') => {
     const qty = reworkPanelPcs;
@@ -168,13 +139,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     if (!activeSa) return;
     const res = onRecordQcInspection({
       sewingAssignmentId: activeSa.id,
-      buttoningAssignmentId: matchedBtnAssignment?.id,
-      passedGradeAPcs,
-      reworkSeamPcs,
-      reworkPanelPcs,
+      buttoningAssignmentId: resolvedPreferredBtnId,
+      passedGradeAPcs, reworkSeamPcs, reworkPanelPcs,
       permakMetersUsed: reworkPanelPcs > 0 ? permakMetersUsed : 0,
-      gradeBKainPcs,
-      gradeBJahitPcs,
+      gradeBKainPcs, gradeBJahitPcs,
       idempotencyKey: `qc-draft-${activeSa.id}-${draftSeq}`,
       notes: notes.trim() || undefined,
     });
@@ -194,15 +162,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <QcQueueSidebar
-          canWrite={canWrite}
-          rows={inspectableRows}
-          selectedId={activeSa?.id}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          models={models}
-          fabricMotifs={fabricMotifs}
-          workers={workers}
-          onSelect={setSelectedAssignmentId}
+          canWrite={canWrite} rows={inspectableRows} selectedId={activeSa?.id}
+          spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+          workers={workers} onSelect={setSelectedAssignmentId}
         />
 
         {canWrite && (
@@ -264,6 +226,21 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             }}
             className="space-y-4 p-4 sm:p-5"
           >
+            {activeSpk && activeSa && (
+              <FinalQcButtoningSelector
+                titikKancing={activeSpk.titikKancing}
+                spkMotifId={activeSa.spkMotifId}
+                buttoningAssignments={buttoningAssignments}
+                qcInspections={qcInspections}
+                pieceRateLedger={pieceRateLedger}
+                motif={activeMotif}
+                workers={workers}
+                value={selectedBtnAssignmentId}
+                onChange={setSelectedBtnAssignmentId}
+                disabled={!canWrite || uninspectedCap <= 0}
+              />
+            )}
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-alora-success-border bg-alora-success-soft p-3.5">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -282,45 +259,17 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-alora-warning-ink">Rework Ganti Panel (&gt;0m)</span>
-                <span className="text-xs font-semibold tabular-nums text-alora-warning-ink">Saldo: {formatQty(permakBalanceMeters, 'm')}</span>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#334155]">Baju Ganti Panel (Pcs)</label>
-                  <NumericInput value={reworkPanelPcs} onChange={(v) => patchDraft({ reworkPanelPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Baju Ganti Panel (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#334155]">Meter Kain Permak (m)</label>
-                  <NumericInput value={reworkPanelPcs > 0 ? permakMetersUsed : 0} onChange={(v) => patchDraft({ permakMetersUsed: v })} min={0} max={permakBalanceMeters} allowDecimal step={0.1} maxDecimals={2} showStepper disabled={!canWrite || reworkPanelPcs <= 0} ariaLabel="Meter Kain Permak (m)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
-                </div>
-              </div>
-
-              {panelReworkBlocked && (
-                <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-3 text-xs text-alora-danger-ink">
-                  <div className="flex items-center gap-1.5 font-semibold">
-                    <AlertTriangle className="h-4 w-4 shrink-0 text-alora-danger" />
-                    <span>
-                      {permakBalanceMeters <= 0
-                        ? 'Saldo Cadangan Permak 0.00 m — alihkan ke Grade B!'
-                        : permakMetersUsed <= 0
-                          ? 'Isi Meter Kain Permak (>0m) atau alihkan ke Grade B.'
-                          : `Melebihi saldo permak (${permakBalanceMeters} m).`}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => routePanelReworkToGradeB('kain')} className="min-h-11 sm:min-h-10 rounded-lg bg-alora-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover">
-                      Ke Grade B (Cacat Kain)
-                    </button>
-                    <button type="button" onClick={() => routePanelReworkToGradeB('jahit')} className="min-h-11 sm:min-h-10 rounded-lg border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger-ink">
-                      Ke Grade B (Cacat Jahit)
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <QcPanelReworkSection
+              canWrite={canWrite}
+              uninspectedCap={uninspectedCap}
+              reworkPanelPcs={reworkPanelPcs}
+              permakMetersUsed={permakMetersUsed}
+              permakBalanceMeters={permakBalanceMeters}
+              panelReworkBlocked={panelReworkBlocked}
+              onChangeReworkPanelPcs={(v) => patchDraft({ reworkPanelPcs: v })}
+              onChangePermakMetersUsed={(v) => patchDraft({ permakMetersUsed: v })}
+              onRouteToGradeB={routePanelReworkToGradeB}
+            />
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-3.5">
@@ -368,9 +317,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
       </div>
 
       <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
-
       <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
-
       <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 
       {canWrite && (

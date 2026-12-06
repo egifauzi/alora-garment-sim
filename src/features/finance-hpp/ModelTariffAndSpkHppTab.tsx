@@ -104,12 +104,13 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
       category: m.category,
       samplePhotoUrl: m.samplePhotoUrl,
       closureType: m.closureType,
-      titikKancing: m.titikKancing,
+      titikKancing: m.closureType === 'button' ? Math.max(1, m.titikKancing) : 0,
       sewingRateRp: m.sewingRateRp,
       cmtRateRp: m.cmtRateRp,
       lubangRatePerTitikRp: m.lubangRatePerTitikRp,
       pasangRatePerTitikRp: m.pasangRatePerTitikRp,
       sellingPriceEstimateRp: m.sellingPriceEstimateRp,
+      effectiveFromDate: undefined,
     });
   };
 
@@ -125,7 +126,11 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   };
 
   const commitUpsertModel = () => {
-    const res = onUpsertModel(draft);
+    const res = onUpsertModel({
+      ...draft,
+      titikKancing: draft.closureType === 'button' ? Math.max(1, Math.floor(draft.titikKancing)) : 0,
+      effectiveFromDate: draft.effectiveFromDate?.trim() || undefined,
+    });
     onFeedback(res);
     setConfirmSave(false);
     if (res.ok) cancelEditor();
@@ -356,6 +361,12 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
             value: `${formatRp(draft.lubangRatePerTitikRp)} + ${formatRp(draft.pasangRatePerTitikRp)}`,
           },
           { label: 'Harga Jual', value: formatRp(draft.sellingPriceEstimateRp, currentUser) },
+          {
+            label: 'Berlaku Mulai (WIB)',
+            value: draft.effectiveFromDate?.trim()
+              ? `${draft.effectiveFromDate.trim()} (baris sebelumnya tetap)`
+              : 'Semua baris belum dibayar',
+          },
         ]}
         onConfirm={commitUpsertModel}
         onCancel={() => setConfirmSave(false)}

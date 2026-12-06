@@ -122,6 +122,7 @@ export interface UpsertModelPayload {
   lubangRatePerTitikRp: number;
   pasangRatePerTitikRp: number;
   sellingPriceEstimateRp: number;
+  effectiveFromDate?: string;
 }
 
 export interface AloraStoreContextValue extends AloraDataset {

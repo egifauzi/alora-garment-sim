@@ -8,7 +8,6 @@ import type {
 } from '../types';
 import {
   ROLE_PERMISSIONS,
-  canViewFinancials,
   formatRp,
   hasRoleCapability,
 } from '../utils/formatters';
@@ -180,6 +179,15 @@ export function applyUpsertModelOp(
   if (!payload.modelCode.trim() || !payload.modelName.trim()) {
     return { ok: false, message: 'Kode dan nama model wajib diisi.' };
   }
+  if (
+    payload.closureType === 'button' &&
+    (!Number.isFinite(payload.titikKancing) || Math.floor(payload.titikKancing) < 1)
+  ) {
+    return {
+      ok: false,
+      message: 'Model berkancing wajib memiliki minimal 1 titik kancing.',
+    };
+  }
   const rateFields = [
     payload.sewingRateRp,
     payload.cmtRateRp,
@@ -197,6 +205,13 @@ export function applyUpsertModelOp(
       message: 'Tarif upah, titik kancing, dan estimasi harga harus berupa angka valid (>= 0).',
     };
   }
+  const trimmedEffectiveFrom = payload.effectiveFromDate?.trim() || undefined;
+  if (trimmedEffectiveFrom && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedEffectiveFrom)) {
+    return {
+      ok: false,
+      message: 'Format tanggal berlaku tarif tidak valid (gunakan YYYY-MM-DD).',
+    };
+  }
   const normalizedCode = payload.modelCode.trim().toUpperCase();
   const existing = payload.id ? state.models.find((m) => m.id === payload.id) : undefined;
   const duplicateModel = state.models.find(
@@ -209,7 +224,7 @@ export function applyUpsertModelOp(
     };
   }
 
-  const canSetRates = canViewFinancials(actor);
+  const canSetRates = canActorEditTariffs(actor);
   const model: MasterModel = {
     id: existing?.id ?? `mdl-${Date.now()}`,
     modelCode: normalizedCode,
@@ -217,7 +232,7 @@ export function applyUpsertModelOp(
     category: payload.category.trim() || 'Reguler',
     samplePhotoUrl: payload.samplePhotoUrl ?? existing?.samplePhotoUrl ?? '',
     closureType: payload.closureType,
-    titikKancing: payload.closureType === 'button' ? Math.max(0, Math.floor(payload.titikKancing)) : 0,
+    titikKancing: payload.closureType === 'button' ? Math.max(1, Math.floor(payload.titikKancing)) : 0,
     sewingRateRp: canSetRates ? payload.sewingRateRp : (existing?.sewingRateRp ?? 0),
     cmtRateRp: canSetRates ? payload.cmtRateRp : (existing?.cmtRateRp ?? 0),
     lubangRatePerTitikRp: canSetRates ? payload.lubangRatePerTitikRp : (existing?.lubangRatePerTitikRp ?? 0),
@@ -232,11 +247,15 @@ export function applyUpsertModelOp(
   const nextModels = existing
     ? state.models.map((m) => (m.id === model.id ? model : m))
     : [...state.models, model];
-  const nextLedger = recalculateUnpaidLedgerForModel({
-    ledger: state.pieceRateLedger,
-    model,
-    workers: state.workers,
-  });
+  const nextLedger = canSetRates
+    ? recalculateUnpaidLedgerForModel({
+        ledger: state.pieceRateLedger,
+        model,
+        workers: state.workers,
+        effectiveFromDate: trimmedEffectiveFrom,
+        previousModel: existing,
+      })
+    : state.pieceRateLedger;
   const log = makeAuditLog(
     actor,
     'UPSERT_MODEL',
