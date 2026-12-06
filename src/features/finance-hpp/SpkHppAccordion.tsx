@@ -6,6 +6,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import type {
   FabricMotif,
@@ -46,8 +47,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
   initialSearch = '',
 }) => {
   const [search, setSearch] = useState(initialSearch);
-  const [pageState, setPageState] = useState({ key: search, limit: SPK_HPP_PAGE_STEP });
-  const visibleLimit = pageState.key === search ? pageState.limit : SPK_HPP_PAGE_STEP;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(search, SPK_HPP_PAGE_STEP);
 
   const [expandedSpkIds, setExpandedSpkIds] = useState<Record<string, boolean>>(() =>
     spks[0] ? { [spks[0].id]: true } : {}
@@ -96,12 +96,6 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
     () => filteredSpks.slice(0, visibleLimit),
     [filteredSpks, visibleLimit]
   );
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: search,
-      limit: (prev.key === search ? prev.limit : SPK_HPP_PAGE_STEP) + SPK_HPP_PAGE_STEP,
-    }));
 
   const toggleSpkExpand = (spkId: string) => {
     setExpandedSpkIds((prev) => ({ ...prev, [spkId]: !prev[spkId] }));

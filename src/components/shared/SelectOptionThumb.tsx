@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { buildMonogramInitials, resolveSwatchStyle, type SwatchStyle } from './swatchColorFallback';
+import {
+  buildMonogramInitials,
+  formatSwatchMonogram,
+  resolveSwatchStyle,
+  type SwatchStyle,
+} from './swatchColorFallback';
 
 export type SelectOptionThumbSize = 'sm' | 'md' | 'lg';
 
@@ -35,8 +40,8 @@ const SIZE_BOX_CLASSES: Record<SelectOptionThumbSize, string> = {
 };
 
 const SIZE_FONT_CLASSES: Record<SelectOptionThumbSize, string> = {
-  sm: 'text-[0.5625rem]',
-  md: 'text-[0.625rem]',
+  sm: 'text-[0.5rem]',
+  md: 'text-[0.5625rem]',
   lg: 'text-[0.625rem]',
 };
 
@@ -46,7 +51,10 @@ export function resolveSwatchVisual(
   explicitInitials?: string,
 ): SwatchVisual {
   const style = resolveSwatchStyle(colorHint, seedLabel);
-  const initials = explicitInitials?.trim() || buildMonogramInitials(seedLabel);
+  const trimmedExplicit = explicitInitials?.trim();
+  const initials = trimmedExplicit
+    ? formatSwatchMonogram(trimmedExplicit)
+    : buildMonogramInitials(seedLabel);
   return { ...style, initials };
 }
 
@@ -93,7 +101,7 @@ export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
       aria-hidden="true"
       data-swatch-fallback="true"
       style={{ backgroundColor: visual.bg, color: visual.fg }}
-      className={`inline-flex ${boxClass} shrink-0 select-none items-center justify-center border border-black/15 ${SIZE_FONT_CLASSES[size]} font-bold leading-none tracking-tight${extraClass}`}
+      className={`inline-flex ${boxClass} shrink-0 select-none items-center justify-center overflow-hidden whitespace-nowrap border border-black/15 ${SIZE_FONT_CLASSES[size]} font-bold leading-none tracking-tighter${extraClass}`}
     >
       {visual.initials}
     </span>

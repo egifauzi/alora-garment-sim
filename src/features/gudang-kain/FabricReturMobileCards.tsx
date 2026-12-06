@@ -23,6 +23,7 @@ interface KarantinaMobileListProps {
   currentUser: UserProfile | null;
   selectedRollIds: string[];
   lockedSupplier: string | null;
+  isFiltered?: boolean;
   onToggleRoll: (rollId: string, supplierName: string) => void;
 }
 
@@ -34,14 +35,23 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
   currentUser,
   selectedRollIds,
   lockedSupplier,
+  isFiltered = false,
   onToggleRoll,
 }) => {
   if (rolls.length === 0) {
     return (
       <div className="p-4 md:hidden">
         <EmptyState
-          title="Tidak ada roll dalam Karantina Retur saat ini."
-          description="Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar ini."
+          title={
+            isFiltered
+              ? 'Tidak Ada Roll Karantina yang Cocok'
+              : 'Tidak ada roll dalam Karantina Retur saat ini.'
+          }
+          description={
+            isFiltered
+              ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan roll karantina yang tersedia.'
+              : 'Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar ini.'
+          }
         />
       </div>
     );
@@ -123,6 +133,7 @@ interface SjReturMobileListProps {
   canPrintA4?: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
+  isFiltered?: boolean;
   onPrint: (sj: SuratJalanRetur) => void;
   onShip?: (sj: SuratJalanRetur) => void;
   onSettle: (sj: SuratJalanRetur) => void;
@@ -137,6 +148,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
   canPrintA4,
   showFinancials,
   currentUser,
+  isFiltered = false,
   onPrint,
   onShip,
   onSettle,
@@ -153,11 +165,17 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
     return (
       <div className="p-4 md:hidden">
         <EmptyState
-          title="Belum ada Surat Jalan Retur yang diterbitkan."
+          title={
+            isFiltered
+              ? 'Tidak Ada Surat Jalan yang Cocok'
+              : 'Belum ada Surat Jalan Retur yang diterbitkan.'
+          }
           description={
-            canWrite
-              ? 'Pilih roll pada Karantina Retur untuk menerbitkan Surat Jalan Retur Supplier.'
-              : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
+            isFiltered
+              ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan dokumen Surat Jalan Retur.'
+              : canWrite
+                ? 'Pilih roll pada Karantina Retur untuk menerbitkan Surat Jalan Retur Supplier.'
+                : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
           }
         />
       </div>

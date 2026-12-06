@@ -23,6 +23,7 @@ interface KarantinaDesktopTableProps {
   currentUser: UserProfile | null;
   selectedRollIds: string[];
   lockedSupplier: string | null;
+  isFiltered?: boolean;
   onToggleRoll: (rollId: string, supplierName: string) => void;
 }
 
@@ -34,6 +35,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
   currentUser,
   selectedRollIds,
   lockedSupplier,
+  isFiltered = false,
   onToggleRoll,
 }) => (
   <div className="hidden md:block">
@@ -54,8 +56,16 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
           <tr>
             <td colSpan={(canWrite ? 1 : 0) + (showFinancials ? 6 : 5)} className="p-4">
               <EmptyState
-                title="Tidak ada roll dalam Karantina Retur saat ini."
-                description="Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar karantina ini."
+                title={
+                  isFiltered
+                    ? 'Tidak Ada Roll Karantina yang Cocok'
+                    : 'Tidak ada roll dalam Karantina Retur saat ini.'
+                }
+                description={
+                  isFiltered
+                    ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan roll karantina yang tersedia.'
+                    : 'Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar karantina ini.'
+                }
               />
             </td>
           </tr>
@@ -136,6 +146,7 @@ interface SjReturDesktopTableProps {
   canPrintA4?: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
+  isFiltered?: boolean;
   onPrint: (sj: SuratJalanRetur) => void;
   onShip?: (sj: SuratJalanRetur) => void;
   onSettle: (sj: SuratJalanRetur) => void;
@@ -150,6 +161,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   canPrintA4,
   showFinancials,
   currentUser,
+  isFiltered = false,
   onPrint,
   onShip,
   onSettle,
@@ -182,11 +194,17 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
             <tr>
               <td colSpan={(showFinancials ? 6 : 5) + (showActionColumn ? 1 : 0)} className="p-4">
                 <EmptyState
-                  title="Belum ada Surat Jalan Retur yang diterbitkan."
+                  title={
+                    isFiltered
+                      ? 'Tidak Ada Surat Jalan yang Cocok'
+                      : 'Belum ada Surat Jalan Retur yang diterbitkan.'
+                  }
                   description={
-                    canWrite
-                      ? 'Pilih roll pada Karantina Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier.'
-                      : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
+                    isFiltered
+                      ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan dokumen Surat Jalan Retur.'
+                      : canWrite
+                        ? 'Pilih roll pada Karantina Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier.'
+                        : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
                   }
                 />
               </td>

@@ -6,6 +6,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
@@ -151,8 +152,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
   initialSearch = '',
 }) => {
   const [search, setSearch] = useState(initialSearch);
-  const [pageState, setPageState] = useState({ key: search, limit: PAYROLL_RUNS_PAGE_STEP });
-  const visibleLimit = pageState.key === search ? pageState.limit : PAYROLL_RUNS_PAGE_STEP;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(search, PAYROLL_RUNS_PAGE_STEP);
 
   const filteredRuns = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -172,12 +172,6 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
     () => filteredRuns.slice(0, visibleLimit),
     [filteredRuns, visibleLimit]
   );
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: search,
-      limit: (prev.key === search ? prev.limit : PAYROLL_RUNS_PAGE_STEP) + PAYROLL_RUNS_PAGE_STEP,
-    }));
 
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">

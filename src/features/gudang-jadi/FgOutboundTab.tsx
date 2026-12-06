@@ -205,6 +205,14 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
           channelNote={channelNote}
           batchQty={batchQty}
           inStockUnitsForSelected={inStockUnitsForSelected}
+          selectedUnitQrs={stagedUnitQrs}
+          onChangeSelectedUnitQrs={setStagedUnitQrs}
+          onSubmitSelectedUnits={(qrs) => {
+            if (qrs.length === 0) return;
+            setStagedUnitQrs(qrs);
+            setClearanceMode(false);
+            setConfirmOpen(true);
+          }}
           onSelectBatch={(batchId) => {
             setSelectedBatchId(batchId);
             setStagedUnitQrs([]);

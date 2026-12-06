@@ -6,7 +6,9 @@ import {
   type AloraSelectChangeEvent,
   type AloraSelectOption,
   type PopoverRect,
+  advanceAloraSelectArrowDown,
   computeAloraPopoverRect,
+  countSelectableAloraOptions,
   extractAloraSelectOptions,
   filterAloraSelectOptions,
   nextEnabledOptionIndex,
@@ -66,7 +68,8 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
     () => items.some((o) => Boolean(o.showThumbnail || o.thumbnailSrc || o.badge || o.sublabel)),
     [items],
   );
-  const showSearch = shouldShowAloraSelectSearch(items.length, searchable);
+  const countableCount = useMemo(() => countSelectableAloraOptions(items), [items]);
+  const showSearch = shouldShowAloraSelectSearch(countableCount, searchable);
   const filteredItems = useMemo(
     () => (showSearch ? filterAloraSelectOptions(items, menuState.query) : items),
     [items, menuState.query, showSearch],
@@ -115,7 +118,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
 
   useEffect(() => {
     if (open) listboxRef.current?.querySelector<HTMLElement>('[data-highlighted="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [open, hi]);
+  }, [open, hi, visibleItems.length]);
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
@@ -144,6 +147,12 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
     };
   }, [open, close, updatePos]);
 
+  const stepArrowDown = () => {
+    const res = advanceAloraSelectArrowDown(filteredItems, menuState.visibleLimit, hi);
+    if (res.loadMore) dispatchMenu({ type: 'load_more' });
+    setHi(res.nextIndex);
+  };
+
   const onTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
     if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); close(true); return; }
@@ -152,7 +161,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(); }
       return;
     }
-    if (e.key === 'ArrowDown') { e.preventDefault(); setHi((p) => nextEnabledOptionIndex(visibleItems, p < 0 ? -1 : p, 1)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); stepArrowDown(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((p) => nextEnabledOptionIndex(visibleItems, p < 0 ? 0 : p, -1)); }
     else if (e.key === 'Home') { e.preventDefault(); setHi(nextEnabledOptionIndex(visibleItems, -1, 1)); }
     else if (e.key === 'End') { e.preventDefault(); setHi(nextEnabledOptionIndex(visibleItems, 0, -1)); }
@@ -173,7 +182,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
   };
 
   const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setHi((p) => nextEnabledOptionIndex(visibleItems, p < 0 ? -1 : p, 1)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); stepArrowDown(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((p) => nextEnabledOptionIndex(visibleItems, p < 0 ? 0 : p, -1)); }
     else if (e.key === 'Enter') { e.preventDefault(); if (hi >= 0 && visibleItems[hi] && !visibleItems[hi].disabled) choose(visibleItems[hi]); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
@@ -295,7 +304,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
         totalCount={filteredItems.length}
         step={ALORA_SELECT_PAGE_STEP}
         unitLabel="item"
-        hintText="ketik untuk menyaring"
+        hintText={showSearch ? 'ketik untuk menyaring' : undefined}
         onLoadMore={() => dispatchMenu({ type: 'load_more' })}
         className="shrink-0"
       />

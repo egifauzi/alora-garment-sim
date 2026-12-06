@@ -8,6 +8,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 
 const CATALOG_PAGE_STEP = 25;
@@ -37,8 +38,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
 }) => {
   const showTariffs = canViewFinancials(currentUser);
   const [search, setSearch] = useState(initialSearch);
-  const [pageState, setPageState] = useState({ key: search, limit: CATALOG_PAGE_STEP });
-  const visibleLimit = pageState.key === search ? pageState.limit : CATALOG_PAGE_STEP;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(search, CATALOG_PAGE_STEP);
 
   const filteredModels = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -56,12 +56,6 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
     () => filteredModels.slice(0, visibleLimit),
     [filteredModels, visibleLimit]
   );
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: search,
-      limit: (prev.key === search ? prev.limit : CATALOG_PAGE_STEP) + CATALOG_PAGE_STEP,
-    }));
 
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">

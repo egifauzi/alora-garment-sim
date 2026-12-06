@@ -13,6 +13,7 @@ import {
   ScannerSelectableList,
   type ScannerSelectableItem,
   SelectOptionThumb,
+  countSelectableAloraOptions,
   filterAloraSelectOptions,
   reduceAloraSelectMenuState,
   reduceScannerListState,
@@ -197,6 +198,8 @@ describe('Sepaket Run 3 — Shared Long-List & Thumbnail Primitives', () => {
       expect(shouldShowAloraSelectSearch(12)).toBe(true);
       expect(shouldShowAloraSelectSearch(5, true)).toBe(true);
       expect(shouldShowAloraSelectSearch(20, false)).toBe(false);
+      expect(countSelectableAloraOptions([{ value: '', label: '-- Pilih --' }, ...makeOptions(11)])).toBe(11);
+      expect(countSelectableAloraOptions([{ value: '', label: '-- Pilih --' }, ...makeOptions(12)])).toBe(12);
 
       const shortOpenHtml = renderToStaticMarkup(
         React.createElement(AloraSelect, { value: 'mtf-1', defaultOpen: true, onChange: () => undefined, options: makeOptions(6) }),

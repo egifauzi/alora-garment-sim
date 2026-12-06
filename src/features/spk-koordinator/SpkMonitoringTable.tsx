@@ -21,6 +21,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import { buildSpkMonitoringRows } from './spkMetricsHelper';
 import {
@@ -50,8 +51,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
   const [searchQuery, setSearchQuery] = useState(props.initialSearch ?? '');
   const [statusFilter, setStatusFilter] = useState<'all' | SpkStatus>('all');
   const filterKey = `${searchQuery}__${statusFilter}`;
-  const [pageState, setPageState] = useState({ key: filterKey, limit: SPK_PAGE_STEP });
-  const visibleLimit = pageState.key === filterKey ? pageState.limit : SPK_PAGE_STEP;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, SPK_PAGE_STEP);
 
   const [expandedSpkIds, setExpandedSpkIds] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
@@ -79,12 +79,6 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
   }, [allRows, searchQuery, statusFilter]);
 
   const visibleRows = useMemo(() => rows.slice(0, visibleLimit), [rows, visibleLimit]);
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: filterKey,
-      limit: (prev.key === filterKey ? prev.limit : SPK_PAGE_STEP) + SPK_PAGE_STEP,
-    }));
 
   const handleToggleDesktopSpk = (spkId: string) => {
     setExpandedSpkIds((prev) => ({ ...prev, [spkId]: !(prev[spkId] ?? true) }));

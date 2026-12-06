@@ -17,24 +17,13 @@ import {
   QuickAddWorkerForm,
 } from './PayrollHistoryAndWorkerForm';
 import { PayrollPrintModal } from './PayrollPrintModal';
-import { PayrollWorkerTables } from './PayrollWorkerTables';
+import { PayrollWorkerTables, resolvePayrollIncludePaidFromDate } from './PayrollWorkerTables';
 
 export const PayrollBoronganPage: React.FC = () => {
   const {
-    currentUser,
-    companySettings,
-    workers,
-    spks,
-    spkMotifs,
-    models,
-    fabricMotifs,
-    pieceRateLedger,
-    payrollRuns,
-    getPayrollSummary,
-    adjustPieceRateLedgerRow,
-    commitPayrollRun,
-    upsertWorker,
-    navigateToTab,
+    currentUser, companySettings, workers, spks, spkMotifs, models, fabricMotifs,
+    pieceRateLedger, payrollRuns, getPayrollSummary, adjustPieceRateLedgerRow,
+    commitPayrollRun, upsertWorker, navigateToTab,
   } = useAloraStore();
 
   const initialDates = useMemo(() => {
@@ -51,6 +40,7 @@ export const PayrollBoronganPage: React.FC = () => {
 
   const [fromDate, setFromDate] = useState(initialDates.from);
   const [toDate, setToDate] = useState(initialDates.to);
+  const [fromDateEdited, setFromDateEdited] = useState(false);
   const [includePaid, setIncludePaid] = useState(false);
   const [runNotes, setRunNotes] = useState('');
   const [confirmCommitOpen, setConfirmCommitOpen] = useState(false);
@@ -152,12 +142,15 @@ export const PayrollBoronganPage: React.FC = () => {
     const now = new Date();
     const todayKey = toWibDateKey(now);
     if (preset === 'unpaid_all') {
+      setFromDateEdited(false);
       setFromDate(initialDates.from);
       setToDate(initialDates.to);
     } else if (preset === '7d') {
+      setFromDateEdited(true);
       setFromDate(toWibDateKey(new Date(now.getTime() - 6 * 86400000)));
       setToDate(todayKey);
     } else {
+      setFromDateEdited(true);
       setFromDate(`${todayKey.slice(0, 7)}-01`);
       setToDate(todayKey);
     }
@@ -208,7 +201,7 @@ export const PayrollBoronganPage: React.FC = () => {
                   id="payroll-from-date"
                   type="date"
                   value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
+                  onChange={(e) => { setFromDate(e.target.value); setFromDateEdited(true); }}
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
                 />
               </div>
@@ -240,7 +233,18 @@ export const PayrollBoronganPage: React.FC = () => {
               <input
                 type="checkbox"
                 checked={includePaid}
-                onChange={(e) => setIncludePaid(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIncludePaid(checked);
+                  if (checked) {
+                    setFromDate((prev) =>
+                      resolvePayrollIncludePaidFromDate({
+                        currentFromDate: prev, autoUnpaidFromDate: initialDates.from,
+                        ledger: pieceRateLedger, fromDateManuallyEdited: fromDateEdited,
+                      }),
+                    );
+                  }
+                }}
                 className="h-4 w-4 rounded border-alora-border-strong"
               />
               <span>Tampilkan Baris Sudah Lunas</span>

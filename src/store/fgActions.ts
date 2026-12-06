@@ -145,6 +145,21 @@ export function applyRecordFgOutbound(
   };
 }
 
+function selectShippedUnitIdsForReturn(
+  state: AloraDataset,
+  cr: CustomerReturn
+): Set<string> {
+  const preferredQrs = new Set(
+    cr.outboundId
+      ? (state.outboundLogs.find((o) => o.id === cr.outboundId)?.unitQrs ?? [])
+      : []
+  );
+  const shippedCandidates = state.fgUnits
+    .filter((u) => u.batchId === cr.batchId && u.status === 'shipped')
+    .sort((a, b) => (preferredQrs.has(b.unitQr) ? 1 : 0) - (preferredQrs.has(a.unitQr) ? 1 : 0));
+  return new Set(shippedCandidates.slice(0, cr.qtyPcs).map((u) => u.id));
+}
+
 export function applyLogCustomerReturn(
   state: AloraDataset,
   actor: UserProfile | null,
@@ -155,12 +170,43 @@ export function applyLogCustomerReturn(
   }
   const batch = state.fgBatches.find((b) => b.id === params.batchId);
   if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
-  if (params.qtyPcs <= 0 || params.qtyPcs > batch.shippedPcs) {
-    return { ok: false, message: `Jumlah retur customer harus 1 s/d ${batch.shippedPcs} Pcs.` };
+  if (!Number.isInteger(params.qtyPcs) || params.qtyPcs <= 0) {
+    return { ok: false, message: 'Jumlah retur customer harus minimal 1 Pcs.' };
+  }
+
+  const pendingForBatch = state.customerReturns
+    .filter((r) => r.batchId === batch.id && r.status === 'pending_qc')
+    .reduce((s, r) => s + r.qtyPcs, 0);
+  const maxBatchReturnable = Math.max(0, batch.shippedPcs - pendingForBatch);
+
+  const cleanOutboundId = params.outboundId?.trim() || undefined;
+  let maxAllowed = maxBatchReturnable;
+  if (cleanOutboundId) {
+    const outbound = state.outboundLogs.find(
+      (o) => o.id === cleanOutboundId && o.batchId === batch.id
+    );
+    if (!outbound) {
+      return { ok: false, message: 'Data pengiriman outbound tidak ditemukan untuk batch ini.' };
+    }
+    const alreadyReturnedForOutbound = state.customerReturns
+      .filter((r) => r.outboundId === outbound.id)
+      .reduce((s, r) => s + r.qtyPcs, 0);
+    const maxOutboundReturnable = Math.max(0, outbound.qtyPcs - alreadyReturnedForOutbound);
+    maxAllowed = Math.min(maxBatchReturnable, maxOutboundReturnable);
+  }
+
+  if (params.qtyPcs > maxAllowed) {
+    return {
+      ok: false,
+      message:
+        maxAllowed <= 0
+          ? 'Seluruh kuantitas terkirim sudah tercatat dalam retur.'
+          : `Jumlah retur customer harus 1 s/d ${maxAllowed} Pcs.`,
+    };
   }
   const cr: CustomerReturn = {
     id: `cret-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    outboundId: params.outboundId,
+    outboundId: cleanOutboundId,
     batchId: batch.id,
     spkId: batch.spkId,
     spkMotifId: batch.spkMotifId,
@@ -191,46 +237,52 @@ export function applyResolveCustomerReturnQc(
     return { ok: false, message: 'Data retur belum selesai QC tidak ditemukan.' };
   }
   const now = new Date().toISOString();
+  const sourceBatch = state.fgBatches.find((b) => b.id === cr.batchId);
   let nextBatches = state.fgBatches;
   let nextUnits = state.fgUnits;
 
   if (cr.originalGrade === params.finalGrade) {
-    const sourceBatch = state.fgBatches.find((b) => b.id === cr.batchId);
     nextBatches = nextBatches.map((b) =>
       b.id === cr.batchId
         ? { ...b, inStockPcs: b.inStockPcs + cr.qtyPcs, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs), status: 'in_stock' as const }
         : b
     );
     if (sourceBatch?.trackingMode === 'per_pcs') {
-      const preferredQrs = new Set(
-        cr.outboundId
-          ? (state.outboundLogs.find((o) => o.id === cr.outboundId)?.unitQrs ?? [])
-          : []
-      );
-      const shippedCandidates = state.fgUnits
-        .filter((u) => u.batchId === cr.batchId && u.status === 'shipped')
-        .sort((a, b) => (preferredQrs.has(b.unitQr) ? 1 : 0) - (preferredQrs.has(a.unitQr) ? 1 : 0));
-      const restoreIds = new Set(shippedCandidates.slice(0, cr.qtyPcs).map((u) => u.id));
+      const restoreIds = selectShippedUnitIdsForReturn(state, cr);
       nextUnits = state.fgUnits.map((u) =>
         restoreIds.has(u.id) ? { ...u, status: 'in_stock' as const, shippedAt: undefined } : u
       );
     }
   } else {
     nextBatches = nextBatches.map((b) =>
-      b.id === cr.batchId ? { ...b, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs) } : b
+      b.id === cr.batchId
+        ? { ...b, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs), status: b.inStockPcs === 0 ? ('depleted' as const) : b.status }
+        : b
     );
-    const existingB = nextBatches.find((b) => b.spkMotifId === cr.spkMotifId && b.grade === params.finalGrade);
+    const existingB = nextBatches.find(
+      (b) => b.spkMotifId === cr.spkMotifId && b.grade === params.finalGrade && b.status === 'in_stock'
+    );
+    let targetBatchId: string;
     if (existingB) {
+      targetBatchId = existingB.id;
       nextBatches = nextBatches.map((b) =>
-        b.id === existingB.id ? { ...b, inStockPcs: b.inStockPcs + cr.qtyPcs, status: 'in_stock' as const } : b
+        b.id === existingB.id
+          ? { ...b, initialPcs: b.initialPcs + cr.qtyPcs, inStockPcs: b.inStockPcs + cr.qtyPcs, status: 'in_stock' as const }
+          : b
       );
     } else {
-      const seq = nextBatches.length + 101;
+      let seq = nextBatches.length + 101;
+      let batchQr = normalizeQrPayload(`ALR-B-${String(seq).padStart(5, '0')}`);
+      while (nextBatches.some((b) => b.batchQr === batchQr)) {
+        seq += 1;
+        batchQr = normalizeQrPayload(`ALR-B-${String(seq).padStart(5, '0')}`);
+      }
+      targetBatchId = `fgb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-ret`;
       nextBatches = [
         ...nextBatches,
         {
-          id: `fgb-${Date.now()}-ret`,
-          batchQr: normalizeQrPayload(`ALR-B-${String(seq).padStart(5, '0')}`),
+          id: targetBatchId,
+          batchQr,
           spkId: cr.spkId,
           spkMotifId: cr.spkMotifId,
           grade: params.finalGrade,
@@ -245,6 +297,14 @@ export function applyResolveCustomerReturnQc(
           scannedInAt: now,
         },
       ];
+    }
+    if (sourceBatch?.trackingMode === 'per_pcs') {
+      const movedIds = selectShippedUnitIdsForReturn(state, cr);
+      nextUnits = state.fgUnits.map((u) =>
+        movedIds.has(u.id)
+          ? { ...u, batchId: targetBatchId, status: 'in_stock' as const, shippedAt: undefined }
+          : u
+      );
     }
   }
 

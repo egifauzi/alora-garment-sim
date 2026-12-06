@@ -112,10 +112,7 @@ export const LaporanValuasiPage: React.FC = () => {
   ];
 
   const isBalanced = Math.abs(valuationReport.conservationDriftExactRp) < 0.01;
-  const materialAndAccRp =
-    displayBuckets.fabricAssetRp +
-    displayBuckets.quarantineClaimRp +
-    displayBuckets.accAssetRp;
+  const materialAndAccRp = displayBuckets.fabricAssetRp + displayBuckets.accAssetRp;
   const wipAndFgRp = displayBuckets.wipAssetRp + displayBuckets.fgAssetRp;
 
   return (

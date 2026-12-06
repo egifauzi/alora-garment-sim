@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useReducer } from 'react';
+import React, { useEffect, useMemo, useReducer, useRef } from 'react';
 import type { FabricMotif, FabricRoll } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import {
@@ -38,6 +38,13 @@ function getRollStatusText(r: FabricRoll): string {
   return 'Kain Oke (Tergelar)';
 }
 
+export function shouldResetCuttingRollsOnSpkChange(
+  prevSpkId?: string,
+  nextSpkId?: string,
+): boolean {
+  return prevSpkId !== nextSpkId;
+}
+
 export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
   canWrite,
   spkId,
@@ -52,11 +59,13 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
     createProduksiListState,
   );
 
+  const prevSpkIdRef = useRef(spkId);
   useEffect(() => {
-    if (!initialQuery) {
+    if (shouldResetCuttingRollsOnSpkChange(prevSpkIdRef.current, spkId)) {
+      prevSpkIdRef.current = spkId;
       dispatchList({ type: 'reset' });
     }
-  }, [spkId, initialQuery]);
+  }, [spkId]);
 
   const filteredRolls = useMemo(
     () =>

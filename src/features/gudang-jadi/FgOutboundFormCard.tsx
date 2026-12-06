@@ -17,6 +17,13 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
+import {
+  FG_OUTBOUND_UNIT_PAGE_STEP,
+  FgOutboundUnitPicker,
+  toggleSelectedUnitQr,
+} from './FgOutboundUnitPicker';
+
+export { FG_OUTBOUND_UNIT_PAGE_STEP, toggleSelectedUnitQr };
 
 export interface FgOutboundFormCardProps {
   readyBatches: FinishedGoodsBatch[];
@@ -32,6 +39,9 @@ export interface FgOutboundFormCardProps {
   channelNote: string;
   batchQty: number;
   inStockUnitsForSelected: FinishedGoodsUnit[];
+  selectedUnitQrs?: string[];
+  onChangeSelectedUnitQrs?: (next: string[]) => void;
+  onSubmitSelectedUnits?: (unitQrs: string[]) => void;
   onSelectBatch: (batchId: string) => void;
   onChangeChannel: (channel: string) => void;
   onChangeChannelNote: (note: string) => void;
@@ -58,6 +68,9 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
   channelNote,
   batchQty,
   inStockUnitsForSelected,
+  selectedUnitQrs,
+  onChangeSelectedUnitQrs,
+  onSubmitSelectedUnits,
   onSelectBatch,
   onChangeChannel,
   onChangeChannelNote,
@@ -282,16 +295,13 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                 </div>
               </div>
 
-              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
-                {inStockUnitsForSelected.map((u) => (
-                  <span
-                    key={u.id}
-                    className="rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-medium text-[#14171A]"
-                  >
-                    <span className="font-mono">{u.unitQr}</span> ({u.sizeLabel})
-                  </span>
-                ))}
-              </div>
+              <FgOutboundUnitPicker
+                batchId={selectedBatch.id}
+                units={inStockUnitsForSelected}
+                selectedUnitQrs={selectedUnitQrs}
+                onChangeSelectedUnitQrs={onChangeSelectedUnitQrs}
+                onSubmitSelectedUnits={onSubmitSelectedUnits}
+              />
             </div>
           ) : null}
         </div>

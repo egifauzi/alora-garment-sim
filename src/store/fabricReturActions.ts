@@ -30,10 +30,11 @@ export function applyCreateSuratJalanReturAction(
   if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
     return { ok: false, message: 'Penerbitan Surat Jalan Retur hanya diizinkan untuk Admin Gudang.' };
   }
-  if (params.rollIds.length === 0) {
+  const uniqueRollIds = Array.from(new Set(params.rollIds));
+  if (uniqueRollIds.length === 0) {
     return { ok: false, message: 'Pilih minimal 1 roll berstatus Karantina Retur.' };
   }
-  const idSet = new Set(params.rollIds);
+  const idSet = new Set(uniqueRollIds);
   const rolls = state.fabricRolls.filter((r) => idSet.has(r.id));
   if (rolls.length !== idSet.size) {
     return { ok: false, message: 'Sebagian data roll retur tidak ditemukan.' };
@@ -44,17 +45,28 @@ export function applyCreateSuratJalanReturAction(
   if (rolls.some((r) => Boolean(r.sjReturId))) {
     return { ok: false, message: 'Roll terpilih sudah terdaftar pada Surat Jalan Retur aktif.' };
   }
+  const firstSupplier = rolls[0].supplierName.trim();
+  const requestedSupplier = params.supplierName.trim();
+  if (
+    rolls.some((r) => r.supplierName.trim() !== firstSupplier) ||
+    (requestedSupplier.length > 0 && requestedSupplier !== firstSupplier)
+  ) {
+    return {
+      ok: false,
+      message: 'Satu Surat Jalan Retur hanya boleh memuat roll dari supplier yang sama.',
+    };
+  }
 
   const now = new Date().toISOString();
   const seq = state.suratJalanReturs.length + 1;
   const sj: SuratJalanRetur = {
     id: `sjr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     sjNumber: `SJR-ALR-${String(seq).padStart(4, '0')}`,
-    supplierName: params.supplierName.trim() || rolls[0].supplierName,
+    supplierName: firstSupplier,
     status: 'karantina_retur',
     settlementType: 'pending',
     settlementAmountRp: rolls.reduce((s, r) => s + r.yardReturned * r.pricePerYardRp, 0),
-    rollIds: params.rollIds,
+    rollIds: uniqueRollIds,
     notes: params.notes,
     createdAt: now,
   };

@@ -7,6 +7,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryTxType } from '../../types';
@@ -35,8 +36,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
   const [search, setSearch] = useState(initialSearch);
   const [txFilter, setTxFilter] = useState<InventoryTxType | 'ALL'>('ALL');
   const filterKey = `${String(onlyOpname)}__${txFilter}__${search}`;
-  const [pageState, setPageState] = useState({ key: filterKey, limit: TX_LOG_PAGE_STEP });
-  const visibleLimit = pageState.key === filterKey ? pageState.limit : TX_LOG_PAGE_STEP;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, TX_LOG_PAGE_STEP);
 
   const showFinancials = canViewFinancials(currentUser);
 
@@ -87,12 +87,6 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
     () => filteredTxs.slice(0, visibleLimit),
     [filteredTxs, visibleLimit]
   );
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: filterKey,
-      limit: (prev.key === filterKey ? prev.limit : TX_LOG_PAGE_STEP) + TX_LOG_PAGE_STEP,
-    }));
 
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">

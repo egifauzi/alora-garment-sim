@@ -48,7 +48,7 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
   onChangeDraft,
   onSaveEdit,
 }) => (
-  <div className="hidden rounded-xl border border-alora-border md:block">
+  <div className="hidden overflow-hidden rounded-xl border border-alora-border md:block">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead className="sticky top-0 z-10 bg-alora-navy">
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

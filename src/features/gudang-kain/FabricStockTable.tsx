@@ -73,6 +73,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         thumbnailSrc: m.photoUrl,
         thumbnailAlt: m.motifName,
         thumbnailColorHint: m.colorVariant,
+        thumbnailInitials: m.motifCode,
         showThumbnail: true,
       })),
     ],

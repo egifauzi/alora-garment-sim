@@ -108,16 +108,17 @@ export function findMatchedMotifItem(params: {
   selectedFabricTypeId: string;
 }): MotifComboboxItem | null {
   const cleanName = params.value.trim().toLowerCase();
-  const cleanColor = (params.colorVariant.trim() || 'Standar').toLowerCase();
   if (!cleanName) return null;
-  return (
+  const explicitColor = params.colorVariant.trim().toLowerCase();
+  const targetColor = explicitColor || 'standar';
+  const colorMatched =
     params.flatItems.find(
       (item) =>
         item.motifName.trim().toLowerCase() === cleanName &&
         item.fabricTypeId === params.selectedFabricTypeId &&
-        item.colorVariant.trim().toLowerCase() === cleanColor,
-    ) ?? params.exactMatch
-  );
+        item.colorVariant.trim().toLowerCase() === targetColor,
+    ) ?? null;
+  return explicitColor.length > 0 ? colorMatched : (colorMatched ?? params.exactMatch);
 }
 
 export function computeMotifPopoverPos(
@@ -146,9 +147,11 @@ export function buildMotifComboboxGroups(params: {
   fabricRolls: FabricRoll[];
   selectedFabricTypeId: string;
   query: string;
+  colorVariant?: string;
 }): MotifComboboxBuildResult {
   const typeMap = new Map(params.fabricTypes.map((ft) => [ft.id, ft]));
   const normalizedQuery = params.query.trim().toLowerCase();
+  const trimmedColor = params.colorVariant?.trim().toLowerCase() ?? '';
 
   const allItems: MotifComboboxItem[] = params.fabricMotifs
     .filter((m) => m.isActive)
@@ -174,7 +177,9 @@ export function buildMotifComboboxGroups(params: {
           (item) =>
             item.motifName.trim().toLowerCase() === normalizedQuery &&
             (!params.selectedFabricTypeId ||
-              item.fabricTypeId === params.selectedFabricTypeId),
+              item.fabricTypeId === params.selectedFabricTypeId) &&
+            (trimmedColor.length === 0 ||
+              item.colorVariant.trim().toLowerCase() === trimmedColor),
         ) ?? null
       : null;
 

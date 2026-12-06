@@ -1,4 +1,51 @@
-import React from 'react';
+import React, { useCallback, useEffect, useReducer } from 'react';
+
+export interface FilterScopedLimitState {
+  key: string;
+  limit: number;
+}
+
+export type FilterScopedLimitAction =
+  | { type: 'sync_key'; key: string; step: number }
+  | { type: 'load_more'; key: string; step: number };
+
+export function reduceFilterScopedLimit(
+  state: FilterScopedLimitState,
+  action: FilterScopedLimitAction,
+): FilterScopedLimitState {
+  if (action.type === 'sync_key') {
+    return state.key === action.key ? state : { key: action.key, limit: action.step };
+  }
+  const base = state.key === action.key ? state.limit : action.step;
+  return { key: action.key, limit: base + action.step };
+}
+
+export function resolveVisibleFilterLimit(
+  state: FilterScopedLimitState,
+  currentKey: string,
+  step: number,
+): number {
+  return state.key === currentKey ? state.limit : step;
+}
+
+export function useFilterScopedLimit(
+  filterKey: string,
+  step: number,
+): readonly [number, () => void] {
+  const [state, dispatch] = useReducer(reduceFilterScopedLimit, {
+    key: filterKey,
+    limit: step,
+  });
+  useEffect(() => {
+    dispatch({ type: 'sync_key', key: filterKey, step });
+  }, [filterKey, step]);
+  const visibleLimit = resolveVisibleFilterLimit(state, filterKey, step);
+  const loadMore = useCallback(
+    () => dispatch({ type: 'load_more', key: filterKey, step }),
+    [filterKey, step],
+  );
+  return [visibleLimit, loadMore] as const;
+}
 
 export interface ListLoadMoreBarProps {
   shownCount: number;

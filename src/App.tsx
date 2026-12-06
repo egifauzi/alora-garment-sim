@@ -10,7 +10,8 @@ import { getEffectiveAllowedTabs } from './utils/formatters';
 const AloraSplashScreen = lazy(() => import('./components/splash/AloraSplashScreen'));
 
 const AuthenticatedRouter: React.FC = () => {
-  const { currentUser, activeTab, companySettings, splashReplayCount } = useAloraStore();
+  const { currentUser, activeTab, datasetEpoch, companySettings, splashReplayCount } =
+    useAloraStore();
 
   const willShowSplash =
     (typeof window !== 'undefined' &&
@@ -51,7 +52,7 @@ const AuthenticatedRouter: React.FC = () => {
     <>
       {splashOverlay}
       <AppShell>
-        <ActivePage />
+        <ActivePage key={`${safeTab}-${datasetEpoch}`} />
       </AppShell>
     </>
   );

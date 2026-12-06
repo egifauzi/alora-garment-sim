@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ClipboardCheck, Pencil } from 'lucide-react';
 import {
   AloraSelect,
@@ -8,6 +8,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import type {
   InventoryCategory,
@@ -58,9 +59,8 @@ export const InventoryMasterTableCard: React.FC<
   opnameFocus,
   onOpenModal,
 }) => {
-  const filterKey = `${search}__${catFilter}__${String(criticalOnly)}`;
-  const [pageState, setPageState] = useState({ key: filterKey, limit: INVENTORY_PAGE_STEP });
-  const visibleLimit = pageState.key === filterKey ? pageState.limit : INVENTORY_PAGE_STEP;
+  const filterKey = `${search}__${catFilter}__${String(criticalOnly)}__${String(opnameFocus)}`;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, INVENTORY_PAGE_STEP);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -80,12 +80,6 @@ export const InventoryMasterTableCard: React.FC<
     () => filteredItems.slice(0, visibleLimit),
     [filteredItems, visibleLimit]
   );
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: filterKey,
-      limit: (prev.key === filterKey ? prev.limit : INVENTORY_PAGE_STEP) + INVENTORY_PAGE_STEP,
-    }));
 
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">

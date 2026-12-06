@@ -8,6 +8,7 @@ import {
   ListSearchBar,
   NumericInput,
   StatusBadge,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import type {
   ActionResult,
@@ -58,15 +59,12 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   const [showConfirmedList, setShowConfirmedList] = useState(true);
   const [pendingSearch, setPendingSearch] = useState('');
   const [confirmedSearch, setConfirmedSearch] = useState('');
-  const [pendingPage, setPendingPage] = useState({ key: '', limit: ROLL_PRICE_PAGE_STEP });
-  const [confirmedPage, setConfirmedPage] = useState({ key: '', limit: ROLL_PRICE_PAGE_STEP });
+  const [pendingLimit, loadMorePending] = useFilterScopedLimit(pendingSearch, ROLL_PRICE_PAGE_STEP);
+  const [confirmedLimit, loadMoreConfirmed] = useFilterScopedLimit(confirmedSearch, ROLL_PRICE_PAGE_STEP);
   const [correctionTarget, setCorrectionTarget] = useState<RollPriceCorrectionTarget | null>(null);
   const [pendingSettlement, setPendingSettlement] = useState<{
     groupKey: string; label: string; arrivalDateLabel: string; rollIds: string[]; pricePerYardRp: number;
   } | null>(null);
-
-  const pendingLimit = pendingPage.key === pendingSearch ? pendingPage.limit : ROLL_PRICE_PAGE_STEP;
-  const confirmedLimit = confirmedPage.key === confirmedSearch ? confirmedPage.limit : ROLL_PRICE_PAGE_STEP;
 
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
   const fabricTypeMap = useMemo(() => new Map(fabricTypes.map((f) => [f.id, f])), [fabricTypes]);
@@ -197,7 +195,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                 </div>
                 <ListLoadMoreBar
                   shownCount={visiblePending.length} totalCount={filteredPending.length} step={ROLL_PRICE_PAGE_STEP} unitLabel="kiriman"
-                  onLoadMore={() => setPendingPage((p) => ({ key: pendingSearch, limit: (p.key === pendingSearch ? p.limit : ROLL_PRICE_PAGE_STEP) + ROLL_PRICE_PAGE_STEP }))}
+                  onLoadMore={loadMorePending}
                 />
               </>
             )}
@@ -282,7 +280,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                     </div>
                     <ListLoadMoreBar
                       shownCount={visibleConfirmed.length} totalCount={filteredConfirmed.length} step={ROLL_PRICE_PAGE_STEP} unitLabel="lot"
-                      onLoadMore={() => setConfirmedPage((p) => ({ key: confirmedSearch, limit: (p.key === confirmedSearch ? p.limit : ROLL_PRICE_PAGE_STEP) + ROLL_PRICE_PAGE_STEP }))}
+                      onLoadMore={loadMoreConfirmed}
                     />
                   </>
                 )}

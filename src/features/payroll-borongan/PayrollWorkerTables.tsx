@@ -11,7 +11,7 @@ import type {
   UserProfile,
   WorkerPayrollSummary,
 } from '../../types';
-import { formatQty, formatRp } from '../../utils/formatters';
+import { formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
 import { PayrollWorkerDesktopTable } from './PayrollWorkerDesktopTable';
 import { WorkerMobileLedgerCards, type PayrollRowDraft } from './WorkerMobileLedgerCards';
 
@@ -22,14 +22,40 @@ export interface PayrollListPageState {
   limit: number;
 }
 
-export type PayrollListPageAction = { type: 'query'; query: string } | { type: 'load_more' };
+export type PayrollListPageAction =
+  | { type: 'query'; query: string }
+  | { type: 'load_more' }
+  | { type: 'reset_limit' };
 
 export function reducePayrollListPageState(
   state: PayrollListPageState,
   action: PayrollListPageAction
 ): PayrollListPageState {
   if (action.type === 'query') return { query: action.query, limit: PAYROLL_WORKER_PAGE_STEP };
+  if (action.type === 'reset_limit') {
+    return state.limit === PAYROLL_WORKER_PAGE_STEP
+      ? state
+      : { query: state.query, limit: PAYROLL_WORKER_PAGE_STEP };
+  }
   return { query: state.query, limit: state.limit + PAYROLL_WORKER_PAGE_STEP };
+}
+
+export function resolvePayrollIncludePaidFromDate(params: {
+  currentFromDate: string;
+  autoUnpaidFromDate: string;
+  ledger: readonly PieceRateLedgerRow[];
+  fromDateManuallyEdited: boolean;
+}): string {
+  if (params.fromDateManuallyEdited) return params.currentFromDate;
+  const paidDays = params.ledger
+    .filter((r) => r.status === 'paid')
+    .map((r) => toWibDateKey(r.earnedAt));
+  if (paidDays.length === 0) return params.currentFromDate;
+  const earliestPaid = paidDays.reduce((a, b) => (a < b ? a : b));
+  return params.currentFromDate > earliestPaid &&
+    params.currentFromDate >= params.autoUnpaidFromDate
+    ? earliestPaid
+    : params.currentFromDate;
 }
 
 const WORKER_TYPE_LABEL: Record<string, string> = {
@@ -63,6 +89,10 @@ const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
     query: initialSearch,
     limit: PAYROLL_WORKER_PAGE_STEP,
   });
+
+  useEffect(() => {
+    dispatchPage({ type: 'reset_limit' });
+  }, [pageState.query, groups]);
 
   const filteredGroups = useMemo(() => {
     const q = pageState.query.trim().toLowerCase();

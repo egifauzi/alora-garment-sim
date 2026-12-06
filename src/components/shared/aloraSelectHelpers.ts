@@ -39,6 +39,12 @@ export type AloraSelectMenuAction =
   | { type: 'query'; query: string }
   | { type: 'load_more' };
 
+export function countSelectableAloraOptions(
+  items: readonly AloraSelectOption[],
+): number {
+  return items.reduce((count, it) => (it.value !== '' ? count + 1 : count), 0);
+}
+
 export function shouldShowAloraSelectSearch(
   itemCount: number,
   searchable?: boolean,
@@ -122,6 +128,29 @@ export function nextEnabledOptionIndex(
     if (!opts[idx].disabled) return idx;
   }
   return -1;
+}
+
+export function advanceAloraSelectArrowDown(
+  filteredItems: readonly AloraSelectOption[],
+  visibleLimit: number,
+  activeIndex: number,
+): { nextIndex: number; loadMore: boolean } {
+  const visibleItems = filteredItems.slice(0, visibleLimit);
+  if (visibleItems.length === 0) return { nextIndex: -1, loadMore: false };
+  if (activeIndex < 0) {
+    return { nextIndex: nextEnabledOptionIndex(visibleItems, -1, 1), loadMore: false };
+  }
+  for (let idx = activeIndex + 1; idx < visibleItems.length; idx += 1) {
+    if (!visibleItems[idx].disabled) return { nextIndex: idx, loadMore: false };
+  }
+  if (filteredItems.length > visibleLimit) {
+    const expanded = filteredItems.slice(0, visibleLimit + ALORA_SELECT_PAGE_STEP);
+    for (let idx = activeIndex + 1; idx < expanded.length; idx += 1) {
+      if (!expanded[idx].disabled) return { nextIndex: idx, loadMore: true };
+    }
+    return { nextIndex: nextEnabledOptionIndex(expanded, activeIndex, 1), loadMore: true };
+  }
+  return { nextIndex: nextEnabledOptionIndex(visibleItems, activeIndex, 1), loadMore: false };
 }
 
 export function computeAloraPopoverRect(

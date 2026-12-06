@@ -122,7 +122,10 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Muat Data Simulasi</span>
                 </div>
-                <div className="space-y-1.5">
+                <div
+                  className="space-y-1.5"
+                  data-active-preset={simulationPreset ?? 'none'}
+                >
                   <button
                     type="button"
                     onClick={() => setConfirmAction('seed_ringkas')}

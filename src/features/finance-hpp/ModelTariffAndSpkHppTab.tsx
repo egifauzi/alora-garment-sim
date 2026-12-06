@@ -6,6 +6,7 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  useFilterScopedLimit,
 } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type {
@@ -67,8 +68,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   const [draft, setDraft] = useState<UpsertModelPayload>(EMPTY_DRAFT);
   const [confirmSave, setConfirmSave] = useState(false);
   const [search, setSearch] = useState(initialSearch);
-  const [pageState, setPageState] = useState({ key: search, limit: MODEL_TARIFF_PAGE_STEP });
-  const visibleLimit = pageState.key === search ? pageState.limit : MODEL_TARIFF_PAGE_STEP;
+  const [visibleLimit, handleLoadMore] = useFilterScopedLimit(search, MODEL_TARIFF_PAGE_STEP);
 
   useEffect(() => {
     if (editingId && !models.some((m) => m.id === editingId)) {
@@ -93,12 +93,6 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
     () => filteredModels.slice(0, visibleLimit),
     [filteredModels, visibleLimit]
   );
-
-  const handleLoadMore = () =>
-    setPageState((prev) => ({
-      key: search,
-      limit: (prev.key === search ? prev.limit : MODEL_TARIFF_PAGE_STEP) + MODEL_TARIFF_PAGE_STEP,
-    }));
 
   const startEditModel = (m: MasterModel) => {
     setAddingNew(false);

@@ -52,8 +52,8 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
   }
 
   const { groups, flatItems, exactMatch } = useMemo(
-    () => buildMotifComboboxGroups({ fabricTypes, fabricMotifs, fabricRolls, selectedFabricTypeId, query: value }),
-    [fabricTypes, fabricMotifs, fabricRolls, selectedFabricTypeId, value],
+    () => buildMotifComboboxGroups({ fabricTypes, fabricMotifs, fabricRolls, selectedFabricTypeId, query: value, colorVariant }),
+    [fabricTypes, fabricMotifs, fabricRolls, selectedFabricTypeId, value, colorVariant],
   );
   const { visibleGroups, visibleFlatItems, shownCount, totalCount, hasMore } = useMemo(
     () => sliceMotifComboboxGroups(groups, state.visibleLimit),
@@ -256,6 +256,7 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
                 thumbnailSrc: matchedItem.photoUrl,
                 thumbnailAlt: matchedItem.motifName,
                 thumbnailColorHint: matchedItem.colorVariant,
+                thumbnailInitials: matchedItem.motifCode,
               }}
             />
           </span>

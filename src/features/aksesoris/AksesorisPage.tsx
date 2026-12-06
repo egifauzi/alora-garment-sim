@@ -33,9 +33,10 @@ const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>([
 
 export interface AksesorisPageProps {
   initialSubTab?: AksesorisSubTab;
+  initialSearch?: string;
 }
 
-export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) => {
+export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, initialSearch }) => {
   const {
     currentUser,
     navIntent,
@@ -48,7 +49,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) =
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch ?? '');
   const [catFilter, setCatFilter] = useState<InventoryCategory | 'ALL'>('ALL');
   const [criticalOnly, setCriticalOnly] = useState(false);
   const [quickItemId, setQuickItemId] = useState(inventoryItems[0]?.id ?? '');
@@ -92,16 +93,6 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) =
     () => inventoryTransactions.filter((t) => t.allocationTarget === 'spk').length,
     [inventoryTransactions]
   );
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return inventoryItems.filter((item) => {
-      if (catFilter !== 'ALL' && item.category !== catFilter) return false;
-      if (criticalOnly && item.currentStock > item.minStock) return false;
-      if (!q) return true;
-      return item.skuCode.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
-    });
-  }, [inventoryItems, catFilter, criticalOnly, search]);
 
   const selectedQuickItem = useMemo(
     () => inventoryItems.find((i) => i.id === quickItemId) ?? inventoryItems[0] ?? null,
@@ -307,7 +298,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) =
 
         {showMasterTable ? (
           <InventoryMasterTableCard
-            items={filteredItems}
+            items={inventoryItems}
             totalCount={inventoryItems.length}
             search={search}
             onChangeSearch={setSearch}

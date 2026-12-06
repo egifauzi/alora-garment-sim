@@ -11,7 +11,12 @@ import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSna
 import { matchHybridUserLogin } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
-import type { AloraDataset, AloraStoreContextValue, SimulationPreset } from './storeTypes';
+import type {
+  AloraDataset,
+  AloraStoreContextValue,
+  SimulationPreset,
+  SimulationPresetId,
+} from './storeTypes';
 
 const STORAGE_KEY = 'alora_garment_sim_v1';
 const SESSION_USER_KEY = 'alora_garment_user_v1';
@@ -20,7 +25,8 @@ const PRESET_STORAGE_KEY = 'alora_garment_preset_v1';
 
 export interface AloraStoreLiveValue extends AloraStoreContextValue {
   simulationPreset: SimulationPreset;
-  loadSimulationDataset: (preset: SimulationPreset) => void;
+  datasetEpoch: number;
+  loadSimulationDataset: (preset: SimulationPresetId) => void;
 }
 
 export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {
@@ -36,8 +42,32 @@ export function hydrateAloraState(rawJson: string | null | undefined): AloraData
   }
 }
 
-export function resolveSimulationDataset(preset: SimulationPreset): AloraDataset {
+export function resolveSimulationDataset(preset: SimulationPresetId): AloraDataset {
   return preset === 'kaya' ? createRichDemoAloraState() : hydrateAloraState(null);
+}
+
+export interface DatasetSwapState {
+  dataset: AloraDataset;
+  simulationPreset: SimulationPreset;
+  datasetEpoch: number;
+}
+
+export function applyDatasetSwapTransition(
+  prev: DatasetSwapState,
+  action: { kind: 'preset'; preset: SimulationPresetId } | { kind: 'clear' }
+): DatasetSwapState {
+  if (action.kind === 'clear') {
+    return {
+      dataset: createBlankAloraState(prev.dataset.companySettings, prev.dataset.users),
+      simulationPreset: null,
+      datasetEpoch: prev.datasetEpoch + 1,
+    };
+  }
+  return {
+    dataset: resolveSimulationDataset(action.preset),
+    simulationPreset: action.preset,
+    datasetEpoch: prev.datasetEpoch + 1,
+  };
 }
 
 function loadPersistedState(): AloraDataset {
@@ -52,7 +82,9 @@ function loadPersistedState(): AloraDataset {
 function loadPersistedPreset(): SimulationPreset {
   if (typeof window === 'undefined') return 'ringkas';
   try {
-    return window.localStorage.getItem(PRESET_STORAGE_KEY) === 'kaya' ? 'kaya' : 'ringkas';
+    const raw = window.localStorage.getItem(PRESET_STORAGE_KEY);
+    if (raw === 'none') return null;
+    return raw === 'kaya' ? 'kaya' : 'ringkas';
   } catch {
     return 'ringkas';
   }
@@ -65,6 +97,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [dataset, setDataset] = useState<AloraDataset>(loadPersistedState);
   const [simulationPreset, setSimulationPreset] = useState<SimulationPreset>(loadPersistedPreset);
+  const [datasetEpoch, setDatasetEpoch] = useState<number>(0);
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return window.localStorage.getItem(SESSION_USER_KEY) || null;
@@ -142,7 +175,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem(PRESET_STORAGE_KEY, simulationPreset);
+    window.localStorage.setItem(PRESET_STORAGE_KEY, simulationPreset ?? 'none');
   }, [simulationPreset]);
 
   useEffect(() => {
@@ -258,9 +291,10 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
-  const loadSimulationDataset = useCallback((preset: SimulationPreset) => {
+  const loadSimulationDataset = useCallback((preset: SimulationPresetId) => {
+    setDataset((prev) => applyDatasetSwapTransition({ dataset: prev, simulationPreset: preset, datasetEpoch: 0 }, { kind: 'preset', preset }).dataset);
     setSimulationPreset(preset);
-    setDataset(resolveSimulationDataset(preset));
+    setDatasetEpoch((e) => e + 1);
   }, []);
 
   const resetSimulationData = useCallback(() => {
@@ -268,7 +302,9 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [loadSimulationDataset]);
 
   const clearAllOperationalData = useCallback(() => {
-    setDataset((prev) => createBlankAloraState(prev.companySettings, prev.users));
+    setDataset((prev) => applyDatasetSwapTransition({ dataset: prev, simulationPreset: null, datasetEpoch: 0 }, { kind: 'clear' }).dataset);
+    setSimulationPreset(null);
+    setDatasetEpoch((e) => e + 1);
   }, []);
 
   const replaySplashScreen = useCallback(() => {
@@ -329,14 +365,14 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       ...dataset, ...bound, currentUser, isDevSession, splashReplayCount,
       activeTab, tabTransitionMode, navIntent, setActiveTab, navigateToTab,
       clearNavIntent, loginWithCredentials, loginAsRole, devSwitchRole,
-      simulationPreset, loadSimulationDataset, resetSimulationData,
+      simulationPreset, datasetEpoch, loadSimulationDataset, resetSimulationData,
       clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
       storageQuota, storageQuotaExceeded, valuationReport, getValuationByPeriod, getPayrollSummary,
     }),
     [
       dataset, bound, currentUser, isDevSession, splashReplayCount, activeTab,
       tabTransitionMode, navIntent, setActiveTab, navigateToTab, clearNavIntent,
-      loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset,
+      loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset, datasetEpoch,
       loadSimulationDataset, resetSimulationData, clearAllOperationalData,
       replaySplashScreen, logout, minStockAlerts, storageQuota,
       storageQuotaExceeded, valuationReport, getValuationByPeriod, getPayrollSummary,

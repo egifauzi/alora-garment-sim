@@ -223,8 +223,8 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
         unitHppGradeAExact: qaFinal > 0 ? poolA / qaFinal : 0,
         unitHppGradeBExact: qbFinal > 0 ? poolB / qbFinal : 0,
         preQcPcs,
-        transitGradeAPcs: Math.max(0, qaFinal - netShipA - readyA),
-        transitGradeBPcs: Math.max(0, qbFinal - netShipB - readyB),
+        transitGradeAPcs: Math.max(0, qaFinal - netShipA - readyA - retPendA),
+        transitGradeBPcs: Math.max(0, qbFinal - netShipB - readyB - retPendB),
         fgReadyGradeAPcs: readyA,
         fgReadyGradeBPcs: readyB,
         netShippedGradeAPcs: netShipA,
@@ -257,6 +257,8 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     if (mId) shippedByModel.set(mId, (shippedByModel.get(mId) ?? 0) + ob.qtyPcs);
   }
 
+  const rawConservationDriftRp = totalSpkInputsExactRp - totalSpkAccountedExactRp;
+
   return {
     rawFabricInStockRp,
     accessoriesInStockRp,
@@ -272,7 +274,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     netShippedCogsRp,
     totalSpkInputsExactRp,
     totalSpkAccountedExactRp,
-    conservationDriftExactRp: totalSpkInputsExactRp - totalSpkAccountedExactRp,
+    conservationDriftExactRp: Math.abs(rawConservationDriftRp) < 1e-6 ? 0 : rawConservationDriftRp,
     unallocatedFloorSuppliesRp,
     wasteMajunSoldRevenueRp,
     unpaidPayrollLiabilityRp: input.pieceRateLedger.filter((r) => r.status === 'unpaid').reduce((s, r) => s + r.grossPayRp, 0),

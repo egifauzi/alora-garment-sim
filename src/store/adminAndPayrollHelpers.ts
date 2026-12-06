@@ -1,0 +1,260 @@
+import { recalculateUnpaidLedgerForModel } from '../domain/payrollEngine';
+import type {
+  ActionResult,
+  FabricRoll,
+  MasterModel,
+  SuratJalanRetur,
+  UserProfile,
+} from '../types';
+import {
+  ROLE_PERMISSIONS,
+  canViewFinancials,
+  formatRp,
+  hasRoleCapability,
+} from '../utils/formatters';
+import { makeAuditLog } from './fabricActions';
+import type { AloraDataset, UpsertModelPayload } from './storeTypes';
+
+export function canActorEditTariffs(actor: UserProfile | null): boolean {
+  if (!actor || !actor.isActive) return false;
+  return (
+    ROLE_PERMISSIONS[actor.role].canEditTariffs ||
+    actor.extraCapabilities.some((cap) => ROLE_PERMISSIONS[cap].canEditTariffs)
+  );
+}
+
+export function canActorManagePayroll(actor: UserProfile | null): boolean {
+  if (!actor || !actor.isActive) return false;
+  return (
+    ROLE_PERMISSIONS[actor.role].canManagePayroll ||
+    actor.extraCapabilities.some((cap) => ROLE_PERMISSIONS[cap].canManagePayroll)
+  );
+}
+
+export function syncUnsettledSjReturAmounts(
+  suratJalanReturs: SuratJalanRetur[],
+  updatedRolls: FabricRoll[],
+  updatedRollIds: ReadonlySet<string>
+): SuratJalanRetur[] {
+  const rollById = new Map(updatedRolls.map((r) => [r.id, r]));
+  return suratJalanReturs.map((sj) => {
+    if (sj.status === 'selesai_retur') return sj;
+    if (!sj.rollIds.some((id) => updatedRollIds.has(id))) return sj;
+    const nextAmount = sj.rollIds.reduce((sum, id) => {
+      const roll = rollById.get(id);
+      if (!roll) return sum;
+      const retYards = Math.min(Math.max(0, roll.yardReturned), roll.yardInitial);
+      return sum + Math.round(retYards * roll.pricePerYardRp);
+    }, 0);
+    return nextAmount === sj.settlementAmountRp
+      ? sj
+      : { ...sj, settlementAmountRp: nextAmount };
+  });
+}
+
+export function applySettleRollPriceOp(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  rollIds: string[],
+  pricePerYardRp: number
+): ActionResult<{ next: AloraDataset }> {
+  if (!actor || !canActorEditTariffs(actor)) {
+    return {
+      ok: false,
+      message: 'Konfirmasi harga faktur kain hanya diizinkan untuk Owner atau Admin Finance.',
+    };
+  }
+  if (rollIds.length === 0) {
+    return { ok: false, message: 'Pilih minimal 1 roll kain untuk konfirmasi harga.' };
+  }
+  const nextPrice = Math.round(pricePerYardRp);
+  if (!Number.isFinite(pricePerYardRp) || pricePerYardRp <= 0 || nextPrice <= 0) {
+    return { ok: false, message: 'Harga per yard harus lebih besar dari Rp 0.' };
+  }
+  const idSet = new Set(rollIds);
+  const targetRolls = state.fabricRolls.filter((r) => idSet.has(r.id));
+  if (targetRolls.length === 0) {
+    return { ok: false, message: 'Roll kain yang dipilih tidak ditemukan.' };
+  }
+  const nextRolls = state.fabricRolls.map((r) =>
+    idSet.has(r.id)
+      ? { ...r, pricePerYardRp: nextPrice, priceStatus: 'confirmed' as const }
+      : r
+  );
+  const nextSjs = syncUnsettledSjReturAmounts(state.suratJalanReturs, nextRolls, idSet);
+  const log = makeAuditLog(
+    actor,
+    'SETTLE_ROLL_PRICE',
+    'fabric_rolls',
+    targetRolls[0].qrCode,
+    `Konfirmasi harga faktur ${targetRolls.length} roll @ ${formatRp(nextPrice)}/yard`
+  );
+  return {
+    ok: true,
+    message: 'Harga faktur kain berhasil dikonfirmasi Finance.',
+    data: {
+      next: {
+        ...state,
+        fabricRolls: nextRolls,
+        suratJalanReturs: nextSjs,
+        auditLogs: [log, ...state.auditLogs],
+      },
+    },
+  };
+}
+
+export function applyCorrectRollPriceOp(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  rollIds: string[],
+  newPricePerYardRp: number,
+  reason?: string
+): ActionResult<{ next: AloraDataset }> {
+  if (!actor || !canActorEditTariffs(actor)) {
+    return {
+      ok: false,
+      message: 'Koreksi harga roll kain khusus untuk Owner atau Admin Finance.',
+    };
+  }
+  if (rollIds.length === 0) {
+    return { ok: false, message: 'Pilih minimal 1 roll kain untuk koreksi harga.' };
+  }
+  const nextPrice = Math.round(newPricePerYardRp);
+  if (!Number.isFinite(newPricePerYardRp) || newPricePerYardRp <= 0 || nextPrice <= 0) {
+    return { ok: false, message: 'Harga koreksi per yard harus lebih besar dari Rp 0.' };
+  }
+  const idSet = new Set(rollIds);
+  const targetRolls = state.fabricRolls.filter((r) => idSet.has(r.id));
+  if (targetRolls.length === 0) {
+    return { ok: false, message: 'Roll kain yang dipilih tidak ditemukan.' };
+  }
+  const trimmedReason = reason?.trim();
+  const buildCorrectionNote = (oldPrice: number): string =>
+    `Dikoreksi ${formatRp(oldPrice)} -> ${formatRp(nextPrice)}${trimmedReason ? ` (${trimmedReason})` : ''}`;
+  const summaryNote = buildCorrectionNote(targetRolls[0].pricePerYardRp);
+  const nextRolls = state.fabricRolls.map((r) =>
+    idSet.has(r.id)
+      ? {
+          ...r,
+          pricePerYardRp: nextPrice,
+          priceStatus: 'confirmed' as const,
+          priceCorrectionNote: buildCorrectionNote(r.pricePerYardRp),
+        }
+      : r
+  );
+  const nextSjs = syncUnsettledSjReturAmounts(state.suratJalanReturs, nextRolls, idSet);
+  const log = makeAuditLog(
+    actor,
+    'CORRECT_ROLL_PRICE',
+    'fabric_rolls',
+    targetRolls[0].qrCode,
+    summaryNote
+  );
+  return {
+    ok: true,
+    message: `Harga ${targetRolls.length} roll kain berhasil dikoreksi menjadi ${formatRp(nextPrice)}/yard.`,
+    data: {
+      next: {
+        ...state,
+        fabricRolls: nextRolls,
+        suratJalanReturs: nextSjs,
+        auditLogs: [log, ...state.auditLogs],
+      },
+    },
+  };
+}
+
+export function applyUpsertModelOp(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  payload: UpsertModelPayload,
+  now: string
+): ActionResult<{ next: AloraDataset; model: MasterModel }> {
+  if (!actor || !(hasRoleCapability(actor, 'koordinator_produksi') || canActorEditTariffs(actor))) {
+    return {
+      ok: false,
+      message:
+        'Pengelolaan master model hanya diizinkan untuk Koordinator Produksi, Admin Finance, atau Owner.',
+    };
+  }
+  if (!payload.modelCode.trim() || !payload.modelName.trim()) {
+    return { ok: false, message: 'Kode dan nama model wajib diisi.' };
+  }
+  const rateFields = [
+    payload.sewingRateRp,
+    payload.cmtRateRp,
+    payload.lubangRatePerTitikRp,
+    payload.pasangRatePerTitikRp,
+    payload.sellingPriceEstimateRp,
+  ];
+  if (
+    rateFields.some((v) => !Number.isFinite(v) || v < 0) ||
+    !Number.isFinite(payload.titikKancing) ||
+    payload.titikKancing < 0
+  ) {
+    return {
+      ok: false,
+      message: 'Tarif upah, titik kancing, dan estimasi harga harus berupa angka valid (>= 0).',
+    };
+  }
+  const normalizedCode = payload.modelCode.trim().toUpperCase();
+  const existing = payload.id ? state.models.find((m) => m.id === payload.id) : undefined;
+  const duplicateModel = state.models.find(
+    (m) => m.id !== existing?.id && m.modelCode.trim().toUpperCase() === normalizedCode
+  );
+  if (duplicateModel) {
+    return {
+      ok: false,
+      message: `Kode model ${normalizedCode} sudah digunakan oleh ${duplicateModel.modelName}.`,
+    };
+  }
+
+  const canSetRates = canViewFinancials(actor);
+  const model: MasterModel = {
+    id: existing?.id ?? `mdl-${Date.now()}`,
+    modelCode: normalizedCode,
+    modelName: payload.modelName.trim(),
+    category: payload.category.trim() || 'Reguler',
+    samplePhotoUrl: payload.samplePhotoUrl ?? existing?.samplePhotoUrl ?? '',
+    closureType: payload.closureType,
+    titikKancing: payload.closureType === 'button' ? Math.max(0, Math.floor(payload.titikKancing)) : 0,
+    sewingRateRp: canSetRates ? payload.sewingRateRp : (existing?.sewingRateRp ?? 0),
+    cmtRateRp: canSetRates ? payload.cmtRateRp : (existing?.cmtRateRp ?? 0),
+    lubangRatePerTitikRp: canSetRates ? payload.lubangRatePerTitikRp : (existing?.lubangRatePerTitikRp ?? 0),
+    pasangRatePerTitikRp: canSetRates ? payload.pasangRatePerTitikRp : (existing?.pasangRatePerTitikRp ?? 0),
+    sellingPriceEstimateRp: canSetRates
+      ? payload.sellingPriceEstimateRp
+      : (existing?.sellingPriceEstimateRp ?? 0),
+    isActive: true,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  };
+  const nextModels = existing
+    ? state.models.map((m) => (m.id === model.id ? model : m))
+    : [...state.models, model];
+  const nextLedger = recalculateUnpaidLedgerForModel({
+    ledger: state.pieceRateLedger,
+    model,
+    workers: state.workers,
+  });
+  const log = makeAuditLog(
+    actor,
+    'UPSERT_MODEL',
+    'master_models',
+    model.id,
+    `${existing ? 'Perbarui' : 'Tambah'} model ${model.modelCode} — ${model.modelName}`
+  );
+  return {
+    ok: true,
+    message: `Master model ${model.modelName} & tarif borongan disimpan.`,
+    data: {
+      model,
+      next: {
+        ...state,
+        models: nextModels,
+        pieceRateLedger: nextLedger,
+        auditLogs: [log, ...state.auditLogs],
+      },
+    },
+  };
+}

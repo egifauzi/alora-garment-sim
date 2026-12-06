@@ -29,33 +29,36 @@ import {
 interface FabricReturTabProps {
   canWrite: boolean;
   onNotify: (ok: boolean, text: string) => void;
+  initialKarantinaSearch?: string;
+  initialSjSearch?: string;
+  initialSelectedRollIds?: string[];
+  initialConfirmCreateOpen?: boolean;
 }
 
 export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   canWrite,
   onNotify,
+  initialKarantinaSearch = '',
+  initialSjSearch = '',
+  initialSelectedRollIds = [],
+  initialConfirmCreateOpen = false,
 }) => {
   const {
-    currentUser,
-    fabricMotifs,
-    fabricRolls,
-    suratJalanReturs,
-    createSuratJalanRetur,
-    updateSuratJalanReturStatus,
+    currentUser, fabricMotifs, fabricRolls, suratJalanReturs,
+    createSuratJalanRetur, updateSuratJalanReturStatus,
   } = useAloraStore();
 
   const showFinancials = canViewFinancials(currentUser);
   const canSettle = hasRoleCapability(currentUser, 'admin_finance');
-  const canPrintSjA4 =
-    canWrite || hasRoleCapability(currentUser, 'owner') || canSettle;
+  const canPrintSjA4 = canWrite || hasRoleCapability(currentUser, 'owner') || canSettle;
 
-  const [selectedRollIds, setSelectedRollIds] = useState<string[]>([]);
+  const [selectedRollIds, setSelectedRollIds] = useState<string[]>(initialSelectedRollIds);
   const [sjNotes, setSjNotes] = useState('');
-  const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
+  const [confirmCreateOpen, setConfirmCreateOpen] = useState(initialConfirmCreateOpen);
 
-  const [karantinaSearch, setKarantinaSearch] = useState('');
+  const [karantinaSearch, setKarantinaSearch] = useState(initialKarantinaSearch);
   const [karantinaLimit, setKarantinaLimit] = useState(GUDANG_LIST_PAGE_STEP);
-  const [sjSearch, setSjSearch] = useState('');
+  const [sjSearch, setSjSearch] = useState(initialSjSearch);
   const [sjLimit, setSjLimit] = useState(GUDANG_LIST_PAGE_STEP);
 
   const [printSj, setPrintSj] = useState<SuratJalanRetur | null>(null);
@@ -111,6 +114,11 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     () => selectedRolls.reduce((sum, r) => sum + r.yardReturned, 0),
     [selectedRolls],
   );
+  const hiddenSelectedRolls = useMemo(() => {
+    if (karantinaSearch.trim().length === 0) return [];
+    const visibleIds = new Set(filteredKarantinaRolls.map((r) => r.id));
+    return selectedRolls.filter((r) => !visibleIds.has(r.id));
+  }, [karantinaSearch, filteredKarantinaRolls, selectedRolls]);
 
   const toggleRollSelection = (rollId: string, supplierName: string) => {
     if (selectedRollIds.includes(rollId)) {
@@ -208,6 +216,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             currentUser={currentUser}
             selectedRollIds={selectedRollIds}
             lockedSupplier={lockedSupplier}
+            isFiltered={karantinaSearch.trim().length > 0}
             onToggleRoll={toggleRollSelection}
           />
 
@@ -219,6 +228,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             currentUser={currentUser}
             selectedRollIds={selectedRollIds}
             lockedSupplier={lockedSupplier}
+            isFiltered={karantinaSearch.trim().length > 0}
             onToggleRoll={toggleRollSelection}
           />
         </div>
@@ -266,6 +276,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             canPrintA4={canPrintSjA4}
             showFinancials={showFinancials}
             currentUser={currentUser}
+            isFiltered={sjSearch.trim().length > 0}
             onPrint={setPrintSj}
             onShip={setShipTarget}
             onSettle={setSettleTarget}
@@ -280,6 +291,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             canPrintA4={canPrintSjA4}
             showFinancials={showFinancials}
             currentUser={currentUser}
+            isFiltered={sjSearch.trim().length > 0}
             onPrint={setPrintSj}
             onShip={setShipTarget}
             onSettle={setSettleTarget}
@@ -305,8 +317,16 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             details={[
               { label: 'Tujuan Supplier', value: lockedSupplier ?? '-' },
               { label: 'Jumlah Roll', value: `${selectedRolls.length} Roll` },
+              { label: 'Kode QR Roll', value: selectedRolls.map((r) => r.qrCode).join(', ') || '-' },
               { label: 'Total Yard Diretur', value: formatQty(totalSelectedReturnYards, 'Yard') },
             ]}
+            warnings={
+              hiddenSelectedRolls.length > 0
+                ? [
+                    `${hiddenSelectedRolls.length} roll terpilih (${hiddenSelectedRolls.map((r) => r.qrCode).join(', ')}) sedang tersembunyi oleh filter pencarian aktif namun tetap akan dimasukkan ke Surat Jalan Retur ini.`,
+                  ]
+                : undefined
+            }
             onConfirm={handleConfirmCreateSj}
             onCancel={() => setConfirmCreateOpen(false)}
           />

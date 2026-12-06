@@ -54,3 +54,15 @@ export function buildMonogramInitials(nameOrLabel: string): string {
   const single = (words[0] ?? nameOrLabel).replace(/[^A-Za-z0-9]/g, '');
   return (single.slice(0, 2) || 'AL').toUpperCase();
 }
+
+export function formatSwatchMonogram(rawCodeOrLabel: string): string {
+  const stripped = rawCodeOrLabel
+    .trim()
+    .replace(/^(?:MTF|MDL|SPK|ACC|KEM|SPR)-/i, '');
+  const firstToken = stripped.split(/[-_\s]+/)[0] ?? '';
+  if (/^[A-Za-z]{2,4}$/.test(firstToken)) {
+    return firstToken.toUpperCase();
+  }
+  const compact = stripped.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  return (compact || 'AL').slice(0, 4);
+}

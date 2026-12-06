@@ -119,6 +119,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
         key: mKey,
         modelCode: model?.modelCode,
         modelName: model?.modelName ?? '-',
+        category: model?.category,
         modelPhotoUrl: model?.samplePhotoUrl,
         motifCode: motif?.motifCode ?? '-',
         motifName: motif ? `${motif.motifName} (${motif.colorVariant})` : '-',
