@@ -40,7 +40,7 @@ export const PengaturanPage: React.FC = () => {
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-[#14171A]">
-              Khusus Owner (Pak Salas)
+              Khusus Owner
             </h2>
             <p className="mt-1 text-xs text-[#334155]">
               Pengaturan identitas pabrik, modul upah borongan, dan wewenang staf dikelola langsung oleh Owner.

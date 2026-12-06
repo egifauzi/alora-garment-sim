@@ -343,9 +343,23 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     for (const spk of seed.spks) expect(spk.createdBy).not.toContain('(');
     for (const log of seed.auditLogs) expect(log.actorName).not.toContain('(');
 
-    // ROLE_PERMISSIONS display labels stay untouched
-    expect(ROLE_PERMISSIONS.owner.label).toBe('Owner (Pak Salas)');
-    expect(ROLE_PERMISSIONS.koordinator_produksi.label).toBe('Koordinator Produksi (Pak Amin)');
+    // ROLE_PERMISSIONS display labels are PURE job titles: a person's name
+    // may only ever come from the user record's own fullName field (G's
+    // standing decision). Regression guard for the mixed-label bug verified
+    // live 2026-12-07, where 'Owner (Pak Salas)' / 'Koordinator Produksi
+    // (Pak Amin)' leaked into the Jabatan Utama column and header chip.
+    expect(ROLE_PERMISSIONS.owner.label).toBe('Owner');
+    expect(ROLE_PERMISSIONS.koordinator_produksi.label).toBe('Koordinator Produksi');
+    for (const spec of Object.values(ROLE_PERMISSIONS)) {
+      expect(spec.label).not.toContain('(');
+      expect(spec.label).not.toContain(')');
+      expect(spec.shortBadge).not.toContain('(');
+      expect(spec.shortBadge).not.toContain(')');
+      for (const u of seed.users) {
+        expect(spec.label).not.toContain(u.fullName);
+        expect(spec.shortBadge).not.toContain(u.fullName);
+      }
+    }
 
     const tableHtml = renderToStaticMarkup(
       React.createElement(UserRoleAccessTable, {
@@ -363,6 +377,8 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     expect(tableHtml).toContain('>Dedi Kurniawan</div>');
     expect(tableHtml).not.toContain('Rina Rahmawati (Finance)');
     expect(tableHtml).not.toContain('Dedi Kurniawan (Admin Gudang)');
+    expect(tableHtml).not.toContain('Owner (Pak Salas)');
+    expect(tableHtml).not.toContain('Koordinator Produksi (Pak Amin)');
 
     const [fs, path, url] = await Promise.all([
       importNodeBuiltin<NodeFsModule>('node:fs'),

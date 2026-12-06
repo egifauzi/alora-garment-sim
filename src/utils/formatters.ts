@@ -11,7 +11,7 @@ export const WIB_TIMEZONE = 'Asia/Jakarta';
 export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   owner: {
     role: 'owner',
-    label: 'Owner (Pak Salas)',
+    label: 'Owner',
     shortBadge: 'Owner',
     canViewFinancials: true,
     canEditTariffs: true,
@@ -56,7 +56,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   },
   koordinator_produksi: {
     role: 'koordinator_produksi',
-    label: 'Koordinator Produksi (Pak Amin)',
+    label: 'Koordinator Produksi',
     shortBadge: 'Koord. Produksi',
     canViewFinancials: false,
     canEditTariffs: false,
