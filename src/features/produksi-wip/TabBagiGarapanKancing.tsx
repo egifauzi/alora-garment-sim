@@ -13,7 +13,7 @@ import type {
   Worker,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { SewingAssignmentsCard } from './SewingAssignmentsCard';
@@ -112,6 +112,26 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
     [currentSpkMotif, sewingAssignments]
   );
 
+  const spkMotifOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      spkMotifs.map((sm) => {
+        const spk = spks.find((x) => x.id === sm.spkId);
+        const m = fabricMotifs.find((x) => x.id === sm.motifId);
+        const rem = getRemainingSewingQuota(sm, sewingAssignments);
+        return {
+          value: sm.id,
+          label: `${spk?.spkCode ?? ''} — ${m?.motifName ?? sm.motifId}`,
+          sublabel: m?.colorVariant,
+          badge: `Sisa ${rem} Pcs`,
+          thumbnailSrc: m?.photoUrl,
+          thumbnailAlt: m?.motifName,
+          thumbnailColorHint: m?.colorVariant,
+          showThumbnail: true,
+        };
+      }),
+    [spkMotifs, spks, fabricMotifs, sewingAssignments]
+  );
+
   const effectiveSewWorkerId = activeTailors.some((w) => w.id === sewWorkerId)
     ? sewWorkerId
     : activeTailors[0]?.id ?? '';
@@ -189,19 +209,10 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   aria-label="SPK dan Motif Kain"
                   value={currentSpkMotif?.id ?? ''}
                   onChange={(e) => setSelectedSpkMotifId(e.target.value)}
+                  options={spkMotifOptions}
+                  showSelectedThumbnail
                   className="min-w-0 w-full font-semibold"
-                >
-                  {spkMotifs.map((sm) => {
-                    const s = spks.find((x) => x.id === sm.spkId);
-                    const m = fabricMotifs.find((x) => x.id === sm.motifId);
-                    const rem = getRemainingSewingQuota(sm, sewingAssignments);
-                    return (
-                      <option key={sm.id} value={sm.id}>
-                        {s?.spkCode} — {m?.motifName} ({m?.colorVariant}) [Sisa {rem} Pcs]
-                      </option>
-                    );
-                  })}
-                </AloraSelect>
+                />
                 {currentSpkMotif ? (
                   <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
                     <EntityThumbnail

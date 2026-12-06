@@ -1,0 +1,86 @@
+import React, { useEffect, useState } from 'react';
+import { buildMonogramInitials, resolveSwatchStyle, type SwatchStyle } from './swatchColorFallback';
+
+export type SelectOptionThumbSize = 'sm' | 'md' | 'lg';
+
+export interface SelectOptionThumbData {
+  label?: string;
+  title?: string;
+  thumbnailSrc?: string;
+  thumbnailAlt?: string;
+  thumbnailColorHint?: string;
+  thumbnailInitials?: string;
+}
+
+export interface SelectOptionThumbProps {
+  option: SelectOptionThumbData;
+  size?: SelectOptionThumbSize;
+  className?: string;
+}
+
+export interface SwatchVisual extends SwatchStyle {
+  initials: string;
+}
+
+const SIZE_BOX_CLASSES: Record<SelectOptionThumbSize, string> = {
+  sm: 'h-6 w-6 rounded-md',
+  md: 'h-7 w-7 rounded-lg',
+  lg: 'h-8 w-8 rounded-lg',
+};
+
+const SIZE_FONT_CLASSES: Record<SelectOptionThumbSize, string> = {
+  sm: 'text-[9px]',
+  md: 'text-[10px]',
+  lg: 'text-[10px]',
+};
+
+export function resolveSwatchVisual(
+  colorHint: string | undefined,
+  seedLabel: string,
+  explicitInitials?: string,
+): SwatchVisual {
+  const style = resolveSwatchStyle(colorHint, seedLabel);
+  const initials = explicitInitials?.trim() || buildMonogramInitials(seedLabel);
+  return { ...style, initials };
+}
+
+export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
+  option,
+  size = 'md',
+  className = '',
+}) => {
+  const src = option.thumbnailSrc?.trim();
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => { setImgFailed(false); }, [src]);
+
+  const fallbackLabel = option.label ?? option.title ?? '';
+  const altText = option.thumbnailAlt ?? fallbackLabel;
+  const boxClass = SIZE_BOX_CLASSES[size];
+  const extraClass = className ? ` ${className}` : '';
+
+  if (src && !imgFailed) {
+    return (
+      <img
+        src={src}
+        alt={altText}
+        loading="lazy"
+        decoding="async"
+        onError={() => setImgFailed(true)}
+        className={`${boxClass} shrink-0 border border-alora-border-strong bg-alora-linen object-cover${extraClass}`}
+      />
+    );
+  }
+
+  const visual = resolveSwatchVisual(option.thumbnailColorHint, fallbackLabel, option.thumbnailInitials);
+  return (
+    <span
+      aria-hidden="true"
+      data-swatch-fallback="true"
+      style={{ backgroundColor: visual.bg, color: visual.fg }}
+      className={`inline-flex ${boxClass} shrink-0 select-none items-center justify-center border border-black/15 font-mono ${SIZE_FONT_CLASSES[size]} font-bold leading-none tracking-tight${extraClass}`}
+    >
+      {visual.initials}
+    </span>
+  );
+};

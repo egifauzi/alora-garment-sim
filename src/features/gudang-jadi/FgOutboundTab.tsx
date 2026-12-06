@@ -100,10 +100,14 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
       inStockUnitsForSelected.map((u) => ({
         qrCode: u.unitQr,
         title: `Polybag Ukuran ${u.sizeLabel}`,
-        subtitle: `Batch ${selectedBatch?.batchQr ?? ''} • Rak ${selectedBatch?.rackLocation ?? ''}`,
+        subtitle: `Batch ${selectedBatch?.batchQr ?? ''}${selectedMotif ? ` • ${selectedMotif.motifName}` : ''} • Rak ${selectedBatch?.rackLocation ?? ''}`,
         metaRight: 'Siap Kirim',
+        thumbnailSrc: selectedMotif?.photoUrl,
+        thumbnailAlt: selectedMotif?.motifName,
+        thumbnailColorHint: selectedMotif?.colorVariant,
+        showThumbnail: true,
       })),
-    [inStockUnitsForSelected, selectedBatch],
+    [inStockUnitsForSelected, selectedBatch, selectedMotif],
   );
 
   const fullDestination = useMemo(() => {
@@ -222,6 +226,8 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         spkMotifMap={spkMotifMap}
         modelMap={modelMap}
         motifMap={motifMap}
+        spkMotifs={spkMotifs}
+        fabricMotifs={fabricMotifs}
       />
 
       <ScannerModal

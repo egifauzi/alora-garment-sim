@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { EntityThumbnail } from '../../components/shared';
 import type { OverTargetMotifDetail } from './spkScanOutHelper';
 
 export interface OverTargetScanOutModalProps {
@@ -91,9 +92,20 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
           <div className="divide-y divide-alora-warning-border/60 rounded-xl border border-alora-warning-border bg-alora-warning-soft/70 text-xs">
             {details.map((d) => (
               <div key={d.motifId} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                <div className="min-w-0">
-                  <div className="truncate font-semibold text-alora-warning-ink">{d.motifName}</div>
-                  <div className="font-mono text-[11px] text-alora-warning-ink/80">{d.motifCode}</div>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <EntityThumbnail
+                    size="xs"
+                    src={d.photoUrl}
+                    alt={d.motifName}
+                    fallbackCode={d.motifCode}
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-alora-warning-ink">{d.motifName}</div>
+                    <div className="font-mono text-[11px] text-alora-warning-ink/80">
+                      {d.motifCode}
+                      {d.colorVariant ? ` • ${d.colorVariant}` : ''}
+                    </div>
+                  </div>
                 </div>
                 <div className="shrink-0 text-right font-mono text-[11px] font-bold tabular-nums text-alora-warning-ink">
                   Target {d.targetRolls} → Total {d.projectedTotal} (+{d.overBy} Roll)

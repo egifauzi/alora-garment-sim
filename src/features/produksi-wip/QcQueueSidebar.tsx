@@ -8,7 +8,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { EmptyState, EntityThumbnail } from '../../components/shared';
+import { buildSpkMotifSwatchStack, EmptyState, EntityThumbnail } from '../../components/shared';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 
 export interface InspectableAssignmentRow {
@@ -55,6 +55,14 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
           const sm = spkMotifs.find((x) => x.id === assignment.spkMotifId);
           const mtf = sm ? fabricMotifs.find((x) => x.id === sm.motifId) : undefined;
           const mdl = s ? models.find((x) => x.id === s.modelId) : undefined;
+          const motifStack = mdl
+            ? buildSpkMotifSwatchStack({
+                spkId: assignment.spkId,
+                spkMotifs,
+                fabricMotifs,
+                activeSpkMotifId: assignment.spkMotifId,
+              })
+            : undefined;
           const wrk = workers.find((x) => x.id === assignment.workerId);
           const isSelected = assignment.id === selectedId;
 
@@ -73,6 +81,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                   alt={mdl?.modelName ?? s?.spkCode ?? ''}
                   secondarySrc={mtf?.photoUrl}
                   secondaryAlt={mtf?.motifName}
+                  secondaryItems={motifStack}
                   fallbackCode={mdl?.modelCode}
                   size="md"
                 />

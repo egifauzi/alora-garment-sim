@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Search } from 'lucide-react';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { SelectOptionThumb } from './SelectOptionThumb';
 import { StatusBadge } from './StatusBadge';
 
 export interface ScannerSelectableItem {
@@ -9,6 +10,11 @@ export interface ScannerSelectableItem {
   subtitle?: string;
   metaRight?: string;
   searchText?: string;
+  thumbnailSrc?: string;
+  thumbnailAlt?: string;
+  thumbnailColorHint?: string;
+  thumbnailInitials?: string;
+  showThumbnail?: boolean;
 }
 
 export interface ScannerSelectableListProps {
@@ -103,6 +109,7 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
           filteredItems.map((item) => {
             const normalized = normalizeQrPayload(item.qrCode);
             const isPicked = stagedQrs.has(item.qrCode) || stagedQrs.has(normalized);
+            const hasThumb = Boolean(item.showThumbnail || item.thumbnailSrc);
             const handlePress = () => {
               if (toggleable && onToggle) {
                 onToggle(item.qrCode);
@@ -136,6 +143,7 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
                       {isPicked ? <Check className="h-3 w-3" /> : null}
                     </span>
                   ) : null}
+                  {hasThumb ? <SelectOptionThumb option={item} size="lg" /> : null}
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span className="shrink-0 font-mono font-bold text-alora-navy">

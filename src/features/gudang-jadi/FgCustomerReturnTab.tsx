@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ConfirmDialog, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import {
+  ConfirmDialog,
+  EmptyState,
+  EntityThumbnail,
+  StatusBadge,
+  buildSpkMotifSwatchStack,
+} from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { FgCustomerReturnFormCard } from './FgCustomerReturnFormCard';
@@ -146,6 +152,12 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
               const mdl = spk ? modelMap.get(spk.modelId) : undefined;
               const sm = spkMotifMap.get(cr.spkMotifId);
               const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+              const secondaryStack = buildSpkMotifSwatchStack({
+                spkId: cr.spkId,
+                spkMotifs,
+                fabricMotifs,
+                activeSpkMotifId: cr.spkMotifId,
+              });
 
               return (
                 <div key={cr.id} className="space-y-2 p-4">
@@ -156,6 +168,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                         alt={mdl?.modelName ?? cr.spkId}
                         secondarySrc={mtf?.photoUrl}
                         secondaryAlt={mtf?.motifName}
+                        secondaryItems={secondaryStack}
                         fallbackCode={mdl?.modelCode}
                         size="md"
                       />
@@ -223,6 +236,12 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                   const mdl = spk ? modelMap.get(spk.modelId) : undefined;
                   const sm = spkMotifMap.get(cr.spkMotifId);
                   const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+                  const secondaryStack = buildSpkMotifSwatchStack({
+                    spkId: cr.spkId,
+                    spkMotifs,
+                    fabricMotifs,
+                    activeSpkMotifId: cr.spkMotifId,
+                  });
 
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen">
@@ -242,6 +261,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                             alt={mdl?.modelName ?? cr.spkId}
                             secondarySrc={mtf?.photoUrl}
                             secondaryAlt={mtf?.motifName}
+                            secondaryItems={secondaryStack}
                             fallbackCode={mdl?.modelCode}
                             size="md"
                           />

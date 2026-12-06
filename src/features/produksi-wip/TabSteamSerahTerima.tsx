@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import {
   AloraSelect,
+  buildSpkMotifSwatchStack,
   ConfirmDialog,
   EmptyState,
   EntityThumbnail,
@@ -68,6 +69,14 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
       const spk = spks.find((s) => s.id === sm.spkId);
       const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
       const motif = fabricMotifs.find((f) => f.id === sm.motifId);
+      const secondaryItems = model
+        ? buildSpkMotifSwatchStack({
+            spkId: sm.spkId,
+            spkMotifs,
+            fabricMotifs,
+            activeSpkMotifId: sm.id,
+          })
+        : undefined;
       const passedA = qcInspections
         .filter((q) => q.spkMotifId === sm.id)
         .reduce((s, q) => s + q.passedGradeAPcs, 0);
@@ -75,7 +84,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         .filter((st) => st.spkMotifId === sm.id)
         .reduce((s, st) => s + st.steamedGradeAPcs, 0);
       const available = Math.max(0, passedA - steamed);
-      return { spkMotif: sm, spk, model, motif, passedA, steamed, available };
+      return { spkMotif: sm, spk, model, motif, secondaryItems, passedA, steamed, available };
     });
   }, [spkMotifs, spks, models, fabricMotifs, qcInspections, steamEntries]);
 
@@ -166,6 +175,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                         alt={row.model?.modelName ?? row.spk?.spkCode ?? ''}
                         secondarySrc={row.motif?.photoUrl}
                         secondaryAlt={row.motif?.motifName}
+                        secondaryItems={row.secondaryItems}
                         fallbackCode={row.model?.modelCode}
                         size="md"
                       />

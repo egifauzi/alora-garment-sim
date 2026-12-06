@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
-import { AloraSelect, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
+import { AloraSelect, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
 
 export interface PermakStockCardProps {
@@ -43,6 +43,24 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       setSpkId('');
     }
   }, [spks, spkId]);
+
+  const motifSelectOptions = useMemo<AloraSelectOption[]>(() => {
+    if (fabricMotifs.length === 0) {
+      return [{ value: '', label: '— Belum ada motif tersedia —', disabled: true }];
+    }
+    return fabricMotifs.map((m) => {
+      const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
+      return {
+        value: m.id,
+        label: `${m.motifCode} — ${m.motifName}`,
+        sublabel: `${m.colorVariant} • Saldo: ${bal.toFixed(2)} m`,
+        thumbnailSrc: m.photoUrl,
+        thumbnailAlt: m.motifName,
+        thumbnailColorHint: m.colorVariant,
+        showThumbnail: true,
+      };
+    });
+  }, [fabricMotifs, remnantPermakStocks]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,18 +200,10 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   aria-label="Motif Kain Cadangan Permak"
                   value={motifId}
                   onChange={(e) => setMotifId(e.target.value)}
+                  options={motifSelectOptions}
+                  showSelectedThumbnail
                   className="min-w-0 w-full font-semibold"
-                >
-                  {fabricMotifs.length === 0 ? (
-                    <option value="">— Belum ada motif tersedia —</option>
-                  ) : (
-                    fabricMotifs.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.motifCode} — {m.motifName} ({m.colorVariant})
-                      </option>
-                    ))
-                  )}
-                </AloraSelect>
+                />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>

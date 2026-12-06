@@ -1,5 +1,10 @@
-import React from 'react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import React, { useMemo } from 'react';
+import {
+  EmptyState,
+  EntityThumbnail,
+  StatusBadge,
+  buildSpkMotifSwatchStack,
+} from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -17,6 +22,8 @@ interface FgOutboundHistoryTableProps {
   spkMotifMap: Map<string, SpkMotifItem>;
   modelMap: Map<string, MasterModel>;
   motifMap: Map<string, FabricMotif>;
+  spkMotifs?: readonly SpkMotifItem[];
+  fabricMotifs?: readonly FabricMotif[];
 }
 
 export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
@@ -26,7 +33,18 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
   spkMotifMap,
   modelMap,
   motifMap,
+  spkMotifs,
+  fabricMotifs,
 }) => {
+  const resolvedSpkMotifs = useMemo(
+    () => spkMotifs ?? Array.from(spkMotifMap.values()),
+    [spkMotifs, spkMotifMap]
+  );
+  const resolvedFabricMotifs = useMemo(
+    () => fabricMotifs ?? Array.from(motifMap.values()),
+    [fabricMotifs, motifMap]
+  );
+
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
@@ -61,6 +79,12 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                       alt={mdl?.modelName ?? out.spkId}
                       secondarySrc={mtf?.photoUrl}
                       secondaryAlt={mtf?.motifName}
+                      secondaryItems={buildSpkMotifSwatchStack({
+                        spkId: out.spkId,
+                        spkMotifs: resolvedSpkMotifs,
+                        fabricMotifs: resolvedFabricMotifs,
+                        activeSpkMotifId: out.spkMotifId,
+                      })}
                       fallbackCode={mdl?.modelCode}
                       size="md"
                     />
@@ -154,6 +178,12 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                           alt={mdl?.modelName ?? out.spkId}
                           secondarySrc={mtf?.photoUrl}
                           secondaryAlt={mtf?.motifName}
+                          secondaryItems={buildSpkMotifSwatchStack({
+                            spkId: out.spkId,
+                            spkMotifs: resolvedSpkMotifs,
+                            fabricMotifs: resolvedFabricMotifs,
+                            activeSpkMotifId: out.spkMotifId,
+                          })}
                           fallbackCode={mdl?.modelCode}
                           size="sm"
                         />

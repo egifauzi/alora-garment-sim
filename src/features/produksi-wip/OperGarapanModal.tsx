@@ -10,7 +10,7 @@ import type {
   Worker,
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
-import { AloraSelect, ConfirmDialog, NumericInput } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
 
 export interface OperGarapanModalProps {
   sourceAssignment: SewingAssignment | null;
@@ -115,12 +115,20 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           }}
           className="space-y-3.5 p-4 sm:p-5"
         >
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
-            <div>
-              <div className="font-semibold text-[#14171A]">{srcWorker?.fullName ?? sourceAssignment.workerId}</div>
-              <div className="text-[#334155]">{spk?.spkCode} — {motif?.motifName ?? sm?.motifId}</div>
+          <div className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <EntityThumbnail
+                size="sm"
+                src={motif?.photoUrl}
+                alt={motif?.motifName ?? sm?.motifId ?? spk?.spkCode ?? ''}
+                fallbackCode={motif?.motifCode}
+              />
+              <div className="min-w-0">
+                <div className="truncate font-semibold text-[#14171A]">{srcWorker?.fullName ?? sourceAssignment.workerId}</div>
+                <div className="truncate text-[#334155]">{spk?.spkCode} — {motif?.motifName ?? sm?.motifId}</div>
+              </div>
             </div>
-            <span className="rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
+            <span className="shrink-0 rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
               Maks {maxTransferable} Pcs
             </span>
           </div>

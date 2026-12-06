@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Eye, Printer, QrCode } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import {
+  EmptyState,
+  EntityThumbnail,
+  StatusBadge,
+  buildSpkMotifSwatchStack,
+} from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -19,6 +24,8 @@ interface FgBatchMobileCardsProps {
   spkMotifMap: Map<string, SpkMotifItem>;
   modelMap: Map<string, MasterModel>;
   motifMap: Map<string, FabricMotif>;
+  spkMotifs?: readonly SpkMotifItem[];
+  fabricMotifs?: readonly FabricMotif[];
   canWrite: boolean;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
@@ -33,12 +40,23 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
   spkMotifMap,
   modelMap,
   motifMap,
+  spkMotifs,
+  fabricMotifs,
   canWrite,
   onPrintBatch,
   onPrintUnits,
   onToggleInspect,
   onOpenScanIn,
 }) => {
+  const resolvedSpkMotifs = useMemo(
+    () => spkMotifs ?? Array.from(spkMotifMap.values()),
+    [spkMotifs, spkMotifMap]
+  );
+  const resolvedFabricMotifs = useMemo(
+    () => fabricMotifs ?? Array.from(motifMap.values()),
+    [fabricMotifs, motifMap]
+  );
+
   if (batches.length === 0) {
     return (
       <div className="p-4 md:hidden">
@@ -79,6 +97,12 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   alt={mdl?.modelName ?? batch.spkId}
                   secondarySrc={motif?.photoUrl}
                   secondaryAlt={motif?.motifName}
+                  secondaryItems={buildSpkMotifSwatchStack({
+                    spkId: batch.spkId,
+                    spkMotifs: resolvedSpkMotifs,
+                    fabricMotifs: resolvedFabricMotifs,
+                    activeSpkMotifId: batch.spkMotifId,
+                  })}
                   fallbackCode={mdl?.modelCode}
                   size="md"
                 />

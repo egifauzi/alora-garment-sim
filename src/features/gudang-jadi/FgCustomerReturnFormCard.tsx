@@ -1,6 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { AloraSelect, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import {
+  AloraSelect,
+  EmptyState,
+  EntityThumbnail,
+  NumericInput,
+  StatusBadge,
+  type AloraSelectOption,
+} from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -56,6 +63,26 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
   const selSm = selectedBatch ? spkMotifMap.get(selectedBatch.spkMotifId) : undefined;
   const selMotif = selSm ? motifMap.get(selSm.motifId) : undefined;
 
+  const shippedBatchOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      shippedBatches.map((b) => {
+        const spk = spkMap.get(b.spkId);
+        const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+        const sm = spkMotifMap.get(b.spkMotifId);
+        const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+        return {
+          value: b.id,
+          label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}${mtf?.motifName ? ` (${mtf.motifName})` : ''}`,
+          sublabel: `${spk?.spkCode ?? b.spkId}${mtf?.colorVariant ? ` • ${mtf.colorVariant}` : ''} • Terkirim: ${b.shippedPcs} Pcs`,
+          thumbnailSrc: mtf?.photoUrl,
+          thumbnailAlt: mtf?.motifName,
+          thumbnailColorHint: mtf?.colorVariant,
+          showThumbnail: true,
+        };
+      }),
+    [shippedBatches, spkMap, modelMap, spkMotifMap, motifMap]
+  );
+
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
@@ -84,26 +111,21 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
             className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
           >
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+              <label
+                htmlFor="fg-return-batch"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
                 Batch Asal Pengiriman
               </label>
               <AloraSelect
+                id="fg-return-batch"
                 value={selectedBatchId}
                 onChange={(e) => onSelectBatch(e.target.value)}
+                options={shippedBatchOptions}
+                showSelectedThumbnail
                 aria-label="Batch Asal Pengiriman"
                 className="w-full min-w-0 font-medium"
-              >
-                {shippedBatches.map((b) => {
-                  const spk = spkMap.get(b.spkId);
-                  const mdl = spk ? modelMap.get(spk.modelId) : undefined;
-                  return (
-                    <option key={b.id} value={b.id}>
-                      {b.batchQr} — {mdl?.modelName ?? b.spkId} (Kirim:{' '}
-                      {b.shippedPcs} Pcs)
-                    </option>
-                  );
-                })}
-              </AloraSelect>
+              />
             </div>
 
             <div>

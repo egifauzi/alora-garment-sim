@@ -1,6 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { CheckSquare, QrCode, Truck } from 'lucide-react';
-import { AloraSelect, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import {
+  AloraSelect,
+  EmptyState,
+  EntityThumbnail,
+  NumericInput,
+  StatusBadge,
+  type AloraSelectOption,
+} from '../../components/shared';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -59,6 +66,27 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
   onOpenScanner,
   onFullRemainingClearance,
 }) => {
+  const readyBatchOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      readyBatches.map((b) => {
+        const spk = spkMap.get(b.spkId);
+        const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+        const sm = spkMotifMap.get(b.spkMotifId);
+        const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+        return {
+          value: b.id,
+          label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}`,
+          sublabel: `${spk?.spkCode ?? b.spkId} • Grade ${b.grade} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}`,
+          badge: `${b.inStockPcs} Pcs`,
+          thumbnailSrc: mtf?.photoUrl,
+          thumbnailAlt: mtf?.motifName,
+          thumbnailColorHint: mtf?.colorVariant,
+          showThumbnail: true,
+        };
+      }),
+    [readyBatches, spkMap, modelMap, spkMotifMap, motifMap]
+  );
+
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
@@ -101,22 +129,10 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                 id="fg-outbound-batch"
                 value={selectedBatchId}
                 onChange={(e) => onSelectBatch(e.target.value)}
+                options={readyBatchOptions}
+                showSelectedThumbnail
                 className="w-full min-w-0 font-medium"
-              >
-                {readyBatches.map((b) => {
-                  const spk = spkMap.get(b.spkId);
-                  const mdl = spk ? modelMap.get(spk.modelId) : undefined;
-                  const sm = spkMotifMap.get(b.spkMotifId);
-                  const mtf = sm ? motifMap.get(sm.motifId) : undefined;
-                  return (
-                    <option key={b.id} value={b.id}>
-                      {b.batchQr} • Grade {b.grade} —{' '}
-                      {mdl?.modelName ?? b.spkId} ({mtf?.motifName ?? ''}) •{' '}
-                      {b.inStockPcs} Pcs
-                    </option>
-                  );
-                })}
-              </AloraSelect>
+              />
             </div>
 
             <div>

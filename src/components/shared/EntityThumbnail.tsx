@@ -1,4 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
+
+export interface EntitySecondarySwatch {
+  src?: string;
+  alt: string;
+  colorHint?: string;
+  fallbackCode?: string;
+}
 
 export interface EntityThumbnailProps {
   src?: string;
@@ -6,9 +14,24 @@ export interface EntityThumbnailProps {
   alt: string;
   secondarySrc?: string;
   secondaryAlt?: string;
+  secondaryItems?: readonly EntitySecondarySwatch[];
   fallbackCode?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
+}
+
+export interface BuildSpkMotifSwatchStackParams {
+  spkId: string | undefined;
+  spkMotifs: readonly { id: string; spkId: string; motifId: string }[];
+  fabricMotifs: readonly {
+    id: string;
+    motifCode: string;
+    motifName: string;
+    colorVariant?: string;
+    photoUrl?: string;
+  }[];
+  activeSpkMotifId?: string;
+  activeMotifId?: string;
 }
 
 const SIZE_CLASSES: Record<NonNullable<EntityThumbnailProps['size']>, string> = {
@@ -24,42 +47,111 @@ function buildFallbackText(fallbackCode: string | undefined, alt: string): strin
   return (compact || 'IMG').slice(0, 4);
 }
 
+export function buildSpkMotifSwatchStack(
+  params: BuildSpkMotifSwatchStackParams,
+): EntitySecondarySwatch[] {
+  const resolvedSpkId =
+    params.spkId ||
+    (params.activeSpkMotifId
+      ? params.spkMotifs.find((sm) => sm.id === params.activeSpkMotifId)?.spkId
+      : undefined);
+  if (!resolvedSpkId) return [];
+
+  const rows = params.spkMotifs.filter((sm) => sm.spkId === resolvedSpkId);
+  if (rows.length === 0) return [];
+
+  const motifMap = new Map(params.fabricMotifs.map((m) => [m.id, m]));
+  const entries = rows.map((sm) => {
+    const mtf = motifMap.get(sm.motifId);
+    const swatch: EntitySecondarySwatch = mtf
+      ? {
+          src: mtf.photoUrl || undefined,
+          alt: mtf.colorVariant ? `${mtf.motifName} (${mtf.colorVariant})` : mtf.motifName,
+          colorHint: mtf.colorVariant,
+          fallbackCode: mtf.motifCode,
+        }
+      : { src: undefined, alt: sm.motifId, fallbackCode: sm.motifId };
+    return { spkMotifId: sm.id, motifId: sm.motifId, swatch };
+  });
+
+  let activeIdx = params.activeSpkMotifId
+    ? entries.findIndex((e) => e.spkMotifId === params.activeSpkMotifId)
+    : -1;
+  if (activeIdx < 0 && params.activeMotifId) {
+    activeIdx = entries.findIndex((e) => e.motifId === params.activeMotifId);
+  }
+  const ordered =
+    activeIdx > 0
+      ? [entries[activeIdx], ...entries.filter((_, idx) => idx !== activeIdx)]
+      : entries;
+  return ordered.map((e) => e.swatch);
+}
+
+const MiniMotifSwatch: React.FC<{ item: EntitySecondarySwatch; frameClassName: string }> = ({
+  item,
+  frameClassName,
+}) => {
+  const src = item.src?.trim();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [src]);
+
+  if (src && !failed) {
+    return (
+      <span className={frameClassName}>
+        <img
+          src={src}
+          alt={item.alt}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      </span>
+    );
+  }
+
+  const swatch = resolveSwatchStyle(item.colorHint, item.fallbackCode || item.alt);
+  const initials = buildMonogramInitials(item.alt || item.fallbackCode || 'AL');
+  return (
+    <span
+      aria-label={item.alt}
+      style={{ backgroundColor: swatch.bg, color: swatch.fg }}
+      className={`${frameClassName} inline-flex select-none items-center justify-center font-mono text-[7px] font-bold leading-none tracking-tight`}
+    >
+      {initials}
+    </span>
+  );
+};
+
+const STACK_SWATCH_BASE =
+  'absolute h-[18px] w-[18px] shrink-0 overflow-hidden rounded-[5px] border border-alora-border-strong bg-white ring-[1.5px] ring-white shadow-xs';
+
 export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
-  src,
-  fallbackSrc,
-  alt,
-  secondarySrc,
-  secondaryAlt,
-  fallbackCode,
-  size = 'md',
-  className = '',
+  src, fallbackSrc, alt, secondarySrc, secondaryAlt, secondaryItems,
+  fallbackCode, size = 'md', className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
   const [fallbackError, setFallbackError] = useState(false);
   const [secError, setSecError] = useState(false);
 
-  useEffect(() => {
-    setImgError(false);
-  }, [src]);
-
-  useEffect(() => {
-    setFallbackError(false);
-  }, [fallbackSrc]);
-
-  useEffect(() => {
-    setSecError(false);
-  }, [secondarySrc]);
+  useEffect(() => { setImgError(false); }, [src]);
+  useEffect(() => { setFallbackError(false); }, [fallbackSrc]);
+  useEffect(() => { setSecError(false); }, [secondarySrc]);
 
   const sizeClass = SIZE_CLASSES[size];
   const hasPrimary = Boolean(src && src.trim().length > 0 && !imgError);
-  const hasFallbackImg = Boolean(
-    !hasPrimary && fallbackSrc && fallbackSrc.trim().length > 0 && !fallbackError,
-  );
-  const hasSecondary = Boolean(secondarySrc && secondarySrc.trim().length > 0 && !secError);
+  const hasFallbackImg = Boolean(!hasPrimary && fallbackSrc && fallbackSrc.trim().length > 0 && !fallbackError);
+  const stackCount = secondaryItems?.length ?? 0;
+  const hasLegacySecondary = Boolean(stackCount === 0 && secondarySrc && secondarySrc.trim().length > 0 && !secError);
   const fallbackLabel = buildFallbackText(fallbackCode, alt);
+  const stackMarginClass = stackCount >= 3 ? 'mr-3.5' : stackCount === 2 ? 'mr-2.5' : '';
+  const stackTitle =
+    stackCount >= 2 && secondaryItems
+      ? `${stackCount} Motif SPK: ${secondaryItems.map((s) => s.alt).join(' • ')}`
+      : undefined;
 
   return (
-    <span className={`relative inline-flex shrink-0 align-middle ${sizeClass} ${className}`}>
+    <span className={`relative inline-flex shrink-0 align-middle ${sizeClass} ${stackMarginClass} ${className}`.trim()}>
       {hasPrimary ? (
         <img
           src={src}
@@ -88,7 +180,7 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
         </span>
       )}
 
-      {hasSecondary && (
+      {hasLegacySecondary && (
         <img
           src={secondarySrc}
           alt={secondaryAlt ?? alt}
@@ -98,6 +190,41 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
           className="absolute -right-1 -bottom-1 h-[18px] w-[18px] shrink-0 rounded-md border border-alora-border-strong bg-white object-cover ring-1 ring-white"
         />
       )}
+
+      {stackCount === 1 && secondaryItems ? (
+        <MiniMotifSwatch
+          item={secondaryItems[0]}
+          frameClassName="absolute -right-1 -bottom-1 h-[18px] w-[18px] shrink-0 overflow-hidden rounded-[5px] border border-alora-border bg-white shadow-2xs ring-1 ring-white"
+        />
+      ) : null}
+
+      {stackCount >= 2 && secondaryItems ? (
+        <span data-motif-stack={stackCount} title={stackTitle} className="pointer-events-auto absolute inset-0">
+          {stackCount === 3 ? (
+            <MiniMotifSwatch
+              item={secondaryItems[2]}
+              frameClassName={`${STACK_SWATCH_BASE} z-10 -right-[15px] bottom-0 rotate-[7deg]`}
+            />
+          ) : null}
+          <MiniMotifSwatch
+            item={secondaryItems[1]}
+            frameClassName={`${STACK_SWATCH_BASE} ${
+              stackCount === 3 ? 'z-20 -right-2 -bottom-0.5 rotate-[3deg]' : stackCount >= 4 ? 'z-10 -right-[9px] -bottom-0.5 rotate-[7deg]' : 'z-10 -right-[11px] -bottom-0.5 rotate-[7deg]'
+            }`}
+          />
+          <MiniMotifSwatch
+            item={secondaryItems[0]}
+            frameClassName={`${STACK_SWATCH_BASE} ${
+              stackCount === 3 ? 'z-30 -right-px -bottom-1 rotate-0' : stackCount >= 4 ? 'z-20 -right-px -bottom-1 rotate-0' : 'z-20 -right-0.5 -bottom-1 rotate-0'
+            }`}
+          />
+          {stackCount >= 4 ? (
+            <span className="absolute z-30 -right-[15px] bottom-2 rounded-full bg-alora-navy px-1 py-0.5 font-mono text-[9px] font-bold leading-none tabular-nums text-alora-gold-light ring-[1.5px] ring-white shadow-xs">
+              +{stackCount - 2}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </span>
   );
 };

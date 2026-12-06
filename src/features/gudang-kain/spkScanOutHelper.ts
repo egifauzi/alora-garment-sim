@@ -23,6 +23,8 @@ export interface OverTargetMotifDetail {
   motifId: string;
   motifCode: string;
   motifName: string;
+  photoUrl?: string;
+  colorVariant?: string;
   targetRolls: number;
   currentlyIssued: number;
   incomingCount: number;
@@ -148,6 +150,8 @@ export function detectOverTargetScanOut(params: {
         motifId: sm.motifId,
         motifCode: motif?.motifCode ?? sm.motifId,
         motifName: motif?.motifName ?? sm.motifId,
+        photoUrl: motif?.photoUrl,
+        colorVariant: motif?.colorVariant,
         targetRolls: sm.targetRolls,
         currentlyIssued,
         incomingCount,

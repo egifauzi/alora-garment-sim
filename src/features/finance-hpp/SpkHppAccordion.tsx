@@ -79,7 +79,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
           />
         </div>
       ) : (
-        <div className="divide-y divide-alora-border">
+        <div className="space-y-3.5 rounded-b-2xl bg-alora-stone/85 p-3.5 sm:p-4">
           {spks.map((spk) => {
             const isOpen = Boolean(expandedSpkIds[spk.id]);
             const model = modelMap.get(spk.modelId);
@@ -93,12 +93,16 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
             const spkShippedCogs = motifs.reduce((s, m) => s + m.shippedCogsRp, 0);
 
             return (
-              <div key={spk.id}>
+              <div
+                key={spk.id}
+                data-spk-card={spk.spkCode}
+                className={`overflow-hidden rounded-2xl border border-alora-border-strong border-l-4 ${SPK_STATUS_ACCENT[spk.status]} bg-white shadow-sm`}
+              >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSpkExpand(spk.id)}
-                  className={`flex w-full flex-col gap-3 border-l-4 bg-alora-linen px-4 py-3.5 text-left transition-colors hover:bg-alora-stone sm:flex-row sm:items-center sm:justify-between sm:px-5 ${SPK_STATUS_ACCENT[spk.status]}`}
+                  className="flex w-full flex-col gap-3 bg-alora-linen/65 px-4 py-3.5 text-left transition-colors hover:bg-alora-linen sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div className="flex items-start gap-2.5">
                     <ChevronDown
@@ -131,7 +135,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2.5 text-xs sm:grid-cols-3 sm:gap-3 sm:border-none sm:bg-transparent sm:p-0 sm:text-right">
+                  <div className="grid grid-cols-1 gap-2 rounded-xl border border-alora-border bg-white px-3 py-2.5 text-xs sm:grid-cols-3 sm:gap-3 sm:border-none sm:bg-transparent sm:p-0 sm:text-right">
                     <div className="flex items-center justify-between gap-2 sm:block">
                       <div className="text-[10px] uppercase text-[#334155]">Bahan &amp; Acc</div>
                       <div className="font-mono font-semibold tabular-nums text-[#14171A]">
@@ -154,7 +158,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                 </button>
 
                 {isOpen && (
-                  <div className="alora-surface-enter border-t border-alora-border bg-alora-stone p-3.5 sm:p-4">
+                  <div className="alora-surface-enter border-t border-alora-border bg-white p-3.5 sm:p-4">
                     {/* Mobile Motif Cards */}
                     <div className="space-y-2.5 md:hidden">
                       {motifs.map((mb) => {
@@ -165,7 +169,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                         return (
                           <div
                             key={mb.spkMotifId}
-                            className="space-y-2 rounded-xl border border-alora-border bg-white p-3.5 text-xs"
+                            className="space-y-2 rounded-xl border border-alora-border bg-alora-linen/75 p-3.5 text-xs"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-start gap-2.5">

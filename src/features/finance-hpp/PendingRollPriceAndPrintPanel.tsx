@@ -68,7 +68,17 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   const confirmedGroups = useMemo(() => {
     const grouped = new Map<
       string,
-      { key: string; motifLabel: string; supplierName: string; pricePerYardRp: number; rolls: FabricRoll[]; correctionNote?: string }
+      {
+        key: string;
+        motif?: FabricMotif;
+        motifName: string;
+        motifCode?: string;
+        motifLabel: string;
+        supplierName: string;
+        pricePerYardRp: number;
+        rolls: FabricRoll[];
+        correctionNote?: string;
+      }
     >();
     for (const r of fabricRolls) {
       if (r.priceStatus !== 'confirmed') continue;
@@ -80,7 +90,8 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
         if (!existing.correctionNote && r.priceCorrectionNote) existing.correctionNote = r.priceCorrectionNote;
       } else {
         grouped.set(key, {
-          key, supplierName: r.supplierName, pricePerYardRp: r.pricePerYardRp, rolls: [r],
+          key, motif: m, motifName: m?.motifName ?? r.motifId, motifCode: m?.motifCode,
+          supplierName: r.supplierName, pricePerYardRp: r.pricePerYardRp, rolls: [r],
           motifLabel: m ? `${m.motifCode} — ${m.motifName} (${m.colorVariant})` : r.motifId,
           correctionNote: r.priceCorrectionNote,
         });
@@ -203,16 +214,24 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                   const arrivalDateLabel = formatDateWib(grp.rolls[0].receivedAt);
                   return (
                     <div key={grp.key} className="flex flex-col gap-2.5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0">
-                        <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
-                        <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
-                          Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
-                        </div>
-                        {grp.correctionNote && (
-                          <div className="mt-1 inline-flex rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-0.5 text-[11px] font-medium text-alora-warning-ink">
-                            {grp.correctionNote}
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <EntityThumbnail
+                          size="sm"
+                          src={grp.motif?.photoUrl}
+                          alt={grp.motifName}
+                          fallbackCode={grp.motifCode}
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
+                          <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                            Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                           </div>
-                        )}
+                          {grp.correctionNote && (
+                            <div className="mt-1 inline-flex rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-0.5 text-[11px] font-medium text-alora-warning-ink">
+                              {grp.correctionNote}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                         <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">

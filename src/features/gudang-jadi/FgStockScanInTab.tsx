@@ -188,13 +188,19 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
   const selectableScanInItems = useMemo<ScannerSelectableItem[]>(() => {
     if (!scanTargetBatch) return [];
+    const sm = spkMotifMap.get(scanTargetBatch.spkMotifId);
+    const mtf = sm ? motifMap.get(sm.motifId) : undefined;
     if (scanTargetBatch.trackingMode === 'batch') {
       return [
         {
           qrCode: scanTargetBatch.batchQr,
           title: `Master Batch ${scanTargetBatch.batchQr}`,
-          subtitle: `Grade ${scanTargetBatch.grade} • Rak ${rackInput}`,
+          subtitle: `Grade ${scanTargetBatch.grade}${mtf ? ` • ${mtf.motifName}` : ''} • Rak ${rackInput}`,
           metaRight: `${scanTargetBatch.initialPcs} Pcs`,
+          thumbnailSrc: mtf?.photoUrl,
+          thumbnailAlt: mtf?.motifName,
+          thumbnailColorHint: mtf?.colorVariant,
+          showThumbnail: true,
         },
       ];
     }
@@ -203,10 +209,14 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
       .map((u) => ({
         qrCode: u.unitQr,
         title: `Polybag Ukuran ${u.sizeLabel}`,
-        subtitle: `Batch ${scanTargetBatch.batchQr} • Grade ${scanTargetBatch.grade}`,
+        subtitle: `Batch ${scanTargetBatch.batchQr}${mtf ? ` • ${mtf.motifName}` : ''} • Grade ${scanTargetBatch.grade}`,
         metaRight: '1 Pcs',
+        thumbnailSrc: mtf?.photoUrl,
+        thumbnailAlt: mtf?.motifName,
+        thumbnailColorHint: mtf?.colorVariant,
+        showThumbnail: true,
       }));
-  }, [scanTargetBatch, rackInput, fgUnits]);
+  }, [scanTargetBatch, rackInput, fgUnits, spkMotifMap, motifMap]);
 
   const handleCommitScanIn = (qrCodes: string[]) => {
     if (!scanTargetBatch) return;
@@ -301,6 +311,8 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           spkMotifMap={spkMotifMap}
           modelMap={modelMap}
           motifMap={motifMap}
+          spkMotifs={spkMotifs}
+          fabricMotifs={fabricMotifs}
           canWrite={canWrite}
           onPrintBatch={onPrintBatch}
           onPrintUnits={onPrintUnits}
@@ -319,6 +331,8 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           spkMotifMap={spkMotifMap}
           modelMap={modelMap}
           motifMap={motifMap}
+          spkMotifs={spkMotifs}
+          fabricMotifs={fabricMotifs}
           canWrite={canWrite}
           onPrintBatch={onPrintBatch}
           onPrintUnits={onPrintUnits}

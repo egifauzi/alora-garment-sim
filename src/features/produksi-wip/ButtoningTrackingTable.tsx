@@ -8,7 +8,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface ButtoningTrackingTableProps {
   spks: ProductionSpk[];
@@ -51,6 +51,14 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
             const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
             const sm = spkMotifs.find((m) => m.id === ba.spkMotifId);
             const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+            const motifStack = mdl
+              ? buildSpkMotifSwatchStack({
+                  spkId: ba.spkId,
+                  spkMotifs,
+                  fabricMotifs,
+                  activeSpkMotifId: ba.spkMotifId,
+                })
+              : undefined;
             const opLubang = workers.find((w) => w.id === ba.lubangWorkerId);
             const opPasang = workers.find((w) => w.id === ba.pasangWorkerId);
             const passedQcMotif = qcInspections
@@ -67,6 +75,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                       alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? ''}
                       secondarySrc={mdl ? mtf?.photoUrl : undefined}
                       secondaryAlt={mdl ? mtf?.motifName : undefined}
+                      secondaryItems={motifStack}
                       fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
                       size="sm"
                     />
@@ -115,6 +124,14 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                 const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((m) => m.id === ba.spkMotifId);
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const motifStack = mdl
+                  ? buildSpkMotifSwatchStack({
+                      spkId: ba.spkId,
+                      spkMotifs,
+                      fabricMotifs,
+                      activeSpkMotifId: ba.spkMotifId,
+                    })
+                  : undefined;
                 const opLubang = workers.find((w) => w.id === ba.lubangWorkerId);
                 const opPasang = workers.find((w) => w.id === ba.pasangWorkerId);
                 const passedQcMotif = qcInspections
@@ -131,6 +148,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                           alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? ''}
                           secondarySrc={mdl ? mtf?.photoUrl : undefined}
                           secondaryAlt={mdl ? mtf?.motifName : undefined}
+                          secondaryItems={motifStack}
                           fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
                           size="sm"
                         />

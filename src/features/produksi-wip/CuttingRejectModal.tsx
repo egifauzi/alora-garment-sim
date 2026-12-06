@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertOctagon, QrCode, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
-import { ConfirmDialog, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem } from '../../components/shared';
 import { describeFabricRollState, padRollNum } from '../gudang-kain/fabricUiHelpers';
 
@@ -75,6 +75,10 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
             title: `${mtf?.motifCode ?? r.motifId} — ${mtf?.motifName ?? r.motifId} (${padRollNum(r.rollNumber)})`,
             subtitle: `${spkObj?.spkCode ?? 'Meja Gelar'} • ${r.supplierName}`,
             metaRight: `${formatQty(r.yardInitial, 'Yd')}`,
+            thumbnailSrc: mtf?.photoUrl,
+            thumbnailAlt: mtf?.motifName,
+            thumbnailColorHint: mtf?.colorVariant,
+            showThumbnail: true,
           };
         }),
     [fabricRolls, fabricMotifs, spks],
@@ -154,20 +158,28 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
             </div>
 
             <form onSubmit={handleSubmitReject} className="space-y-4 p-4 sm:p-5">
-              <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#14171A]">
-                    <QrCode className="h-3.5 w-3.5 text-alora-navy" />
-                    {selectedRoll.qrCode} (#R{selectedRoll.rollNumber})
-                  </span>
-                  {spk && <StatusBadge label={spk.spkCode} tone="navy" mono />}
-                </div>
-                <div className="mt-1 font-semibold text-[#14171A]">
-                  {motif ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})` : selectedRoll.motifId}
-                </div>
-                <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#334155]">
-                  <span>{selectedRoll.supplierName}</span>
-                  <span>Awal: {formatQty(selectedRoll.yardInitial, 'yd')}</span>
+              <div className="flex items-start gap-3 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
+                <EntityThumbnail
+                  size="sm"
+                  src={motif?.photoUrl}
+                  alt={motif?.motifName ?? selectedRoll.motifId}
+                  fallbackCode={motif?.motifCode}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#14171A]">
+                      <QrCode className="h-3.5 w-3.5 text-alora-navy" />
+                      {selectedRoll.qrCode} (#R{selectedRoll.rollNumber})
+                    </span>
+                    {spk && <StatusBadge label={spk.spkCode} tone="navy" mono />}
+                  </div>
+                  <div className="mt-1 font-semibold text-[#14171A]">
+                    {motif ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})` : selectedRoll.motifId}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between font-mono text-[11px] tabular-nums text-[#334155]">
+                    <span>{selectedRoll.supplierName}</span>
+                    <span>Awal: {formatQty(selectedRoll.yardInitial, 'yd')}</span>
+                  </div>
                 </div>
               </div>
 

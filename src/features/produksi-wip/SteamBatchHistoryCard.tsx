@@ -9,7 +9,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { EmptyState, EntityThumbnail, StatusBadge, type ThermalLabelItem } from '../../components/shared';
+import { buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 
 export function buildThermalLabelsForBatch(params: {
   batch: FinishedGoodsBatch;
@@ -91,6 +91,14 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
             const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
             const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
             const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+            const motifStack = mdl
+              ? buildSpkMotifSwatchStack({
+                  spkId: b.spkId,
+                  spkMotifs,
+                  fabricMotifs,
+                  activeSpkMotifId: b.spkMotifId,
+                })
+              : undefined;
             const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
             return (
@@ -101,6 +109,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                     alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
                     secondarySrc={mtf?.photoUrl}
                     secondaryAlt={mtf?.motifName}
+                    secondaryItems={motifStack}
                     fallbackCode={mdl?.modelCode}
                     size="md"
                   />
@@ -150,6 +159,14 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                 const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const motifStack = mdl
+                  ? buildSpkMotifSwatchStack({
+                      spkId: b.spkId,
+                      spkMotifs,
+                      fabricMotifs,
+                      activeSpkMotifId: b.spkMotifId,
+                    })
+                  : undefined;
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
                 return (
@@ -166,6 +183,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
                           secondarySrc={mtf?.photoUrl}
                           secondaryAlt={mtf?.motifName}
+                          secondaryItems={motifStack}
                           fallbackCode={mdl?.modelCode}
                           size="md"
                         />

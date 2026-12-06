@@ -94,6 +94,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         title: `${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
         subtitle: `${motif?.motifCode ?? roll.motifId} • ${motif?.colorVariant ?? 'Standar'} • Posisi ${roll.rackLocation}`,
         metaRight: formatQty(roll.yardInitial, 'Yd'),
+        thumbnailSrc: motif?.photoUrl,
+        thumbnailAlt: motif?.motifName,
+        thumbnailColorHint: motif?.colorVariant,
+        showThumbnail: true,
       };
     }),
     [pendingScanInRolls, motifMap]
@@ -109,6 +113,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
           title: `${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
           subtitle: `${motif?.motifCode ?? roll.motifId} • Rak ${roll.rackLocation} • ${motif?.colorVariant ?? 'Standar'}`,
           metaRight: formatQty(roll.yardInitial, 'Yd'),
+          thumbnailSrc: motif?.photoUrl,
+          thumbnailAlt: motif?.motifName,
+          thumbnailColorHint: motif?.colorVariant,
+          showThumbnail: true,
         };
       }),
     [fabricRolls, allowedSpkMotifIds, motifMap]

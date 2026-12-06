@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
-import { AloraSelect, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import {
+  AloraSelect,
+  EmptyState,
+  EntityThumbnail,
+  StatusBadge,
+  type AloraSelectOption,
+} from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import {
@@ -49,6 +55,22 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   const spkMap = useMemo(
     () => new Map(spks.map((s) => [s.id, s])),
     [spks]
+  );
+
+  const motifFilterOptions = useMemo<AloraSelectOption[]>(
+    () => [
+      { value: 'ALL', label: `Semua Motif Kain (${fabricMotifs.length})` },
+      ...fabricMotifs.map((m) => ({
+        value: m.id,
+        label: `${m.motifCode} — ${m.motifName}`,
+        sublabel: m.colorVariant,
+        thumbnailSrc: m.photoUrl,
+        thumbnailAlt: m.motifName,
+        thumbnailColorHint: m.colorVariant,
+        showThumbnail: true,
+      })),
+    ],
+    [fabricMotifs]
   );
 
   const filteredRolls = useMemo(() => {
@@ -190,15 +212,10 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               aria-label="Filter motif kain"
               value={motifFilter}
               onChange={(e) => setMotifFilter(e.target.value)}
-              className="min-w-0 w-full font-medium sm:w-auto lg:min-w-48"
-            >
-              <option value="ALL">Semua Motif ({fabricMotifs.length})</option>
-              {fabricMotifs.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.motifCode} — {m.motifName}
-                </option>
-              ))}
-            </AloraSelect>
+              options={motifFilterOptions}
+              showSelectedThumbnail
+              className="min-w-0 w-full font-medium sm:w-auto lg:min-w-52"
+            />
 
             <AloraSelect
               aria-label="Filter status roll kain"

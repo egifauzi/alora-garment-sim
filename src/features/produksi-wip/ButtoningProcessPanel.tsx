@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type AloraSelectOption } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -113,6 +113,26 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
     return Math.max(0, netSewn - alreadyBtn);
   }, [currentBtnMotif, sewingAssignments, buttoningAssignments]);
 
+  const buttonMotifOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      buttonEligibleMotifs.map((sm) => {
+        const spk = spks.find((x) => x.id === sm.spkId);
+        const m = fabricMotifs.find((x) => x.id === sm.motifId);
+        const mdl = spk ? models.find((x) => x.id === spk.modelId) : undefined;
+        return {
+          value: sm.id,
+          label: `${spk?.spkCode ?? ''} — ${m?.motifName ?? sm.motifId}`,
+          sublabel: `${mdl?.modelName ?? ''}${m?.colorVariant ? ` • ${m.colorVariant}` : ''}`,
+          badge: `${mdl?.titikKancing ?? spk?.titikKancing ?? 0} ttk`,
+          thumbnailSrc: m?.photoUrl,
+          thumbnailAlt: m?.motifName,
+          thumbnailColorHint: m?.colorVariant,
+          showThumbnail: true,
+        };
+      }),
+    [buttonEligibleMotifs, spks, fabricMotifs, models]
+  );
+
   const totalTitikPreview = Math.max(0, btnQtyPcs) * (currentBtnSpk?.titikKancing ?? 0);
 
   const handleConfirmButtoning = () => {
@@ -191,19 +211,10 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                 aria-label="SPK dan Motif Proses Kancing"
                 value={currentBtnMotif?.id ?? ''}
                 onChange={(e) => setBtnSpkMotifId(e.target.value)}
+                options={buttonMotifOptions}
+                showSelectedThumbnail
                 className="min-w-0 w-full font-semibold"
-              >
-                {buttonEligibleMotifs.map((sm) => {
-                  const s = spks.find((x) => x.id === sm.spkId);
-                  const m = fabricMotifs.find((x) => x.id === sm.motifId);
-                  const mdl = s ? models.find((x) => x.id === s.modelId) : undefined;
-                  return (
-                    <option key={sm.id} value={sm.id}>
-                      {s?.spkCode} ({mdl?.modelName}) — {m?.motifName} [{s?.titikKancing} ttk]
-                    </option>
-                  );
-                })}
-              </AloraSelect>
+              />
               {currentBtnMotif ? (
                 <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
                   <EntityThumbnail

@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { ConfirmDialog, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { buildSpkMotifSwatchStack, ConfirmDialog, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface CustomerReturnQcCardProps {
   canWrite: boolean;
@@ -84,6 +84,14 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
               const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
               const sm = spkMotifs.find((m) => m.id === cr.spkMotifId);
               const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+              const motifStack = mdl
+                ? buildSpkMotifSwatchStack({
+                    spkId: cr.spkId,
+                    spkMotifs,
+                    fabricMotifs,
+                    activeSpkMotifId: cr.spkMotifId,
+                  })
+                : undefined;
               return (
                 <div key={cr.id} className="space-y-2.5 p-4 text-xs">
                   <div className="flex items-start justify-between gap-2">
@@ -93,6 +101,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                         alt={mdl?.modelName ?? cr.spkId}
                         secondarySrc={mtf?.photoUrl}
                         secondaryAlt={mtf?.motifName}
+                        secondaryItems={motifStack}
                         fallbackCode={mdl?.modelCode}
                         size="md"
                       />
@@ -163,6 +172,14 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                   const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
                   const sm = spkMotifs.find((m) => m.id === cr.spkMotifId);
                   const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                  const motifStack = mdl
+                    ? buildSpkMotifSwatchStack({
+                        spkId: cr.spkId,
+                        spkMotifs,
+                        fabricMotifs,
+                        activeSpkMotifId: cr.spkMotifId,
+                      })
+                    : undefined;
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen">
                       <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(cr.returnedAt)}</td>
@@ -173,6 +190,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                             alt={mdl?.modelName ?? cr.spkId}
                             secondarySrc={mtf?.photoUrl}
                             secondaryAlt={mtf?.motifName}
+                            secondaryItems={motifStack}
                             fallbackCode={mdl?.modelCode}
                             size="sm"
                           />
