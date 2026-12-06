@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 'lucide-react';
 import {
   AloraSelect,
@@ -10,6 +10,7 @@ import {
   ReadOnlyTag,
   StatusBadge,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryCategory } from '../../types';
 import {
@@ -49,6 +50,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
+  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState(initialSearch ?? '');
   const [catFilter, setCatFilter] = useState<InventoryCategory | 'ALL'>('ALL');
   const [criticalOnly, setCriticalOnly] = useState(false);
@@ -58,6 +61,9 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
   const canWrite = hasRoleCapability(currentUser, 'admin_inventory');
   const showFinancials = canViewFinancials(currentUser);
+  const showQuotaAboveWorkspace = storageQuotaExceeded || storageQuota.usagePercent >= 80;
+
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq });
 
   useEffect(() => {
     if (navIntent?.tab !== 'aksesoris_sparepart') return;
@@ -66,6 +72,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
       VALID_AKSESORIS_SUBTABS.has(navIntent.subTab as AksesorisSubTab)
     ) {
       setSubTab(navIntent.subTab as AksesorisSubTab);
+      setSubTabRevealSeq((seq) => seq + 1);
     }
     clearNavIntent();
   }, [navIntent, clearNavIntent]);
@@ -186,7 +193,9 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         )}
       </div>
 
-      <StorageQuotaStatusBar quota={storageQuota} exceeded={storageQuotaExceeded} />
+      {showQuotaAboveWorkspace ? (
+        <StorageQuotaStatusBar quota={storageQuota} exceeded={storageQuotaExceeded} />
+      ) : null}
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
@@ -210,7 +219,10 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
               role="tab"
               aria-selected={active}
               data-active={active ? 'true' : 'false'}
-              onClick={() => setSubTab(tab.id)}
+              onClick={() => {
+                setSubTab(tab.id);
+                setSubTabRevealSeq((seq) => seq + 1);
+              }}
               className="alora-subtab-btn"
             >
               <span>{tab.label}</span>
@@ -222,7 +234,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         })}
       </div>
 
-      <div key={subTab} className="alora-surface-enter space-y-5">
+      <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 space-y-5">
         {subTab === 'mutasi' && canWrite ? (
           <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
             <div className="mb-3 flex items-center gap-2">
@@ -319,6 +331,10 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           <InventoryTxLogTable onlyOpname={subTab === 'opname'} />
         ) : null}
       </div>
+
+      {!showQuotaAboveWorkspace ? (
+        <StorageQuotaStatusBar quota={storageQuota} exceeded={storageQuotaExceeded} />
+      ) : null}
 
       {canWrite && (
         <InventoryActionModal

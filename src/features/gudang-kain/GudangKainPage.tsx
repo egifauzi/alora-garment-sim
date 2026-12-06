@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Clock, Coins, Layers, QrCode, RotateCcw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowUpRight, Clock, Coins, Layers, QrCode, RotateCcw } from 'lucide-react';
 import {
   FeedbackBanner,
   MetricCard,
@@ -8,6 +8,7 @@ import {
   ThermalLabelModal,
 } from '../../components/shared';
 import type { ThermalLabelItem } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll } from '../../types';
 import {
@@ -45,6 +46,9 @@ export const GudangKainPage: React.FC = () => {
   const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
   const [scanInTriggerSeq, setScanInTriggerSeq] = useState(0);
   const [focusScanPanelSeq, setFocusScanPanelSeq] = useState(0);
+  const [focusScanOutSeq, setFocusScanOutSeq] = useState(0);
+  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -55,14 +59,20 @@ export const GudangKainPage: React.FC = () => {
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
 
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq });
+
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_kain') return;
+    let shouldReveal = false;
     if (navIntent.subTab && VALID_SUBTABS.has(navIntent.subTab as GudangKainSubTab)) {
       setSubTab(navIntent.subTab as GudangKainSubTab);
+      shouldReveal = true;
     }
     if (navIntent.openScanner === 'fabric_scan_in' && canWrite) {
       setSubTab('scan_spk');
       setScanInTriggerSeq((seq) => seq + 1);
+    } else if (shouldReveal) {
+      setSubTabRevealSeq((seq) => seq + 1);
     }
     clearNavIntent();
   }, [navIntent, canWrite, clearNavIntent]);
@@ -117,20 +127,34 @@ export const GudangKainPage: React.FC = () => {
             Penerimaan kain roll, pemindaian QR ke meja gelar, dan retur supplier
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2 self-start">
+        <div className="flex flex-wrap shrink-0 items-center gap-2 self-start">
           {canWrite ? (
-            <button
-              type="button"
-              onClick={() => {
-                setScanInTriggerSeq(0);
-                setSubTab('scan_spk');
-                setFocusScanPanelSeq((seq) => seq + 1);
-              }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-            >
-              <QrCode className="h-4 w-4 text-alora-gold" />
-              <span>Ke Panel Scan Roll</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setScanInTriggerSeq(0);
+                  setSubTab('scan_spk');
+                  setFocusScanOutSeq((seq) => seq + 1);
+                }}
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+              >
+                <ArrowUpRight className="h-4 w-4 text-alora-navy" />
+                <span>Ke Scan Keluar SPK</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScanInTriggerSeq(0);
+                  setSubTab('scan_spk');
+                  setFocusScanPanelSeq((seq) => seq + 1);
+                }}
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                <QrCode className="h-4 w-4 text-alora-gold" />
+                <span>Ke Panel Scan Roll</span>
+              </button>
+            </>
           ) : (
             <ReadOnlyTag title="Input khusus Admin Gudang" />
           )}
@@ -210,6 +234,7 @@ export const GudangKainPage: React.FC = () => {
               onClick={() => {
                 setScanInTriggerSeq(0);
                 setSubTab(tab.id);
+                setSubTabRevealSeq((seq) => seq + 1);
               }}
               className="alora-subtab-btn"
             >
@@ -226,32 +251,35 @@ export const GudangKainPage: React.FC = () => {
         })}
       </div>
 
-      {subTab === 'stok_masuk' ? (
-        <div key="stok_masuk" className="alora-surface-enter space-y-5">
-          {canWrite ? (
-            <FabricGrnPanel
-              onNotify={handleNotify}
-              onPrintRolls={handlePrintRolls}
-            />
-          ) : null}
-          <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} />
-        </div>
-      ) : null}
+      <div ref={subTabPanelRef} className="scroll-mt-28">
+        {subTab === 'stok_masuk' ? (
+          <div key="stok_masuk" className="alora-surface-enter space-y-5">
+            {canWrite ? (
+              <FabricGrnPanel
+                onNotify={handleNotify}
+                onPrintRolls={handlePrintRolls}
+              />
+            ) : null}
+            <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} />
+          </div>
+        ) : null}
 
-      {subTab === 'scan_spk' ? (
-        <FabricScanSpkTab
-          canWrite={canWrite}
-          onNotify={handleNotify}
-          autoOpenScanInSeq={scanInTriggerSeq}
-          focusPanelSeq={focusScanPanelSeq}
-        />
-      ) : null}
+        {subTab === 'scan_spk' ? (
+          <FabricScanSpkTab
+            canWrite={canWrite}
+            onNotify={handleNotify}
+            autoOpenScanInSeq={scanInTriggerSeq}
+            focusPanelSeq={focusScanPanelSeq}
+            focusScanOutSeq={focusScanOutSeq}
+          />
+        ) : null}
 
-      {subTab === 'retur_supplier' ? (
-        <div key="retur_supplier" className="alora-surface-enter">
-          <FabricReturTab canWrite={canWrite} onNotify={handleNotify} />
-        </div>
-      ) : null}
+        {subTab === 'retur_supplier' ? (
+          <div key="retur_supplier" className="alora-surface-enter">
+            <FabricReturTab canWrite={canWrite} onNotify={handleNotify} />
+          </div>
+        ) : null}
+      </div>
 
       {canPrintQr && (
         <ThermalLabelModal

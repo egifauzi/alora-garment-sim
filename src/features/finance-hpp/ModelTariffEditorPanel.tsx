@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { Calendar, Save, X } from 'lucide-react';
-import { AloraSelect, NumericInput } from '../../components/shared';
+import { AloraSelect, EntityThumbnail, NumericInput } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type { ClosureType } from '../../types';
 
@@ -41,16 +41,26 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
 
   return (
     <div className="border-b border-alora-border bg-alora-linen p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-bold tracking-[0.01em] text-alora-navy">
-          {addingNew ? 'Tambah Model Pakaian Baru' : `Ubah Tarif: ${draft.modelName}`}
-        </span>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {!addingNew && (
+            <EntityThumbnail
+              src={draft.samplePhotoUrl}
+              alt={draft.modelName}
+              fallbackCode={draft.modelCode}
+              size="xs"
+            />
+          )}
+          <span className="truncate text-xs font-bold tracking-[0.01em] text-alora-navy">
+            {addingNew ? 'Tambah Model Pakaian Baru' : `Ubah Tarif: ${draft.modelName}`}
+          </span>
+        </div>
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl px-3 text-xs font-semibold text-[#334155] hover:bg-white hover:text-[#14171A]"
+          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 text-xs font-semibold text-[#334155] hover:bg-alora-stone hover:text-[#14171A]"
         >
-          <X className="h-3.5 w-3.5" /> Batal
+          <X className="h-3.5 w-3.5" /> Batal / Tutup
         </button>
       </div>
 
@@ -65,8 +75,9 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
+          <label htmlFor="alora-tariff-model-code" className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
           <input
+            id="alora-tariff-model-code"
             type="text"
             aria-required="true"
             value={draft.modelCode}
@@ -163,10 +174,11 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
 
       <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-sewing-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Jahit Internal / Pcs (Rp)
           </label>
           <NumericInput
+            id="alora-tariff-sewing-rate"
             formatThousands
             min={0}
             ariaLabel="Jahit Internal per Pcs Rp"
@@ -253,13 +265,22 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             ) : null}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleValidateSave}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-        >
-          <Save className="h-3.5 w-3.5 text-alora-gold-light" /> Simpan Tarif
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen hover:text-[#14171A]"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={handleValidateSave}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          >
+            <Save className="h-3.5 w-3.5 text-alora-gold-light" /> Simpan Tarif
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -100,7 +100,11 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
   );
 
   return (
-    <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
+    <div
+      id="alora-buttoning-tracking"
+      tabIndex={-1}
+      className="scroll-mt-28 rounded-2xl border border-alora-border bg-white shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-alora-navy"
+    >
       <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <h3 className="alora-type-subheading">
           Riwayat Proses Kancing ({buttoningAssignments.length})

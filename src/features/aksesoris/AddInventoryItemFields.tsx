@@ -97,10 +97,11 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="inv-sku-code" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Kode Barang
           </label>
           <input
+            id="inv-sku-code"
             type="text"
             value={skuCode}
             onChange={(e) => onChangeSkuCode(e.target.value.toUpperCase())}
@@ -126,10 +127,11 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+        <label htmlFor="inv-item-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
           Nama Barang
         </label>
         <input
+          id="inv-item-name"
           type="text"
           value={itemName}
           onChange={(e) => onChangeItemName(e.target.value)}

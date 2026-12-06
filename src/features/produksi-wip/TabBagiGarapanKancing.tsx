@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Shirt, Users } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CircleDot, Shirt, Users } from 'lucide-react';
 import type {
   ActionResult,
   ButtoningAssignment,
@@ -15,11 +15,13 @@ import type {
   Worker,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { QcInProcessSamplingCard } from './QcInProcessSamplingCard';
 import { SewingAssignmentsCard } from './SewingAssignmentsCard';
+import { resolveButtoningAnchorElement } from './produksiListHelpers';
 
 export interface TabBagiGarapanKancingProps {
   canWrite: boolean;
@@ -74,6 +76,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   const [confirmSewOpen, setConfirmSewOpen] = useState(false);
 
   const [transferSource, setTransferSource] = useState<SewingAssignment | null>(null);
+  const [buttoningJumpSeq, setButtoningJumpSeq] = useState(0);
+  const buttoningJumpRef = useRef<HTMLElement | null>(null);
+  useFormRevealAndFocus({ targetRef: buttoningJumpRef, revealSeq: buttoningJumpSeq });
 
   useEffect(() => {
     if (!spkMotifs.some((m) => m.id === selectedSpkMotifId)) {
@@ -149,14 +154,29 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
         <span className="alora-type-subheading">
           Distribusi Garapan Penjahit &amp; Kancing
         </span>
-        <button
-          type="button"
-          onClick={onOpenWorkerModal}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
-        >
-          <Users className="h-4 w-4 text-alora-navy" />{' '}
-          {canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof document !== 'undefined') {
+                buttoningJumpRef.current = resolveButtoningAnchorElement(document);
+                setButtoningJumpSeq((s) => s + 1);
+              }
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+          >
+            <CircleDot className="h-4 w-4 text-alora-navy" />{' '}
+            {canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenWorkerModal}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+          >
+            <Users className="h-4 w-4 text-alora-navy" />{' '}
+            {canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}
+          </button>
+        </div>
       </div>
 
       {canWrite && (

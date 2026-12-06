@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog, ScannerModal } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { FgOutboundFormCard } from './FgOutboundFormCard';
 import { FgOutboundHistoryTable } from './FgOutboundHistoryTable';
@@ -44,24 +45,15 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   const [stagedUnitQrs, setStagedUnitQrs] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearanceMode, setClearanceMode] = useState(false);
-  const [panelHighlighted, setPanelHighlighted] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!focusPanelSeq || focusPanelSeq <= 0) return;
-    const t1 = window.setTimeout(() => {
-      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const targetEl =
-        panelRef.current?.querySelector<HTMLElement>('#fg-outbound-batch, #fg-outbound-note, button, input');
-      targetEl?.focus({ preventScroll: true });
-      setPanelHighlighted(true);
-    }, 40);
-    const t2 = window.setTimeout(() => setPanelHighlighted(false), 950);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [focusPanelSeq]);
+  useFormRevealAndFocus({
+    targetRef: panelRef,
+    revealSeq: focusPanelSeq ?? 0,
+    firstFieldSelector:
+      '#fg-outbound-batch, #fg-outbound-note, button[aria-haspopup="listbox"]:not([disabled]), input:not([disabled])',
+    onlyIfOutOfBand: false,
+  });
 
   useEffect(() => {
     if (readyBatches.length === 0) {
@@ -102,12 +94,13 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         title: `Polybag Ukuran ${u.sizeLabel}`,
         subtitle: `Batch ${selectedBatch?.batchQr ?? ''}${selectedMotif ? ` • ${selectedMotif.motifName}` : ''} • Rak ${selectedBatch?.rackLocation ?? ''}`,
         metaRight: 'Siap Kirim',
-        thumbnailSrc: selectedMotif?.photoUrl,
-        thumbnailAlt: selectedMotif?.motifName,
+        thumbnailSrc: (selectedMotif?.photoUrl || undefined) ?? selectedModel?.samplePhotoUrl,
+        thumbnailAlt: selectedMotif?.motifName ?? selectedModel?.modelName,
         thumbnailColorHint: selectedMotif?.colorVariant,
+        thumbnailInitials: selectedModel?.modelCode,
         showThumbnail: true,
       })),
-    [inStockUnitsForSelected, selectedBatch, selectedMotif],
+    [inStockUnitsForSelected, selectedBatch, selectedMotif, selectedModel],
   );
 
   const fullDestination = useMemo(() => {
@@ -184,12 +177,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   };
 
   return (
-    <div
-      ref={panelRef}
-      className={`scroll-mt-24 space-y-5 rounded-2xl transition-shadow duration-300 ${
-        panelHighlighted ? 'ring-2 ring-alora-gold/80 ring-offset-2 ring-offset-alora-stone' : ''
-      }`}
-    >
+    <div ref={panelRef} className="scroll-mt-24 space-y-5 rounded-2xl">
       {canWrite ? (
         <FgOutboundFormCard
           readyBatches={readyBatches}

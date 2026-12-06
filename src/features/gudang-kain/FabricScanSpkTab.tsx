@@ -6,6 +6,7 @@ import type {
   ScannerSelectableItem,
   StagedScanValidation,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
 import { describeFabricRollState, padRollNum } from './fabricUiHelpers';
@@ -23,10 +24,11 @@ interface FabricScanSpkTabProps {
   onNotify: (ok: boolean, text: string) => void;
   autoOpenScanInSeq?: number;
   focusPanelSeq?: number;
+  focusScanOutSeq?: number;
 }
 
 export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
-  canWrite, onNotify, autoOpenScanInSeq, focusPanelSeq,
+  canWrite, onNotify, autoOpenScanInSeq, focusPanelSeq, focusScanOutSeq,
 }) => {
   const {
     fabricMotifs, fabricRolls, suratJalanReturs, models, spks, spkMotifs,
@@ -44,27 +46,29 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const [scanOutOpen, setScanOutOpen] = useState(false);
   const [pendingOverTargetQrs, setPendingOverTargetQrs] = useState<string[]>([]);
   const [overTargetDetails, setOverTargetDetails] = useState<OverTargetMotifDetail[]>([]);
-  const [panelHighlighted, setPanelHighlighted] = useState(false);
+  const [localScanOutSeq, setLocalScanOutSeq] = useState(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scanOutCardRef = useRef<HTMLDivElement | null>(null);
   const rackInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (autoOpenScanInSeq && autoOpenScanInSeq > 0 && canWrite) setScanInOpen(true);
   }, [autoOpenScanInSeq, canWrite]);
 
-  useEffect(() => {
-    if (!focusPanelSeq || focusPanelSeq <= 0) return;
-    const t1 = window.setTimeout(() => {
-      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      rackInputRef.current?.focus({ preventScroll: true });
-      setPanelHighlighted(true);
-    }, 40);
-    const t2 = window.setTimeout(() => setPanelHighlighted(false), 950);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [focusPanelSeq]);
+  useFormRevealAndFocus({
+    targetRef: panelRef,
+    revealSeq: focusPanelSeq ?? 0,
+    firstFieldSelector:
+      'input:not([disabled]):not([type="search"]), #alora-scan-out-spk, button[aria-haspopup="listbox"]:not([disabled])',
+    onlyIfOutOfBand: false,
+  });
+
+  useFormRevealAndFocus({
+    targetRef: scanOutCardRef,
+    revealSeq: (focusScanOutSeq ?? 0) + localScanOutSeq,
+    firstFieldSelector: '#alora-scan-out-spk',
+    onlyIfOutOfBand: false,
+  });
 
   useEffect(() => {
     if (activeSpks.length === 0) {
@@ -87,18 +91,22 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
       { value: '', label: '-- Pilih SPK --' },
       ...activeSpks.map((spk) => {
         const mdl = modelMap.get(spk.modelId);
+        const firstSm =
+          spkMotifs.find((sm) => sm.spkId === spk.id && motifMap.get(sm.motifId)?.photoUrl) ??
+          spkMotifs.find((sm) => sm.spkId === spk.id);
+        const firstMotif = firstSm ? motifMap.get(firstSm.motifId) : undefined;
         return {
           value: spk.id,
           label: `${spk.spkCode} — ${mdl?.modelName ?? spk.modelId}`,
-          thumbnailSrc: mdl?.samplePhotoUrl,
-          thumbnailAlt: mdl?.modelName ?? spk.spkCode,
-          thumbnailColorHint: mdl?.category,
-          thumbnailInitials: mdl?.modelCode ?? spk.spkCode,
+          thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
+          thumbnailAlt: mdl?.modelName ?? firstMotif?.motifName ?? spk.spkCode,
+          thumbnailColorHint: mdl?.category || firstMotif?.colorVariant,
+          thumbnailInitials: mdl?.modelCode ?? firstMotif?.motifCode ?? spk.spkCode,
           showThumbnail: true,
         };
       }),
     ];
-  }, [activeSpks, modelMap]);
+  }, [activeSpks, modelMap, spkMotifs, motifMap]);
   const selectedModel = useMemo(() => (selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined), [selectedSpk, modelMap]);
   const selectedSpkMotifRows = useMemo(() => (selectedSpk ? spkMotifs.filter((sm) => sm.spkId === selectedSpk.id) : []), [spkMotifs, selectedSpk]);
   const allowedSpkMotifIds = useMemo(() => new Set(selectedSpkMotifRows.map((sm) => sm.motifId)), [selectedSpkMotifRows]);
@@ -211,49 +219,68 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   };
 
   return (
-    <div
-      ref={panelRef}
-      className={`grid scroll-mt-24 grid-cols-1 gap-5 rounded-2xl transition-shadow duration-300 lg:grid-cols-2 ${
-        panelHighlighted ? 'ring-2 ring-alora-gold/80 ring-offset-2 ring-offset-alora-stone' : ''
-      }`}
-    >
-      <FabricScanInPanel
-        canWrite={canWrite}
-        rackTarget={rackTarget}
-        rackInputRef={rackInputRef}
-        pendingScanInRolls={pendingScanInRolls}
-        motifMap={motifMap}
-        onChangeRackTarget={setRackTarget}
-        onOpenScanIn={() => setScanInOpen(true)}
-      />
+    <div ref={panelRef} className="scroll-mt-24 space-y-4 rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-4 py-2.5 shadow-2xs">
+        <span className="text-xs font-medium text-[#334155]">
+          Pilih panel pemindaian masuk rak atau distribusi kain keluar SPK:
+        </span>
+        <button
+          type="button"
+          aria-controls="alora-scan-out-spk-panel"
+          onClick={() => setLocalScanOutSeq((seq) => seq + 1)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+        >
+          <ArrowUpRight className="h-3.5 w-3.5 text-alora-gold-ink" />
+          <span>Ke Scan Keluar SPK</span>
+        </button>
+      </div>
 
-      {/* Panel 2: Scan Keluar ke Cutting (SPK) */}
-      <div className="flex flex-col overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <ArrowUpRight className="h-4 w-4 text-alora-navy" />
-            <h3 className="alora-type-subheading">
-              {canWrite ? 'Scan Keluar ke Meja Cutting (SPK)' : 'Kesiapan Kain di Rak per SPK'}
-            </h3>
-          </div>
-          <StatusBadge label={`${activeSpks.length} SPK Aktif`} tone="navy" />
-        </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <FabricScanInPanel
+          canWrite={canWrite}
+          rackTarget={rackTarget}
+          rackInputRef={rackInputRef}
+          pendingScanInRolls={pendingScanInRolls}
+          motifMap={motifMap}
+          onChangeRackTarget={setRackTarget}
+          onOpenScanIn={() => setScanInOpen(true)}
+        />
 
-        <div className="flex-1 space-y-4 p-5">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                Pilih SPK Produksi
-              </label>
-              <AloraSelect
-                aria-label="Pilih SPK Produksi"
-                value={selectedSpkId}
-                onChange={(e) => setSelectedSpkId(e.target.value)}
-                options={spkSelectOptions}
-                showSelectedThumbnail
-                className="min-w-0 w-full font-semibold"
-              />
+        {/* Panel 2: Scan Keluar ke Cutting (SPK) */}
+        <div
+          id="alora-scan-out-spk-panel"
+          ref={scanOutCardRef}
+          className="scroll-mt-28 flex flex-col overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+        >
+          <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
+            <div className="flex items-center gap-2">
+              <ArrowUpRight className="h-4 w-4 text-alora-navy" />
+              <h3 className="alora-type-subheading">
+                {canWrite ? 'Scan Keluar ke Meja Cutting (SPK)' : 'Kesiapan Kain di Rak per SPK'}
+              </h3>
             </div>
+            <StatusBadge label={`${activeSpks.length} SPK Aktif`} tone="navy" />
+          </div>
+
+          <div className="flex-1 space-y-4 p-5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <label
+                  htmlFor="alora-scan-out-spk"
+                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                >
+                  Pilih SPK Produksi
+                </label>
+                <AloraSelect
+                  id="alora-scan-out-spk"
+                  aria-label="Pilih SPK Produksi"
+                  value={selectedSpkId}
+                  onChange={(e) => setSelectedSpkId(e.target.value)}
+                  options={spkSelectOptions}
+                  showSelectedThumbnail
+                  className="min-w-0 w-full font-semibold"
+                />
+              </div>
             {canWrite && selectedSpk ? (
               <button
                 type="button"
@@ -280,15 +307,16 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             ) : null}
           </div>
 
-          {selectedSpk ? (
-            <FabricSpkMotifList
-              selectedSpk={selectedSpk}
-              selectedModel={selectedModel}
-              selectedSpkMotifRows={selectedSpkMotifRows}
-              fabricRolls={fabricRolls}
-              motifMap={motifMap}
-            />
-          ) : null}
+            {selectedSpk ? (
+              <FabricSpkMotifList
+                selectedSpk={selectedSpk}
+                selectedModel={selectedModel}
+                selectedSpkMotifRows={selectedSpkMotifRows}
+                fabricRolls={fabricRolls}
+                motifMap={motifMap}
+              />
+            ) : null}
+          </div>
         </div>
       </div>
 

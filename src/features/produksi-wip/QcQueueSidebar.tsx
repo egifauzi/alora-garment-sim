@@ -29,6 +29,14 @@ export interface InspectableAssignmentRow {
   uninspectedPcs: number;
 }
 
+export function sortQcQueueRows(
+  rows: readonly InspectableAssignmentRow[],
+): InspectableAssignmentRow[] {
+  return [...rows].sort(
+    (a, b) => (a.uninspectedPcs > 0 ? 0 : 1) - (b.uninspectedPcs > 0 ? 0 : 1),
+  );
+}
+
 export interface QcQueueSidebarProps {
   canWrite?: boolean;
   rows: InspectableAssignmentRow[];
@@ -40,6 +48,7 @@ export interface QcQueueSidebarProps {
   workers: Worker[];
   initialQuery?: string;
   onSelect: (assignmentId: string) => void;
+  onJumpToForm?: () => void;
 }
 
 export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
@@ -53,6 +62,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
   workers,
   initialQuery = '',
   onSelect,
+  onJumpToForm,
 }) => {
   const [listState, dispatchList] = useReducer(
     reduceProduksiListState,
@@ -60,9 +70,11 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
     createProduksiListState,
   );
 
+  const sortedRows = useMemo(() => sortQcQueueRows(rows), [rows]);
+
   const filteredRows = useMemo(
     () =>
-      rows.filter(({ assignment }) => {
+      sortedRows.filter(({ assignment }) => {
         const s = spks.find((x) => x.id === assignment.spkId);
         const sm = spkMotifs.find((x) => x.id === assignment.spkMotifId);
         const mtf = sm ? fabricMotifs.find((x) => x.id === sm.motifId) : undefined;
@@ -80,7 +92,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
           wrk?.mandorGroup,
         ]);
       }),
-    [rows, spks, spkMotifs, fabricMotifs, models, workers, listState.query],
+    [sortedRows, spks, spkMotifs, fabricMotifs, models, workers, listState.query],
   );
 
   const visibleRows = useMemo(
@@ -94,10 +106,19 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
         canWrite ? 'lg:col-span-5' : 'lg:col-span-12'
       }`}
     >
-      <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <h2 className="alora-type-subheading">
           {canWrite ? 'Pilih Garapan Penjahit' : 'Antrean Garapan Menunggu Final QC'}
         </h2>
+        {canWrite && selectedId && onJumpToForm && (
+          <button
+            type="button"
+            onClick={onJumpToForm}
+            className="inline-flex min-h-9 items-center rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+          >
+            Ke Form Input QC
+          </button>
+        )}
       </div>
 
       <ListSearchBar

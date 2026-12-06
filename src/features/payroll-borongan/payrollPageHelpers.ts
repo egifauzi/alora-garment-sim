@@ -19,6 +19,7 @@ export interface ZeroRatePayrollModelItem {
   modelId: string;
   modelCode: string;
   modelName: string;
+  samplePhotoUrl?: string;
   rowCount: number;
 }
 
@@ -107,6 +108,7 @@ export function inspectZeroRatePayrollRows(
           modelId: row.modelId,
           modelCode: mdl?.modelCode ?? row.modelId,
           modelName: mdl?.modelName ?? 'Model Belum Terdaftar',
+          samplePhotoUrl: mdl?.samplePhotoUrl,
           rowCount: 1,
         });
       }

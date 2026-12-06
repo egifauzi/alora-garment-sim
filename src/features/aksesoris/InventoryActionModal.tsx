@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
+import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
   InventoryAllocationTarget,
@@ -35,14 +36,9 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   onClose,
 }) => {
   const {
-    inventoryItems,
-    spks,
-    models,
-    storageQuota,
-    storageQuotaExceeded,
-    addInventoryItem,
-    editInventoryItem,
-    recordInventoryTransaction,
+    inventoryItems, spks, spkMotifs, fabricMotifs, models,
+    storageQuota, storageQuotaExceeded,
+    addInventoryItem, editInventoryItem, recordInventoryTransaction,
   } = useAloraStore();
 
   const activeSpks = useMemo(() => spks.filter((s) => s.status !== 'cancelled'), [spks]);
@@ -100,6 +96,16 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       setNotes('');
     }
   }, [modal, activeSpks]);
+
+  useEffect(() => {
+    if (!modal || typeof window === 'undefined') return;
+    const raf = window.requestAnimationFrame(() => {
+      if (dialogRef.current) {
+        findFirstRevealableField(dialogRef.current)?.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [modal]);
 
   useEffect(() => {
     if (!modal || confirmOpen) return;
@@ -300,6 +306,8 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                 item={modal.item}
                 activeSpks={activeSpks}
                 modelMap={modelMap}
+                spkMotifs={spkMotifs}
+                fabricMotifs={fabricMotifs}
                 qty={qty}
                 onChangeQty={(v) => { setFormError(null); setQty(v); }}
                 inUnitPriceInput={inUnitPriceInput}

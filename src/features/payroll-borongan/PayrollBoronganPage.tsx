@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, CheckCircle2, Layers, Printer, UserPlus, Users, Wallet } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar, CheckCircle2, Layers, Printer, UserPlus, Users, Wallet, X } from 'lucide-react';
 import { FeedbackBanner, MetricCard } from '../../components/shared';
 import { buildPayrollRangeSummary } from '../../domain/payrollEngine';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { canActorManagePayroll } from '../../store/adminAndPayrollHelpers';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, PayrollRangeSummary, PayrollRun } from '../../types';
@@ -36,7 +37,15 @@ export const PayrollBoronganPage: React.FC = () => {
   const [runNotes, setRunNotes] = useState('');
   const [confirmCommitOpen, setConfirmCommitOpen] = useState(false);
   const [showAddWorker, setShowAddWorker] = useState(false);
+  const [addWorkerRevealSeq, setAddWorkerRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
+  const addWorkerFormRef = useRef<HTMLFormElement | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: addWorkerFormRef,
+    revealSeq: addWorkerRevealSeq,
+    firstFieldSelector: '#alora-quick-worker-name',
+  });
   const [printTarget, setPrintTarget] = useState<{
     mode: 'preview' | 'historical_run';
     code: string;
@@ -218,8 +227,28 @@ export const PayrollBoronganPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setShowAddWorker((v) => !v)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen">
-              <UserPlus className="h-3.5 w-3.5 text-alora-navy" /> + Pekerja Baru
+            <button
+              type="button"
+              aria-expanded={showAddWorker}
+              aria-controls="alora-quick-add-worker"
+              onClick={() => {
+                setShowAddWorker((prev) => {
+                  const next = !prev;
+                  if (next) setAddWorkerRevealSeq((seq) => seq + 1);
+                  return next;
+                });
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+            >
+              {showAddWorker ? (
+                <>
+                  <X className="h-3.5 w-3.5 text-[#334155]" /> Tutup Form Pekerja
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-3.5 w-3.5 text-alora-navy" /> + Pekerja Baru
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -235,6 +264,19 @@ export const PayrollBoronganPage: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {showAddWorker && (
+          <QuickAddWorkerForm
+            formRef={addWorkerFormRef}
+            workers={workers}
+            onUpsertWorker={upsertWorker}
+            onCancel={() => setShowAddWorker(false)}
+            onDone={(res) => {
+              setFeedback(res);
+              if (res.ok) setShowAddWorker(false);
+            }}
+          />
+        )}
 
         <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <input
@@ -255,10 +297,6 @@ export const PayrollBoronganPage: React.FC = () => {
             Tandai Lunas &amp; Kunci Periode Ini
           </button>
         </div>
-
-        {showAddWorker && (
-          <QuickAddWorkerForm workers={workers} onUpsertWorker={upsertWorker} onDone={(res) => { setFeedback(res); if (res.ok) setShowAddWorker(false); }} />
-        )}
       </section>
 
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">

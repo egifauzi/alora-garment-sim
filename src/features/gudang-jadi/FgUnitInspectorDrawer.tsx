@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import {
   AloraSelect,
@@ -7,6 +7,7 @@ import {
   ListSearchBar,
   StatusBadge,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import type {
   FgTrackingMode,
   FinishedGoodsBatch,
@@ -150,6 +151,7 @@ interface FgUnitInspectorDrawerProps {
   modelCode?: string;
   motifPhotoUrl?: string;
   motifName?: string;
+  revealSeq?: number;
   onClose: () => void;
 }
 
@@ -161,17 +163,41 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
   modelCode,
   motifPhotoUrl,
   motifName,
+  revealSeq = 0,
   onClose,
 }) => {
   const [query, setQuery] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(FG_UNIT_DRAWER_PAGE_STEP);
   const [prevBatchId, setPrevBatchId] = useState<string | null>(batch?.id ?? null);
+  const [autoDesktopSeq, setAutoDesktopSeq] = useState(0);
+  const drawerCardRef = useRef<HTMLDivElement | null>(null);
+  const lastScrolledBatchRef = useRef<string | null>(batch?.id ?? null);
 
   if ((batch?.id ?? null) !== prevBatchId) {
     setPrevBatchId(batch?.id ?? null);
     setQuery('');
     setVisibleLimit(FG_UNIT_DRAWER_PAGE_STEP);
   }
+
+  useEffect(() => {
+    const nextId = batch?.id ?? null;
+    if (nextId && nextId !== lastScrolledBatchRef.current && revealSeq === 0) {
+      setAutoDesktopSeq((seq) => seq + 1);
+    }
+    lastScrolledBatchRef.current = nextId;
+  }, [batch?.id, revealSeq]);
+
+  const isStaticDesktop =
+    typeof window !== 'undefined' &&
+    (typeof window.matchMedia !== 'function'
+      ? (window.innerWidth ?? 640) >= 640
+      : window.matchMedia('(min-width: 640px)').matches);
+
+  useFormRevealAndFocus({
+    targetRef: drawerCardRef,
+    revealSeq: isStaticDesktop ? revealSeq + autoDesktopSeq : 0,
+    focusFirstField: false,
+  });
 
   const filteredUnits = useMemo(
     () => filterFgDrawerUnits(units, query),
@@ -191,11 +217,15 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
       }}
       className="alora-scrim-frost fixed inset-0 z-50 flex items-end p-0 sm:static sm:z-auto sm:block sm:bg-transparent sm:backdrop-blur-none"
     >
-      <div className="alora-modal-enter w-full overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5 sm:shadow-2xs">
+      <div
+        ref={drawerCardRef}
+        className="alora-modal-enter scroll-mt-28 w-full overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5 sm:shadow-2xs"
+      >
         <div className="mb-3 flex items-center justify-between gap-2 border-b border-alora-border pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <EntityThumbnail
               src={modelPhotoUrl}
+              fallbackSrc={motifPhotoUrl}
               alt={modelName ?? batch.batchQr}
               secondarySrc={motifPhotoUrl}
               secondaryAlt={motifName}
@@ -252,14 +282,22 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
                   return (
                     <div
                       key={unit.id}
-                      className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs"
                     >
-                      <div>
-                        <div className="font-mono font-bold text-[#14171A]">
-                          {unit.unitQr}
-                        </div>
-                        <div className="text-xs text-[#334155]">
-                          Ukuran {unit.sizeLabel}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <EntityThumbnail
+                          src={(motifPhotoUrl || undefined) ?? modelPhotoUrl}
+                          alt={motifName ?? modelName ?? unit.unitQr}
+                          fallbackCode={modelCode ?? unit.sizeLabel}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-mono font-bold text-[#14171A]">
+                            {unit.unitQr}
+                          </div>
+                          <div className="text-xs text-[#334155]">
+                            Ukuran {unit.sizeLabel}
+                          </div>
                         </div>
                       </div>
                       <StatusBadge label={uMeta.label} tone={uMeta.tone} />

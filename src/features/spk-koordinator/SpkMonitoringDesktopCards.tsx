@@ -113,6 +113,12 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                       </button>
                       <EntityThumbnail
                         src={model?.samplePhotoUrl}
+                        fallbackSrc={motifs[0]?.motifPhotoUrl}
+                        secondaryItems={motifs.map((item) => ({
+                          src: item.motifPhotoUrl,
+                          alt: item.motifLabel,
+                          fallbackCode: item.motifCode,
+                        }))}
                         alt={model?.modelName ?? spk.modelId}
                         fallbackCode={model?.modelCode ?? spk.spkCode}
                         size="md"

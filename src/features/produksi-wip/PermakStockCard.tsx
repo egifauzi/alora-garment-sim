@@ -6,6 +6,7 @@ import type {
   MasterModel,
   ProductionSpk,
   RemnantPermakStock,
+  SpkMotifItem,
 } from '../../types';
 import {
   AloraSelect,
@@ -29,6 +30,7 @@ export interface PermakStockCardProps {
   canWrite: boolean;
   spks: ProductionSpk[];
   models?: MasterModel[];
+  spkMotifs?: SpkMotifItem[];
   fabricMotifs: FabricMotif[];
   remnantPermakStocks: RemnantPermakStock[];
   initialQuery?: string;
@@ -47,6 +49,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
   canWrite,
   spks,
   models,
+  spkMotifs,
   fabricMotifs,
   remnantPermakStocks,
   initialQuery = '',
@@ -126,10 +129,12 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       buildSpkThumbnailOptions({
         spks,
         models,
+        spkMotifs,
+        fabricMotifs,
         emptyLabel: 'Tanpa SPK',
         includeModelInLabel: true,
       }),
-    [spks, models],
+    [spks, models, spkMotifs, fabricMotifs],
   );
 
   const handleSave = (e: React.FormEvent) => {

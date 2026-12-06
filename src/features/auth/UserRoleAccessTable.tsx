@@ -6,6 +6,7 @@ import { ROLE_PERMISSIONS, getEffectiveAllowedTabs } from '../../utils/formatter
 import { OwnerAccountManagerModal, type OwnerAccountModalRequest } from './OwnerAccountManagerModal';
 
 interface UserRoleAccessTableProps {
+  sectionRef?: React.Ref<HTMLElement>;
   users: UserProfile[];
   currentUser: UserProfile;
   companySettings: CompanySettings;
@@ -46,7 +47,7 @@ interface PendingUserChange {
 }
 
 export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
-  users, currentUser, companySettings, onUpdateUser, onCreateUser, onUpdateIdentity, onResetPin, onFeedback,
+  sectionRef, users, currentUser, companySettings, onUpdateUser, onCreateUser, onUpdateIdentity, onResetPin, onFeedback,
 }) => {
   const [pendingChange, setPendingChange] = useState<PendingUserChange | null>(null);
   const [modalRequest, setModalRequest] = useState<OwnerAccountModalRequest | null>(null);
@@ -190,7 +191,11 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
   );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+    <section
+      id="alora-user-accounts"
+      ref={sectionRef}
+      className="scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-alora-border bg-alora-linen px-5 py-4">
         <div className="flex items-center gap-2.5">
           <Shield className="h-4 w-4 text-alora-navy" />
@@ -204,6 +209,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge label={`${users.length} Akun`} tone="neutral" />
           <button
+            id="alora-add-staff-btn"
             type="button"
             onClick={() => setModalRequest({ mode: 'create' })}
             className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"

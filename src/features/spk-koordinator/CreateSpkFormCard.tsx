@@ -26,6 +26,7 @@ export interface CreateSpkFormCardProps {
   fabricRolls: FabricRoll[];
   selectedModelIdExternal?: string | null;
   onOpenNewModelModal: () => void;
+  onCancel?: () => void;
   onCreateSpk: (payload: CreateSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onCreatedSuccess?: () => void;
@@ -45,6 +46,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   fabricRolls,
   selectedModelIdExternal,
   onOpenNewModelModal,
+  onCancel,
   onCreateSpk,
   onFeedback,
   onCreatedSuccess,
@@ -199,16 +201,27 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-center gap-2">
           <FilePlus2 className="h-4 w-4 text-alora-navy" />
-          <h2 className="alora-type-subheading">Buat SPK Cutting Multi-Motif</h2>
+          <h2 className="alora-type-subheading">Buat SPK Baru — Cutting Multi-Motif</h2>
         </div>
         {canWrite ? (
-          <button
-            type="button"
-            onClick={onOpenNewModelModal}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
-          >
-            <Plus className="h-3.5 w-3.5" /> Model Baru
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenNewModelModal}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+            >
+              <Plus className="h-3.5 w-3.5" /> Model Baru
+            </button>
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="inline-flex min-h-11 items-center rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-stone"
+              >
+                Tutup Form
+              </button>
+            )}
+          </div>
         ) : (
           <ReadOnlyTag title="Penerbitan SPK khusus Koordinator Produksi" />
         )}

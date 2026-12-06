@@ -1,30 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
-import {
-  ConfirmDialog,
-  ListLoadMoreBar,
-  ListSearchBar,
-} from '../../components/shared';
+import { ConfirmDialog, ListLoadMoreBar, ListSearchBar } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
-import {
-  KarantinaDesktopTable,
-  SjReturDesktopTable,
-} from './FabricReturDesktopTables';
-import {
-  KarantinaMobileList,
-  SjReturMobileList,
-} from './FabricReturMobileCards';
-import {
-  GUDANG_LIST_PAGE_STEP,
-  filterPendingOrKarantinaRolls,
-  filterSuratJalanReturs,
-} from './fabricUiHelpers';
-import {
-  SettleReturModal,
-  SuratJalanReturPrintModal,
-} from './SuratJalanReturPrintModal';
+import { KarantinaDesktopTable, SjReturDesktopTable } from './FabricReturDesktopTables';
+import { KarantinaMobileList, SjReturMobileList } from './FabricReturMobileCards';
+import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls, filterSuratJalanReturs } from './fabricUiHelpers';
+import { SettleReturModal, SuratJalanReturPrintModal } from './SuratJalanReturPrintModal';
 
 interface FabricReturTabProps {
   canWrite: boolean;
@@ -215,9 +198,11 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             showFinancials={showFinancials}
             currentUser={currentUser}
             selectedRollIds={selectedRollIds}
+            selectedCount={selectedRolls.length}
             lockedSupplier={lockedSupplier}
             isFiltered={karantinaSearch.trim().length > 0}
             onToggleRoll={toggleRollSelection}
+            onCreateSj={() => setConfirmCreateOpen(true)}
           />
 
           <KarantinaDesktopTable

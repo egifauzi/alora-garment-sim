@@ -91,9 +91,10 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
           label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}`,
           sublabel: `${spk?.spkCode ?? b.spkId} • ${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}`,
           badge: `${b.inStockPcs} Pcs`,
-          thumbnailSrc: mtf?.photoUrl,
-          thumbnailAlt: mtf?.motifName,
+          thumbnailSrc: (mtf?.photoUrl || undefined) ?? mdl?.samplePhotoUrl,
+          thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
           thumbnailColorHint: mtf?.colorVariant,
+          thumbnailInitials: mdl?.modelCode,
           showThumbnail: true,
         };
       }),
@@ -192,6 +193,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               <div className="flex min-w-0 items-center gap-2.5">
                 <EntityThumbnail
                   src={selectedModel?.samplePhotoUrl}
+                  fallbackSrc={selectedMotif?.photoUrl}
                   alt={selectedModel?.modelName ?? selectedBatch.spkId}
                   secondarySrc={selectedMotif?.photoUrl}
                   secondaryAlt={selectedMotif?.motifName}
@@ -301,6 +303,10 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                 selectedUnitQrs={selectedUnitQrs}
                 onChangeSelectedUnitQrs={onChangeSelectedUnitQrs}
                 onSubmitSelectedUnits={onSubmitSelectedUnits}
+                thumbnailSrc={(selectedMotif?.photoUrl || undefined) ?? selectedModel?.samplePhotoUrl}
+                thumbnailAlt={selectedMotif?.motifName ?? selectedModel?.modelName}
+                thumbnailColorHint={selectedMotif?.colorVariant}
+                thumbnailInitials={selectedModel?.modelCode}
               />
             </div>
           ) : null}

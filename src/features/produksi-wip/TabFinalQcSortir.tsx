@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import type {
   ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FinishedGoodsBatch, GarmentGrade,
@@ -6,12 +6,13 @@ import type {
 } from '../../types';
 import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
 import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector, QcPanelReworkSection } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
-import { QcInspectionHistoryTable, QcQueueSidebar } from './QcQueueSidebar';
+import { QcInspectionHistoryTable, QcQueueSidebar, sortQcQueueRows } from './QcQueueSidebar';
 
 export interface TabFinalQcSortirProps {
   canWrite: boolean; canPrintQr?: boolean; spks: ProductionSpk[]; spkMotifs: SpkMotifItem[];
@@ -40,7 +41,13 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
 }) => {
   const inspectableRows = useMemo(
-    () => sewingAssignments.map((sa) => ({ assignment: sa, uninspectedPcs: getUninspectedAssignmentPcs(sa, qcInspections) })),
+    () =>
+      sortQcQueueRows(
+        sewingAssignments.map((sa) => ({
+          assignment: sa,
+          uninspectedPcs: getUninspectedAssignmentPcs(sa, qcInspections),
+        })),
+      ),
     [sewingAssignments, qcInspections]
   );
 
@@ -53,6 +60,14 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [confirmQcOpen, setConfirmQcOpen] = useState(false);
   const [draftSeq, setDraftSeq] = useState<number>(1);
   const [inlineSavedSummary, setInlineSavedSummary] = useState<string | null>(null);
+  const [qcFormRevealSeq, setQcFormRevealSeq] = useState(0);
+  const qcFormRef = useRef<HTMLDivElement | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: qcFormRef,
+    revealSeq: qcFormRevealSeq,
+    firstFieldSelector: 'input[aria-label="Lolos Grade A (Pcs)"]',
+  });
 
   const selectedEntry = useMemo(
     () => inspectableRows.find((r) => r.assignment.id === selectedAssignmentId) ?? inspectableRows[0],
@@ -164,11 +179,16 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         <QcQueueSidebar
           canWrite={canWrite} rows={inspectableRows} selectedId={activeSa?.id}
           spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
-          workers={workers} onSelect={setSelectedAssignmentId}
+          workers={workers}
+          onSelect={(id) => {
+            setSelectedAssignmentId(id);
+            setQcFormRevealSeq((s) => s + 1);
+          }}
+          onJumpToForm={() => setQcFormRevealSeq((s) => s + 1)}
         />
 
         {canWrite && (
-        <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
+        <div id="alora-qc-form" ref={qcFormRef} className="scroll-mt-28 rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2.5">
               {activeSpk ? (
@@ -208,7 +228,14 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="mx-auto max-w-md rounded-xl border border-alora-success-border bg-alora-success-soft px-3.5 py-2 text-xs font-medium text-alora-success-ink">{inlineSavedSummary}</div>
               )}
               {nextPendingRow && (
-                <button type="button" onClick={() => setSelectedAssignmentId(nextPendingRow.assignment.id)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAssignmentId(nextPendingRow.assignment.id);
+                    setQcFormRevealSeq((s) => s + 1);
+                  }}
+                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                >
                   Pilih Garapan Berikutnya
                 </button>
               )}

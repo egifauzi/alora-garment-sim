@@ -13,7 +13,7 @@ import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
 
 export const DashboardPage: React.FC = () => {
   const {
-    currentUser, companySettings, models, workers, fabricRolls, spks, spkMotifs,
+    currentUser, companySettings, models, workers, fabricMotifs, fabricRolls, spks, spkMotifs,
     sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
     fgBatches, outboundLogs, inventoryItems, pieceRateLedger,
     auditLogs, minStockAlerts, valuationReport, navigateToTab,
@@ -219,6 +219,7 @@ export const DashboardPage: React.FC = () => {
         spks={spks}
         spkMotifs={spkMotifs}
         models={models}
+        fabricMotifs={fabricMotifs}
         fabricRolls={fabricRolls}
         sewingAssignments={sewingAssignments}
         buttoningAssignments={buttoningAssignments}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Edit3, FileCheck2 } from 'lucide-react';
 import {
   ConfirmDialog,
@@ -10,6 +10,7 @@ import {
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import type {
   ActionResult,
   FabricMotif,
@@ -43,6 +44,7 @@ interface PendingRollPriceAndPrintPanelProps {
   fabricTypes?: FabricType[];
   suratJalanReturs?: SuratJalanRetur[];
   currentUser: UserProfile;
+  pendingRollRevealSeq?: number;
   printOpen: boolean;
   onClosePrint: () => void;
   onSettleRollPrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
@@ -52,9 +54,15 @@ interface PendingRollPriceAndPrintPanelProps {
 
 export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPanelProps> = ({
   report, assetRows, totalOnHandAndClaimRp, isBalanced, fabricRolls, fabricMotifs,
-  fabricTypes = [], suratJalanReturs = [], currentUser, printOpen, onClosePrint,
+  fabricTypes = [], suratJalanReturs = [], currentUser, pendingRollRevealSeq = 0, printOpen, onClosePrint,
   onSettleRollPrice, onCorrectRollPrice, onFeedback,
 }) => {
+  const pendingSectionRef = useRef<HTMLElement | null>(null);
+  useFormRevealAndFocus({
+    targetRef: pendingSectionRef,
+    revealSeq: pendingRollRevealSeq,
+    firstFieldSelector: '#alora-first-pending-roll-price-input, input[role="spinbutton"]:not([disabled])',
+  });
   const [priceInputs, setPriceInputs] = useState<Record<string, string>>({});
   const [showConfirmedList, setShowConfirmedList] = useState(true);
   const [pendingSearch, setPendingSearch] = useState('');
@@ -99,7 +107,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
 
   return (
     <>
-      <section id="alora-pending-roll-price" className="scroll-mt-24 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <section id="alora-pending-roll-price" ref={pendingSectionRef} className="scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2.5">
             <FileCheck2 className="h-4 w-4 text-alora-navy" />
@@ -146,7 +154,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
               <>
                 <div className="max-h-[65vh] overflow-y-auto px-4 sm:px-5">
                   <div className="divide-y divide-alora-border">
-                    {visiblePending.map((grp) => {
+                    {visiblePending.map((grp, idx) => {
                       const totalYards = grp.rolls.reduce((s, r) => s + r.yardInitial, 0);
                       const arrivalDateLabel = formatDateWib(grp.rolls[0].receivedAt);
                       const rawVal = priceInputs[grp.key] ?? '';
@@ -163,6 +171,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                           </div>
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                             <NumericInput
+                              id={idx === 0 ? 'alora-first-pending-roll-price-input' : undefined}
                               value={rawVal === '' ? null : Number(rawVal)}
                               allowEmpty formatThousands min={1} placeholder="Harga / Yard (Rp)"
                               ariaLabel={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
@@ -265,6 +274,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                     setCorrectionTarget({
                                       label: grp.motifLabel, supplierName: grp.supplierName, arrivalDateLabel,
                                       rollIds: grp.rolls.map((r) => r.id), currentPriceRp: grp.pricePerYardRp,
+                                      photoUrl: grp.motif?.photoUrl, motifCode: grp.motifCode,
                                     })
                                   }
                                   className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"

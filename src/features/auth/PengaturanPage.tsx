@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { Building2, Lock, Save, ToggleLeft, ToggleRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Building2, Lock, Save, Shield, ToggleLeft, ToggleRight } from 'lucide-react';
 import { ConfirmDialog, FeedbackBanner, StatusBadge } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
 import { formatDateWib, hasRoleCapability } from '../../utils/formatters';
@@ -23,7 +24,15 @@ export const PengaturanPage: React.FC = () => {
   const [address, setAddress] = useState(companySettings.address);
   const [phone, setPhone] = useState(companySettings.phone);
   const [confirmPayrollToggle, setConfirmPayrollToggle] = useState(false);
+  const [userAccountsRevealSeq, setUserAccountsRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
+  const userAccountsRef = useRef<HTMLElement | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: userAccountsRef,
+    revealSeq: userAccountsRevealSeq,
+    firstFieldSelector: '#alora-add-staff-btn, button:not([disabled])',
+  });
 
   useEffect(() => {
     setCompanyName(companySettings.companyName);
@@ -91,6 +100,24 @@ export const PengaturanPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <span className="alora-type-overline">Pengaturan Pabrik &amp; Akses Staf</span>
+          <h1 className="alora-type-heading mt-0.5">Identitas Perusahaan, Modul &amp; Hak Akses</h1>
+          <p className="alora-type-caption mt-1">
+            Kelola kop dokumen resmi pabrik, sakelar modul payroll borongan, serta akun dan PIN staf lintas divisi.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setUserAccountsRevealSeq((prev) => prev + 1)}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+        >
+          <Shield className="h-4 w-4" />
+          <span>Ke Manajemen Akun Staf</span>
+        </button>
+      </div>
+
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       <div className="alora-stagger grid gap-6 lg:grid-cols-12">
@@ -232,6 +259,7 @@ export const PengaturanPage: React.FC = () => {
 
       {/* 3. Manajemen Akun & Wewenang */}
       <UserRoleAccessTable
+        sectionRef={userAccountsRef}
         users={users}
         currentUser={currentUser}
         companySettings={companySettings}

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Check, Eye, EyeOff, KeyRound, Plus, UserCog, UserPlus, X } from 'lucide-react';
 import { AloraSelect } from '../../components/shared';
 import type { ActionResult, UserProfile, UserRole } from '../../types';
@@ -45,6 +45,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
   const [pinCode, setPinCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
     if (!request) return;
@@ -60,6 +61,12 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
       setFullName(request.user.fullName);
       setIdentifier(request.user.username || request.user.email);
     }
+    if (typeof window === 'undefined') return;
+    const selector = request.mode === 'reset_pin' ? '#owner-acct-pin' : '#owner-acct-name';
+    const rafId = window.requestAnimationFrame(() => {
+      formRef.current?.querySelector<HTMLInputElement>(selector)?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [request]);
 
   useEffect(() => {
@@ -144,7 +151,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4 p-5">
+        <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4 p-5">
           {errorMsg && (
             <div
               role="alert"
@@ -178,6 +185,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 <input
                   id="owner-acct-name"
                   type="text"
+                  autoFocus
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -265,6 +273,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 <input
                   id="owner-acct-pin"
                   type={showPin ? 'text' : 'password'}
+                  autoFocus={request.mode === 'reset_pin'}
                   required
                   minLength={4}
                   value={pinCode}

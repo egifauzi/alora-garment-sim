@@ -1,5 +1,5 @@
 import type { AloraSelectOption } from '../../components/shared';
-import type { MasterModel, ProductionSpk } from '../../types';
+import type { FabricMotif, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
 
 export const PRODUKSI_LIST_PAGE_STEP = 25;
 
@@ -59,14 +59,18 @@ export function matchesProduksiSearch(
 export function buildSpkThumbnailOptions(params: {
   spks: readonly ProductionSpk[];
   models?: readonly MasterModel[];
+  spkMotifs?: readonly SpkMotifItem[];
+  fabricMotifs?: readonly FabricMotif[];
   emptyLabel: string;
   includeModelInLabel?: boolean;
 }): AloraSelectOption[] {
-  const { spks, models, emptyLabel, includeModelInLabel = true } = params;
+  const { spks, models, spkMotifs, fabricMotifs, emptyLabel, includeModelInLabel = true } = params;
   return [
     { value: '', label: emptyLabel },
     ...spks.map((s) => {
       const mdl = models?.find((m) => m.id === s.modelId);
+      const firstSm = spkMotifs?.find((sm) => sm.spkId === s.id);
+      const firstMotif = firstSm ? fabricMotifs?.find((fm) => fm.id === firstSm.motifId) : undefined;
       const label =
         includeModelInLabel && (mdl?.modelName || s.modelId)
           ? `${s.spkCode} — ${mdl?.modelName ?? s.modelId}`
@@ -75,12 +79,21 @@ export function buildSpkThumbnailOptions(params: {
         value: s.id,
         label,
         sublabel: mdl?.category,
-        thumbnailSrc: mdl?.samplePhotoUrl,
-        thumbnailAlt: mdl?.modelName ?? s.spkCode,
-        thumbnailColorHint: mdl?.category,
-        thumbnailInitials: mdl?.modelCode ?? s.spkCode,
+        thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
+        thumbnailAlt: mdl?.modelName || firstMotif?.motifName || s.spkCode,
+        thumbnailColorHint: firstMotif?.colorVariant ?? mdl?.category,
+        thumbnailInitials: mdl?.modelCode ?? firstMotif?.motifCode ?? s.spkCode,
         showThumbnail: true,
       };
     }),
   ];
+}
+
+export function resolveButtoningAnchorElement(
+  doc: Pick<Document, 'getElementById'>,
+): HTMLElement | null {
+  return (
+    doc.getElementById('alora-buttoning-panel') ??
+    doc.getElementById('alora-buttoning-tracking')
+  );
 }

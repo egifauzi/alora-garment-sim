@@ -7,11 +7,13 @@ import {
   NumericInput,
 } from '../../components/shared';
 import type {
+  FabricMotif,
   InventoryAllocationTarget,
   InventoryItem,
   InventoryTxType,
   MasterModel,
   ProductionSpk,
+  SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
 
@@ -23,6 +25,8 @@ interface InventoryTxFormFieldsProps {
   item: InventoryItem;
   activeSpks: ProductionSpk[];
   modelMap: Map<string, MasterModel>;
+  spkMotifs?: SpkMotifItem[];
+  fabricMotifs?: FabricMotif[];
   qty: number;
   onChangeQty: (v: number) => void;
   inUnitPriceInput: string;
@@ -41,6 +45,8 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
   item,
   activeSpks,
   modelMap,
+  spkMotifs,
+  fabricMotifs,
   qty,
   onChangeQty,
   inUnitPriceInput,
@@ -53,23 +59,32 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
   onChangeNotes,
   opnameDelta,
 }) => {
+  const motifMap = useMemo(
+    () => new Map((fabricMotifs ?? []).map((m) => [m.id, m])),
+    [fabricMotifs]
+  );
+
   const spkSelectOptions = useMemo<AloraSelectOption[]>(
     () => [
       { value: '', label: '-- Pilih SPK Produksi --' },
       ...activeSpks.map((spk) => {
         const mdl = modelMap.get(spk.modelId);
+        const firstSm =
+          (spkMotifs ?? []).find((sm) => sm.spkId === spk.id && motifMap.get(sm.motifId)?.photoUrl) ??
+          (spkMotifs ?? []).find((sm) => sm.spkId === spk.id);
+        const firstMotif = firstSm ? motifMap.get(firstSm.motifId) : undefined;
         return {
           value: spk.id,
           label: `${spk.spkCode} — ${mdl?.modelName ?? spk.modelId}`,
-          thumbnailSrc: mdl?.samplePhotoUrl,
-          thumbnailAlt: mdl?.modelName ?? spk.spkCode,
-          thumbnailColorHint: mdl?.category,
-          thumbnailInitials: mdl?.modelCode ?? spk.spkCode,
+          thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
+          thumbnailAlt: mdl?.modelName ?? firstMotif?.motifName ?? spk.spkCode,
+          thumbnailColorHint: mdl?.category || firstMotif?.colorVariant,
+          thumbnailInitials: mdl?.modelCode ?? firstMotif?.motifCode ?? spk.spkCode,
           showThumbnail: true,
         };
       }),
     ],
-    [activeSpks, modelMap]
+    [activeSpks, modelMap, spkMotifs, motifMap]
   );
 
   return (
@@ -133,10 +148,11 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
       {txType === 'return_from_spk' ||
       (txType === 'out' && allocationTarget === 'spk') ? (
         <div>
-          <label className="mb-1.5 block font-semibold text-[#14171A]">
+          <label htmlFor="inv-tx-spk" className="mb-1.5 block font-semibold text-[#14171A]">
             Pilih Seri SPK Produksi
           </label>
           <AloraSelect
+            id="inv-tx-spk"
             value={spkId}
             onChange={(e) => onChangeSpkId(e.target.value)}
             options={spkSelectOptions}

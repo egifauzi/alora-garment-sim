@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Flame, RotateCcw, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import {
   getRemainingSewingQuota,
   getUninspectedAssignmentPcs,
 } from '../../domain/quotaGuards';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
 import {
@@ -18,8 +19,15 @@ import { TabMejaGelarCutting } from './TabMejaGelarCutting';
 import { TabBagiGarapanKancing } from './TabBagiGarapanKancing';
 import { TabFinalQcSortir } from './TabFinalQcSortir';
 import { TabSteamSerahTerima } from './TabSteamSerahTerima';
+import { resolveButtoningAnchorElement } from './produksiListHelpers';
+
+export { resolveButtoningAnchorElement } from './produksiListHelpers';
 
 type FloorSubTab = 'cutting' | 'sewing_button' | 'final_qc' | 'steam_fg';
+
+export interface ProduksiWipPageProps {
+  initialSubTab?: FloorSubTab;
+}
 
 const VALID_FLOOR_SUBTABS = new Set<FloorSubTab>([
   'cutting',
@@ -28,7 +36,7 @@ const VALID_FLOOR_SUBTABS = new Set<FloorSubTab>([
   'steam_fg',
 ]);
 
-export const ProduksiWipPage: React.FC = () => {
+export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab }) => {
   const {
     currentUser,
     spks,
@@ -66,20 +74,29 @@ export const ProduksiWipPage: React.FC = () => {
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
-  const [subTab, setSubTab] = useState<FloorSubTab>('cutting');
+  const [subTab, setSubTab] = useState<FloorSubTab>(initialSubTab ?? 'cutting');
+  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
   const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
+  const [buttoningRevealSeq, setButtoningRevealSeq] = useState(0);
+  const subTabRevealRef = useRef<HTMLDivElement | null>(null);
+  const buttoningTargetRef = useRef<HTMLElement | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [workerModalOpen, setWorkerModalOpen] = useState(false);
   const [thermalLabelItems, setThermalLabelItems] = useState<ThermalLabelItem[] | null>(null);
 
+  useFormRevealAndFocus({ targetRef: subTabRevealRef, revealSeq: subTabRevealSeq });
+  useFormRevealAndFocus({ targetRef: buttoningTargetRef, revealSeq: buttoningRevealSeq });
+
   useEffect(() => {
     if (navIntent?.tab !== 'produksi_cutting_jahit') return;
-    if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
-      setSubTab(navIntent.subTab as FloorSubTab);
-    }
     if (navIntent.focusSection === 'buttoning') {
       setSubTab('sewing_button');
       setFocusButtoningSeq((seq) => seq + 1);
+    } else {
+      if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
+        setSubTab(navIntent.subTab as FloorSubTab);
+      }
+      setSubTabRevealSeq((seq) => seq + 1);
     }
     clearNavIntent();
   }, [navIntent, clearNavIntent]);
@@ -87,13 +104,13 @@ export const ProduksiWipPage: React.FC = () => {
   useEffect(() => {
     if (focusButtoningSeq === 0 || subTab !== 'sewing_button') return;
     const timer = window.setTimeout(() => {
-      const panel = document.getElementById('alora-buttoning-panel');
+      const panel = resolveButtoningAnchorElement(document);
       if (panel) {
-        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        panel.focus({ preventScroll: true });
+        buttoningTargetRef.current = panel;
+        setButtoningRevealSeq((seq) => seq + 1);
       }
       setFocusButtoningSeq(0);
-    }, 60);
+    }, 24);
     return () => window.clearTimeout(timer);
   }, [focusButtoningSeq, subTab]);
 
@@ -225,6 +242,7 @@ export const ProduksiWipPage: React.FC = () => {
               onClick={() => {
                 setSubTab(tab.id);
                 setFeedback(null);
+                setSubTabRevealSeq((seq) => seq + 1);
               }}
               className="alora-subtab-btn shrink-0"
             >
@@ -246,7 +264,7 @@ export const ProduksiWipPage: React.FC = () => {
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div key={subTab} className="alora-surface-enter">
+      <div key={subTab} ref={subTabRevealRef} className="alora-surface-enter scroll-mt-28">
         {subTab === 'cutting' && (
           <TabMejaGelarCutting
             canWrite={canWriteFloor}

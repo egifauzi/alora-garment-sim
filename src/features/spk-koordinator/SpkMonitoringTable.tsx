@@ -153,6 +153,12 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                       <div className="flex min-w-0 items-start gap-2.5">
                         <EntityThumbnail
                           src={model?.samplePhotoUrl}
+                          fallbackSrc={motifs[0]?.motifPhotoUrl}
+                          secondaryItems={motifs.map((item) => ({
+                            src: item.motifPhotoUrl,
+                            alt: item.motifLabel,
+                            fallbackCode: item.motifCode,
+                          }))}
                           alt={model?.modelName ?? spk.modelId}
                           fallbackCode={model?.modelCode ?? spk.spkCode}
                           size="md"

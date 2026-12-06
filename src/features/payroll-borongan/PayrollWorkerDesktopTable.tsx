@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Check, Edit3, Lock, X } from 'lucide-react';
-import { NumericInput } from '../../components/shared';
+import { EntityThumbnail, NumericInput } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
+import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import type {
   FabricMotif,
   MasterModel,
@@ -47,8 +48,23 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
   onBeginEdit,
   onChangeDraft,
   onSaveEdit,
-}) => (
-  <div className="hidden overflow-hidden rounded-xl border border-alora-border md:block">
+}) => {
+  const tableWrapRef = useRef<HTMLDivElement | null>(null);
+  const editingRowId = draft && rows.some((r) => r.id === draft.rowId) ? draft.rowId : null;
+
+  useEffect(() => {
+    if (!editingRowId || typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (!tableWrapRef.current) return;
+      findFirstRevealableField(tableWrapRef.current, 'input[id^="payroll-desktop-rate-"]')?.focus({
+        preventScroll: true,
+      });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [editingRowId]);
+
+  return (
+  <div ref={tableWrapRef} className="hidden overflow-hidden rounded-xl border border-alora-border md:block">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead className="sticky top-0 z-10 bg-alora-navy">
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
@@ -90,11 +106,24 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                 {formatDateWib(row.earnedAt)}
               </td>
               <td className="px-3.5 py-2.5 align-top">
-                <div className="font-mono font-semibold text-[#14171A]">
-                  {spk?.spkCode ?? row.spkId}
-                </div>
-                <div className="text-xs text-[#334155]">
-                  {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
+                <div className="flex items-start gap-2.5">
+                  <EntityThumbnail
+                    src={model?.samplePhotoUrl}
+                    fallbackSrc={motif?.photoUrl}
+                    secondarySrc={model?.samplePhotoUrl ? motif?.photoUrl : undefined}
+                    secondaryAlt={motif?.motifName}
+                    alt={model?.modelName ?? motif?.motifName ?? spk?.spkCode ?? row.spkId}
+                    fallbackCode={model?.modelCode ?? motif?.motifCode}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono font-semibold text-[#14171A]">
+                      {spk?.spkCode ?? row.spkId}
+                    </div>
+                    <div className="text-xs text-[#334155]">
+                      {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
+                    </div>
+                  </div>
                 </div>
               </td>
               <td className="px-3.5 py-2.5 align-top">
@@ -113,6 +142,7 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
               <td className="px-3.5 py-2.5 align-top text-right tabular-nums">
                 {isEditing ? (
                   <NumericInput
+                    id={`payroll-desktop-rate-${row.id}`}
                     allowEmpty
                     formatThousands
                     min={0}
@@ -232,4 +262,5 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
       </tbody>
     </table>
   </div>
-);
+  );
+};

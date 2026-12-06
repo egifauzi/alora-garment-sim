@@ -39,7 +39,9 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 }) => {
   const titleId = useId();
   const [spkMotifId, setSpkMotifId] = useState<string>(spkMotifs[0]?.id ?? '');
-  const [sewingAssignmentId, setSewingAssignmentId] = useState<string>('');
+  const [sewingAssignmentId, setSewingAssignmentId] = useState<string>(
+    () => sewingAssignments.find((s) => s.spkMotifId === (spkMotifs[0]?.id ?? ''))?.id ?? '',
+  );
   const [sampledPcs, setSampledPcs] = useState<number>(5);
   const [passedPcs, setPassedPcs] = useState<number>(5);
   const [defectPcs, setDefectPcs] = useState<number>(0);
@@ -82,8 +84,8 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
           label: `${spk?.spkCode ?? sm.spkId} — ${mtf?.motifName ?? sm.motifId}`,
           sublabel: `${mdl?.modelName ?? ''}${mtf?.colorVariant ? ` • ${mtf.colorVariant}` : ''}`,
           badge: `${sm.totalCutPcs} Pcs`,
-          thumbnailSrc: mtf?.photoUrl,
-          thumbnailAlt: mtf?.motifName,
+          thumbnailSrc: mtf?.photoUrl ?? mdl?.samplePhotoUrl,
+          thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
           thumbnailColorHint: mtf?.colorVariant,
           showThumbnail: true,
         };
@@ -93,16 +95,29 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 
   const assignmentOptions = useMemo<AloraSelectOption[]>(() => {
     const base: AloraSelectOption[] = [{ value: '', label: 'Tanpa tautan garapan spesifik' }];
+    const spkMotifMap = new Map(spkMotifs.map((sm) => [sm.id, sm]));
+    const motifMap = new Map(fabricMotifs.map((m) => [m.id, m]));
+    const spkMap = new Map(spks.map((s) => [s.id, s]));
+    const modelMap = new Map(models.map((m) => [m.id, m]));
     for (const sa of sewingAssignments.filter((s) => s.spkMotifId === spkMotifId)) {
       const wrk = workers.find((w) => w.id === sa.workerId);
+      const sm = spkMotifMap.get(sa.spkMotifId);
+      const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+      const spk = spkMap.get(sa.spkId);
+      const mdl = spk ? modelMap.get(spk.modelId) : undefined;
       const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
       base.push({
         value: sa.id,
         label: `${wrk?.fullName ?? sa.workerId}${wrk?.mandorGroup ? ` (${wrk.mandorGroup})` : ''} — Garapan ${net} Pcs`,
+        thumbnailSrc: mtf?.photoUrl ?? mdl?.samplePhotoUrl,
+        thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
+        thumbnailColorHint: mtf?.colorVariant,
+        thumbnailInitials: wrk?.workerCode,
+        showThumbnail: true,
       });
     }
     return base;
-  }, [sewingAssignments, spkMotifId, workers]);
+  }, [sewingAssignments, spkMotifId, workers, spkMotifs, fabricMotifs, spks, models]);
 
   if (!open) return null;
 
@@ -180,7 +195,7 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 
           <div>
             <label htmlFor="qcip-assignment" className="mb-1 block text-xs font-semibold text-[#14171A]">Garapan / Penjahit (Opsional)</label>
-            <AloraSelect id="qcip-assignment" aria-label="Garapan atau Penjahit" value={sewingAssignmentId} onChange={(e) => setSewingAssignmentId(e.target.value)} options={assignmentOptions} className="w-full min-w-0 font-medium" />
+            <AloraSelect id="qcip-assignment" aria-label="Garapan atau Penjahit" value={sewingAssignmentId} onChange={(e) => setSewingAssignmentId(e.target.value)} options={assignmentOptions} showSelectedThumbnail className="w-full min-w-0 font-medium" />
           </div>
 
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 space-y-2.5">

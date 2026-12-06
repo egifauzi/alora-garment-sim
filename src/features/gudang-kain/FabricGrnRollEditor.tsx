@@ -57,6 +57,7 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
           </label>
           <input
             id={`${idPrefix}-code`}
+            data-alora-new-type-code="true"
             type="text"
             aria-required="true"
             value={code}

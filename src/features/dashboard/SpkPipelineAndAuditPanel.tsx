@@ -1,10 +1,11 @@
 import React from 'react';
 import { Activity, ClipboardList } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, StatusBadge, buildSpkMotifSwatchStack } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type {
   AuditLogEntry,
   ButtoningAssignment,
+  FabricMotif,
   FabricRoll,
   FinishedGoodsBatch,
   MasterModel,
@@ -21,6 +22,7 @@ interface SpkPipelineAndAuditPanelProps {
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
+  fabricMotifs?: FabricMotif[];
   fabricRolls: FabricRoll[];
   sewingAssignments: SewingAssignment[];
   buttoningAssignments?: ButtoningAssignment[];
@@ -68,6 +70,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
   spks,
   spkMotifs,
   models,
+  fabricMotifs = [],
   fabricRolls,
   sewingAssignments,
   buttoningAssignments = [],
@@ -105,6 +108,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
       modelCode: model?.modelCode,
       modelName: model?.modelName ?? spk.modelId,
       samplePhotoUrl: model?.samplePhotoUrl,
+      swatchStack: buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs }),
       motifCount: motifs.length,
       rollsOut,
       cutPcs,
@@ -157,6 +161,8 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                     <div className="flex min-w-0 items-center gap-2.5">
                       <EntityThumbnail
                         src={row.samplePhotoUrl}
+                        fallbackSrc={row.swatchStack[0]?.src}
+                        secondaryItems={row.swatchStack}
                         alt={row.modelName}
                         fallbackCode={row.modelCode ?? row.spk.spkCode}
                         size="sm"
@@ -254,6 +260,8 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                               <div className="flex items-center gap-2.5">
                                 <EntityThumbnail
                                   src={row.samplePhotoUrl}
+                                  fallbackSrc={row.swatchStack[0]?.src}
+                                  secondaryItems={row.swatchStack}
                                   alt={row.modelName}
                                   fallbackCode={row.modelCode ?? row.spk.spkCode}
                                   size="sm"

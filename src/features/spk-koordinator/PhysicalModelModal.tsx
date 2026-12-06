@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Layers, Trash2, X } from 'lucide-react';
 import type { ActionResult, ClosureType, MasterModel } from '../../types';
 import type { UpsertModelPayload } from '../../store/storeTypes';
@@ -13,6 +13,12 @@ const CLOSURE_OPTIONS: Array<{ value: ClosureType; label: string }> = [
   { value: 'zipper', label: 'Resleting' },
   { value: 'none', label: 'Tanpa Bukaan' },
 ];
+
+export function resolvePhysicalModelFocusSelector(
+  editTarget?: MasterModel | null,
+): '#modelCode' | '#modelName' {
+  return editTarget ? '#modelName' : '#modelCode';
+}
 
 export interface PhysicalModelModalProps {
   open: boolean;
@@ -44,6 +50,8 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   const [compressing, setCompressing] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const codeInputRef = useRef<HTMLInputElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadModelIntoForm = (target?: MasterModel | null) => {
     setFeedback(null);
@@ -68,8 +76,18 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   };
 
   useEffect(() => {
-    if (open) loadModelIntoForm(initialEditModel);
-  }, [open, initialEditModel]);
+    if (!open) return;
+    loadModelIntoForm(initialEditModel);
+    if (!canWrite || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
+    const raf = window.requestAnimationFrame(() => {
+      const el =
+        resolvePhysicalModelFocusSelector(initialEditModel) === '#modelName'
+          ? nameInputRef.current
+          : codeInputRef.current;
+      el?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [open, initialEditModel, canWrite]);
 
   if (!open) return null;
 
@@ -184,8 +202,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
+              <label htmlFor="modelCode" className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
               <input
+                id="modelCode"
+                ref={codeInputRef}
                 type="text"
                 aria-required="true"
                 disabled={!canWrite}
@@ -212,8 +232,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model Pakaian</label>
+            <label htmlFor="modelName" className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model Pakaian</label>
             <input
+              id="modelName"
+              ref={nameInputRef}
               type="text"
               aria-required="true"
               disabled={!canWrite}

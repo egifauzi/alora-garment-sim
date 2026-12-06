@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Flame } from 'lucide-react';
 import { ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
   FgTrackingMode,
@@ -64,26 +65,27 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   }
 
   const [inspectBatchId, setInspectBatchId] = useState<string | null>(null);
+  const [inspectRevealSeq, setInspectRevealSeq] = useState(0);
   const [scanTargetBatch, setScanTargetBatch] = useState<FinishedGoodsBatch | null>(null);
   const [rackInput, setRackInput] = useState('FG-A1');
-  const [panelHighlighted, setPanelHighlighted] = useState(false);
   const lastAutoOpenSeqRef = useRef(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    if (!focusPanelSeq || focusPanelSeq <= 0) return;
-    const t1 = window.setTimeout(() => {
-      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      searchInputRef.current?.focus({ preventScroll: true });
-      setPanelHighlighted(true);
-    }, 40);
-    const t2 = window.setTimeout(() => setPanelHighlighted(false), 950);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [focusPanelSeq]);
+  useFormRevealAndFocus({
+    targetRef: panelRef,
+    revealSeq: focusPanelSeq ?? 0,
+    onlyIfOutOfBand: false,
+  });
+
+  const handleToggleInspect = useCallback(
+    (id: string) => {
+      const next = inspectBatchId === id ? null : id;
+      setInspectBatchId(next);
+      if (next !== null) setInspectRevealSeq((seq) => seq + 1);
+    },
+    [inspectBatchId],
+  );
 
   useEffect(() => {
     if (inspectBatchId && !fgBatches.some((b) => b.id === inspectBatchId)) {
@@ -149,8 +151,13 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
   const selectableScanInItems = useMemo<ScannerSelectableItem[]>(() => {
     if (!scanTargetBatch) return [];
+    const scanSpk = spkMap.get(scanTargetBatch.spkId);
+    const scanModel = scanSpk ? modelMap.get(scanSpk.modelId) : undefined;
     const sm = spkMotifMap.get(scanTargetBatch.spkMotifId);
     const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+    const thumbSrc = (mtf?.photoUrl || undefined) ?? scanModel?.samplePhotoUrl ?? inspectModel?.samplePhotoUrl;
+    const thumbAlt = mtf?.motifName ?? scanModel?.modelName ?? inspectModel?.modelName;
+    const thumbInitials = mtf?.motifCode ?? scanModel?.modelCode ?? inspectModel?.modelCode;
     if (scanTargetBatch.trackingMode === 'batch') {
       return [
         {
@@ -158,9 +165,10 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           title: `Master Batch ${scanTargetBatch.batchQr}`,
           subtitle: `Grade ${scanTargetBatch.grade}${mtf ? ` • ${mtf.motifName}` : ''} • Rak ${rackInput}`,
           metaRight: `${scanTargetBatch.initialPcs} Pcs`,
-          thumbnailSrc: mtf?.photoUrl,
-          thumbnailAlt: mtf?.motifName,
+          thumbnailSrc: thumbSrc,
+          thumbnailAlt: thumbAlt,
           thumbnailColorHint: mtf?.colorVariant,
+          thumbnailInitials: thumbInitials,
           showThumbnail: true,
         },
       ];
@@ -172,12 +180,13 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         title: `Polybag Ukuran ${u.sizeLabel}`,
         subtitle: `Batch ${scanTargetBatch.batchQr}${mtf ? ` • ${mtf.motifName}` : ''} • Grade ${scanTargetBatch.grade}`,
         metaRight: '1 Pcs',
-        thumbnailSrc: mtf?.photoUrl,
-        thumbnailAlt: mtf?.motifName,
+        thumbnailSrc: thumbSrc,
+        thumbnailAlt: thumbAlt,
         thumbnailColorHint: mtf?.colorVariant,
+        thumbnailInitials: thumbInitials,
         showThumbnail: true,
       }));
-  }, [scanTargetBatch, rackInput, fgUnits, spkMotifMap, motifMap]);
+  }, [scanTargetBatch, rackInput, fgUnits, spkMap, modelMap, spkMotifMap, motifMap, inspectModel]);
 
   const handleCommitScanIn = (qrCodes: string[]) => {
     if (!scanTargetBatch) return;
@@ -221,12 +230,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   }, [autoOpenScanInSeq, canWrite, firstPendingBatch, handleOpenScanIn]);
 
   return (
-    <div
-      ref={panelRef}
-      className={`scroll-mt-24 space-y-4 rounded-2xl transition-shadow duration-300 ${
-        panelHighlighted ? 'ring-2 ring-alora-gold/80 ring-offset-2 ring-offset-alora-stone' : ''
-      }`}
-    >
+    <div ref={panelRef} className="scroll-mt-24 space-y-4 rounded-2xl">
       {canWrite ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
           <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
@@ -289,9 +293,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
             canPrintQr={canPrintQr}
             onPrintBatch={onPrintBatch}
             onPrintUnits={onPrintUnits}
-            onToggleInspect={(id) =>
-              setInspectBatchId((prev) => (prev === id ? null : id))
-            }
+            onToggleInspect={handleToggleInspect}
             onOpenScanIn={handleOpenScanIn}
           />
 
@@ -310,9 +312,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
             canPrintQr={canPrintQr}
             onPrintBatch={onPrintBatch}
             onPrintUnits={onPrintUnits}
-            onToggleInspect={(id) =>
-              setInspectBatchId((prev) => (prev === id ? null : id))
-            }
+            onToggleInspect={handleToggleInspect}
             onOpenScanIn={handleOpenScanIn}
           />
         </div>
@@ -334,6 +334,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         modelCode={inspectModel?.modelCode}
         motifPhotoUrl={inspectMotif?.photoUrl}
         motifName={inspectMotif?.motifName}
+        revealSeq={inspectRevealSeq}
         onClose={() => setInspectBatchId(null)}
       />
 

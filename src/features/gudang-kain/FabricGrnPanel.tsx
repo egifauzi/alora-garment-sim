@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Printer } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll } from '../../types';
 import { canViewFinancials, formatQty } from '../../utils/formatters';
@@ -26,6 +27,10 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
 
   const [expanded, setExpanded] = useState(true);
   const [showNewType, setShowNewType] = useState(false);
+  const [expandRevealSeq, setExpandRevealSeq] = useState(0);
+  const [newTypeRevealSeq, setNewTypeRevealSeq] = useState(0);
+  const grnBodyRef = useRef<HTMLDivElement | null>(null);
+  const newTypeWrapRef = useRef<HTMLDivElement | null>(null);
   const [manageTypesOpen, setManageTypesOpen] = useState(false);
   const [fabricTypeId, setFabricTypeId] = useState(activeFabricTypes[0]?.id ?? '');
   const [motifName, setMotifName] = useState('');
@@ -41,6 +46,17 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   const [rollYards, setRollYards] = useState<Array<number | null>>([null]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [lastSaved, setLastSaved] = useState<{ motif: FabricMotif; rolls: FabricRoll[] } | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: grnBodyRef,
+    revealSeq: expandRevealSeq,
+    firstFieldSelector: 'input[aria-label="Nama Motif Kain"], input:not([disabled])',
+  });
+  useFormRevealAndFocus({
+    targetRef: newTypeWrapRef,
+    revealSeq: newTypeRevealSeq,
+    firstFieldSelector: 'input[data-alora-new-type-code="true"], input:not([disabled])',
+  });
 
   useEffect(() => {
     setPendingFinance(!canViewFinancials(currentUser));
@@ -170,7 +186,13 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
           ) : null}
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-controls="alora-fabric-grn-form-panel"
+            onClick={() => {
+              const next = !expanded;
+              setExpanded(next);
+              if (next) setExpandRevealSeq((seq) => seq + 1);
+            }}
             className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
           >
             <ChevronDown className="alora-chevron h-4 w-4" data-open={expanded} />
@@ -180,20 +202,22 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
       </div>
 
       {expanded ? (
-        <div className="p-4 sm:p-5">
+        <div id="alora-fabric-grn-form-panel" ref={grnBodyRef} className="scroll-mt-28 p-4 sm:p-5">
           {showNewType ? (
-            <NewFabricTypeForm
-              onAdd={(code, name, desc) => {
-                const res = addFabricType(code, name, desc);
-                onNotify(res.ok, res.message);
-                if (res.ok && res.data) {
-                  setFabricTypeId(res.data.id);
-                  setShowNewType(false);
-                }
-                return res;
-              }}
-              onClose={() => setShowNewType(false)}
-            />
+            <div id="alora-new-fabric-type-form" ref={newTypeWrapRef} className="scroll-mt-28">
+              <NewFabricTypeForm
+                onAdd={(code, name, desc) => {
+                  const res = addFabricType(code, name, desc);
+                  onNotify(res.ok, res.message);
+                  if (res.ok && res.data) {
+                    setFabricTypeId(res.data.id);
+                    setShowNewType(false);
+                  }
+                  return res;
+                }}
+                onClose={() => setShowNewType(false)}
+              />
+            </div>
           ) : null}
 
           <form onSubmit={handleValidateBeforeConfirm} className="space-y-4">
@@ -203,7 +227,13 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
               fabricRolls={fabricRolls}
               fabricTypeId={fabricTypeId}
               onChangeFabricTypeId={setFabricTypeId}
-              onToggleNewType={() => setShowNewType((v) => !v)}
+              showNewType={showNewType}
+              newTypeFormId="alora-new-fabric-type-form"
+              onToggleNewType={() => {
+                const next = !showNewType;
+                setShowNewType(next);
+                if (next) setNewTypeRevealSeq((seq) => seq + 1);
+              }}
               onOpenManageTypes={() => setManageTypesOpen(true)}
               motifName={motifName}
               onChangeMotifName={setMotifName}

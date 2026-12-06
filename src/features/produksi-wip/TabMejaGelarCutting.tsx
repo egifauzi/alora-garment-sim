@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QrCode } from 'lucide-react';
 import type {
   ActionResult,
@@ -18,6 +18,7 @@ import {
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
 import { CuttingSpkRollsCard } from './CuttingSpkRollsCard';
@@ -87,6 +88,18 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   const [selectedSpkId, setSelectedSpkId] = useState<string>(spks[0]?.id ?? '');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [selectedRejectRoll, setSelectedRejectRoll] = useState<FabricRoll | null>(null);
+  const [jumpRevealSeq, setJumpRevealSeq] = useState(0);
+  const matrixRef = useRef<HTMLDivElement | null>(null);
+  const rollsRef = useRef<HTMLDivElement | null>(null);
+  const permakWasteRef = useRef<HTMLDivElement | null>(null);
+  const jumpTargetRef = useRef<HTMLElement | null>(null);
+
+  useFormRevealAndFocus({ targetRef: jumpTargetRef, revealSeq: jumpRevealSeq });
+
+  const jumpToSection = (ref: React.RefObject<HTMLElement | null>) => {
+    jumpTargetRef.current = ref.current;
+    setJumpRevealSeq((s) => s + 1);
+  };
 
   useEffect(() => {
     if (!spks.some((s) => s.id === selectedSpkId)) {
@@ -121,11 +134,17 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
       buildSpkThumbnailOptions({
         spks,
         models,
+        spkMotifs,
+        fabricMotifs,
         emptyLabel: '-- Pilih SPK --',
         includeModelInLabel: true,
       }),
-    [spks, models],
+    [spks, models, spkMotifs, fabricMotifs],
   );
+  const firstActiveMotifPhoto = useMemo(() => {
+    const firstSm = motifsInSpk[0];
+    return firstSm ? fabricMotifs.find((f) => f.id === firstSm.motifId)?.photoUrl : undefined;
+  }, [motifsInSpk, fabricMotifs]);
 
   return (
     <div className="space-y-5">
@@ -135,6 +154,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
             {activeSpk && (
               <EntityThumbnail
                 src={activeModel?.samplePhotoUrl}
+                fallbackSrc={firstActiveMotifPhoto}
                 alt={activeModel?.modelName ?? activeSpk.spkCode}
                 fallbackCode={activeModel?.modelCode}
                 size="sm"
@@ -175,6 +195,55 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           )}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 rounded-b-2xl bg-white px-4 py-2.5 sm:px-5">
+          <span className="text-xs font-medium text-alora-muted">Lompat ke:</span>
+          <button
+            type="button"
+            onClick={() => jumpToSection(matrixRef)}
+            className="min-h-9 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+          >
+            Matriks Cutting
+          </button>
+          <button
+            type="button"
+            onClick={() => jumpToSection(rollsRef)}
+            className="min-h-9 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+          >
+            Roll SPK ({spkRolls.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => jumpToSection(permakWasteRef)}
+            className="min-h-9 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+          >
+            Permak &amp; Majun
+          </button>
+        </div>
+      </div>
+
+      <div id="alora-cutting-matrix" ref={matrixRef} className="scroll-mt-28">
+        <CuttingMatrixCard
+          canWrite={canWrite}
+          activeSpk={activeSpk}
+          motifsInSpk={motifsInSpk}
+          fabricMotifs={fabricMotifs}
+          fabricRolls={fabricRolls}
+          remnantPermakStocks={remnantPermakStocks}
+          onSaveCuttingBreakdown={onSaveCuttingBreakdown}
+          onFeedback={onFeedback}
+        />
+      </div>
+
+      <div
+        id="alora-cutting-rolls"
+        ref={rollsRef}
+        className="scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+      >
+        <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+          <h3 className="alora-type-subheading">
+            Roll Kain SPK di Meja Gelar ({spkRolls.length})
+          </h3>
+        </div>
         <CuttingSpkRollsCard
           canWrite={canWrite}
           spkId={activeSpk?.id}
@@ -185,22 +254,16 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
         />
       </div>
 
-      <CuttingMatrixCard
-        canWrite={canWrite}
-        activeSpk={activeSpk}
-        motifsInSpk={motifsInSpk}
-        fabricMotifs={fabricMotifs}
-        fabricRolls={fabricRolls}
-        remnantPermakStocks={remnantPermakStocks}
-        onSaveCuttingBreakdown={onSaveCuttingBreakdown}
-        onFeedback={onFeedback}
-      />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div
+        id="alora-cutting-permak-waste"
+        ref={permakWasteRef}
+        className="scroll-mt-28 grid grid-cols-1 gap-5 lg:grid-cols-12"
+      >
         <PermakStockCard
           canWrite={canWrite}
           spks={spks}
           models={models}
+          spkMotifs={spkMotifs}
           fabricMotifs={fabricMotifs}
           remnantPermakStocks={remnantPermakStocks}
           onLogPermakManual={onLogPermakManual}
@@ -211,6 +274,8 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           currentUser={currentUser}
           spks={spks}
           models={models}
+          spkMotifs={spkMotifs}
+          fabricMotifs={fabricMotifs}
           wasteLogs={wasteLogs}
           onLogWasteMajun={onLogWasteMajun}
           onMarkWasteSold={onMarkWasteSold}

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Boxes, Coins, Layers, Lock, Scale, SlidersHorizontal } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3, Boxes, Coins, FileCheck2, Layers, Lock, Scale, SlidersHorizontal } from 'lucide-react';
 import { FeedbackBanner, MetricCard } from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
 import { canViewFinancials, formatRp } from '../../utils/formatters';
@@ -11,11 +12,12 @@ import { ZeroDriftAssetTab } from './ZeroDriftAssetTab';
 
 type ValuationSubTab = 'rekonsiliasi_aset' | 'hpp_tarif' | 'analitik_periode';
 
-const VALID_VALUATION_SUBTABS = new Set<ValuationSubTab>([
-  'rekonsiliasi_aset',
-  'hpp_tarif',
-  'analitik_periode',
-]);
+function resolveValuationSubTab(raw?: string): ValuationSubTab | null {
+  if (raw === 'rekonsiliasi_aset' || raw === 'valuasi') return 'rekonsiliasi_aset';
+  if (raw === 'hpp_tarif') return 'hpp_tarif';
+  if (raw === 'analitik_periode' || raw === 'tren_terlaris') return 'analitik_periode';
+  return null;
+}
 
 export const LaporanValuasiPage: React.FC = () => {
   const {
@@ -41,33 +43,33 @@ export const LaporanValuasiPage: React.FC = () => {
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<ValuationSubTab>('rekonsiliasi_aset');
-  const [scrollPendingSeq, setScrollPendingSeq] = useState(0);
+  const [pendingRollRevealSeq, setPendingRollRevealSeq] = useState(0);
+  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
+  const subTabPanelRef = useRef<HTMLDivElement | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: subTabPanelRef,
+    revealSeq: subTabRevealSeq,
+  });
 
   useEffect(() => {
     if (navIntent?.tab !== 'laporan_valuasi') return;
-    if (
-      navIntent.subTab &&
-      VALID_VALUATION_SUBTABS.has(navIntent.subTab as ValuationSubTab)
-    ) {
-      setSubTab(navIntent.subTab as ValuationSubTab);
-    }
+    const nextSubTab = resolveValuationSubTab(navIntent.subTab);
     if (navIntent.focusSection === 'pending_roll_price') {
       setSubTab('rekonsiliasi_aset');
-      setScrollPendingSeq((prev) => prev + 1);
+      setPendingRollRevealSeq((prev) => prev + 1);
+    } else if (nextSubTab) {
+      setSubTab(nextSubTab);
+      setSubTabRevealSeq((prev) => prev + 1);
     }
     clearNavIntent();
   }, [navIntent, clearNavIntent]);
 
-  useEffect(() => {
-    if (scrollPendingSeq === 0 || subTab !== 'rekonsiliasi_aset') return;
-    const rafId = window.requestAnimationFrame(() => {
-      document
-        .getElementById('alora-pending-roll-price')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [scrollPendingSeq, subTab]);
+  const pendingFinanceRolls = useMemo(
+    () => fabricRolls.filter((r) => r.priceStatus === 'pending_finance').length,
+    [fabricRolls]
+  );
 
   const displayBuckets = useMemo(
     () => getReconciledAssetDisplayBuckets(valuationReport),
@@ -117,14 +119,29 @@ export const LaporanValuasiPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
-        <span className="alora-type-overline">Keuangan &amp; HPP Produksi</span>
-        <h1 className="alora-type-heading mt-0.5">
-          Laporan Valuasi Aset, HPP SPK &amp; Analitik Margin
-        </h1>
-        <p className="alora-type-caption mt-1">
-          Rekonsiliasi nilai persediaan tanpa selisih, konfirmasi faktur kain, tarif model, serta tren produk terlaris.
-        </p>
+      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <span className="alora-type-overline">Keuangan &amp; HPP Produksi</span>
+          <h1 className="alora-type-heading mt-0.5">
+            Laporan Valuasi Aset, HPP SPK &amp; Analitik Margin
+          </h1>
+          <p className="alora-type-caption mt-1">
+            Rekonsiliasi nilai persediaan tanpa selisih, konfirmasi faktur kain, tarif model, serta tren produk terlaris.
+          </p>
+        </div>
+        {pendingFinanceRolls > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('rekonsiliasi_aset');
+              setPendingRollRevealSeq((prev) => prev + 1);
+            }}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          >
+            <FileCheck2 className="h-4 w-4 text-alora-gold-light" />
+            <span className="tabular-nums">Konfirmasi Harga Nota ({pendingFinanceRolls})</span>
+          </button>
+        )}
       </div>
 
       {/* Top-Level Financial KPI Strip */}
@@ -170,7 +187,10 @@ export const LaporanValuasiPage: React.FC = () => {
               role="tab"
               aria-selected={active}
               data-active={active ? 'true' : 'false'}
-              onClick={() => setSubTab(t.id)}
+              onClick={() => {
+                setSubTab(t.id);
+                setSubTabRevealSeq((prev) => prev + 1);
+              }}
               className="alora-subtab-btn"
             >
               <Icon
@@ -186,7 +206,7 @@ export const LaporanValuasiPage: React.FC = () => {
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div key={subTab} className="alora-surface-enter">
+      <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28">
         {subTab === 'rekonsiliasi_aset' && (
           <ZeroDriftAssetTab
             report={valuationReport}
@@ -197,6 +217,7 @@ export const LaporanValuasiPage: React.FC = () => {
             inventoryItems={inventoryItems}
             wasteLogs={wasteLogs}
             currentUser={currentUser}
+            pendingRollRevealSeq={pendingRollRevealSeq}
             onSettleRollPrice={settleRollFinancePrice}
             onCorrectRollPrice={correctConfirmedRollPrice}
             onFeedback={setFeedback}

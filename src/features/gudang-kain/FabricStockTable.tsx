@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import {
   AloraSelect,
@@ -9,6 +9,7 @@ import {
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import {
@@ -44,6 +45,14 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   const [motifFilter, setMotifFilter] = useState(initialMotifFilter ?? 'ALL');
   const [statusFilter, setStatusFilter] = useState<FabricRollStatus | 'ALL'>('ALL');
   const [visibleLimit, setVisibleLimit] = useState(GUDANG_LIST_PAGE_STEP);
+  const [tableRevealSeq, setTableRevealSeq] = useState(0);
+  const stockTableRef = useRef<HTMLDivElement | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: stockTableRef,
+    revealSeq: tableRevealSeq,
+    focusFirstField: false,
+  });
 
   const showFinancials = canViewFinancials(currentUser);
   const resolvedCanPrintQr =
@@ -129,13 +138,21 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         motifFilter={motifFilter}
         canPrintQr={resolvedCanPrintQr}
         onToggleMotifFilter={(motifId) => {
-          setMotifFilter((prev) => (prev === motifId ? 'ALL' : motifId));
+          const nextMotifId = motifFilter === motifId ? 'ALL' : motifId;
+          setMotifFilter(nextMotifId);
           setVisibleLimit(GUDANG_LIST_PAGE_STEP);
+          if (nextMotifId !== 'ALL') {
+            setTableRevealSeq((seq) => seq + 1);
+          }
         }}
         onPrintRolls={onPrintRolls}
       />
 
-      <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div
+        id="alora-fabric-stock-table"
+        ref={stockTableRef}
+        className="scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+      >
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <ListSearchBar

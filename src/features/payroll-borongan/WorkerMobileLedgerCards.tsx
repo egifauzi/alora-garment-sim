@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Check, Edit3, Lock } from 'lucide-react';
-import { NumericInput } from '../../components/shared';
+import { EntityThumbnail, NumericInput } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
+import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import type {
   FabricMotif,
   MasterModel,
@@ -46,8 +47,22 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
   onChangeDraft,
   onSaveEdit,
 }) => {
+  const cardsWrapRef = useRef<HTMLDivElement | null>(null);
+  const editingRowId = draft && rows.some((r) => r.id === draft.rowId) ? draft.rowId : null;
+
+  useEffect(() => {
+    if (!editingRowId || typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (!cardsWrapRef.current) return;
+      findFirstRevealableField(cardsWrapRef.current, 'input[id^="payroll-mobile-rate-"]')?.focus({
+        preventScroll: true,
+      });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [editingRowId]);
+
   return (
-    <div className="space-y-2.5 md:hidden">
+    <div ref={cardsWrapRef} className="space-y-2.5 md:hidden">
       {rows.map((row) => {
         const spk = spkMap.get(row.spkId);
         const sm = spkMotifMap.get(row.spkMotifId);
@@ -71,16 +86,27 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
             className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs"
           >
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-bold text-[#14171A]">
-                  <span className="font-mono">{spk?.spkCode ?? row.spkId}</span> • Grade {row.gradeAttributed}
-                </div>
-                <div className="text-xs tabular-nums text-[#334155]">
-                  {model?.modelName ?? '-'} ({motif?.motifName ?? '-'}) •{' '}
-                  {formatDateWib(row.earnedAt)}
+              <div className="flex min-w-0 items-start gap-2.5">
+                <EntityThumbnail
+                  src={model?.samplePhotoUrl}
+                  fallbackSrc={motif?.photoUrl}
+                  secondarySrc={model?.samplePhotoUrl ? motif?.photoUrl : undefined}
+                  secondaryAlt={motif?.motifName}
+                  alt={model?.modelName ?? motif?.motifName ?? spk?.spkCode ?? row.spkId}
+                  fallbackCode={model?.modelCode ?? motif?.motifCode}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="font-bold text-[#14171A]">
+                    <span className="font-mono">{spk?.spkCode ?? row.spkId}</span> • Grade {row.gradeAttributed}
+                  </div>
+                  <div className="text-xs tabular-nums text-[#334155]">
+                    {model?.modelName ?? '-'} ({motif?.motifName ?? '-'}) •{' '}
+                    {formatDateWib(row.earnedAt)}
+                  </div>
                 </div>
               </div>
-              <span className="font-bold tabular-nums text-alora-navy">
+              <span className="shrink-0 font-bold tabular-nums text-alora-navy">
                 {formatRp(previewGross, currentUser)}
               </span>
             </div>
@@ -89,8 +115,9 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
               <div className="space-y-2 border-t border-alora-border pt-2.5">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#334155]">Tarif Satuan (Rp)</label>
+                    <label htmlFor={`payroll-mobile-rate-${row.id}`} className="mb-1 block text-xs font-semibold text-[#334155]">Tarif Satuan (Rp)</label>
                     <NumericInput
+                      id={`payroll-mobile-rate-${row.id}`}
                       allowEmpty formatThousands min={0} ariaLabel="Tarif Satuan Rp"
                       value={draft.unitRateRp === '' || !Number.isFinite(Number(draft.unitRateRp)) ? null : Number(draft.unitRateRp)}
                       onChange={(next) => onChangeDraft({ ...draft, unitRateRp: String(next) })}

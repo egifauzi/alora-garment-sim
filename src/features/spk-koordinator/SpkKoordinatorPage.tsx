@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt, X } from 'lucide-react';
 import type { MasterModel } from '../../types';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
 import { FeedbackBanner, MetricCard, ReadOnlyTag } from '../../components/shared';
@@ -12,7 +13,11 @@ import { SpkMonitoringTable } from './SpkMonitoringTable';
 
 type SpkSubTab = 'daftar_spk' | 'buat_spk' | 'katalog_model';
 
-export const SpkKoordinatorPage: React.FC = () => {
+export interface SpkKoordinatorPageProps {
+  initialSubTab?: SpkSubTab;
+}
+
+export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialSubTab }) => {
   const {
     currentUser,
     models,
@@ -27,23 +32,49 @@ export const SpkKoordinatorPage: React.FC = () => {
     steamEntries,
     fgBatches,
     minStockAlerts,
+    navIntent,
+    clearNavIntent,
     upsertMasterModel,
     createMultiMotifSpk,
   } = useAloraStore();
 
   const canWriteSpk = hasRoleCapability(currentUser, 'koordinator_produksi');
 
-  const [subTab, setSubTab] = useState<SpkSubTab>('daftar_spk');
+  const [subTab, setSubTab] = useState<SpkSubTab>(() =>
+    initialSubTab === 'buat_spk' && !canWriteSpk ? 'daftar_spk' : initialSubTab ?? 'daftar_spk',
+  );
+  const [createSpkRevealSeq, setCreateSpkRevealSeq] = useState(0);
+  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const createSpkRevealRef = useRef<HTMLDivElement | null>(null);
+  const subTabRevealRef = useRef<HTMLDivElement | null>(null);
   const [modelModalOpen, setModelModalOpen] = useState(false);
   const [editingModel, setEditingModel] = useState<MasterModel | null>(null);
   const [newlySavedModelId, setNewlySavedModelId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useFormRevealAndFocus({ targetRef: createSpkRevealRef, revealSeq: createSpkRevealSeq });
+  useFormRevealAndFocus({ targetRef: subTabRevealRef, revealSeq: subTabRevealSeq });
 
   useEffect(() => {
     if (!canWriteSpk && subTab === 'buat_spk') {
       setSubTab('daftar_spk');
     }
   }, [canWriteSpk, subTab]);
+
+  useEffect(() => {
+    if (navIntent?.tab !== 'perencanaan_spk') return;
+    const req = navIntent.subTab as SpkSubTab | undefined;
+    const nextTab: SpkSubTab =
+      req === 'buat_spk' && canWriteSpk
+        ? 'buat_spk'
+        : req === 'katalog_model'
+          ? 'katalog_model'
+          : 'daftar_spk';
+    setSubTab(nextTab);
+    if (nextTab === 'buat_spk') setCreateSpkRevealSeq((s) => s + 1);
+    else setSubTabRevealSeq((s) => s + 1);
+    clearNavIntent();
+  }, [navIntent, canWriteSpk, clearNavIntent]);
 
   const summary = useMemo(() => {
     const activeSpks = spks.filter(
@@ -104,17 +135,68 @@ export const SpkKoordinatorPage: React.FC = () => {
           {!canWriteSpk && (
             <ReadOnlyTag title="Input SPK & Model khusus Koordinator Produksi" />
           )}
-          {canWriteSpk && subTab !== 'buat_spk' && (
+          {canWriteSpk && (
             <button
               type="button"
-              onClick={() => setSubTab('buat_spk')}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              aria-expanded={subTab === 'buat_spk'}
+              aria-controls="alora-create-spk-panel"
+              onClick={() => {
+                setFeedback(null);
+                if (subTab === 'buat_spk') {
+                  setSubTab('daftar_spk');
+                  setSubTabRevealSeq((s) => s + 1);
+                } else {
+                  setSubTab('buat_spk');
+                  setCreateSpkRevealSeq((s) => s + 1);
+                }
+              }}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                subTab === 'buat_spk'
+                  ? 'border border-alora-navy bg-alora-linen text-alora-navy hover:bg-white'
+                  : 'bg-alora-navy text-white hover:bg-alora-navy-light'
+              }`}
             >
-              <FilePlus2 className="h-4 w-4 text-alora-gold-light" /> Buat SPK Baru
+              {subTab === 'buat_spk' ? (
+                <>
+                  <X className="h-4 w-4 text-alora-navy" /> Tutup Form SPK
+                </>
+              ) : (
+                <>
+                  <FilePlus2 className="h-4 w-4 text-alora-gold-light" /> Buat SPK Baru
+                </>
+              )}
             </button>
           )}
         </div>
       </div>
+
+      {canWriteSpk && subTab === 'buat_spk' && (
+        <div
+          id="alora-create-spk-panel"
+          ref={createSpkRevealRef}
+          className="alora-surface-enter scroll-mt-28"
+        >
+          <CreateSpkFormCard
+            canWrite={canWriteSpk}
+            models={models}
+            fabricTypes={fabricTypes}
+            fabricMotifs={fabricMotifs}
+            fabricRolls={fabricRolls}
+            selectedModelIdExternal={newlySavedModelId}
+            onOpenNewModelModal={openAddModel}
+            onCancel={() => {
+              setSubTab('daftar_spk');
+              setSubTabRevealSeq((s) => s + 1);
+            }}
+            onCreateSpk={createMultiMotifSpk}
+            onFeedback={setFeedback}
+            onCreatedSuccess={() => {
+              setSubTab('daftar_spk');
+              setSubTabRevealSeq((s) => s + 1);
+            }}
+          />
+        </div>
+      )}
 
       <MinStockBannerDrawer alerts={minStockAlerts} />
 
@@ -163,6 +245,8 @@ export const SpkKoordinatorPage: React.FC = () => {
                 onClick={() => {
                   setSubTab(item.id);
                   setFeedback(null);
+                  if (item.id === 'buat_spk') setCreateSpkRevealSeq((s) => s + 1);
+                  else setSubTabRevealSeq((s) => s + 1);
                 }}
                 className="alora-subtab-btn shrink-0"
               >
@@ -189,47 +273,34 @@ export const SpkKoordinatorPage: React.FC = () => {
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div key={subTab} className="alora-surface-enter">
-        {subTab === 'daftar_spk' && (
-          <SpkMonitoringTable
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            fabricRolls={fabricRolls}
-            sewingAssignments={sewingAssignments}
-            buttoningAssignments={buttoningAssignments}
-            qcInspections={qcInspections}
-            steamEntries={steamEntries}
-            fgBatches={fgBatches}
-          />
-        )}
+      {subTab !== 'buat_spk' && (
+        <div key={subTab} ref={subTabRevealRef} className="alora-surface-enter scroll-mt-28">
+          {subTab === 'daftar_spk' && (
+            <SpkMonitoringTable
+              spks={spks}
+              spkMotifs={spkMotifs}
+              models={models}
+              fabricMotifs={fabricMotifs}
+              fabricRolls={fabricRolls}
+              sewingAssignments={sewingAssignments}
+              buttoningAssignments={buttoningAssignments}
+              qcInspections={qcInspections}
+              steamEntries={steamEntries}
+              fgBatches={fgBatches}
+            />
+          )}
 
-        {subTab === 'buat_spk' && (
-          <CreateSpkFormCard
-            canWrite={canWriteSpk}
-            models={models}
-            fabricTypes={fabricTypes}
-            fabricMotifs={fabricMotifs}
-            fabricRolls={fabricRolls}
-            selectedModelIdExternal={newlySavedModelId}
-            onOpenNewModelModal={openAddModel}
-            onCreateSpk={createMultiMotifSpk}
-            onFeedback={setFeedback}
-            onCreatedSuccess={() => setSubTab('daftar_spk')}
-          />
-        )}
-
-        {subTab === 'katalog_model' && (
-          <ModelCatalogPanel
-            canWrite={canWriteSpk}
-            currentUser={currentUser}
-            models={models}
-            onAddNew={openAddModel}
-            onEditModel={openEditModel}
-          />
-        )}
-      </div>
+          {subTab === 'katalog_model' && (
+            <ModelCatalogPanel
+              canWrite={canWriteSpk}
+              currentUser={currentUser}
+              models={models}
+              onAddNew={openAddModel}
+              onEditModel={openEditModel}
+            />
+          )}
+        </div>
+      )}
 
       {canWriteSpk && (
         <PhysicalModelModal

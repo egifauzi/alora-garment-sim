@@ -3,8 +3,10 @@ import {
   EmptyState,
   ListLoadMoreBar,
   ListSearchBar,
+  SelectOptionThumb,
   StatusBadge,
   useFilterScopedLimit,
+  type AloraSelectOption,
 } from '../../components/shared';
 import type { FinishedGoodsUnit } from '../../types';
 
@@ -26,6 +28,10 @@ export interface FgOutboundUnitPickerProps {
   onChangeSelectedUnitQrs?: (next: string[]) => void;
   onSubmitSelectedUnits?: (unitQrs: string[]) => void;
   initialQuery?: string;
+  thumbnailSrc?: string;
+  thumbnailAlt?: string;
+  thumbnailColorHint?: string;
+  thumbnailInitials?: string;
 }
 
 export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
@@ -35,6 +41,10 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
   onChangeSelectedUnitQrs,
   onSubmitSelectedUnits,
   initialQuery = '',
+  thumbnailSrc,
+  thumbnailAlt,
+  thumbnailColorHint,
+  thumbnailInitials,
 }) => {
   const [query, setQuery] = useState(initialQuery);
   const [localSelectedQrs, setLocalSelectedQrs] = useState<string[]>([]);
@@ -122,6 +132,15 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleUnits.map((u) => {
               const checked = selectedSet.has(u.unitQr);
+              const unitOption: AloraSelectOption = {
+                value: u.id,
+                label: u.unitQr,
+                thumbnailSrc,
+                thumbnailAlt,
+                thumbnailColorHint,
+                thumbnailInitials,
+                showThumbnail: true,
+              };
               return (
                 <label
                   key={u.id}
@@ -137,6 +156,7 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
                     onChange={() => handleToggle(u.unitQr)}
                     className="h-4 w-4 shrink-0 rounded border-alora-border-strong"
                   />
+                  <SelectOptionThumb option={unitOption} size="sm" />
                   <span className="truncate font-mono">{u.unitQr}</span>
                   <span className="ml-auto shrink-0 text-[#334155]">({u.sizeLabel})</span>
                 </label>

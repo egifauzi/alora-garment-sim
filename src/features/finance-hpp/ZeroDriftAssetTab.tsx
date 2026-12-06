@@ -28,6 +28,7 @@ interface ZeroDriftAssetTabProps {
   inventoryItems: InventoryItem[];
   wasteLogs: WasteLog[];
   currentUser: UserProfile;
+  pendingRollRevealSeq?: number;
   onSettleRollPrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
   onCorrectRollPrice: (params: {
     rollIds: string[];
@@ -46,6 +47,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   inventoryItems,
   wasteLogs,
   currentUser,
+  pendingRollRevealSeq = 0,
   onSettleRollPrice,
   onCorrectRollPrice,
   onFeedback,
@@ -324,6 +326,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         fabricTypes={fabricTypes}
         suratJalanReturs={suratJalanReturs}
         currentUser={currentUser}
+        pendingRollRevealSeq={pendingRollRevealSeq}
         printOpen={printOpen}
         onClosePrint={() => setPrintOpen(false)}
         onSettleRollPrice={onSettleRollPrice}

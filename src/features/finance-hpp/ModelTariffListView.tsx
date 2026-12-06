@@ -1,0 +1,161 @@
+import React from 'react';
+import { Edit3 } from 'lucide-react';
+import { EntityThumbnail, ListLoadMoreBar } from '../../components/shared';
+import type { MasterModel, UserProfile } from '../../types';
+import { formatRp } from '../../utils/formatters';
+
+interface ModelTariffListViewProps {
+  visibleModels: readonly MasterModel[];
+  totalFilteredCount: number;
+  pageStep: number;
+  currentUser: UserProfile;
+  onEditModel: (model: MasterModel) => void;
+  onLoadMore: () => void;
+}
+
+export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
+  visibleModels,
+  totalFilteredCount,
+  pageStep,
+  currentUser,
+  onEditModel,
+  onLoadMore,
+}) => (
+  <>
+    <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+      <div className="divide-y divide-alora-border md:hidden">
+        {visibleModels.map((m) => (
+          <div key={m.id} className="space-y-2.5 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <EntityThumbnail
+                  src={m.samplePhotoUrl}
+                  alt={m.modelName}
+                  fallbackCode={m.modelCode}
+                  size="sm"
+                />
+                <div>
+                  <div className="text-sm font-bold text-[#14171A]">{m.modelName}</div>
+                  <div className="text-xs tabular-nums text-[#334155]">
+                    <span className="font-mono">{m.modelCode}</span> • {m.category} (
+                    {m.closureType === 'button'
+                      ? `${m.titikKancing} titik`
+                      : m.closureType === 'zipper'
+                        ? 'Resleting'
+                        : 'Polos'}
+                    )
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-controls="alora-model-tariff-editor"
+                onClick={() => onEditModel(m)}
+                className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
+              >
+                <Edit3 className="h-3 w-3" /> Ubah
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">
+              <div>
+                <span className="text-xs text-[#334155]">Jahit: </span>
+                {formatRp(m.sewingRateRp, currentUser)}
+              </div>
+              <div>
+                <span className="text-xs text-[#334155]">CMT: </span>
+                {formatRp(m.cmtRateRp, currentUser)}
+              </div>
+              <div>
+                <span className="text-xs text-[#334155]">Kancing/ttk: </span>
+                {formatRp(m.lubangRatePerTitikRp + m.pasangRatePerTitikRp, currentUser)}
+              </div>
+              <div className="font-bold text-alora-gold-ink">
+                <span className="text-xs text-[#334155]">Jual: </span>
+                {formatRp(m.sellingPriceEstimateRp, currentUser)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block">
+        <table className="alora-type-table w-full border-collapse text-left tabular-nums">
+          <thead className="sticky top-0 z-10 bg-alora-navy">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+              <th className="px-4 py-2.5">Kode &amp; Nama Model</th>
+              <th className="px-4 py-2.5">Bukaan</th>
+              <th className="px-4 py-2.5 text-right">Jahit / Pcs</th>
+              <th className="px-4 py-2.5 text-right">CMT / Pcs</th>
+              <th className="px-4 py-2.5 text-right">Lubang / Titik</th>
+              <th className="px-4 py-2.5 text-right">Pasang / Titik</th>
+              <th className="px-4 py-2.5 text-right">Harga Jual</th>
+              <th className="px-4 py-2.5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-alora-border">
+            {visibleModels.map((m) => (
+              <tr key={m.id} className="transition-colors duration-150 hover:bg-alora-linen">
+                <td className="px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <EntityThumbnail
+                      src={m.samplePhotoUrl}
+                      alt={m.modelName}
+                      fallbackCode={m.modelCode}
+                      size="sm"
+                    />
+                    <div>
+                      <div className="font-semibold text-[#14171A]">{m.modelName}</div>
+                      <div className="text-xs text-[#334155]">
+                        <span className="font-mono">{m.modelCode}</span> — {m.category}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-4 py-2.5 tabular-nums text-[#334155]">
+                  {m.closureType === 'button'
+                    ? `Kancing (${m.titikKancing} ttk)`
+                    : m.closureType === 'zipper'
+                      ? 'Resleting'
+                      : 'Polos'}
+                </td>
+                <td className="px-4 py-2.5 text-right font-medium tabular-nums text-[#14171A]">
+                  {formatRp(m.sewingRateRp, currentUser)}
+                </td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
+                  {formatRp(m.cmtRateRp, currentUser)}
+                </td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
+                  {formatRp(m.lubangRatePerTitikRp, currentUser)}
+                </td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
+                  {formatRp(m.pasangRatePerTitikRp, currentUser)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-alora-gold-ink">
+                  {formatRp(m.sellingPriceEstimateRp, currentUser)}
+                </td>
+                <td className="px-4 py-2.5 text-right">
+                  <button
+                    type="button"
+                    aria-controls="alora-model-tariff-editor"
+                    onClick={() => onEditModel(m)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                  >
+                    <Edit3 className="h-3 w-3" /> Ubah Tarif
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ListLoadMoreBar
+      shownCount={visibleModels.length}
+      totalCount={totalFilteredCount}
+      step={pageStep}
+      unitLabel="model"
+      onLoadMore={onLoadMore}
+    />
+  </>
+);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Flame, PackageCheck } from 'lucide-react';
 import type {
   ActionResult,
@@ -20,11 +20,16 @@ import {
   NumericInput,
   type ThermalLabelItem,
 } from '../../components/shared';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import {
   buildThermalLabelsForBatch,
   SteamBatchHistoryCard,
 } from './SteamBatchHistoryCard';
-import { SteamReadyQueueSidebar, type MotifSteamQueueRow } from './SteamReadyQueueSidebar';
+import {
+  sortSteamQueueRows,
+  SteamReadyQueueSidebar,
+  type MotifSteamQueueRow,
+} from './SteamReadyQueueSidebar';
 
 export interface TabSteamSerahTerimaProps {
   canWrite: boolean;
@@ -79,10 +84,12 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     });
   }, [spkMotifs, spks, models, fabricMotifs, qcInspections, steamEntries]);
 
+  const sortedSteamRows = useMemo(() => sortSteamQueueRows(motifSteamRows), [motifSteamRows]);
+
   const [selectedSpkMotifId, setSelectedSpkMotifId] = useState<string>(
     () =>
-      motifSteamRows.find((r) => r.available > 0)?.spkMotif.id ??
-      motifSteamRows[0]?.spkMotif.id ??
+      sortedSteamRows.find((r) => r.available > 0)?.spkMotif.id ??
+      sortedSteamRows[0]?.spkMotif.id ??
       '',
   );
   const [steamedPcs, setSteamedPcs] = useState<number>(0);
@@ -90,21 +97,29 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   const [sizeLabel, setSizeLabel] = useState<GarmentSize | 'MIX'>('MIX');
   const [rackLocation, setRackLocation] = useState<string>('FG-A1');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [steamFormRevealSeq, setSteamFormRevealSeq] = useState(0);
+  const steamFormRef = useRef<HTMLDivElement | null>(null);
+
+  useFormRevealAndFocus({
+    targetRef: steamFormRef,
+    revealSeq: steamFormRevealSeq,
+    firstFieldSelector: 'input[aria-label="Jumlah Selesai Uap (Pcs)"]',
+  });
 
   const selectedRow = useMemo(
-    () => motifSteamRows.find((r) => r.spkMotif.id === selectedSpkMotifId) ?? motifSteamRows[0],
-    [motifSteamRows, selectedSpkMotifId],
+    () => sortedSteamRows.find((r) => r.spkMotif.id === selectedSpkMotifId) ?? sortedSteamRows[0],
+    [sortedSteamRows, selectedSpkMotifId],
   );
 
   useEffect(() => {
-    if (!motifSteamRows.some((r) => r.spkMotif.id === selectedSpkMotifId)) {
+    if (!sortedSteamRows.some((r) => r.spkMotif.id === selectedSpkMotifId)) {
       setSelectedSpkMotifId(
-        motifSteamRows.find((r) => r.available > 0)?.spkMotif.id ??
-          motifSteamRows[0]?.spkMotif.id ??
+        sortedSteamRows.find((r) => r.available > 0)?.spkMotif.id ??
+          sortedSteamRows[0]?.spkMotif.id ??
           '',
       );
     }
-  }, [motifSteamRows, selectedSpkMotifId]);
+  }, [sortedSteamRows, selectedSpkMotifId]);
 
   useEffect(() => {
     if (selectedRow) setSteamedPcs(selectedRow.available);
@@ -140,14 +155,18 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <SteamReadyQueueSidebar
           canWrite={canWrite}
-          rows={motifSteamRows}
+          rows={sortedSteamRows}
           selectedSpkMotifId={selectedRow?.spkMotif.id}
           initialQuery={initialQueueQuery}
-          onSelectSpkMotif={setSelectedSpkMotifId}
+          onSelectSpkMotif={(id) => {
+            setSelectedSpkMotifId(id);
+            setSteamFormRevealSeq((s) => s + 1);
+          }}
+          onJumpToForm={() => setSteamFormRevealSeq((s) => s + 1)}
         />
 
         {canWrite && (
-          <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
+          <div id="alora-steam-form" ref={steamFormRef} className="scroll-mt-28 rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
               <div className="flex items-center gap-2">
                 <Flame className="h-4 w-4 text-alora-navy" />

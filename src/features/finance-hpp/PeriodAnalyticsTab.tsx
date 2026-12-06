@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Calendar, Coins, Recycle, RotateCcw, TrendingUp, Truck } from 'lucide-react';
-import { EmptyState, MetricCard, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, MetricCard, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FactoryValuationReport,
@@ -147,7 +147,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
 
   const chartData = models.map((m) => {
     const found = periodReport.bestSellerModels.find((bm) => bm.modelId === m.id);
-    return { modelCode: m.modelCode, modelName: m.modelName, shippedPcs: found?.shippedPcs ?? 0 };
+    return { modelCode: m.modelCode, modelName: m.modelName, samplePhotoUrl: m.samplePhotoUrl, shippedPcs: found?.shippedPcs ?? 0 };
   });
   const maxChartPcs = Math.max(1, ...chartData.map((d) => d.shippedPcs));
 
@@ -274,18 +274,15 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 const isTop = idx === 0 && item.shippedPcs > 0;
                 return (
                   <div key={item.modelCode} role="listitem" className="space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-[#14171A]">
-                          {item.modelName}
-                        </span>
-                        <span className="font-mono text-xs text-[#334155]">
-                          {item.modelCode}
-                        </span>
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <EntityThumbnail src={item.samplePhotoUrl} alt={item.modelName} fallbackCode={item.modelCode} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-[#14171A]">{item.modelName}</span>
+                          <span className="font-mono text-xs text-[#334155]">{item.modelCode}</span>
+                        </div>
                       </div>
-                      <span className="shrink-0 text-xs font-bold tabular-nums text-[#14171A]">
-                        {item.shippedPcs} pcs
-                      </span>
+                      <span className="shrink-0 text-xs font-bold tabular-nums text-[#14171A]">{item.shippedPcs} pcs</span>
                     </div>
                     <div className="h-3 w-full overflow-hidden rounded-full border border-alora-border bg-alora-stone">
                       <div

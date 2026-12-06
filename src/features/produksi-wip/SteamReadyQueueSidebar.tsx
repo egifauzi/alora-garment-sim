@@ -25,12 +25,21 @@ export interface MotifSteamQueueRow {
   available: number;
 }
 
+export function sortSteamQueueRows(
+  rows: readonly MotifSteamQueueRow[],
+): MotifSteamQueueRow[] {
+  return [...rows].sort(
+    (a, b) => (a.available > 0 ? 0 : 1) - (b.available > 0 ? 0 : 1),
+  );
+}
+
 export interface SteamReadyQueueSidebarProps {
   canWrite: boolean;
   rows: MotifSteamQueueRow[];
   selectedSpkMotifId?: string;
   initialQuery?: string;
   onSelectSpkMotif: (spkMotifId: string) => void;
+  onJumpToForm?: () => void;
 }
 
 export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
@@ -39,6 +48,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
   selectedSpkMotifId,
   initialQuery = '',
   onSelectSpkMotif,
+  onJumpToForm,
 }) => {
   const [listState, dispatchList] = useReducer(
     reduceProduksiListState,
@@ -46,9 +56,11 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
     createProduksiListState,
   );
 
+  const sortedRows = useMemo(() => sortSteamQueueRows(rows), [rows]);
+
   const filteredRows = useMemo(
     () =>
-      rows.filter((row) =>
+      sortedRows.filter((row) =>
         matchesProduksiSearch(listState.query, [
           row.spk?.spkCode,
           row.model?.modelCode,
@@ -58,7 +70,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
           row.motif?.colorVariant,
         ]),
       ),
-    [rows, listState.query],
+    [sortedRows, listState.query],
   );
 
   const visibleRows = useMemo(
@@ -72,8 +84,17 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
         canWrite ? 'lg:col-span-6' : 'lg:col-span-12'
       }`}
     >
-      <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <h2 className="alora-type-subheading">Antrean Grade A Siap Uap</h2>
+        {canWrite && selectedSpkMotifId && onJumpToForm && (
+          <button
+            type="button"
+            onClick={onJumpToForm}
+            className="inline-flex min-h-9 items-center rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+          >
+            Ke Form Input Uap
+          </button>
+        )}
       </div>
 
       <ListSearchBar

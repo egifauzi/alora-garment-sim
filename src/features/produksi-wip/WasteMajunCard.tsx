@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { Scale } from 'lucide-react';
-import type { ActionResult, MasterModel, ProductionSpk, UserProfile, WasteLog } from '../../types';
+import type {
+  ActionResult,
+  FabricMotif,
+  MasterModel,
+  ProductionSpk,
+  SpkMotifItem,
+  UserProfile,
+  WasteLog,
+} from '../../types';
 import { canViewFinancials, formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import {
-  AloraSelect, EmptyState, ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, type AloraSelectOption,
+  AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, type AloraSelectOption,
 } from '../../components/shared';
 import { WasteSellModal } from './WasteSellModal';
 import {
@@ -15,6 +23,8 @@ export interface WasteMajunCardProps {
   currentUser: UserProfile | null;
   spks: ProductionSpk[];
   models?: MasterModel[];
+  spkMotifs?: SpkMotifItem[];
+  fabricMotifs?: FabricMotif[];
   wasteLogs: WasteLog[];
   initialWasteSpkId?: string;
   initialQuery?: string;
@@ -33,7 +43,7 @@ export interface WasteMajunCardProps {
 }
 
 export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
-  canWrite, currentUser, spks, models, wasteLogs,
+  canWrite, currentUser, spks, models, spkMotifs, fabricMotifs, wasteLogs,
   initialWasteSpkId = '', initialQuery = '', onLogWasteMajun, onMarkWasteSold, onFeedback,
 }) => {
   const showFinancialColumn = canViewFinancials(currentUser);
@@ -61,8 +71,8 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
   }, [wasteLogs, sellingWaste]);
 
   const spkSelectOptions = useMemo<AloraSelectOption[]>(
-    () => buildSpkThumbnailOptions({ spks, models, emptyLabel: 'Tanpa SPK', includeModelInLabel: true }),
-    [spks, models],
+    () => buildSpkThumbnailOptions({ spks, models, spkMotifs, fabricMotifs, emptyLabel: 'Tanpa SPK', includeModelInLabel: true }),
+    [spks, models, spkMotifs, fabricMotifs],
   );
   const storedTotalKg = useMemo(
     () => wasteLogs.filter((w) => w.status === 'stored').reduce((s, w) => s + w.weightKg, 0),
@@ -198,31 +208,40 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
             <div className="divide-y divide-alora-border md:hidden">
               {visibleWasteLogs.map((w) => {
                 const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
+                const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                 return (
                   <div key={w.id} className="flex items-center justify-between gap-3 p-4 text-xs">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold tabular-nums text-[#14171A]">
-                          {formatQty(w.weightKg, 'Kg')}
-                        </span>
-                        {spk && (
-                          <span className="text-xs font-semibold text-alora-navy">
-                            (<span className="font-mono">{spk.spkCode}</span>)
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <EntityThumbnail
+                        src={mdl?.samplePhotoUrl}
+                        alt={mdl?.modelName ?? spk?.spkCode ?? 'Majun Umum'}
+                        fallbackCode={mdl?.modelCode ?? (spk ? spk.spkCode : 'MJN')}
+                        size="xs"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold tabular-nums text-[#14171A]">
+                            {formatQty(w.weightKg, 'Kg')}
                           </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 text-[#334155]">{w.buyerNotes || 'Karung Majun'}</div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {w.status === 'sold' ? (
-                          <StatusBadge label={`Terjual ${w.soldDate ?? ''}`} tone="success" />
-                        ) : (
-                          <StatusBadge label="Tersimpan" tone="warning" />
-                        )}
-                        {showFinancialColumn && w.status === 'sold' && (
-                          <span className="font-semibold tabular-nums text-[#14171A]">
-                            {formatRp(w.soldAmountRp, currentUser)}
-                          </span>
-                        )}
+                          {spk && (
+                            <span className="text-xs font-semibold text-alora-navy">
+                              (<span className="font-mono">{spk.spkCode}</span>)
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[#334155]">{w.buyerNotes || 'Karung Majun'}</div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {w.status === 'sold' ? (
+                            <StatusBadge label={`Terjual ${w.soldDate ?? ''}`} tone="success" />
+                          ) : (
+                            <StatusBadge label="Tersimpan" tone="warning" />
+                          )}
+                          {showFinancialColumn && w.status === 'sold' && (
+                            <span className="font-semibold tabular-nums text-[#14171A]">
+                              {formatRp(w.soldAmountRp, currentUser)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                     {canWrite && w.status === 'stored' && (
@@ -254,18 +273,29 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                 <tbody className="divide-y divide-alora-border">
                   {visibleWasteLogs.map((w) => {
                     const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
+                    const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                     return (
                       <tr key={w.id} className="hover:bg-alora-linen">
                         <td className="px-4 py-2.5 tabular-nums text-[#334155]">
                           {formatDateWib(w.createdAt)}
                         </td>
                         <td className="px-4 py-2.5">
-                          {spk && (
-                            <span className="mr-1.5 font-mono text-xs font-semibold text-alora-navy">
-                              {spk.spkCode}
-                            </span>
-                          )}
-                          <span className="text-[#14171A]">{w.buyerNotes || 'Karung Majun'}</span>
+                          <div className="flex items-center gap-2">
+                            <EntityThumbnail
+                              src={mdl?.samplePhotoUrl}
+                              alt={mdl?.modelName ?? spk?.spkCode ?? 'Majun Umum'}
+                              fallbackCode={mdl?.modelCode ?? (spk ? spk.spkCode : 'MJN')}
+                              size="xs"
+                            />
+                            <div>
+                              {spk && (
+                                <span className="mr-1.5 font-mono text-xs font-semibold text-alora-navy">
+                                  {spk.spkCode}
+                                </span>
+                              )}
+                              <span className="text-[#14171A]">{w.buyerNotes || 'Karung Majun'}</span>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
                           {formatQty(w.weightKg, 'Kg')}

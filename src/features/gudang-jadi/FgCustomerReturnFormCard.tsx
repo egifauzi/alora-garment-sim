@@ -74,13 +74,30 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
           value: b.id,
           label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}${mtf?.motifName ? ` (${mtf.motifName})` : ''}`,
           sublabel: `${spk?.spkCode ?? b.spkId}${mtf?.colorVariant ? ` • ${mtf.colorVariant}` : ''} • Terkirim: ${b.shippedPcs} Pcs`,
-          thumbnailSrc: mtf?.photoUrl,
-          thumbnailAlt: mtf?.motifName,
+          thumbnailSrc: (mtf?.photoUrl || undefined) ?? mdl?.samplePhotoUrl,
+          thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
           thumbnailColorHint: mtf?.colorVariant,
+          thumbnailInitials: mdl?.modelCode,
           showThumbnail: true,
         };
       }),
     [shippedBatches, spkMap, modelMap, spkMotifMap, motifMap]
+  );
+
+  const outboundOptions = useMemo<AloraSelectOption[]>(
+    () => [
+      { value: '', label: '-- Tanpa Referensi Spesifik --' },
+      ...matchingOutbounds.map((o) => ({
+        value: o.id,
+        label: `${o.destination} (${o.qtyPcs} Pcs • ${formatDateWib(o.shippedAt)})`,
+        thumbnailSrc: (selMotif?.photoUrl || undefined) ?? selModel?.samplePhotoUrl,
+        thumbnailAlt: selMotif?.motifName ?? selModel?.modelName,
+        thumbnailColorHint: selMotif?.colorVariant,
+        thumbnailInitials: selModel?.modelCode,
+        showThumbnail: true,
+      })),
+    ],
+    [matchingOutbounds, selMotif, selModel]
   );
 
   return (
@@ -129,22 +146,21 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+              <label
+                htmlFor="fg-return-outbound"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
                 Referensi Kirim (Opsional)
               </label>
               <AloraSelect
+                id="fg-return-outbound"
                 value={selectedOutboundId}
                 onChange={(e) => onSelectOutbound(e.target.value)}
+                options={outboundOptions}
+                showSelectedThumbnail
                 aria-label="Referensi Kirim"
                 className="w-full min-w-0"
-              >
-                <option value="">Umum pada Batch Ini</option>
-                {matchingOutbounds.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.destination} ({o.qtyPcs} Pcs • {formatDateWib(o.shippedAt)})
-                  </option>
-                ))}
-              </AloraSelect>
+              />
             </div>
 
             <div>
@@ -188,6 +204,7 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
               <div className="flex min-w-0 items-center gap-2.5">
                 <EntityThumbnail
                   src={selModel?.samplePhotoUrl}
+                  fallbackSrc={selMotif?.photoUrl}
                   alt={selModel?.modelName ?? selectedBatch.spkId}
                   secondarySrc={selMotif?.photoUrl}
                   secondaryAlt={selMotif?.motifName}

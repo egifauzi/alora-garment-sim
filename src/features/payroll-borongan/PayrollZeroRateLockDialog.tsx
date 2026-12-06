@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertTriangle, Lock } from 'lucide-react';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
 import type { PayrollRangeSummary, UserProfile } from '../../types';
 import { formatRp, hasRoleCapability } from '../../utils/formatters';
 import type { ZeroRatePayrollInspection } from './payrollPageHelpers';
@@ -57,9 +57,6 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
 
   if (!open) return null;
 
-  const modelSummary = inspection.affectedModels
-    .map((m) => `${m.modelCode} — ${m.modelName} (${m.rowCount} baris)`)
-    .join(', ');
   const workerSummary = inspection.affectedWorkers
     .map((w) => `${w.workerCode} — ${w.workerName} (${w.rowCount} baris)`)
     .join(', ');
@@ -103,9 +100,26 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
                 {inspection.zeroRateRowCount} dari {unpaidSummary.rowIds.length} baris QC
               </dd>
             </div>
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
               <dt className="shrink-0 text-alora-muted">Model Terdampak</dt>
-              <dd className="text-right font-semibold tabular-nums text-[#14171A]">{modelSummary}</dd>
+              <dd className="flex flex-wrap gap-1.5 sm:justify-end">
+                {inspection.affectedModels.map((m) => (
+                  <span
+                    key={m.modelId}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border bg-white px-2 py-1 font-semibold tabular-nums text-[#14171A]"
+                  >
+                    <EntityThumbnail
+                      src={m.samplePhotoUrl}
+                      alt={m.modelName}
+                      fallbackCode={m.modelCode}
+                      size="xs"
+                    />
+                    <span>
+                      {m.modelCode} — {m.modelName} ({m.rowCount} baris)
+                    </span>
+                  </span>
+                ))}
+              </dd>
             </div>
             <div className="flex items-start justify-between gap-2">
               <dt className="shrink-0 text-alora-muted">Pekerja Terdampak</dt>

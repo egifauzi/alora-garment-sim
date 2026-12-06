@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertCircle, Edit3, X } from 'lucide-react';
-import { ConfirmDialog, NumericInput } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
 import type { ActionResult, UserProfile } from '../../types';
 import { formatRp } from '../../utils/formatters';
 
@@ -10,6 +10,8 @@ export interface RollPriceCorrectionTarget {
   arrivalDateLabel: string;
   rollIds: string[];
   currentPriceRp: number;
+  photoUrl?: string;
+  motifCode?: string;
 }
 
 interface RollPriceCorrectionModalProps {
@@ -126,9 +128,19 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
             )}
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
-              <div className="font-semibold text-[#14171A]">{target.label}</div>
-              <div className="mt-1 text-xs tabular-nums text-[#334155]">
-                Supplier: {target.supplierName} • Tgl Masuk: {target.arrivalDateLabel} • {target.rollIds.length} roll
+              <div className="flex items-start gap-2.5">
+                <EntityThumbnail
+                  src={target.photoUrl}
+                  alt={target.label}
+                  fallbackCode={target.motifCode}
+                  size="sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-[#14171A]">{target.label}</div>
+                  <div className="mt-1 text-xs tabular-nums text-[#334155]">
+                    Supplier: {target.supplierName} • Tgl Masuk: {target.arrivalDateLabel} • {target.rollIds.length} roll
+                  </div>
+                </div>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-alora-border pt-2">
                 <span className="text-alora-muted">Harga Lama / Yard</span>

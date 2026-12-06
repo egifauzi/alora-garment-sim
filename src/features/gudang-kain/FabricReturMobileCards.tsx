@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Printer, Truck } from 'lucide-react';
+import { CheckCircle2, FileText, Printer, Truck } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
@@ -22,9 +22,11 @@ interface KarantinaMobileListProps {
   showFinancials: boolean;
   currentUser: UserProfile | null;
   selectedRollIds: string[];
+  selectedCount?: number;
   lockedSupplier: string | null;
   isFiltered?: boolean;
   onToggleRoll: (rollId: string, supplierName: string) => void;
+  onCreateSj?: () => void;
 }
 
 export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
@@ -34,10 +36,30 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
   showFinancials,
   currentUser,
   selectedRollIds,
+  selectedCount,
   lockedSupplier,
   isFiltered = false,
   onToggleRoll,
+  onCreateSj,
 }) => {
+  const activeSelectedCount = selectedCount ?? selectedRollIds.length;
+  const stickySelectionBar =
+    canWrite && activeSelectedCount > 0 && onCreateSj ? (
+      <div className="sticky bottom-2 z-10 mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg border border-alora-border bg-white p-3 shadow-md">
+        <span className="text-xs font-semibold tabular-nums text-[#14171A]">
+          {activeSelectedCount} Roll dipilih
+        </span>
+        <button
+          type="button"
+          onClick={onCreateSj}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+        >
+          <FileText className="h-3.5 w-3.5 text-alora-gold" />
+          <span>Buat SJ Retur</span>
+        </button>
+      </div>
+    ) : null;
+
   if (rolls.length === 0) {
     return (
       <div className="p-4 md:hidden">
@@ -53,73 +75,77 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
               : 'Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar ini.'
           }
         />
+        {stickySelectionBar}
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-alora-border md:hidden">
-      {rolls.map((roll) => {
-        const motif = motifMap.get(roll.motifId);
-        const checked = selectedRollIds.includes(roll.id);
-        const disabledBySupplier =
-          Boolean(lockedSupplier) &&
-          lockedSupplier !== roll.supplierName &&
-          !checked;
+    <div className="md:hidden">
+      <div className="divide-y divide-alora-border">
+        {rolls.map((roll) => {
+          const motif = motifMap.get(roll.motifId);
+          const checked = selectedRollIds.includes(roll.id);
+          const disabledBySupplier =
+            Boolean(lockedSupplier) &&
+            lockedSupplier !== roll.supplierName &&
+            !checked;
 
-        const HeaderRowTag = canWrite ? 'label' : 'div';
+          const HeaderRowTag = canWrite ? 'label' : 'div';
 
-        return (
-          <div key={roll.id} className="space-y-2.5 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <HeaderRowTag className="flex items-start gap-2.5">
-                {canWrite ? (
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={disabledBySupplier}
-                    onChange={() => onToggleRoll(roll.id, roll.supplierName)}
-                    className="mt-0.5 h-5 w-5 rounded border-alora-border-strong"
+          return (
+            <div key={roll.id} className="space-y-2.5 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <HeaderRowTag className="flex items-start gap-2.5">
+                  {canWrite ? (
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={disabledBySupplier}
+                      onChange={() => onToggleRoll(roll.id, roll.supplierName)}
+                      className="mt-0.5 h-5 w-5 rounded border-alora-border-strong"
+                    />
+                  ) : null}
+                  <EntityThumbnail
+                    src={motif?.photoUrl}
+                    alt={motif?.motifName ?? roll.motifId}
+                    fallbackCode={motif?.motifCode}
+                    size="sm"
                   />
-                ) : null}
-                <EntityThumbnail
-                  src={motif?.photoUrl}
-                  alt={motif?.motifName ?? roll.motifId}
-                  fallbackCode={motif?.motifCode}
-                  size="sm"
-                />
-                <div>
-                  <div className="text-xs font-bold text-[#14171A]">
-                    <span className="font-mono">{roll.qrCode}</span> • <span className="tabular-nums">{padRollNum(roll.rollNumber)}</span>
+                  <div>
+                    <div className="text-xs font-bold text-[#14171A]">
+                      <span className="font-mono">{roll.qrCode}</span> • <span className="tabular-nums">{padRollNum(roll.rollNumber)}</span>
+                    </div>
+                    <div className="text-sm font-bold text-[#14171A]">
+                      {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
+                    </div>
+                    <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                   </div>
-                  <div className="text-sm font-bold text-[#14171A]">
-                    {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
-                  </div>
-                  <div className="text-xs text-[#334155]">{roll.supplierName}</div>
-                </div>
-              </HeaderRowTag>
-              <span className="text-sm font-bold tabular-nums text-alora-danger">
-                {formatQty(roll.yardReturned, 'Yd')}
-              </span>
-            </div>
+                </HeaderRowTag>
+                <span className="text-sm font-bold tabular-nums text-alora-danger">
+                  {formatQty(roll.yardReturned, 'Yd')}
+                </span>
+              </div>
 
-            <div className="rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
-              <div className="flex justify-between text-xs tabular-nums text-[#334155]">
-                <span>Awal: {formatQty(roll.yardInitial, 'Yd')}</span>
-                <span>Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}</span>
-              </div>
-              <div className="mt-1.5 font-medium text-[#14171A]">
-                Alasan: {roll.defectReason || 'Cacat kain di meja gelar'}
-              </div>
-              {showFinancials ? (
-                <div className="mt-1 font-semibold tabular-nums text-alora-navy">
-                  Nilai Klaim: {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
+              <div className="rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
+                <div className="flex justify-between text-xs tabular-nums text-[#334155]">
+                  <span>Awal: {formatQty(roll.yardInitial, 'Yd')}</span>
+                  <span>Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}</span>
                 </div>
-              ) : null}
+                <div className="mt-1.5 font-medium text-[#14171A]">
+                  Alasan: {roll.defectReason || 'Cacat kain di meja gelar'}
+                </div>
+                {showFinancials ? (
+                  <div className="mt-1 font-semibold tabular-nums text-alora-navy">
+                    Nilai Klaim: {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
+                  </div>
+                ) : null}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      {stickySelectionBar}
     </div>
   );
 };

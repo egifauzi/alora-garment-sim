@@ -11,6 +11,8 @@ interface FabricGrnFieldsGridProps {
   fabricRolls: FabricRoll[];
   fabricTypeId: string;
   onChangeFabricTypeId: (id: string) => void;
+  showNewType?: boolean;
+  newTypeFormId?: string;
   onToggleNewType: () => void;
   onOpenManageTypes: () => void;
   motifName: string;
@@ -40,6 +42,7 @@ const INPUT_CLS =
 
 export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   fabricTypes, fabricMotifs, fabricRolls, fabricTypeId, onChangeFabricTypeId,
+  showNewType = false, newTypeFormId = 'alora-new-fabric-type-form',
   onToggleNewType, onOpenManageTypes, motifName, onChangeMotifName, colorVariant,
   onChangeColorVariant, resolution, forceNewLot, onChangeForceNewLot, supplierName,
   onChangeSupplierName, rackLocation, onChangeRackLocation, minStockYards,
@@ -86,10 +89,12 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
+                aria-expanded={Boolean(showNewType)}
+                aria-controls={newTypeFormId}
                 onClick={onToggleNewType}
                 className="inline-flex min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-white"
               >
-                + Jenis Bahan Baru
+                {showNewType ? 'Tutup Jenis Bahan' : '+ Jenis Bahan Baru'}
               </button>
               <button
                 type="button"

@@ -46,6 +46,7 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
             type="button"
             onClick={() => onToggleMotifFilter(motif.id)}
             aria-pressed={isSelected}
+            aria-controls="alora-fabric-stock-table"
             className="alora-card-overlay-btn block w-full rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
           >
             <div className="flex items-center justify-between gap-2">

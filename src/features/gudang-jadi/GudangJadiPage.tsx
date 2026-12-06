@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, Clock, Coins, PackageCheck, QrCode, Truck } from 'lucide-react';
 import {
   FeedbackBanner,
@@ -9,6 +9,7 @@ import {
 } from '../../components/shared';
 import type { ThermalLabelItem } from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FinishedGoodsBatch, FinishedGoodsUnit } from '../../types';
 import {
@@ -55,6 +56,8 @@ export const GudangJadiPage: React.FC = () => {
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
   const [focusScanInSeq, setFocusScanInSeq] = useState(0);
   const [focusOutboundSeq, setFocusOutboundSeq] = useState(0);
+  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -65,17 +68,23 @@ export const GudangJadiPage: React.FC = () => {
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
 
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq });
+
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_jadi') return;
+    let shouldReveal = false;
     if (
       navIntent.subTab &&
       VALID_GUDANG_JADI_SUBTABS.has(navIntent.subTab as GudangJadiSubTab)
     ) {
       setSubTab(navIntent.subTab as GudangJadiSubTab);
+      shouldReveal = true;
     }
     if (navIntent.openScanner === 'fg_scan_in' && canWrite) {
       setSubTab('scan_masuk_uap');
       setAutoOpenScanInSeq((prev) => prev + 1);
+    } else if (shouldReveal) {
+      setSubTabRevealSeq((prev) => prev + 1);
     }
     clearNavIntent();
   }, [navIntent, canWrite, clearNavIntent]);
@@ -272,7 +281,10 @@ export const GudangJadiPage: React.FC = () => {
               role="tab"
               aria-selected={active}
               data-active={active ? 'true' : 'false'}
-              onClick={() => setSubTab(tab.id)}
+              onClick={() => {
+                setSubTab(tab.id);
+                setSubTabRevealSeq((prev) => prev + 1);
+              }}
               className="alora-subtab-btn"
             >
               <span>{tab.label}</span>
@@ -284,45 +296,47 @@ export const GudangJadiPage: React.FC = () => {
         })}
       </div>
 
-      {subTab === 'stok_ready' ? (
-        <FgStockScanInTab
-          viewMode="ready_stock"
-          canWrite={canWrite}
-          canPrintQr={canPrintQr}
-          onNotify={handleNotify}
-          onPrintBatch={handlePrintBatch}
-          onPrintUnits={handlePrintUnits}
-        />
-      ) : null}
-
-      {subTab === 'scan_masuk_uap' ? (
-        <FgStockScanInTab
-          viewMode="scan_in"
-          canWrite={canWrite}
-          canPrintQr={canPrintQr}
-          autoOpenScanInSeq={autoOpenScanInSeq}
-          focusPanelSeq={focusScanInSeq}
-          onNotify={handleNotify}
-          onPrintBatch={handlePrintBatch}
-          onPrintUnits={handlePrintUnits}
-        />
-      ) : null}
-
-      {subTab === 'pengiriman' ? (
-        <div key="pengiriman" className="alora-surface-enter">
-          <FgOutboundTab
+      <div ref={subTabPanelRef} className="scroll-mt-28">
+        {subTab === 'stok_ready' ? (
+          <FgStockScanInTab
+            viewMode="ready_stock"
             canWrite={canWrite}
-            focusPanelSeq={focusOutboundSeq}
+            canPrintQr={canPrintQr}
             onNotify={handleNotify}
+            onPrintBatch={handlePrintBatch}
+            onPrintUnits={handlePrintUnits}
           />
-        </div>
-      ) : null}
+        ) : null}
 
-      {subTab === 'retur_pelanggan' ? (
-        <div key="retur_pelanggan" className="alora-surface-enter">
-          <FgCustomerReturnTab canWrite={canWrite} onNotify={handleNotify} />
-        </div>
-      ) : null}
+        {subTab === 'scan_masuk_uap' ? (
+          <FgStockScanInTab
+            viewMode="scan_in"
+            canWrite={canWrite}
+            canPrintQr={canPrintQr}
+            autoOpenScanInSeq={autoOpenScanInSeq}
+            focusPanelSeq={focusScanInSeq}
+            onNotify={handleNotify}
+            onPrintBatch={handlePrintBatch}
+            onPrintUnits={handlePrintUnits}
+          />
+        ) : null}
+
+        {subTab === 'pengiriman' ? (
+          <div key="pengiriman" className="alora-surface-enter">
+            <FgOutboundTab
+              canWrite={canWrite}
+              focusPanelSeq={focusOutboundSeq}
+              onNotify={handleNotify}
+            />
+          </div>
+        ) : null}
+
+        {subTab === 'retur_pelanggan' ? (
+          <div key="retur_pelanggan" className="alora-surface-enter">
+            <FgCustomerReturnTab canWrite={canWrite} onNotify={handleNotify} />
+          </div>
+        ) : null}
+      </div>
 
       {canPrintQr && (
         <ThermalLabelModal

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { History, Printer } from 'lucide-react';
+import { History, Printer, X } from 'lucide-react';
 import {
   AloraSelect,
   EmptyState,
@@ -15,6 +15,7 @@ import { formatDateWib, formatRp } from '../../utils/formatters';
 const PAYROLL_RUNS_PAGE_STEP = 25;
 
 interface QuickAddWorkerFormProps {
+  formRef?: React.Ref<HTMLFormElement>;
   workers: Worker[];
   onUpsertWorker: (params: {
     id?: string;
@@ -25,12 +26,15 @@ interface QuickAddWorkerFormProps {
     phone: string;
     isActive?: boolean;
   }) => ActionResult<Worker>;
+  onCancel?: () => void;
   onDone: (res: ActionResult<unknown>) => void;
 }
 
 export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
+  formRef,
   workers,
   onUpsertWorker,
+  onCancel,
   onDone,
 }) => {
   const [workerType, setWorkerType] = useState<WorkerType>('penjahit_internal');
@@ -64,76 +68,99 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
 
   return (
     <form
+      id="alora-quick-add-worker"
+      ref={formRef}
+      aria-labelledby="alora-quick-worker-heading"
       onSubmit={handleSubmit}
-      className="alora-surface-enter grid items-end gap-3 rounded-xl border border-alora-border bg-alora-linen p-4 sm:grid-cols-2 lg:grid-cols-6"
+      className="alora-surface-enter scroll-mt-28 space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4"
     >
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
-          Kode Pekerja
-        </label>
-        <input
-          type="text"
-          required
-          placeholder="JHT-004"
-          value={workerCode}
-          onChange={(e) => {
-            setWorkerCode(e.target.value.toUpperCase());
-            setCodeManuallyEdited(true);
-          }}
-          className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase"
-        />
+      <div className="flex items-center justify-between gap-2">
+        <h3 id="alora-quick-worker-heading" className="text-xs font-bold tracking-[0.01em] text-alora-navy">
+          Tambah Pekerja Borongan Baru
+        </h3>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-[#334155] hover:bg-alora-stone hover:text-[#14171A]"
+          >
+            <X className="h-3.5 w-3.5" /> Batal
+          </button>
+        )}
       </div>
-      <div className="sm:col-span-2">
-        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
-          Nama Lengkap / Mitra CMT
-        </label>
-        <input
-          type="text"
-          required
-          placeholder="Nama penjahit atau CMT"
-          value={workerName}
-          onChange={(e) => setWorkerName(e.target.value)}
-          className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
-        />
-      </div>
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
-          Kategori Pekerja
-        </label>
-        <AloraSelect
-          value={workerType}
-          onChange={(e) => {
-            const nextType = e.target.value as WorkerType;
-            setWorkerType(nextType);
-            if (!codeManuallyEdited) {
-              setWorkerCode(suggestNextWorkerCode(workers, nextType));
-            }
-          }}
-          aria-label="Kategori Pekerja"
-          className="w-full min-w-0 font-medium"
+
+      <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div>
+          <label htmlFor="alora-quick-worker-code" className="mb-1 block text-xs font-semibold text-[#14171A]">
+            Kode Pekerja
+          </label>
+          <input
+            id="alora-quick-worker-code"
+            type="text"
+            required
+            placeholder="JHT-004"
+            value={workerCode}
+            onChange={(e) => {
+              setWorkerCode(e.target.value.toUpperCase());
+              setCodeManuallyEdited(true);
+            }}
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="alora-quick-worker-name" className="mb-1 block text-xs font-semibold text-[#14171A]">
+            Nama Lengkap / Mitra CMT
+          </label>
+          <input
+            id="alora-quick-worker-name"
+            type="text"
+            required
+            placeholder="Nama penjahit atau CMT"
+            value={workerName}
+            onChange={(e) => setWorkerName(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+            Kategori Pekerja
+          </label>
+          <AloraSelect
+            value={workerType}
+            onChange={(e) => {
+              const nextType = e.target.value as WorkerType;
+              setWorkerType(nextType);
+              if (!codeManuallyEdited) {
+                setWorkerCode(suggestNextWorkerCode(workers, nextType));
+              }
+            }}
+            aria-label="Kategori Pekerja"
+            className="w-full min-w-0 font-medium"
+          >
+            <option value="penjahit_internal">Penjahit Internal</option>
+            <option value="cmt_maklon">CMT Maklon</option>
+            <option value="operator_kancing">Operator Kancing</option>
+          </AloraSelect>
+        </div>
+        <div>
+          <label htmlFor="alora-quick-worker-group" className="mb-1 block text-xs font-semibold text-[#14171A]">
+            Blok / Mandor
+          </label>
+          <input
+            id="alora-quick-worker-group"
+            type="text"
+            value={mandorGroup}
+            onChange={(e) => setMandorGroup(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
+          />
+        </div>
+        <button
+          type="submit"
+          className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
         >
-          <option value="penjahit_internal">Penjahit Internal</option>
-          <option value="cmt_maklon">CMT Maklon</option>
-          <option value="operator_kancing">Operator Kancing</option>
-        </AloraSelect>
+          Simpan Pekerja
+        </button>
       </div>
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
-          Blok / Mandor
-        </label>
-        <input
-          type="text"
-          value={mandorGroup}
-          onChange={(e) => setMandorGroup(e.target.value)}
-          className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
-        />
-      </div>
-      <button
-        type="submit"
-        className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-      >
-        Simpan Pekerja
-      </button>
     </form>
   );
 };
