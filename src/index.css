@@ -47,6 +47,11 @@
   --color-alora-info: #23436E;
   --color-alora-info-hover: #193357;
   --color-alora-info-ink: #122642;
+
+  --color-alora-neutral-bg: #E5E0D5;
+  --color-alora-neutral-border: #928A7A;
+  --color-alora-neutral-ink: #14171A;
+  --color-alora-planned: #526071;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
   --font-editorial: "Cormorant Garamond", Georgia, serif;
@@ -274,7 +279,7 @@ input[type="number"] {
 @keyframes aloraToastEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, -8px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;

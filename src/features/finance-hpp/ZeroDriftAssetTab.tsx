@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Printer, Scale } from 'lucide-react';
+import { CheckCircle2, Printer, Recycle, Scale, Wallet, Wrench } from 'lucide-react';
 import { MetricCard, StatusBadge } from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import type {
@@ -148,28 +148,28 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#334155]">
+                <span className="text-xs font-bold uppercase tracking-wider text-alora-muted">
                   Total Biaya Masuk ke SPK
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-alora-navy">
+                <span className="font-mono text-sm font-bold tabular-nums text-[#14171A]">
                   {formatRp(display.totalSpkInputsRp, currentUser)}
                 </span>
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#334155]">1. Kain Keluar ke SPK</dt>
+                  <dt className="text-alora-muted">1. Kain Keluar ke SPK</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inGrossKainRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#334155]">2. Pemakaian Aksesoris Bersih SPK</dt>
+                  <dt className="text-alora-muted">2. Pemakaian Aksesoris Bersih SPK</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inNetAccRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#334155]">3. Upah Borongan Lolos QC</dt>
+                  <dt className="text-alora-muted">3. Upah Borongan Lolos QC</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inLaborRp, currentUser)}
                   </dd>
@@ -179,7 +179,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#334155]">
+                <span className="text-xs font-bold uppercase tracking-wider text-alora-muted">
                   Total Posisi Persediaan &amp; HPP SPK
                 </span>
                 <span className="font-mono text-sm font-bold tabular-nums text-alora-success-ink">
@@ -188,19 +188,19 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#334155]">1. Klaim Retur Kain Cacat</dt>
+                  <dt className="text-alora-muted">1. Klaim Retur Kain Cacat</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.quarantineClaimRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#334155]">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
+                  <dt className="text-alora-muted">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.wipAssetRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#334155]">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
+                  <dt className="text-alora-muted">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
                   <dd className="font-mono font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.fgAssetRp + display.shippedCogsRp, currentUser)}
                   </dd>
@@ -278,30 +278,34 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         </div>
       </section>
 
-      <div className="alora-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="Kebutuhan Umum Lantai"
           value={formatRp(report.unallocatedFloorSuppliesRp, currentUser)}
           sublabel="Jarum, oli & perlengkapan rutin"
-          accent="slate"
+          accent="neutral"
+          icon={<Wrench className="h-4 w-4" />}
         />
         <MetricCard
           label="Penjualan Perca / Majun"
           value={formatRp(report.wasteMajunSoldRevenueRp, currentUser)}
           sublabel={`Terjual ${formatQty(soldWasteKg, 'kg')} • Sisa ${formatQty(storedWasteKg, 'kg')}`}
           accent="emerald"
+          icon={<Recycle className="h-4 w-4" />}
         />
         <MetricCard
           label="Upah QC Belum Dibayar"
           value={formatRp(report.unpaidPayrollLiabilityRp, currentUser)}
           sublabel="Siap direkap pada menu Payroll"
-          accent={report.unpaidPayrollLiabilityRp > 0 ? 'gold' : 'slate'}
+          accent={report.unpaidPayrollLiabilityRp > 0 ? 'gold' : 'neutral'}
+          icon={<Wallet className="h-4 w-4" />}
         />
         <MetricCard
           label="Upah QC Sudah Lunas"
           value={formatRp(report.paidPayrollDisbursedRp, currentUser)}
           sublabel="Terkunci pada riwayat pembayaran"
           accent="navy"
+          icon={<CheckCircle2 className="h-4 w-4" />}
         />
       </div>
 

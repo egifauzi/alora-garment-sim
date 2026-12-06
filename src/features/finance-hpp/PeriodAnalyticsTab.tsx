@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Calendar, RotateCcw } from 'lucide-react';
+import { BarChart3, Calendar, Coins, Recycle, RotateCcw, TrendingUp, Truck } from 'lucide-react';
 import { EmptyState, MetricCard, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
@@ -209,30 +209,34 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
         />
       </section>
 
-      <div className="alora-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="Total Pcs Terkirim"
           value={formatQty(totalShippedPcs, 'pcs')}
           sublabel={`${filteredOutbounds.length} pengiriman barang jadi`}
           accent="navy"
+          icon={<Truck className="h-4 w-4" />}
         />
         <MetricCard
           label="Estimasi Omzet Kotor"
           value={formatRp(totalEstRevenueRp, currentUser)}
           sublabel="Berdasarkan harga jual model"
           accent="gold"
+          icon={<TrendingUp className="h-4 w-4" />}
         />
         <MetricCard
           label="HPP Barang Terkirim"
           value={formatRp(totalEstCogsRp, currentUser)}
           sublabel="Beban pokok unit keluar"
-          accent="slate"
+          accent="neutral"
+          icon={<Coins className="h-4 w-4" />}
         />
         <MetricCard
           label="Penjualan Perca / Majun"
           value={formatRp(periodReport.wasteMajunSoldRevenueRp, currentUser)}
           sublabel="Kas masuk penjualan sisa potong"
           accent="emerald"
+          icon={<Recycle className="h-4 w-4" />}
         />
       </div>
 

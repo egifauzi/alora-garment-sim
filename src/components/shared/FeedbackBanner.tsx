@@ -35,7 +35,7 @@ export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({
     : 'text-alora-danger-ink hover:bg-alora-danger-badge';
 
   const bannerNode = (
-    <div className="pointer-events-none fixed top-4 right-4 left-4 z-[80] sm:left-auto sm:w-full sm:max-w-md print:hidden">
+    <div className="pointer-events-none fixed bottom-[4.25rem] left-1/2 z-[80] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 md:bottom-5 print:hidden">
       <div
         role={isOk ? 'status' : 'alert'}
         aria-live={isOk ? 'polite' : 'assertive'}

@@ -109,7 +109,7 @@ export const SpkKoordinatorPage: React.FC = () => {
       <MinStockBannerDrawer alerts={minStockAlerts} />
 
       {/* Physical KPI Strip */}
-      <div className="alora-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <MetricCard
           label="SPK Aktif"
           value={`${summary.activeSpks}`}
@@ -121,7 +121,7 @@ export const SpkKoordinatorPage: React.FC = () => {
           label="Hasil Cutting"
           value={formatQty(summary.totalCutPcs, 'Pcs')}
           sublabel={`Jahit: ${formatQty(summary.totalSewnNet, 'Pcs')}`}
-          accent="slate"
+          accent="neutral"
           icon={<Scissors className="h-4 w-4" />}
         />
         <MetricCard

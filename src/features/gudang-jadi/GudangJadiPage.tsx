@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { QrCode, Truck } from 'lucide-react';
+import { Boxes, Clock, Coins, PackageCheck, QrCode, Truck } from 'lucide-react';
 import {
   FeedbackBanner,
   MetricCard,
@@ -202,18 +202,21 @@ export const GudangJadiPage: React.FC = () => {
           value={formatQty(stats.gradeAPcs, 'Pcs')}
           sublabel="Selesai uap & masuk rak"
           accent="navy"
+          icon={<PackageCheck className="h-4 w-4" />}
         />
         <MetricCard
           label="Stok Grade B"
           value={formatQty(stats.gradeBPcs, 'Pcs')}
           sublabel="Terpisah dari stok utama"
-          accent={stats.gradeBPcs > 0 ? 'gold' : 'slate'}
+          accent={stats.gradeBPcs > 0 ? 'gold' : 'neutral'}
+          icon={<Boxes className="h-4 w-4" />}
         />
         <MetricCard
           label="Menunggu Scan Masuk"
           value={formatQty(stats.totalPendingScanIn, 'Pcs')}
           sublabel="Dari bagian uap ke rak"
           accent={stats.totalPendingScanIn > 0 ? 'danger' : 'emerald'}
+          icon={<Clock className="h-4 w-4" />}
         />
         {showFinancials ? (
           <MetricCard
@@ -221,7 +224,7 @@ export const GudangJadiPage: React.FC = () => {
             value={formatRp(displayBuckets.fgAssetRp, currentUser)}
             sublabel="Total Grade A & Grade B"
             accent="gold"
-            className="col-span-2 sm:col-span-1"
+            icon={<Coins className="h-4 w-4" />}
           />
         ) : (
           <MetricCard
@@ -229,6 +232,7 @@ export const GudangJadiPage: React.FC = () => {
             value={formatQty(stats.totalOutboundPcs, 'Pcs')}
             sublabel={`${outboundLogs.length} pengiriman tercatat`}
             accent="emerald"
+            icon={<Truck className="h-4 w-4" />}
           />
         )}
       </div>

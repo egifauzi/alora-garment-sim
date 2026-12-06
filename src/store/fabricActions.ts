@@ -51,13 +51,13 @@ export function applyAddFabricType(
   const cleanCode = code.trim().toUpperCase();
   const cleanName = name.trim();
   if (!cleanCode && !cleanName) {
-    return { ok: false, message: 'Kode dan nama jenis kain wajib diisi.' };
+    return { ok: false, message: 'Kode dan nama jenis bahan wajib diisi.' };
   }
   if (!cleanCode) {
-    return { ok: false, message: 'Kode jenis kain wajib diisi.' };
+    return { ok: false, message: 'Kode jenis bahan wajib diisi.' };
   }
   if (!cleanName) {
-    return { ok: false, message: 'Nama jenis kain wajib diisi.' };
+    return { ok: false, message: 'Nama jenis bahan wajib diisi.' };
   }
   const duplicate = state.fabricTypes.find(
     (item) => item.code.trim().toUpperCase() === cleanCode

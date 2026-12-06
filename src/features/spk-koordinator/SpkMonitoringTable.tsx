@@ -42,7 +42,7 @@ const STATUS_BADGE_MAP: Record<
 };
 
 const STATUS_BORDER_MAP: Record<SpkStatus, string> = {
-  planned: 'border-l-[#64748B]',
+  planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
   completed: 'border-l-alora-success',

@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ConfirmDialog, FeedbackBanner } from '../../components/shared';
+import { SpkMotifRowsEditor } from '../../features/spk-koordinator/SpkMotifRowsEditor';
 import { createBlankAloraState, createInitialAloraState } from '../../data/seedIndex';
 import { applyAdminAndPayrollHelpers } from '../../store/adminAndPayrollActions';
 import {
@@ -170,11 +171,11 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
     it('returns field-specific messages for applyAddFabricType', () => {
       const state0 = createBlankAloraState();
       expect(applyAddFabricType(state0, ' ', ' '))
-        .toEqual({ ok: false, message: 'Kode dan nama jenis kain wajib diisi.' });
+        .toEqual({ ok: false, message: 'Kode dan nama jenis bahan wajib diisi.' });
       expect(applyAddFabricType(state0, '', 'Rayon Twill'))
-        .toEqual({ ok: false, message: 'Kode jenis kain wajib diisi.' });
+        .toEqual({ ok: false, message: 'Kode jenis bahan wajib diisi.' });
       expect(applyAddFabricType(state0, 'RYN', '   '))
-        .toEqual({ ok: false, message: 'Nama jenis kain wajib diisi.' });
+        .toEqual({ ok: false, message: 'Nama jenis bahan wajib diisi.' });
     });
   });
 
@@ -317,6 +318,28 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
         React.createElement(FeedbackBanner, { feedback: null, onDismiss: () => {} })
       );
       expect(emptyHtml).toBe('');
+    });
+
+    it('renders explicit non-blocking plan guidance in SpkMotifRowsEditor when target exceeds rack stock', () => {
+      const state0 = createInitialAloraState();
+      const motif = state0.fabricMotifs[0];
+      const stats = new Map([[motif.id, { inStockRolls: 2, inStockYards: 180, pendingRolls: 0, fabricName: 'Rayon Twill' }]]);
+      const html = renderToStaticMarkup(
+        React.createElement(SpkMotifRowsEditor, {
+          activeMotifs: [motif],
+          motifRows: [{ rowKey: 'r1', motifId: motif.id, targetRolls: 3 }],
+          motifStockStats: stats,
+          totalTargetRolls: 3,
+          onAddRow: () => {},
+          onChangeMotif: () => {},
+          onChangeTargetRolls: () => {},
+          onRemoveRow: () => {},
+        })
+      );
+      expect(html).toContain('Target melebihi stok rak (');
+      expect(html).toContain('>2</span> roll tersedia)');
+      expect(html).toContain('SPK tetap dapat diterbitkan sebagai rencana');
+      expect(html).toContain('kontrol stok berlaku saat scan-out rak.');
     });
   });
 

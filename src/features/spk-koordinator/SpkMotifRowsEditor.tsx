@@ -171,8 +171,12 @@ export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
                 </div>
               </div>
               {overStock && (
-                <div className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[11px] font-medium text-alora-warning-ink md:col-span-12">
-                  Target melebihi stok rak: {stat.inStockRolls} roll tersedia
+                <div
+                  role="status"
+                  className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[11px] leading-snug font-medium text-alora-warning-ink md:col-span-12"
+                >
+                  Target melebihi stok rak (<span className="font-mono font-semibold tabular-nums">{stat.inStockRolls}</span> roll tersedia) —{' '}
+                  <strong className="font-semibold">SPK tetap dapat diterbitkan sebagai rencana</strong>; kontrol stok berlaku saat scan-out rak.
                 </div>
               )}
             </div>

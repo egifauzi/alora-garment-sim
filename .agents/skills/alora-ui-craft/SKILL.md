@@ -11,8 +11,16 @@ Activate this skill when creating or editing layouts, tables, forms, modals, das
 - **Canvas & Surfaces**: Warm Stone `#EAE6DD` (`bg-alora-stone`) and Linen `#F5F3EC` (`bg-alora-linen`).
 - **Primary Brand & Chrome**: Alora Deep Navy `#0B1D3A` (`bg-alora-navy`, `text-white`).
 - **Executive & Crest Accent**: Brushed Gold `#B5895A` / `#D4AF7A` (`text-alora-gold`, `text-alora-gold-light`) — reserved for `<AloraLogo />`, active navigation border, and Owner/Finance executive accents.
+- **Neutral & Planned Status Tokens**: Derived strictly from the Warm Stone & Muted Navy scale (`--color-alora-neutral-bg: #E5E0D5`, `--color-alora-neutral-border: #928A7A`, `--color-alora-neutral-ink: #14171A`, `--color-alora-planned: #526071`). Use `StatusBadge` `tone="neutral"`, `MetricCard` `accent="neutral"`, and `border-l-alora-planned`; never revert to raw Tailwind slate (`#64748B`, `#94A3B8`, `#E2E8F0`).
 - **Data Tables & Forms**: Crisp solid `#FFFFFF` background, `1px solid #C8C1B2` (`border-alora-border`), interactive fields `#928A7A` (`border-alora-border-strong`), `rounded-xl`, calibrated navy-tinted `shadow-2xs`. Never put blur behind dense data tables or form inputs.
 - **Typography**: `Cormorant Garamond` (`.font-editorial`) for brand/executive headings, `Plus Jakarta Sans` (`.font-display`) for section titles, `Inter` for controls, and `JetBrains Mono` (`font-mono tabular-nums`) mandatory on all codes, quantities, and Rupiah columns.
+
+## 3-Tier Summary Stat Card Rule (No 4th Ad-Hoc Pattern)
+Summary statistics must use ONLY one of these three calibrated patterns based on parent surface:
+1. **Tier 1 — Module Summary KPI Strip (on `bg-alora-stone` `#EAE6DD`)**: Always render `<MetricCard />` (`#FFFFFF`, `1px solid #C8C1B2` `border-alora-border`, `border-l-[3px]` semantic accent, top-right `h-4 w-4` Lucide `icon`, `font-mono tabular-nums` value, concise `sublabel`) on desktop across all modules, paired with compact 4-across strips (`grid-cols-4 divide-x divide-alora-border`) inside `md:hidden` mobile entity cards where applicable.
+2. **Tier 2 — Nested Stage / Balance Breakdown (inside a `#FFFFFF` Section Card)**: Always use `bg-alora-linen` (`#F5F3EC`) + `border-alora-border` sub-cards (`#14171A` mono tabular numbers + `text-alora-muted` labels) to prevent `1.00:1` white-on-white flattening — strictly reserved for sequential multi-stage pipeline diagrams (`ProductionFlowInfographic` `01 -> 05`) and nested reconciliation balances (`ZeroDriftAssetTab`).
+3. **Tier 3 — Executive Dark-Navy Hero Pillars**: `.alora-glass-dark` strictly inside `#0B1D3A` `ExecutiveAssetBanner`.
+Never invent a 4th ad-hoc summary stat card pattern or omit `<MetricCard />` icons on module KPI strips.
 
 ## Calibrated 4-Surface Atelier Glass & Motion Choreography
 Use ONLY the semantic optical classes defined in `src/index.css` (which include specular rim masking, subtle noise, `@supports`, `prefers-reduced-transparency`, `prefers-reduced-motion`, and `@media print` fallbacks):

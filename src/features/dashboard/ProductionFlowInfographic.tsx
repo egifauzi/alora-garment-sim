@@ -87,7 +87,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
             const cardInner = (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-[#7A5326]">
+                  <span className="font-mono text-[11px] font-bold text-alora-gold-ink">
                     TAHAP {stage.stepNum}
                   </span>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light sm:h-9 sm:w-9">
@@ -95,11 +95,11 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                   </span>
                 </div>
                 <div className="mt-2 text-xs font-bold text-[#14171A] sm:mt-2.5">{stage.label}</div>
-                <div className="mt-1 font-mono text-lg font-extrabold tabular-nums text-alora-navy sm:text-xl">
+                <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#14171A] sm:text-xl">
                   {stage.value}
-                  <span className="text-xs font-semibold text-[#334155]">{stage.suffix}</span>
+                  <span className="text-xs font-semibold text-alora-muted">{stage.suffix}</span>
                 </div>
-                <div className="mt-1 text-[11px] leading-snug text-[#334155] sm:mt-1.5">
+                <div className="mt-1 text-[11px] leading-snug text-alora-muted sm:mt-1.5">
                   {stage.sublabel}
                 </div>
               </>

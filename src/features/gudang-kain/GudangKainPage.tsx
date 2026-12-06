@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { QrCode } from 'lucide-react';
+import { AlertTriangle, Clock, Coins, Layers, QrCode, RotateCcw } from 'lucide-react';
 import {
   FeedbackBanner,
   MetricCard,
@@ -143,18 +143,21 @@ export const GudangKainPage: React.FC = () => {
           value={`${stats.inStockCount} Roll`}
           sublabel={`${formatQty(stats.inStockYards, 'Yard')} siap pakai`}
           accent="navy"
+          icon={<Layers className="h-4 w-4" />}
         />
         <MetricCard
           label="Menunggu Scan Masuk"
           value={`${stats.pendingCount} Roll`}
           sublabel={`${formatQty(stats.pendingYards, 'Yard')} baru tiba`}
-          accent={stats.pendingCount > 0 ? 'gold' : 'slate'}
+          accent={stats.pendingCount > 0 ? 'gold' : 'neutral'}
+          icon={<Clock className="h-4 w-4" />}
         />
         <MetricCard
           label="Karantina Retur"
           value={`${stats.karantinaCount} Roll`}
           sublabel={`${formatQty(stats.karantinaYards, 'Yard')} klaim supplier`}
           accent={stats.karantinaCount > 0 ? 'danger' : 'emerald'}
+          icon={<RotateCcw className="h-4 w-4" />}
         />
         {showFinancials ? (
           <MetricCard
@@ -162,7 +165,7 @@ export const GudangKainPage: React.FC = () => {
             value={formatRp(valuationReport.rawFabricInStockRp, currentUser)}
             sublabel="Berdasarkan harga beli roll"
             accent="gold"
-            className="col-span-2 sm:col-span-1"
+            icon={<Coins className="h-4 w-4" />}
           />
         ) : (
           <MetricCard
@@ -170,6 +173,7 @@ export const GudangKainPage: React.FC = () => {
             value={`${stats.kainAlertCount} Motif`}
             sublabel="Di bawah batas minimum"
             accent={stats.kainAlertCount > 0 ? 'danger' : 'emerald'}
+            icon={<AlertTriangle className="h-4 w-4" />}
           />
         )}
       </div>

@@ -176,7 +176,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
         if (row.targetRolls <= avail) return [];
         const mCode = activeMotifs.find((m) => m.id === row.motifId)?.motifCode ?? row.motifId;
         return [
-          `Target melebihi stok rak pada ${mCode}: target ${row.targetRolls} roll, tersedia ${avail} roll di rak.`,
+          `Target melebihi stok rak pada ${mCode} (target ${row.targetRolls} roll, tersedia ${avail} roll) — SPK tetap dapat diterbitkan sebagai rencana; kontrol stok berlaku saat scan-out rak.`,
         ];
       }),
     [motifRows, motifStockStats, activeMotifs]

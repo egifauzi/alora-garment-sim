@@ -37,7 +37,7 @@ const SPK_STATUS_BADGE: Record<SpkStatus, { label: string; tone: BadgeTone }> = 
 };
 
 const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
-  planned: 'border-l-[#64748B]',
+  planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
   completed: 'border-l-alora-success',

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDownUp, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 'lucide-react';
 import {
   AloraSelect,
   EntityThumbnail,
@@ -140,18 +140,21 @@ export const AksesorisPage: React.FC = () => {
           value={`${inventoryItems.length} Item`}
           sublabel="Benang, kancing, label & jarum"
           accent="navy"
+          icon={<Package className="h-4 w-4" />}
         />
         <MetricCard
           label="Barang Stok Menipis"
           value={`${criticalCount} Item`}
           sublabel="Perlu pengajuan pembelian"
           accent={criticalCount > 0 ? 'danger' : 'emerald'}
+          icon={<AlertTriangle className="h-4 w-4" />}
         />
         <MetricCard
           label="Riwayat Mutasi"
           value={`${inventoryTransactions.length} Catatan`}
           sublabel="Masuk, keluar, retur & opname"
-          accent="slate"
+          accent="neutral"
+          icon={<ArrowDownUp className="h-4 w-4" />}
         />
         {showFinancials ? (
           <MetricCard
@@ -159,7 +162,7 @@ export const AksesorisPage: React.FC = () => {
             value={formatRp(valuationReport.accessoriesInStockRp, currentUser)}
             sublabel="Nilai persediaan gudang"
             accent="gold"
-            className="col-span-2 sm:col-span-1"
+            icon={<Coins className="h-4 w-4" />}
           />
         ) : (
           <MetricCard
@@ -167,6 +170,7 @@ export const AksesorisPage: React.FC = () => {
             value={`${spkAllocationCount} Kali`}
             sublabel="Alokasi seri produksi"
             accent="emerald"
+            icon={<ClipboardList className="h-4 w-4" />}
           />
         )}
       </div>

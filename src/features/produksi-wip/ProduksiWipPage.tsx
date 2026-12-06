@@ -169,7 +169,7 @@ export const ProduksiWipPage: React.FC = () => {
       </div>
 
       {/* Physical Floor KPI Strip */}
-      <div className="alora-stagger grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         <MetricCard
           label="Meja Gelar"
           value={`${floorMetrics.rollsAtCutting} Roll`}
@@ -181,7 +181,7 @@ export const ProduksiWipPage: React.FC = () => {
           label="Sisa Kuota Bagi"
           value={formatQty(floorMetrics.unallocatedSewingPcs, 'Pcs')}
           sublabel="Belum dibagi jahit"
-          accent="slate"
+          accent="neutral"
           icon={<Shirt className="h-4 w-4" />}
         />
         <MetricCard
@@ -202,7 +202,7 @@ export const ProduksiWipPage: React.FC = () => {
           label="Retur Pelanggan"
           value={`${floorMetrics.pendingReturnQcCount}`}
           sublabel="Menunggu QC"
-          accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'slate'}
+          accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'neutral'}
           icon={<RotateCcw className="h-4 w-4" />}
           className="col-span-2 lg:col-span-1"
         />

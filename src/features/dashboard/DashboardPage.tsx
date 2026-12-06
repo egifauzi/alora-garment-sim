@@ -176,7 +176,7 @@ export const DashboardPage: React.FC = () => {
           label="Karantina Retur"
           value={`${stats.quarantineRollCount} Roll`}
           sublabel={`${formatQty(stats.quarantineYards, 'yd')} kain cacat`}
-          accent={stats.quarantineRollCount > 0 ? 'danger' : 'slate'}
+          accent={stats.quarantineRollCount > 0 ? 'danger' : 'neutral'}
           icon={<RotateCcw className="h-4 w-4" />}
         />
         <MetricCard

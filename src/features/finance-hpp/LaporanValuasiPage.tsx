@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { BarChart3, Lock, Scale, SlidersHorizontal } from 'lucide-react';
-import { FeedbackBanner } from '../../components/shared';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BarChart3, Boxes, Coins, Layers, Lock, Scale, SlidersHorizontal } from 'lucide-react';
+import { FeedbackBanner, MetricCard } from '../../components/shared';
+import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
-import { canViewFinancials } from '../../utils/formatters';
+import { canViewFinancials, formatRp } from '../../utils/formatters';
 import { ModelTariffAndSpkHppTab } from './ModelTariffAndSpkHppTab';
 import { PeriodAnalyticsTab } from './PeriodAnalyticsTab';
 import { ZeroDriftAssetTab } from './ZeroDriftAssetTab';
@@ -66,6 +67,11 @@ export const LaporanValuasiPage: React.FC = () => {
     return () => window.cancelAnimationFrame(rafId);
   }, [scrollPendingSeq, subTab]);
 
+  const displayBuckets = useMemo(
+    () => getReconciledAssetDisplayBuckets(valuationReport),
+    [valuationReport]
+  );
+
   if (!currentUser || !canViewFinancials(currentUser)) {
     return (
       <div className="rounded-2xl border border-alora-border bg-white p-6">
@@ -103,6 +109,13 @@ export const LaporanValuasiPage: React.FC = () => {
     { id: 'analitik_periode', label: 'Tren & Produk Terlaris', icon: BarChart3 },
   ];
 
+  const isBalanced = Math.abs(valuationReport.conservationDriftExactRp) < 0.01;
+  const materialAndAccRp =
+    displayBuckets.fabricAssetRp +
+    displayBuckets.quarantineClaimRp +
+    displayBuckets.accAssetRp;
+  const wipAndFgRp = displayBuckets.wipAssetRp + displayBuckets.fgAssetRp;
+
   return (
     <div className="space-y-5">
       <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
@@ -113,6 +126,38 @@ export const LaporanValuasiPage: React.FC = () => {
         <p className="alora-type-caption mt-1">
           Rekonsiliasi nilai persediaan tanpa selisih, konfirmasi faktur kain, tarif model, serta tren produk terlaris.
         </p>
+      </div>
+
+      {/* Top-Level Financial KPI Strip */}
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <MetricCard
+          label="Total Aset Pabrik"
+          value={formatRp(displayBuckets.totalFactoryAssetRp, currentUser)}
+          sublabel="Persediaan aktif & klaim supplier"
+          accent="navy"
+          icon={<Coins className="h-4 w-4" />}
+        />
+        <MetricCard
+          label="Kain & Bahan Pembantu"
+          value={formatRp(materialAndAccRp, currentUser)}
+          sublabel="Kain rak, klaim & aksesoris"
+          accent="neutral"
+          icon={<Layers className="h-4 w-4" />}
+        />
+        <MetricCard
+          label="WIP & Barang Jadi"
+          value={formatRp(wipAndFgRp, currentUser)}
+          sublabel="Lantai produksi & siap jual"
+          accent="gold"
+          icon={<Boxes className="h-4 w-4" />}
+        />
+        <MetricCard
+          label="HPP Pesanan Terkirim"
+          value={formatRp(displayBuckets.shippedCogsRp, currentUser)}
+          sublabel={isBalanced ? 'Rekonsiliasi: Selisih Rp 0' : 'Periksa selisih buku besar'}
+          accent={isBalanced ? 'emerald' : 'danger'}
+          icon={<Scale className="h-4 w-4" />}
+        />
       </div>
 
       <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Laporan Valuasi">

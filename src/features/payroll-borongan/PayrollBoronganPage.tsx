@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, CheckCircle2, Lock, Printer, UserPlus } from 'lucide-react';
+import { Calendar, CheckCircle2, Layers, Lock, Printer, UserPlus, Users, Wallet } from 'lucide-react';
 import { ConfirmDialog, FeedbackBanner, MetricCard } from '../../components/shared';
 import { buildPayrollRangeSummary } from '../../domain/payrollEngine';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -311,25 +311,28 @@ export const PayrollBoronganPage: React.FC = () => {
           value={`${activeWorkerIds.size} Orang`}
           sublabel={`${visibleSummary.tailors.length} jahit/CMT • ${visibleSummary.buttoners.length} op. kancing`}
           accent="navy"
+          icon={<Users className="h-4 w-4" />}
         />
         <MetricCard
           label="Total Pcs Lolos QC"
           value={formatQty(totalTailorPcs, 'pcs')}
           sublabel="Baju lolos pemeriksaan QC"
           accent="emerald"
+          icon={<CheckCircle2 className="h-4 w-4" />}
         />
         <MetricCard
           label="Total Titik Kancing"
           value={formatQty(totalButtonPoints, 'titik')}
           sublabel="Akumulasi Pcs x Titik Kancing"
           accent="navy"
+          icon={<Layers className="h-4 w-4" />}
         />
         <MetricCard
           label="Upah Belum Dibayar"
           value={formatRp(unpaidSummary.grandTotalRp, currentUser)}
           sublabel={`${unpaidSummary.rowIds.length} baris siap dikunci lunas`}
           accent="gold"
-          className="col-span-2 sm:col-span-1"
+          icon={<Wallet className="h-4 w-4" />}
         />
       </div>
 

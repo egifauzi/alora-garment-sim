@@ -2,21 +2,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AloraLogo } from '../../components/brand/AloraLogo';
-import { EntityThumbnail } from '../../components/shared/EntityThumbnail';
+import { EntityThumbnail, MetricCard, StatusBadge } from '../../components/shared';
 import { SETTLED_FRAME } from '../../components/splash/AloraSplashScreen';
 import aloraLogoRevealLottie from '../../components/splash/aloraLogoRevealLottie.json';
-import {
-  createBlankAloraState,
-  createInitialAloraState,
-} from '../../data/seedIndex';
-import {
-  SEED_MODEL_SWATCHES,
-  SEED_MOTIF_SWATCHES,
-} from '../../data/seedSwatches';
-import {
-  calculateFactoryValuation,
-  getReconciledAssetDisplayBuckets,
-} from '../valuationEngine';
+import { createBlankAloraState, createInitialAloraState } from '../../data/seedIndex';
+import { SEED_MODEL_SWATCHES, SEED_MOTIF_SWATCHES } from '../../data/seedSwatches';
+import { calculateFactoryValuation, getReconciledAssetDisplayBuckets } from '../valuationEngine';
 
 interface NodeDirEntry {
   name: string;
@@ -148,18 +139,25 @@ describe('Wave 3 UI Contracts & Architectural Invariants', () => {
       expect(contrastRatio('#F5EFE6', '#0B1D3A')).toBeGreaterThanOrEqual(4.5);
     });
 
-    it('proves all 6 StatusBadge foreground/background pairs meet WCAG AA (>= 4.5)', () => {
+    it('proves all StatusBadge foreground/background pairs & neutral/planned tokens meet WCAG AA', () => {
       const badgePairs: ReadonlyArray<{ tone: string; fg: string; bg: string }> = [
-        { tone: 'neutral', fg: '#1E293B', bg: '#E2E8F0' },
+        { tone: 'neutral', fg: '#14171A', bg: '#E5E0D5' },
         { tone: 'navy', fg: '#FFFFFF', bg: '#0B1D3A' },
         { tone: 'gold', fg: '#5C3A16', bg: '#F2E4D0' },
-        { tone: 'success', fg: '#022C22', bg: '#D1FAE5' },
-        { tone: 'warning', fg: '#451A03', bg: '#FEF3C7' },
-        { tone: 'danger', fg: '#450A0A', bg: '#FEE2E2' },
+        { tone: 'success', fg: '#24422C', bg: '#E2ECE0' },
+        { tone: 'warning', fg: '#5E3F12', bg: '#F4E8CD' },
+        { tone: 'danger', fg: '#6E2319', bg: '#F3E4DF' },
+        { tone: 'info', fg: '#122642', bg: '#E0E8F2' },
       ];
-
       for (const pair of badgePairs) {
         expect(contrastRatio(pair.fg, pair.bg)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrastRatio('#14171A', '#E5E0D5')).toBeGreaterThanOrEqual(8);
+      const neutralHtml = renderToStaticMarkup(React.createElement(StatusBadge, { label: 'Rencana', tone: 'neutral' }));
+      expect(neutralHtml).toContain('border-alora-neutral-border bg-alora-neutral-bg text-alora-neutral-ink');
+      for (const accent of ['slate', 'neutral'] as const) {
+        const cardHtml = renderToStaticMarkup(React.createElement(MetricCard, { label: 'KPI', value: '0', accent }));
+        expect(cardHtml).toContain('border-l-alora-planned');
       }
     });
 

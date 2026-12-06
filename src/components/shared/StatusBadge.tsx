@@ -21,7 +21,7 @@ export interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'border-[#94A3B8] bg-[#E2E8F0] text-[#1E293B]',
+  neutral: 'border-alora-neutral-border bg-alora-neutral-bg text-alora-neutral-ink',
   navy: 'border-alora-navy bg-alora-navy text-white',
   gold: 'border-[#B5895A]/65 bg-[#F2E4D0] text-[#5C3A16]',
   success: 'border-alora-success-border bg-alora-success-badge text-alora-success-ink',
