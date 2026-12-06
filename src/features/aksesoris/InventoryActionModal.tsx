@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -62,6 +62,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (activeSpks.length === 0) {
@@ -100,6 +101,18 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     }
   }, [modal, activeSpks]);
 
+  useEffect(() => {
+    if (!modal || confirmOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal, confirmOpen, onClose]);
+
   if (!modal) return null;
 
   const isMasterForm = modal.kind === 'add_item' || modal.kind === 'edit_item';
@@ -107,6 +120,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const reportError = (msg: string) => {
     setFormError(msg);
     onNotify(false, msg);
+    dialogRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
 
   const handleValidate = (e: React.FormEvent) => {
@@ -230,6 +244,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     <>
       <div className="alora-scrim-frost fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4">
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="inv-modal-title"
@@ -243,7 +258,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup dialog"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-alora-gold-muted hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
