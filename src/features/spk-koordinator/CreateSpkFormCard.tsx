@@ -280,8 +280,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             </div>
 
             <div className="md:col-span-4">
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan SPK (Opsional)</label>
+              <label htmlFor="spk-create-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan SPK (Opsional)</label>
               <input
+                id="spk-create-notes"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

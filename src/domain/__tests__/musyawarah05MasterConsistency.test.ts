@@ -290,7 +290,7 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
       expect(plainHtml).not.toContain('Catatan Kewajaran (Tidak Memblokir)');
     });
 
-    it('renders accessible FeedbackBanner SSR markup with z-[80] and role="alert" / "status"', () => {
+    it('renders accessible FeedbackBanner SSR markup with z-40 and role="alert" / "status"', () => {
       const errHtml = renderToStaticMarkup(
         React.createElement(FeedbackBanner, {
           feedback: { ok: false, message: 'Kode SKU ACC-01 sudah digunakan.' },
@@ -299,7 +299,7 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
       );
       expect(errHtml).toContain('role="alert"');
       expect(errHtml).toContain('aria-live="assertive"');
-      expect(errHtml).toContain('z-[80]');
+      expect(errHtml).toContain('z-40');
       expect(errHtml).toContain('aria-label="Tutup notifikasi"');
       expect(errHtml).toContain('h-11 w-11');
       expect(errHtml).toContain('Kode SKU ACC-01 sudah digunakan.');
@@ -312,7 +312,7 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
       );
       expect(okHtml).toContain('role="status"');
       expect(okHtml).toContain('aria-live="polite"');
-      expect(okHtml).toContain('z-[80]');
+      expect(okHtml).toContain('z-40');
       expect(okHtml).toContain('Master barang tersimpan.');
 
       const emptyHtml = renderToStaticMarkup(

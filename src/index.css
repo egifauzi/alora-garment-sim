@@ -365,7 +365,14 @@ input[type="number"] {
 
 [data-alora-reveal-target="true"],
 [data-alora-revealed="true"] {
-  scroll-margin-top: 6.75rem;
+  scroll-margin-top: 8rem;
+}
+
+@media (min-width: 640px) {
+  [data-alora-reveal-target="true"],
+  [data-alora-revealed="true"] {
+    scroll-margin-top: 6.75rem;
+  }
 }
 
 [data-alora-revealed="true"] {

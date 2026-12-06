@@ -199,6 +199,18 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
     focusFirstField: false,
   });
 
+  useEffect(() => {
+    if (!batch || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [batch, onClose]);
+
   const filteredUnits = useMemo(
     () => filterFgDrawerUnits(units, query),
     [units, query],
@@ -212,6 +224,9 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
 
   return (
     <div
+      role={!isStaticDesktop ? 'dialog' : undefined}
+      aria-modal={!isStaticDesktop ? true : undefined}
+      aria-label={!isStaticDesktop ? 'Rincian Polybag Satuan' : undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

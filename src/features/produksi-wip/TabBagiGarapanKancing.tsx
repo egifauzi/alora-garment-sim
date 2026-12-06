@@ -299,15 +299,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Ukuran / Seri</label>
-                  <input
-                    type="text"
-                    disabled={!canWrite}
-                    value={sewNotes}
-                    onChange={(e) => setSewNotes(e.target.value)}
-                    placeholder="Contoh: Seri S, M, L"
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
-                  />
+                  <label htmlFor="sew-assign-size-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Ukuran / Seri</label>
+                  <input id="sew-assign-size-notes" type="text" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Seri S, M, L" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
                 </div>
 
                 {canWrite && (

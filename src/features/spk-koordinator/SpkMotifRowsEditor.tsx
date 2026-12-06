@@ -140,6 +140,7 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
           <button
             type="button"
             disabled={!canRemove}
+            aria-label={`Hapus baris motif ${selectedMotif?.motifCode ?? row.motifId}`}
             onClick={() => onRemoveRow(row.rowKey)}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border text-[#334155] hover:bg-alora-danger-soft hover:text-alora-danger disabled:opacity-30"
           >

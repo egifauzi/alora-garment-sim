@@ -149,7 +149,7 @@ export const PayrollBoronganPage: React.FC = () => {
   const handleOpenHistoricalPrint = (run: PayrollRun) => {
     const runIdSet = new Set(run.ledgerRowIds);
     const historicalSummary = buildPayrollRangeSummary({
-      ledger: pieceRateLedger.filter((r) => runIdSet.has(r.id)),
+      ledger: pieceRateLedger.filter((r) => runIdSet.has(r.id) || r.payrollRunId === run.id),
       workers,
       fromDate: run.startDate,
       toDate: run.endDate,

@@ -143,6 +143,7 @@ export function applyRecordQcInspection(
     const btnSlices = allocateButtoningQcSlices({
       buttoningAssignments: state.buttoningAssignments,
       pieceRateLedger: state.pieceRateLedger,
+      qcInspections: state.qcInspections,
       spkMotifId: sm.id,
       preferredButtoningAssignmentId: preferredBtnId,
       passedGradeAPcs: params.passedGradeAPcs,

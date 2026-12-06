@@ -143,7 +143,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Section 1: Karantina Retur */}
-      <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="overflow-clip rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="alora-type-subheading">
@@ -159,6 +159,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
                 type="text"
+                aria-label="Catatan Surat Jalan Retur"
                 value={sjNotes}
                 onChange={(e) => setSjNotes(e.target.value)}
                 placeholder="Catatan Surat Jalan (opsional)..."
@@ -190,7 +191,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           unitLabel="Roll"
         />
 
-        <div className="max-h-[65vh] overflow-auto">
+        <div className="md:max-h-[65vh] md:overflow-auto">
           <KarantinaMobileList
             rolls={visibleKarantinaRolls}
             motifMap={motifMap}
@@ -251,7 +252,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           unitLabel="SJ"
         />
 
-        <div className="max-h-[65vh] overflow-auto">
+        <div className="md:max-h-[65vh] md:overflow-auto">
           <SjReturMobileList
             suratJalans={visibleSuratJalans}
             fabricRolls={fabricRolls}

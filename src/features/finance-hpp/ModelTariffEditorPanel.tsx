@@ -90,8 +90,9 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model</label>
+          <label htmlFor="alora-tariff-model-name" className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model</label>
           <input
+            id="alora-tariff-model-name"
             type="text"
             aria-required="true"
             value={draft.modelName}
@@ -104,8 +105,9 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori Bahan</label>
+          <label htmlFor="alora-tariff-model-category" className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori Bahan</label>
           <input
+            id="alora-tariff-model-category"
             type="text"
             value={draft.category}
             onChange={(e) => onChangeDraft({ ...draft, category: e.target.value })}

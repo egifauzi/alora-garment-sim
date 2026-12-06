@@ -234,13 +234,15 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
 
       {/* Single-Language Segmented Sub-Tab Track */}
       <div className="relative">
-        <div className="alora-subtab-track no-scrollbar">
+        <div role="tablist" aria-label="Sub-menu SPK & Master Model" className="alora-subtab-track no-scrollbar">
           {navItems.map((item) => {
             const active = subTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 data-active={active}
                 onClick={() => {
                   setSubTab(item.id);

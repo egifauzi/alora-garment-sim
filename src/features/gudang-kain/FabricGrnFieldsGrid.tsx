@@ -148,10 +148,11 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="grn-color-variant" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Seri Warna (Opsional)
           </label>
           <input
+            id="grn-color-variant"
             type="text"
             value={colorVariant}
             onChange={(e) => onChangeColorVariant(e.target.value)}
@@ -242,8 +243,9 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
         <div className="mb-3 alora-type-overline">Detail tambahan (opsional)</div>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Supplier Kain (Opsional)</label>
+            <label htmlFor="grn-supplier-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Supplier Kain (Opsional)</label>
             <input
+              id="grn-supplier-name"
               list="alora-supplier-suggestions"
               type="text"
               value={supplierName}
@@ -257,8 +259,9 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Lokasi Rak / Area Terima (Opsional)</label>
+            <label htmlFor="grn-rack-location" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Lokasi Rak / Area Terima (Opsional)</label>
             <input
+              id="grn-rack-location"
               type="text"
               value={rackLocation}
               onChange={(e) => onChangeRackLocation(e.target.value.toUpperCase())}

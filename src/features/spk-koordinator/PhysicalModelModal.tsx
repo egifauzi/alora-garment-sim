@@ -219,8 +219,9 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
+              <label htmlFor="physical-model-category" className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
               <input
+                id="physical-model-category"
                 type="text"
                 disabled={!canWrite}
                 value={category}
@@ -275,7 +276,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             <div className="flex flex-wrap items-center gap-3">
               <NumericInput
                 showStepper
-                min={0}
+                min={closureType === 'button' ? 1 : 0}
                 max={30}
                 disabled={!canWrite || closureType !== 'button'}
                 ariaLabel="Titik Kancing per Baju"

@@ -113,6 +113,7 @@ export function getCreditedButtoningByAssignment(params: {
 export function allocateButtoningQcSlices(params: {
   buttoningAssignments: ButtoningAssignment[];
   pieceRateLedger: PieceRateLedgerRow[];
+  qcInspections?: QcInspection[];
   spkMotifId: string;
   preferredButtoningAssignmentId?: string;
   passedGradeAPcs: number;
@@ -123,6 +124,7 @@ export function allocateButtoningQcSlices(params: {
   const credited = getCreditedButtoningByAssignment({
     buttoningAssignments: params.buttoningAssignments,
     pieceRateLedger: params.pieceRateLedger,
+    qcInspections: params.qcInspections,
     spkMotifId: params.spkMotifId,
   });
   const remaining = new Map(motifAssignments.map((ba) => [ba.id, Math.max(0, ba.qtyPcs - (credited.get(ba.id) ?? 0))]));

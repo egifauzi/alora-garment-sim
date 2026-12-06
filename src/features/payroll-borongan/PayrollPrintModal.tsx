@@ -126,6 +126,12 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                   : resolveWorkerEffectiveAdjustmentRp(worker);
                 const shownRawAdjRp = isPreviewWithPaidRows ? workerUnpaidRawAdjRp : worker.adjustmentRp;
                 const shownNetRp = isPreviewWithPaidRows ? workerUnpaidNetRp : worker.netPayRp;
+                const shownPcs = isPreviewWithPaidRows
+                  ? unpaidRows.reduce((s, r) => s + r.qtyPcs, 0)
+                  : worker.totalPcs;
+                const shownPoints = isPreviewWithPaidRows
+                  ? unpaidRows.reduce((s, r) => s + r.qtyPcs * r.titikKancing, 0)
+                  : worker.totalPoints;
 
                 return (
                   <tr
@@ -149,8 +155,8 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                       {categoryLabel} ({worker.mandorGroup})
                     </td>
                     <td className="border-r border-black px-2 py-1 text-right tabular-nums">
-                      {formatQty(worker.totalPcs, 'pcs')}
-                      {categoryLabel === 'Operator Kancing' ? ` (${worker.totalPoints} ttk)` : ''}
+                      {formatQty(shownPcs, 'pcs')}
+                      {categoryLabel === 'Operator Kancing' ? ` (${shownPoints} ttk)` : ''}
                     </td>
                     <td className="border-r border-black px-2 py-1 text-right tabular-nums">
                       {formatRp(shownBaseRp)}
@@ -221,7 +227,9 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                 const slipEffectiveAdjRp = isPreviewWithPaidRows
                   ? workerUnpaidNetRp - workerUnpaidBaseRp
                   : resolveWorkerEffectiveAdjustmentRp(worker);
-                const hasAnyAdjustment = worker.rows.some((r) => r.adjustmentRp !== 0);
+                const hasAnyAdjustment = (isPreviewWithPaidRows ? unpaidRows : worker.rows).some(
+                  (r) => r.adjustmentRp !== 0,
+                );
 
                 return (
                   <div

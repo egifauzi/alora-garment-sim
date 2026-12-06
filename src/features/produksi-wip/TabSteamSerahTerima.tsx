@@ -278,10 +278,11 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   </AloraSelect>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  <label htmlFor="steam-rack-location" className="mb-1 block text-xs font-semibold text-[#14171A]">
                     Rak Tujuan
                   </label>
                   <input
+                    id="steam-rack-location"
                     type="text"
                     disabled={!canWrite}
                     value={rackLocation}
