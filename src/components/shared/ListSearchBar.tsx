@@ -1,0 +1,101 @@
+import React from 'react';
+import { Search, X } from 'lucide-react';
+import { StatusBadge } from './StatusBadge';
+
+export interface ListSearchBarProps {
+  value: string;
+  onChange: (nextValue: string) => void;
+  placeholder?: string;
+  ariaLabel?: string;
+  shownCount?: number;
+  totalCount?: number;
+  unitLabel?: string;
+  filterSlot?: React.ReactNode;
+  compact?: boolean;
+  unframed?: boolean;
+  className?: string;
+}
+
+export const ListSearchBar: React.FC<ListSearchBarProps> = ({
+  value,
+  onChange,
+  placeholder = 'Cari kode, nama, atau keterangan...',
+  ariaLabel,
+  shownCount,
+  totalCount,
+  unitLabel,
+  filterSlot,
+  compact = false,
+  unframed = false,
+  className = '',
+}) => {
+  const resolvedAriaLabel = ariaLabel ?? placeholder ?? 'Cari data';
+  const unitSuffix = unitLabel ? ` ${unitLabel}` : '';
+  const isFiltered =
+    shownCount !== undefined && (value.trim().length > 0 || shownCount !== totalCount);
+  const countLabel =
+    totalCount !== undefined
+      ? isFiltered
+        ? `${shownCount} / ${totalCount}${unitSuffix}`
+        : `${totalCount}${unitSuffix}`
+      : null;
+
+  const frameCls = unframed
+    ? ''
+    : `border-b border-alora-border bg-alora-linen ${compact ? 'px-3 py-2' : 'px-4 py-2.5'}`;
+  const wrapperCls = [frameCls, className].filter(Boolean).join(' ');
+
+  const inputCls = compact
+    ? 'min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pl-9 pr-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none [&::-webkit-search-cancel-button]:hidden'
+    : 'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pl-9 pr-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none [&::-webkit-search-cancel-button]:hidden';
+
+  const searchField = (
+    <div className="relative min-w-0 flex-1">
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-alora-passive"
+        aria-hidden="true"
+      />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={resolvedAriaLabel}
+        autoComplete="off"
+        className={inputCls}
+      />
+      {value.length > 0 ? (
+        <button
+          type="button"
+          aria-label="Bersihkan pencarian"
+          onClick={() => onChange('')}
+          className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A] focus-visible:outline-2 focus-visible:outline-alora-navy"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  if (!filterSlot && countLabel === null) {
+    return <div className={wrapperCls || undefined}>{searchField}</div>;
+  }
+
+  return (
+    <div
+      className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${wrapperCls}`.trim()}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+        {searchField}
+        {filterSlot ? (
+          <div className="flex flex-wrap items-center gap-2">{filterSlot}</div>
+        ) : null}
+      </div>
+      {countLabel !== null ? (
+        <div className="flex shrink-0 items-center justify-end">
+          <StatusBadge label={countLabel} tone="neutral" size="sm" />
+        </div>
+      ) : null}
+    </div>
+  );
+};

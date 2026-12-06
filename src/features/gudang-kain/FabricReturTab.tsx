@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { ConfirmDialog } from '../../components/shared';
+import {
+  ConfirmDialog,
+  ListLoadMoreBar,
+  ListSearchBar,
+} from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
@@ -12,6 +16,11 @@ import {
   KarantinaMobileList,
   SjReturMobileList,
 } from './FabricReturMobileCards';
+import {
+  GUDANG_LIST_PAGE_STEP,
+  filterPendingOrKarantinaRolls,
+  filterSuratJalanReturs,
+} from './fabricUiHelpers';
 import {
   SettleReturModal,
   SuratJalanReturPrintModal,
@@ -38,13 +47,16 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const showFinancials = canViewFinancials(currentUser);
   const canSettle = hasRoleCapability(currentUser, 'admin_finance');
   const canPrintSjA4 =
-    canWrite ||
-    hasRoleCapability(currentUser, 'owner') ||
-    canSettle;
+    canWrite || hasRoleCapability(currentUser, 'owner') || canSettle;
 
   const [selectedRollIds, setSelectedRollIds] = useState<string[]>([]);
   const [sjNotes, setSjNotes] = useState('');
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
+
+  const [karantinaSearch, setKarantinaSearch] = useState('');
+  const [karantinaLimit, setKarantinaLimit] = useState(GUDANG_LIST_PAGE_STEP);
+  const [sjSearch, setSjSearch] = useState('');
+  const [sjLimit, setSjLimit] = useState(GUDANG_LIST_PAGE_STEP);
 
   const [printSj, setPrintSj] = useState<SuratJalanRetur | null>(null);
   const [shipTarget, setShipTarget] = useState<SuratJalanRetur | null>(null);
@@ -53,7 +65,25 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
   const karantinaRolls = useMemo(
     () => fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId),
-    [fabricRolls]
+    [fabricRolls],
+  );
+
+  const filteredKarantinaRolls = useMemo(
+    () => filterPendingOrKarantinaRolls(karantinaRolls, motifMap, karantinaSearch),
+    [karantinaRolls, motifMap, karantinaSearch],
+  );
+  const visibleKarantinaRolls = useMemo(
+    () => filteredKarantinaRolls.slice(0, karantinaLimit),
+    [filteredKarantinaRolls, karantinaLimit],
+  );
+
+  const filteredSuratJalans = useMemo(
+    () => filterSuratJalanReturs(suratJalanReturs, fabricRolls, motifMap, sjSearch),
+    [suratJalanReturs, fabricRolls, motifMap, sjSearch],
+  );
+  const visibleSuratJalans = useMemo(
+    () => filteredSuratJalans.slice(0, sjLimit),
+    [filteredSuratJalans, sjLimit],
   );
 
   useEffect(() => {
@@ -73,13 +103,13 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 
   const selectedRolls = useMemo(
     () => karantinaRolls.filter((r) => selectedRollIds.includes(r.id)),
-    [karantinaRolls, selectedRollIds]
+    [karantinaRolls, selectedRollIds],
   );
 
   const lockedSupplier = selectedRolls[0]?.supplierName ?? null;
   const totalSelectedReturnYards = useMemo(
     () => selectedRolls.reduce((sum, r) => sum + r.yardReturned, 0),
-    [selectedRolls]
+    [selectedRolls],
   );
 
   const toggleRollSelection = (rollId: string, supplierName: string) => {
@@ -90,7 +120,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     if (lockedSupplier && lockedSupplier !== supplierName) {
       onNotify(
         false,
-        `Satu Surat Jalan Retur hanya untuk satu supplier (${lockedSupplier}).`
+        `Satu Surat Jalan Retur hanya untuk satu supplier (${lockedSupplier}).`,
       );
       return;
     }
@@ -156,26 +186,49 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           ) : null}
         </div>
 
-        <KarantinaMobileList
-          rolls={karantinaRolls}
-          motifMap={motifMap}
-          canWrite={canWrite}
-          showFinancials={showFinancials}
-          currentUser={currentUser}
-          selectedRollIds={selectedRollIds}
-          lockedSupplier={lockedSupplier}
-          onToggleRoll={toggleRollSelection}
+        <ListSearchBar
+          value={karantinaSearch}
+          onChange={(next) => {
+            setKarantinaSearch(next);
+            setKarantinaLimit(GUDANG_LIST_PAGE_STEP);
+          }}
+          placeholder="Cari kode QR roll, motif, supplier, atau alasan cacat..."
+          ariaLabel="Cari roll karantina retur"
+          shownCount={filteredKarantinaRolls.length}
+          totalCount={karantinaRolls.length}
+          unitLabel="Roll"
         />
 
-        <KarantinaDesktopTable
-          rolls={karantinaRolls}
-          motifMap={motifMap}
-          canWrite={canWrite}
-          showFinancials={showFinancials}
-          currentUser={currentUser}
-          selectedRollIds={selectedRollIds}
-          lockedSupplier={lockedSupplier}
-          onToggleRoll={toggleRollSelection}
+        <div className="max-h-[65vh] overflow-auto">
+          <KarantinaMobileList
+            rolls={visibleKarantinaRolls}
+            motifMap={motifMap}
+            canWrite={canWrite}
+            showFinancials={showFinancials}
+            currentUser={currentUser}
+            selectedRollIds={selectedRollIds}
+            lockedSupplier={lockedSupplier}
+            onToggleRoll={toggleRollSelection}
+          />
+
+          <KarantinaDesktopTable
+            rolls={visibleKarantinaRolls}
+            motifMap={motifMap}
+            canWrite={canWrite}
+            showFinancials={showFinancials}
+            currentUser={currentUser}
+            selectedRollIds={selectedRollIds}
+            lockedSupplier={lockedSupplier}
+            onToggleRoll={toggleRollSelection}
+          />
+        </div>
+
+        <ListLoadMoreBar
+          shownCount={visibleKarantinaRolls.length}
+          totalCount={filteredKarantinaRolls.length}
+          step={GUDANG_LIST_PAGE_STEP}
+          unitLabel="Roll"
+          onLoadMore={() => setKarantinaLimit((prev) => prev + GUDANG_LIST_PAGE_STEP)}
         />
       </div>
 
@@ -190,36 +243,59 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           </p>
         </div>
 
-        <SjReturMobileList
-          suratJalans={suratJalanReturs}
-          fabricRolls={fabricRolls}
-          motifMap={motifMap}
-          canWrite={canWrite}
-          canSettle={canSettle}
-          canPrintA4={canPrintSjA4}
-          showFinancials={showFinancials}
-          currentUser={currentUser}
-          onPrint={setPrintSj}
-          onShip={setShipTarget}
-          onSettle={setSettleTarget}
+        <ListSearchBar
+          value={sjSearch}
+          onChange={(next) => {
+            setSjSearch(next);
+            setSjLimit(GUDANG_LIST_PAGE_STEP);
+          }}
+          placeholder="Cari nomor SJ, supplier, kode QR roll, atau status..."
+          ariaLabel="Cari surat jalan retur"
+          shownCount={filteredSuratJalans.length}
+          totalCount={suratJalanReturs.length}
+          unitLabel="SJ"
         />
 
-        <SjReturDesktopTable
-          suratJalans={suratJalanReturs}
-          fabricRolls={fabricRolls}
-          motifMap={motifMap}
-          canWrite={canWrite}
-          canSettle={canSettle}
-          canPrintA4={canPrintSjA4}
-          showFinancials={showFinancials}
-          currentUser={currentUser}
-          onPrint={setPrintSj}
-          onShip={setShipTarget}
-          onSettle={setSettleTarget}
+        <div className="max-h-[65vh] overflow-auto">
+          <SjReturMobileList
+            suratJalans={visibleSuratJalans}
+            fabricRolls={fabricRolls}
+            motifMap={motifMap}
+            canWrite={canWrite}
+            canSettle={canSettle}
+            canPrintA4={canPrintSjA4}
+            showFinancials={showFinancials}
+            currentUser={currentUser}
+            onPrint={setPrintSj}
+            onShip={setShipTarget}
+            onSettle={setSettleTarget}
+          />
+
+          <SjReturDesktopTable
+            suratJalans={visibleSuratJalans}
+            fabricRolls={fabricRolls}
+            motifMap={motifMap}
+            canWrite={canWrite}
+            canSettle={canSettle}
+            canPrintA4={canPrintSjA4}
+            showFinancials={showFinancials}
+            currentUser={currentUser}
+            onPrint={setPrintSj}
+            onShip={setShipTarget}
+            onSettle={setSettleTarget}
+          />
+        </div>
+
+        <ListLoadMoreBar
+          shownCount={visibleSuratJalans.length}
+          totalCount={filteredSuratJalans.length}
+          step={GUDANG_LIST_PAGE_STEP}
+          unitLabel="SJ"
+          onLoadMore={() => setSjLimit((prev) => prev + GUDANG_LIST_PAGE_STEP)}
         />
       </div>
 
-      {canWrite && (
+      {canWrite ? (
         <>
           <ConfirmDialog
             open={confirmCreateOpen}
@@ -262,9 +338,9 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             onCancel={() => setShipTarget(null)}
           />
         </>
-      )}
+      ) : null}
 
-      {canSettle && (
+      {canSettle ? (
         <SettleReturModal
           target={settleTarget}
           onConfirm={(settlementType, settlementAmountRp) => {
@@ -280,9 +356,9 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           }}
           onClose={() => setSettleTarget(null)}
         />
-      )}
+      ) : null}
 
-      {canPrintSjA4 && (
+      {canPrintSjA4 ? (
         <SuratJalanReturPrintModal
           sj={printSj}
           rolls={printSjRolls}
@@ -291,7 +367,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           isWarehouseActor={canWrite}
           onClose={() => setPrintSj(null)}
         />
-      )}
+      ) : null}
     </div>
   );
 };

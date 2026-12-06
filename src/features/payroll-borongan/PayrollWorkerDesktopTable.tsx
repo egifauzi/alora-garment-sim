@@ -1,0 +1,235 @@
+import React from 'react';
+import { Check, Edit3, Lock, X } from 'lucide-react';
+import { NumericInput } from '../../components/shared';
+import { computePieceRateGrossRp } from '../../domain/payrollEngine';
+import type {
+  FabricMotif,
+  MasterModel,
+  PieceRateLedgerRow,
+  PieceRateRoleCategory,
+  ProductionSpk,
+  SpkMotifItem,
+  UserProfile,
+} from '../../types';
+import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import type { PayrollRowDraft } from './WorkerMobileLedgerCards';
+
+const ROLE_CATEGORY_LABEL: Record<PieceRateRoleCategory, string> = {
+  sewing: 'Jahit / CMT',
+  button_lubang: 'Lubang Kancing',
+  button_pasang: 'Pasang Kancing',
+  button_combined: 'Lubang + Pasang',
+};
+
+export interface PayrollWorkerDesktopTableProps {
+  rows: PieceRateLedgerRow[];
+  isButtonSection: boolean;
+  draft: PayrollRowDraft | null;
+  spkMap: Map<string, ProductionSpk>;
+  spkMotifMap: Map<string, SpkMotifItem>;
+  modelMap: Map<string, MasterModel>;
+  motifMap: Map<string, FabricMotif>;
+  currentUser: UserProfile;
+  onBeginEdit: (row: PieceRateLedgerRow) => void;
+  onChangeDraft: (next: PayrollRowDraft | null) => void;
+  onSaveEdit: () => void;
+}
+
+export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps> = ({
+  rows,
+  isButtonSection,
+  draft,
+  spkMap,
+  spkMotifMap,
+  modelMap,
+  motifMap,
+  currentUser,
+  onBeginEdit,
+  onChangeDraft,
+  onSaveEdit,
+}) => (
+  <div className="hidden rounded-xl border border-alora-border md:block">
+    <table className="w-full border-collapse text-left alora-type-table tabular-nums">
+      <thead className="sticky top-0 z-10 bg-alora-navy">
+        <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+          <th className="px-3.5 py-2.5">Tgl QC</th>
+          <th className="px-3.5 py-2.5">SPK / Model / Motif</th>
+          <th className="px-3.5 py-2.5">Peran &amp; Grade</th>
+          <th className="px-3.5 py-2.5 text-right">
+            {isButtonSection ? 'Pcs x Titik' : 'Qty Pcs'}
+          </th>
+          <th className="px-3.5 py-2.5 text-right">
+            {isButtonSection ? 'Tarif / Titik' : 'Tarif / Pcs'}
+          </th>
+          <th className="px-3.5 py-2.5 text-right">Penyesuaian (+/-)</th>
+          <th className="px-3.5 py-2.5 text-right">Total Upah</th>
+          <th className="px-3.5 py-2.5 text-right">Status / Aksi</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-alora-border bg-white">
+        {rows.map((row) => {
+          const spk = spkMap.get(row.spkId);
+          const sm = spkMotifMap.get(row.spkMotifId);
+          const model = modelMap.get(row.modelId);
+          const motif = sm ? motifMap.get(sm.motifId) : undefined;
+          const isEditing = draft?.rowId === row.id;
+          const isPaid = row.status === 'paid';
+          const previewGross = isEditing
+            ? computePieceRateGrossRp({
+                roleCategory: row.roleCategory,
+                qtyPcs: row.qtyPcs,
+                titikKancing: row.titikKancing,
+                unitRateRp: Math.max(0, Number(draft.unitRateRp) || 0),
+                adjustmentRp: Number(draft.adjustmentRp) || 0,
+              })
+            : row.grossPayRp;
+
+          return (
+            <tr key={row.id} className="transition-colors duration-150 hover:bg-alora-linen">
+              <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-xs tabular-nums text-[#334155]">
+                {formatDateWib(row.earnedAt)}
+              </td>
+              <td className="px-3.5 py-2.5 align-top">
+                <div className="font-mono font-semibold text-[#14171A]">
+                  {spk?.spkCode ?? row.spkId}
+                </div>
+                <div className="text-xs text-[#334155]">
+                  {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
+                </div>
+              </td>
+              <td className="px-3.5 py-2.5 align-top">
+                <div className="font-medium text-[#14171A]">
+                  {ROLE_CATEGORY_LABEL[row.roleCategory]}
+                </div>
+                <div className="text-xs text-[#334155]">
+                  Grade {row.gradeAttributed}
+                </div>
+              </td>
+              <td className="px-3.5 py-2.5 align-top text-right tabular-nums text-[#14171A]">
+                {isButtonSection
+                  ? `${row.qtyPcs} x ${row.titikKancing} (${row.qtyPcs * row.titikKancing} ttk)`
+                  : formatQty(row.qtyPcs, 'pcs')}
+              </td>
+              <td className="px-3.5 py-2.5 align-top text-right tabular-nums">
+                {isEditing ? (
+                  <NumericInput
+                    allowEmpty
+                    formatThousands
+                    min={0}
+                    align="right"
+                    ariaLabel="Tarif satuan Rp"
+                    value={
+                      draft.unitRateRp === '' || !Number.isFinite(Number(draft.unitRateRp))
+                        ? null
+                        : Number(draft.unitRateRp)
+                    }
+                    onChange={(next) => onChangeDraft({ ...draft, unitRateRp: String(next) })}
+                    onChangeNullable={(next) =>
+                      onChangeDraft({ ...draft, unitRateRp: next === null ? '' : String(next) })
+                    }
+                    className="ml-auto w-28"
+                    inputClassName="min-h-9 rounded-lg border-alora-navy px-2 py-1 text-xs"
+                  />
+                ) : (
+                  formatRp(row.unitRateRp, currentUser)
+                )}
+              </td>
+              <td className="px-3.5 py-2.5 align-top text-right">
+                {isEditing ? (
+                  <div className="flex flex-col items-end gap-1">
+                    <NumericInput
+                      allowEmpty
+                      allowNegative
+                      formatThousands
+                      align="right"
+                      ariaLabel="Penyesuaian upah Rp"
+                      value={
+                        draft.adjustmentRp === '' || !Number.isFinite(Number(draft.adjustmentRp))
+                          ? null
+                          : Number(draft.adjustmentRp)
+                      }
+                      onChange={(next) => onChangeDraft({ ...draft, adjustmentRp: String(next) })}
+                      onChangeNullable={(next) =>
+                        onChangeDraft({ ...draft, adjustmentRp: next === null ? '' : String(next) })
+                      }
+                      placeholder="+/- Rp"
+                      className="w-28"
+                      inputClassName="min-h-9 rounded-lg px-2 py-1 text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Catatan penyesuaian"
+                      value={draft.adjustmentNote}
+                      onChange={(e) =>
+                        onChangeDraft({ ...draft, adjustmentNote: e.target.value })
+                      }
+                      placeholder="Catatan singkat"
+                      className="min-h-9 w-36 rounded-lg border border-alora-border-strong bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <div
+                      className={`tabular-nums ${
+                        row.adjustmentRp > 0
+                          ? 'font-semibold text-alora-success'
+                          : row.adjustmentRp < 0
+                            ? 'font-semibold text-alora-danger'
+                            : 'text-[#526071]'
+                      }`}
+                    >
+                      {row.adjustmentRp === 0
+                        ? 'Rp 0'
+                        : `${row.adjustmentRp > 0 ? '+' : ''}${formatRp(row.adjustmentRp, currentUser)}`}
+                    </div>
+                    {row.adjustmentRp !== 0 && row.adjustmentNote && (
+                      <div className="text-xs text-[#334155]">
+                        {row.adjustmentNote}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </td>
+              <td className="px-3.5 py-2.5 align-top text-right font-bold tabular-nums text-[#14171A]">
+                {formatRp(previewGross, currentUser)}
+              </td>
+              <td className="px-3.5 py-2.5 align-top text-right">
+                {isPaid ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-0.5 text-xs font-semibold text-alora-success-ink">
+                    <Lock className="h-3 w-3" /> Lunas
+                  </span>
+                ) : isEditing ? (
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={onSaveEdit}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                    >
+                      <Check className="h-3 w-3" /> Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeDraft(null)}
+                      aria-label="Batal ubah tarif"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-alora-border-strong bg-white text-[#334155]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onBeginEdit(row)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                  >
+                    <Edit3 className="h-3 w-3" /> Tarif / Koreksi
+                  </button>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+);

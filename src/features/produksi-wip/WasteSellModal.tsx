@@ -1,0 +1,162 @@
+import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import type { ActionResult, WasteLog } from '../../types';
+import { formatQty, toWibDateKey } from '../../utils/formatters';
+import { ConfirmDialog, NumericInput } from '../../components/shared';
+
+export interface WasteSellModalProps {
+  sellingWaste: WasteLog | null;
+  onClose: () => void;
+  onMarkWasteSold: (params: {
+    wasteId: string;
+    soldDate: string;
+    soldAmountRp: number;
+    buyerNotes?: string;
+  }) => ActionResult;
+  onFeedback: (fb: { ok: boolean; text: string }) => void;
+}
+
+export const WasteSellModal: React.FC<WasteSellModalProps> = ({
+  sellingWaste,
+  onClose,
+  onMarkWasteSold,
+  onFeedback,
+}) => {
+  const [soldDate, setSoldDate] = useState<string>(() => toWibDateKey(new Date()));
+  const [soldAmountRp, setSoldAmountRp] = useState<number>(0);
+  const [soldBuyerNotes, setSoldBuyerNotes] = useState<string>('');
+  const [confirmSoldOpen, setConfirmSoldOpen] = useState(false);
+
+  useEffect(() => {
+    if (sellingWaste) {
+      setSoldDate(toWibDateKey(new Date()));
+      setSoldAmountRp(0);
+      setSoldBuyerNotes(sellingWaste.buyerNotes ?? '');
+      setConfirmSoldOpen(false);
+    }
+  }, [sellingWaste]);
+
+  const handleConfirmSellWaste = () => {
+    setConfirmSoldOpen(false);
+    if (!sellingWaste) return;
+    const res = onMarkWasteSold({
+      wasteId: sellingWaste.id,
+      soldDate,
+      soldAmountRp: Math.max(0, Math.round(soldAmountRp)),
+      buyerNotes: soldBuyerNotes.trim() || undefined,
+    });
+    onFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) onClose();
+  };
+
+  return (
+    <>
+      {sellingWaste && (
+        <div
+          className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Catat Penjualan Waste / Majun"
+        >
+          <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">
+                Catat Penjualan Waste / Majun
+              </h3>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup form penjualan waste"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setConfirmSoldOpen(true);
+              }}
+              className="space-y-3.5 p-4 sm:p-5"
+            >
+              <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs tabular-nums text-[#14171A]">
+                Berat Karung: <strong>{formatQty(sellingWaste.weightKg, 'Kg')}</strong>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  Tanggal Terjual (WIB)
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={soldDate}
+                  onChange={(e) => setSoldDate(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  Setoran Tunai ke Finance (Rp)
+                </label>
+                <NumericInput
+                  value={soldAmountRp}
+                  onChange={setSoldAmountRp}
+                  min={0}
+                  step={500}
+                  formatThousands
+                  required
+                  ariaLabel="Setoran Tunai ke Finance (Rp)"
+                  inputClassName="rounded-xl font-bold text-[#14171A]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  Pembeli / Pengepul
+                </label>
+                <input
+                  type="text"
+                  value={soldBuyerNotes}
+                  onChange={(e) => setSoldBuyerNotes(e.target.value)}
+                  placeholder="Contoh: Pengepul Majun Kawalu"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                >
+                  Simpan Terjual
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={confirmSoldOpen}
+        title="Konfirmasi Penjualan Waste?"
+        description="Status karung ditandai Terjual dan setoran diteruskan ke buku Finance."
+        details={
+          sellingWaste
+            ? [
+                { label: 'Berat Waste', value: formatQty(sellingWaste.weightKg, 'Kg') },
+                { label: 'Tanggal Terjual', value: soldDate },
+                { label: 'Pembeli', value: soldBuyerNotes || '-' },
+              ]
+            : []
+        }
+        onConfirm={handleConfirmSellWaste}
+        onCancel={() => setConfirmSoldOpen(false)}
+      />
+    </>
+  );
+};

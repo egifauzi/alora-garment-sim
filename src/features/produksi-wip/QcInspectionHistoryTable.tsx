@@ -1,0 +1,239 @@
+import React, { useMemo, useReducer } from 'react';
+import type {
+  FabricMotif,
+  MasterModel,
+  ProductionSpk,
+  QcInspection,
+  SewingAssignment,
+  SpkMotifItem,
+  Worker,
+} from '../../types';
+import {
+  EmptyState,
+  EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
+} from '../../components/shared';
+import { formatDateWib, formatQty } from '../../utils/formatters';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
+
+export interface QcInspectionHistoryTableProps {
+  qcInspections: QcInspection[];
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  models?: MasterModel[];
+  fabricMotifs: FabricMotif[];
+  sewingAssignments: SewingAssignment[];
+  workers: Worker[];
+  initialQuery?: string;
+}
+
+export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> = ({
+  qcInspections,
+  spks,
+  spkMotifs,
+  models,
+  fabricMotifs,
+  sewingAssignments,
+  workers,
+  initialQuery = '',
+}) => {
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
+
+  const filteredInspections = useMemo(
+    () =>
+      qcInspections.filter((q) => {
+        const spk = spks.find((s) => s.id === q.spkId);
+        const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
+        const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
+        const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+        const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
+        const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+        return matchesProduksiSearch(listState.query, [
+          spk?.spkCode,
+          mdl?.modelCode,
+          mdl?.modelName,
+          spk?.modelId,
+          mtf?.motifCode,
+          mtf?.motifName,
+          mtf?.colorVariant,
+          wrk?.workerCode,
+          wrk?.fullName,
+          q.notes,
+        ]);
+      }),
+    [qcInspections, spks, models, spkMotifs, fabricMotifs, sewingAssignments, workers, listState.query],
+  );
+
+  const visibleInspections = useMemo(
+    () => filteredInspections.slice(0, listState.visibleLimit),
+    [filteredInspections, listState.visibleLimit],
+  );
+
+  return (
+    <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+        <h3 className="alora-type-subheading">
+          Riwayat Pemeriksaan QC ({qcInspections.length})
+        </h3>
+      </div>
+
+      <ListSearchBar
+        value={listState.query}
+        onChange={(query) => dispatchList({ type: 'query', query })}
+        placeholder="Cari SPK, model, motif, penjahit, atau catatan..."
+        ariaLabel="Cari riwayat pemeriksaan QC"
+        shownCount={filteredInspections.length}
+        totalCount={qcInspections.length}
+        unitLabel="Log"
+      />
+
+      {qcInspections.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada riwayat pemeriksaan QC."
+            description="Hasil sortir Grade A, Rework, dan Grade B akan tercatat di riwayat ini."
+          />
+        </div>
+      ) : filteredInspections.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Tidak ada riwayat pemeriksaan QC yang cocok."
+            description="Ubah atau bersihkan kata kunci pencarian riwayat pemeriksaan QC."
+          />
+        </div>
+      ) : (
+        <>
+          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+            <div className="divide-y divide-alora-border md:hidden">
+              {visibleInspections.map((q) => {
+                const spk = spks.find((s) => s.id === q.spkId);
+                const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
+                const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
+                const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+                return (
+                  <div key={q.id} className="space-y-1.5 p-4 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mtf?.photoUrl}
+                          alt={mtf?.motifName ?? spk?.spkCode ?? ''}
+                          fallbackCode={mtf?.motifCode}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold text-[#14171A]">
+                            <span className="font-mono font-bold text-alora-navy">
+                              {spk?.spkCode}
+                            </span>{' '}
+                            — {mtf?.motifName}
+                          </div>
+                          <div className="font-medium text-[#14171A]">
+                            {wrk?.fullName ?? '-'}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs tabular-nums text-[#334155]">
+                        {formatDateWib(q.inspectedAt)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs tabular-nums">
+                      <span className="font-bold text-alora-success">
+                        Grade A: {q.passedGradeAPcs}
+                      </span>
+                      <span className="text-alora-warning-ink">
+                        • Rwk: {q.reworkSeamPcs + q.reworkPanelPcs}
+                      </span>
+                      <span className="font-bold text-alora-danger">
+                        • Grade B: {q.gradeBKainPcs + q.gradeBJahitPcs}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block">
+              <table className="w-full border-collapse text-left alora-type-table">
+                <thead className="sticky top-0 z-10 bg-alora-navy">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th className="px-4 py-2.5">Waktu</th>
+                    <th className="px-4 py-2.5">SPK &amp; Motif</th>
+                    <th className="px-4 py-2.5">Penjahit</th>
+                    <th className="px-4 py-2.5 text-right">Grade A</th>
+                    <th className="px-4 py-2.5 text-right">Rework (0m / Panel)</th>
+                    <th className="px-4 py-2.5 text-right">Grade B (Kain / Jahit)</th>
+                    <th className="px-4 py-2.5">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-alora-border">
+                  {visibleInspections.map((q) => {
+                    const spk = spks.find((s) => s.id === q.spkId);
+                    const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
+                    const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                    const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
+                    const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+
+                    return (
+                      <tr key={q.id} className="hover:bg-alora-linen">
+                        <td className="px-4 py-2.5 tabular-nums text-[#334155]">
+                          {formatDateWib(q.inspectedAt, true)}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <EntityThumbnail
+                              src={mtf?.photoUrl}
+                              alt={mtf?.motifName ?? spk?.spkCode ?? ''}
+                              fallbackCode={mtf?.motifCode}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <span className="font-mono text-xs font-semibold text-alora-navy">
+                                {spk?.spkCode}
+                              </span>{' '}
+                              <span className="text-[#14171A]">{mtf?.motifName}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-[#14171A]">{wrk?.fullName ?? '-'}</td>
+                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success">
+                          {q.passedGradeAPcs}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-alora-warning-ink">
+                          {q.reworkSeamPcs} / {q.reworkPanelPcs}{' '}
+                          {q.permakMetersUsed > 0 ? `(${formatQty(q.permakMetersUsed, 'm')})` : ''}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-alora-danger">
+                          {q.gradeBKainPcs} / {q.gradeBJahitPcs}
+                        </td>
+                        <td className="px-4 py-2.5 text-[#334155]">{q.notes || '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <ListLoadMoreBar
+            shownCount={visibleInspections.length}
+            totalCount={filteredInspections.length}
+            step={PRODUKSI_LIST_PAGE_STEP}
+            unitLabel="Log"
+            onLoadMore={() => dispatchList({ type: 'load_more' })}
+          />
+        </>
+      )}
+    </div>
+  );
+};

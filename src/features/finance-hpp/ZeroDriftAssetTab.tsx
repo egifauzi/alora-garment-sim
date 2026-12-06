@@ -6,8 +6,10 @@ import type {
   ActionResult,
   FabricMotif,
   FabricRoll,
+  FabricType,
   FactoryValuationReport,
   InventoryItem,
+  SuratJalanRetur,
   UserProfile,
   WasteLog,
 } from '../../types';
@@ -21,6 +23,8 @@ interface ZeroDriftAssetTabProps {
   report: FactoryValuationReport;
   fabricRolls: FabricRoll[];
   fabricMotifs: FabricMotif[];
+  fabricTypes?: FabricType[];
+  suratJalanReturs?: SuratJalanRetur[];
   inventoryItems: InventoryItem[];
   wasteLogs: WasteLog[];
   currentUser: UserProfile;
@@ -37,6 +41,8 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   report,
   fabricRolls,
   fabricMotifs,
+  fabricTypes,
+  suratJalanReturs,
   inventoryItems,
   wasteLogs,
   currentUser,
@@ -315,6 +321,8 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         isBalanced={isBalanced}
         fabricRolls={fabricRolls}
         fabricMotifs={fabricMotifs}
+        fabricTypes={fabricTypes}
+        suratJalanReturs={suratJalanReturs}
         currentUser={currentUser}
         printOpen={printOpen}
         onClosePrint={() => setPrintOpen(false)}

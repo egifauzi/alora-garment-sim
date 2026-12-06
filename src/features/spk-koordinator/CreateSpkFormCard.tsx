@@ -126,6 +126,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
         thumbnailSrc: m.samplePhotoUrl,
         thumbnailAlt: m.modelName,
         thumbnailColorHint: m.category,
+        thumbnailInitials: m.modelCode,
         showThumbnail: true,
       })),
     [activeModels]
@@ -223,6 +224,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 value={selectedModel?.id ?? ''}
                 onChange={(e) => handleModelChange(e.target.value)}
                 options={modelSelectOptions}
+                showSelectedThumbnail
                 className="w-full min-w-0 font-semibold"
               />
               {selectedModel && (

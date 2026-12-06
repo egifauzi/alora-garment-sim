@@ -1,8 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { Pencil, Plus, Users, X } from 'lucide-react';
 import type { ActionResult, Worker, WorkerType } from '../../types';
-import { AloraSelect, EmptyState, StatusBadge } from '../../components/shared';
+import {
+  AloraSelect,
+  EmptyState,
+  ListLoadMoreBar,
+  ListSearchBar,
+  StatusBadge,
+} from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
 
 export const WORKER_TYPE_LABEL: Record<WorkerType, string> = {
   penjahit_internal: 'Penjahit Internal',
@@ -14,6 +26,7 @@ export interface MasterPekerjaModalProps {
   open: boolean;
   canWrite: boolean;
   workers: Worker[];
+  initialQuery?: string;
   onUpsertWorker: (params: {
     id?: string;
     workerCode: string;
@@ -31,6 +44,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   open,
   canWrite,
   workers,
+  initialQuery = '',
   onUpsertWorker,
   onFeedback,
   onClose,
@@ -44,6 +58,11 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   const [phone, setPhone] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [localFeedback, setLocalFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
 
   const loadWorker = (w?: Worker, sourceWorkers: Worker[] = workers) => {
     if (!w) {
@@ -71,8 +90,31 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
     if (open) {
       loadWorker(undefined);
       setLocalFeedback(null);
+      if (!initialQuery) {
+        dispatchList({ type: 'reset' });
+      }
     }
-  }, [open]);
+  }, [open, initialQuery]);
+
+  const filteredWorkers = useMemo(
+    () =>
+      workers.filter((w) =>
+        matchesProduksiSearch(listState.query, [
+          w.workerCode,
+          w.fullName,
+          WORKER_TYPE_LABEL[w.workerType],
+          w.workerType,
+          w.mandorGroup,
+          w.phone,
+        ]),
+      ),
+    [workers, listState.query],
+  );
+
+  const visibleWorkers = useMemo(
+    () => filteredWorkers.slice(0, listState.visibleLimit),
+    [filteredWorkers, listState.visibleLimit],
+  );
 
   if (!open) return null;
 
@@ -85,7 +127,15 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
       onFeedback({ ok: false, text: msg });
       return;
     }
-    const res = onUpsertWorker({ id: editingId, workerCode, fullName, workerType, mandorGroup, phone, isActive });
+    const res = onUpsertWorker({
+      id: editingId,
+      workerCode,
+      fullName,
+      workerType,
+      mandorGroup,
+      phone,
+      isActive,
+    });
     setLocalFeedback({ ok: res.ok, text: res.message });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
@@ -159,7 +209,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Pekerja</label>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  Kode Pekerja
+                </label>
                 <input
                   type="text"
                   aria-required="true"
@@ -174,7 +226,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Lengkap / CMT</label>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  Nama Lengkap / CMT
+                </label>
                 <input
                   type="text"
                   aria-required="true"
@@ -209,7 +263,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Mandor / Lini</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                    Mandor / Lini
+                  </label>
                   <input
                     type="text"
                     value={mandorGroup}
@@ -218,7 +274,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Telepon / WA</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                    Telepon / WA
+                  </label>
                   <input
                     type="tel"
                     inputMode="tel"
@@ -239,52 +297,90 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 Aktif menerima garapan
               </label>
 
-              <button type="submit" className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+              <button
+                type="submit"
+                className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
                 {editingId ? 'Simpan Perubahan' : 'Simpan Pekerja'}
               </button>
             </form>
           )}
 
-          <div className={`p-4 ${canWrite ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+          <div className={`flex flex-col ${canWrite ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+            <ListSearchBar
+              value={listState.query}
+              onChange={(query) => dispatchList({ type: 'query', query })}
+              placeholder="Cari kode pekerja, nama, spesialisasi, atau mandor..."
+              ariaLabel="Cari pekerja"
+              shownCount={filteredWorkers.length}
+              totalCount={workers.length}
+              unitLabel="Pekerja"
+            />
+
             {workers.length === 0 ? (
-              <EmptyState
-                title="Belum ada pekerja terdaftar."
-                description={
-                  canWrite
-                    ? 'Tambahkan penjahit internal, CMT/maklon, atau operator kancing pada formulir.'
-                    : 'Belum ada data pekerja yang didaftarkan oleh Admin Produksi.'
-                }
-              />
-            ) : (
-              <div className="space-y-2">
-                {workers.map((w) => (
-                  <div key={w.id} className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen p-3 text-xs">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-alora-navy">{w.workerCode}</span>
-                        <span className="font-semibold text-[#14171A]">{w.fullName}</span>
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label={WORKER_TYPE_LABEL[w.workerType]} tone={w.workerType === 'operator_kancing' ? 'gold' : 'navy'} />
-                        <StatusBadge label={w.mandorGroup} tone="neutral" />
-                        {!w.isActive && <StatusBadge label="Nonaktif" tone="danger" />}
-                      </div>
-                    </div>
-                    {canWrite && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          loadWorker(w);
-                          setLocalFeedback(null);
-                        }}
-                        className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]"
-                      >
-                        <Pencil className="h-3 w-3" /> Edit
-                      </button>
-                    )}
-                  </div>
-                ))}
+              <div className="p-4">
+                <EmptyState
+                  title="Belum ada pekerja terdaftar."
+                  description={
+                    canWrite
+                      ? 'Tambahkan penjahit internal, CMT/maklon, atau operator kancing pada formulir.'
+                      : 'Belum ada data pekerja yang didaftarkan oleh Admin Produksi.'
+                  }
+                />
               </div>
+            ) : filteredWorkers.length === 0 ? (
+              <div className="p-4">
+                <EmptyState
+                  title="Tidak ada pekerja yang cocok dengan pencarian."
+                  description="Ubah atau bersihkan kata kunci pencarian pekerja."
+                />
+              </div>
+            ) : (
+              <>
+                <div className="max-h-[60vh] overflow-y-auto space-y-2 p-4">
+                  {visibleWorkers.map((w) => (
+                    <div
+                      key={w.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen p-3 text-xs"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-alora-navy">{w.workerCode}</span>
+                          <span className="font-semibold text-[#14171A]">{w.fullName}</span>
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <StatusBadge
+                            label={WORKER_TYPE_LABEL[w.workerType]}
+                            tone={w.workerType === 'operator_kancing' ? 'gold' : 'navy'}
+                          />
+                          <StatusBadge label={w.mandorGroup} tone="neutral" />
+                          {!w.isActive && <StatusBadge label="Nonaktif" tone="danger" />}
+                        </div>
+                      </div>
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            loadWorker(w);
+                            setLocalFeedback(null);
+                          }}
+                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <ListLoadMoreBar
+                  shownCount={visibleWorkers.length}
+                  totalCount={filteredWorkers.length}
+                  step={PRODUKSI_LIST_PAGE_STEP}
+                  unitLabel="Pekerja"
+                  onLoadMore={() => dispatchList({ type: 'load_more' })}
+                />
+              </>
             )}
           </div>
         </div>

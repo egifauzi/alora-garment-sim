@@ -78,7 +78,7 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(tabHtml).not.toContain('1 Operator Gabungan');
       expect(tabHtml).not.toContain('2 Operator');
       expect(tabHtml).not.toContain('<form');
-      expect(tabHtml).not.toContain('<input');
+      expect(tabHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
 
       expect(tabHtml).toContain(`Daftar Pekerja (${seed.workers.length})`);
       expect(tabHtml).toContain('Garapan Penjahit Aktif');
@@ -242,7 +242,7 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       );
       expect(qcTabHtml).not.toContain('Sortir Grade A / B');
       expect(qcTabHtml).not.toContain('<form');
-      expect(qcTabHtml).not.toContain('<input');
+      expect(qcTabHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
       expect(qcTabHtml).not.toContain('Layak Grade A');
       expect(qcTabHtml).not.toContain('Turun Grade B');
       if (canPrintFloorQr) expect(qcTabHtml).toContain('Cetak QR Grade B');
@@ -287,7 +287,7 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(steamHtml).not.toContain('Per-Batch (Karung / PO)');
       expect(steamHtml).not.toContain('Per-Pcs (Polybag)');
       expect(steamHtml).not.toContain('<form');
-      expect(steamHtml).not.toContain('<input');
+      expect(steamHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
       expect(steamHtml).toContain('Antrean Grade A Siap Uap');
       expect(steamHtml).toContain('lg:col-span-12');
 
@@ -350,7 +350,7 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       );
       expect(scanInHtml).not.toContain('Lokasi Rak Tujuan');
       expect(scanInHtml).not.toContain('Scan Masuk ke Rak');
-      expect(scanInHtml).not.toContain('<input');
+      expect(scanInHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
       expect(scanInHtml).not.toContain('<label');
       expect(scanInHtml).toContain('Antrean Roll Menunggu Scan Masuk');
       expect(scanInHtml).toContain(pendingRolls[0].qrCode);

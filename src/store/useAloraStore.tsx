@@ -1,36 +1,27 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { createBlankAloraState, createInitialAloraState } from '../data/seedIndex';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
-import {
-  runModuleTransition,
-  type TransitionMode,
-} from '../features/auth/moduleTransition';
+import { runModuleTransition, type TransitionMode } from '../features/auth/moduleTransition';
 import { supabase } from '../services/supabaseClient';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
-import {
-  measureLocalStorageQuota,
-  persistLocalStorageJson,
-  type StorageQuotaSnapshot,
-} from '../utils/storageQuota';
+import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
 import { matchHybridUserLogin } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
-import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
+import type { AloraDataset, AloraStoreContextValue, SimulationPreset } from './storeTypes';
 
 const STORAGE_KEY = 'alora_garment_sim_v1';
 const SESSION_USER_KEY = 'alora_garment_user_v1';
 const DEV_SESSION_KEY = 'alora_garment_dev_v1';
+const PRESET_STORAGE_KEY = 'alora_garment_preset_v1';
+
+export interface AloraStoreLiveValue extends AloraStoreContextValue {
+  simulationPreset: SimulationPreset;
+  loadSimulationDataset: (preset: SimulationPreset) => void;
+}
 
 export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {
   if (!rawJson) return syncSpkStatuses(createInitialAloraState());
@@ -45,6 +36,10 @@ export function hydrateAloraState(rawJson: string | null | undefined): AloraData
   }
 }
 
+export function resolveSimulationDataset(preset: SimulationPreset): AloraDataset {
+  return preset === 'kaya' ? createRichDemoAloraState() : hydrateAloraState(null);
+}
+
 function loadPersistedState(): AloraDataset {
   if (typeof window === 'undefined') return hydrateAloraState(null);
   try {
@@ -54,12 +49,22 @@ function loadPersistedState(): AloraDataset {
   }
 }
 
-const AloraStoreContext = createContext<AloraStoreContextValue | null>(null);
+function loadPersistedPreset(): SimulationPreset {
+  if (typeof window === 'undefined') return 'ringkas';
+  try {
+    return window.localStorage.getItem(PRESET_STORAGE_KEY) === 'kaya' ? 'kaya' : 'ringkas';
+  } catch {
+    return 'ringkas';
+  }
+}
+
+const AloraStoreContext = createContext<AloraStoreLiveValue | null>(null);
 
 export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [dataset, setDataset] = useState<AloraDataset>(loadPersistedState);
+  const [simulationPreset, setSimulationPreset] = useState<SimulationPreset>(loadPersistedPreset);
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return window.localStorage.getItem(SESSION_USER_KEY) || null;
@@ -134,6 +139,11 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     setStorageQuota(result.snapshot);
     setStorageQuotaExceeded(result.quotaExceeded);
   }, [dataset]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(PRESET_STORAGE_KEY, simulationPreset);
+  }, [simulationPreset]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -248,9 +258,14 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
-  const resetSimulationData = useCallback(() => {
-    setDataset(hydrateAloraState(null));
+  const loadSimulationDataset = useCallback((preset: SimulationPreset) => {
+    setSimulationPreset(preset);
+    setDataset(resolveSimulationDataset(preset));
   }, []);
+
+  const resetSimulationData = useCallback(() => {
+    loadSimulationDataset('ringkas');
+  }, [loadSimulationDataset]);
 
   const clearAllOperationalData = useCallback(() => {
     setDataset((prev) => createBlankAloraState(prev.companySettings, prev.users));
@@ -309,58 +324,22 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     [dataset, currentUser, commit]
   );
 
-  const value: AloraStoreContextValue = useMemo(
+  const value: AloraStoreLiveValue = useMemo(
     () => ({
-      ...dataset,
-      currentUser,
-      isDevSession,
-      splashReplayCount,
-      activeTab,
-      tabTransitionMode,
-      navIntent,
-      setActiveTab,
-      navigateToTab,
-      clearNavIntent,
-      loginWithCredentials,
-      loginAsRole,
-      devSwitchRole,
-      resetSimulationData,
-      clearAllOperationalData,
-      replaySplashScreen,
-      logout,
-      minStockAlerts,
-      storageQuota,
-      storageQuotaExceeded,
-      valuationReport,
-      getValuationByPeriod,
-      getPayrollSummary,
-      ...bound,
+      ...dataset, ...bound, currentUser, isDevSession, splashReplayCount,
+      activeTab, tabTransitionMode, navIntent, setActiveTab, navigateToTab,
+      clearNavIntent, loginWithCredentials, loginAsRole, devSwitchRole,
+      simulationPreset, loadSimulationDataset, resetSimulationData,
+      clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
+      storageQuota, storageQuotaExceeded, valuationReport, getValuationByPeriod, getPayrollSummary,
     }),
     [
-      dataset,
-      currentUser,
-      isDevSession,
-      splashReplayCount,
-      activeTab,
-      tabTransitionMode,
-      navIntent,
-      setActiveTab,
-      navigateToTab,
-      clearNavIntent,
-      loginWithCredentials,
-      loginAsRole,
-      devSwitchRole,
-      resetSimulationData,
-      clearAllOperationalData,
-      replaySplashScreen,
-      logout,
-      minStockAlerts,
-      storageQuota,
-      storageQuotaExceeded,
-      valuationReport,
-      getValuationByPeriod,
-      getPayrollSummary,
-      bound,
+      dataset, bound, currentUser, isDevSession, splashReplayCount, activeTab,
+      tabTransitionMode, navIntent, setActiveTab, navigateToTab, clearNavIntent,
+      loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset,
+      loadSimulationDataset, resetSimulationData, clearAllOperationalData,
+      replaySplashScreen, logout, minStockAlerts, storageQuota,
+      storageQuotaExceeded, valuationReport, getValuationByPeriod, getPayrollSummary,
     ]
   );
 
@@ -371,7 +350,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-export function useAloraStore(): AloraStoreContextValue {
+export function useAloraStore(): AloraStoreLiveValue {
   const ctx = useContext(AloraStoreContext);
   if (!ctx) {
     throw new Error('useAloraStore harus digunakan di dalam <AloraStoreProvider>.');

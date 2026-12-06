@@ -23,8 +23,10 @@ export const LaporanValuasiPage: React.FC = () => {
     navIntent,
     clearNavIntent,
     models,
+    fabricTypes,
     fabricMotifs,
     fabricRolls,
+    suratJalanReturs,
     spks,
     spkMotifs,
     outboundLogs,
@@ -193,6 +195,8 @@ export const LaporanValuasiPage: React.FC = () => {
             report={valuationReport}
             fabricRolls={fabricRolls}
             fabricMotifs={fabricMotifs}
+            fabricTypes={fabricTypes}
+            suratJalanReturs={suratJalanReturs}
             inventoryItems={inventoryItems}
             wasteLogs={wasteLogs}
             currentUser={currentUser}

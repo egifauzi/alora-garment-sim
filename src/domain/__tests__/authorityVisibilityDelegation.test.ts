@@ -317,7 +317,7 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
     );
     expect(grantedScanHtml).toContain('Lokasi Rak Tujuan');
     expect(grantedScanHtml).toContain('Scan Masuk ke Rak');
-    expect(grantedScanHtml).toContain('<input');
+    expect(grantedScanHtml).toContain('Contoh: RAK-A1');
 
     state = applyAdminAndPayrollHelpers(state, owner, {
       kind: 'update_user', userId: koord.id, role: koord.role, extraCapabilities: [], isActive: true,
@@ -332,6 +332,6 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
       })
     );
     expect(revokedScanHtml).not.toContain('Lokasi Rak Tujuan');
-    expect(revokedScanHtml).not.toContain('<input');
+    expect(revokedScanHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
   });
 });

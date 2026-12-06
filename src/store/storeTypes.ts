@@ -82,6 +82,7 @@ export interface AloraDataset {
 }
 
 export type AloraState = AloraDataset;
+export type SimulationPreset = 'ringkas' | 'kaya';
 export type { RecordQcInProcessParams };
 
 export interface ReceiveFabricRollsPayload {
@@ -135,6 +136,8 @@ export interface AloraStoreContextValue extends AloraDataset {
   loginWithCredentials: (identifier: string, pinOrPassword: string) => ActionResult<UserProfile>;
   loginAsRole: (roleOrUserId: UserRole | string) => ActionResult<UserProfile>;
   devSwitchRole: (role: UserRole) => ActionResult<UserProfile>;
+  simulationPreset?: SimulationPreset;
+  loadSimulationDataset?: (preset: SimulationPreset) => void;
   resetSimulationData: () => void;
   clearAllOperationalData: () => void;
   replaySplashScreen: () => void;

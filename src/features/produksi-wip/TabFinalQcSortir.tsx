@@ -371,7 +371,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
       <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
 
-      <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
+      <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 
       {canWrite && (
       <ConfirmDialog

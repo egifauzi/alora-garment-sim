@@ -14,20 +14,50 @@ const DEV_ROLES: UserRole[] = [
   'admin_inventory',
 ];
 
-export const DevFloatingPanel: React.FC = () => {
+type DevConfirmAction = 'clear' | 'seed_ringkas' | 'seed_kaya' | null;
+
+export interface DevFloatingPanelProps {
+  defaultOpen?: boolean;
+}
+
+export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
+  defaultOpen = false,
+}) => {
   const {
     isDevSession,
     currentUser,
+    simulationPreset,
     devSwitchRole,
     clearAllOperationalData,
-    resetSimulationData,
+    loadSimulationDataset,
     replaySplashScreen,
   } = useAloraStore();
 
-  const [open, setOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<'clear' | 'seed' | null>(null);
+  const [open, setOpen] = useState(defaultOpen);
+  const [confirmAction, setConfirmAction] = useState<DevConfirmAction>(null);
 
   if (!isDevSession) return null;
+
+  const dialogTitle =
+    confirmAction === 'clear'
+      ? 'Kosongkan Seluruh Data Operasional?'
+      : confirmAction === 'seed_kaya'
+      ? 'Muat Dataset Demo Kaya?'
+      : 'Muat Dataset Ringkas (Baseline)?';
+
+  const dialogDescription =
+    confirmAction === 'clear'
+      ? 'Seluruh roll kain, SPK, progres jahit/QC, barang jadi, mutasi aksesoris, dan riwayat upah akan dikosongkan menjadi 0. Akun pengguna dan profil perusahaan tetap tersimpan.'
+      : confirmAction === 'seed_kaya'
+      ? 'Data saat ini akan diganti dengan Dataset Demo Kaya Alora Garment (volume penuh lintas seluruh tahap SPK, roll, retur dua tahap, gudang jadi, aksesoris, dan payroll).'
+      : 'Data saat ini akan diganti kembali ke Dataset Ringkas (Baseline) Alora Garment.';
+
+  const dialogConfirmLabel =
+    confirmAction === 'clear'
+      ? 'Ya, Mulai dari 0'
+      : confirmAction === 'seed_kaya'
+      ? 'Ya, Muat Demo Kaya'
+      : 'Ya, Muat Ringkas';
 
   return (
     <>
@@ -87,6 +117,48 @@ export const DevFloatingPanel: React.FC = () => {
                 </div>
               </div>
 
+              <div className="border-t border-white/12 pt-3">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Muat Data Simulasi</span>
+                </div>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction('seed_ringkas')}
+                    className={`inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      simulationPreset === 'ringkas'
+                        ? 'border-alora-gold bg-alora-navy-light text-alora-linen'
+                        : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                    }`}
+                  >
+                    <span>Dataset Ringkas (Baseline)</span>
+                    {simulationPreset === 'ringkas' && (
+                      <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">
+                        Aktif
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction('seed_kaya')}
+                    className={`inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      simulationPreset === 'kaya'
+                        ? 'border-alora-gold bg-alora-navy-light text-alora-linen'
+                        : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                    }`}
+                  >
+                    <span>Dataset Demo Kaya</span>
+                    {simulationPreset === 'kaya' && (
+                      <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">
+                        Aktif
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
               <div className="space-y-2 border-t border-white/12 pt-3">
                 <button
                   type="button"
@@ -95,15 +167,6 @@ export const DevFloatingPanel: React.FC = () => {
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Kosongkan Semua Data (Mulai dari 0)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setConfirmAction('seed')}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-alora-navy-light px-3 py-2 text-xs font-semibold text-alora-linen hover:border-alora-gold/50"
-                >
-                  <RotateCcw className="h-3.5 w-3.5 text-alora-gold-light" />
-                  Muat Data Simulasi
                 </button>
 
                 <button
@@ -134,25 +197,17 @@ export const DevFloatingPanel: React.FC = () => {
 
       <ConfirmDialog
         open={confirmAction !== null}
-        title={
-          confirmAction === 'clear'
-            ? 'Kosongkan Seluruh Data Operasional?'
-            : 'Muat Ulang Data Simulasi Awal?'
-        }
-        description={
-          confirmAction === 'clear'
-            ? 'Seluruh roll kain, SPK, progres jahit/QC, barang jadi, mutasi aksesoris, dan riwayat upah akan dikosongkan menjadi 0. Akun pengguna dan profil perusahaan tetap tersimpan.'
-            : 'Data saat ini akan diganti dengan paket data simulasi lengkap Alora Garment.'
-        }
+        title={dialogTitle}
+        description={dialogDescription}
         variant={confirmAction === 'clear' ? 'danger' : 'navy'}
-        confirmLabel={
-          confirmAction === 'clear' ? 'Ya, Mulai dari 0' : 'Ya, Muat Simulasi'
-        }
+        confirmLabel={dialogConfirmLabel}
         onConfirm={() => {
           if (confirmAction === 'clear') {
             clearAllOperationalData();
-          } else if (confirmAction === 'seed') {
-            resetSimulationData();
+          } else if (confirmAction === 'seed_ringkas') {
+            loadSimulationDataset('ringkas');
+          } else if (confirmAction === 'seed_kaya') {
+            loadSimulationDataset('kaya');
           }
           setConfirmAction(null);
           setOpen(false);

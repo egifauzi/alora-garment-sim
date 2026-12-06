@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useReducer } from 'react';
 import { Printer, QrCode } from 'lucide-react';
 import type {
   FabricMotif,
@@ -14,10 +14,18 @@ import {
   buildSpkMotifSwatchStack,
   EmptyState,
   EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
   StatusBadge,
   type ThermalLabelItem,
 } from '../../components/shared';
 import { buildThermalLabelsForBatch } from './SteamBatchHistoryCard';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
 
 const BATCH_STATUS_BADGE: Record<FgBatchStatus, { label: string; tone: BadgeTone }> = {
   pending_scan_in: { label: 'Menunggu Scan Masuk', tone: 'warning' },
@@ -32,12 +40,26 @@ export interface GradeBBatchPrintCardProps {
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
   fgBatches: FinishedGoodsBatch[];
+  initialQuery?: string;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
 }
 
 export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
-  canPrintQr = true, spks, spkMotifs, models, fabricMotifs, fgBatches, onPrintThermalLabels,
+  canPrintQr = true,
+  spks,
+  spkMotifs,
+  models,
+  fabricMotifs,
+  fgBatches,
+  initialQuery = '',
+  onPrintThermalLabels,
 }) => {
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
+
   const rows = useMemo(
     () =>
       fgBatches
@@ -50,15 +72,48 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
           const sm = spkMotifs.find((x) => x.id === batch.spkMotifId);
           const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
           const motifStack = mdl?.samplePhotoUrl
-            ? buildSpkMotifSwatchStack({ spkId: batch.spkId, spkMotifs, fabricMotifs, activeSpkMotifId: batch.spkMotifId })
+            ? buildSpkMotifSwatchStack({
+                spkId: batch.spkId,
+                spkMotifs,
+                fabricMotifs,
+                activeSpkMotifId: batch.spkMotifId,
+              })
             : undefined;
           return { batch, spk, mdl, mtf, motifStack, stMeta: BATCH_STATUS_BADGE[batch.status] };
         }),
-    [fgBatches, spks, models, spkMotifs, fabricMotifs]
+    [fgBatches, spks, models, spkMotifs, fabricMotifs],
+  );
+
+  const filteredRows = useMemo(
+    () =>
+      rows.filter(({ batch, spk, mdl, mtf, stMeta }) =>
+        matchesProduksiSearch(listState.query, [
+          batch.batchQr,
+          spk?.spkCode,
+          spk?.notes,
+          mdl?.modelCode,
+          mdl?.modelName,
+          mtf?.motifCode,
+          mtf?.motifName,
+          mtf?.colorVariant,
+          batch.sizeLabel,
+          batch.rackLocation,
+          'Grade B Obral',
+          stMeta.label,
+        ]),
+      ),
+    [rows, listState.query],
+  );
+
+  const visibleRows = useMemo(
+    () => filteredRows.slice(0, listState.visibleLimit),
+    [filteredRows, listState.visibleLimit],
   );
 
   const handlePrint = (batch: FinishedGoodsBatch) =>
-    onPrintThermalLabels(buildThermalLabelsForBatch({ batch, units: [], spks, spkMotifs, models, fabricMotifs }));
+    onPrintThermalLabels(
+      buildThermalLabelsForBatch({ batch, units: [], spks, spkMotifs, models, fabricMotifs }),
+    );
 
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
@@ -78,6 +133,16 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
         </div>
       </div>
 
+      <ListSearchBar
+        value={listState.query}
+        onChange={(query) => dispatchList({ type: 'query', query })}
+        placeholder="Cari kode batch, SPK, model, motif, atau status..."
+        ariaLabel="Cari batch Grade B"
+        shownCount={filteredRows.length}
+        totalCount={rows.length}
+        unitLabel="Batch"
+      />
+
       {rows.length === 0 ? (
         <div className="p-4">
           <EmptyState
@@ -89,91 +154,151 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
             }
           />
         </div>
+      ) : filteredRows.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Tidak ada batch Grade B yang cocok."
+            description="Ubah atau bersihkan kata kunci pencarian batch Grade B."
+          />
+        </div>
       ) : (
         <>
-          <div className="divide-y divide-alora-border md:hidden">
-            {rows.map(({ batch, spk, mdl, mtf, motifStack, stMeta }) => (
-              <div key={batch.id} className="space-y-2.5 p-4 text-xs">
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <EntityThumbnail src={mdl?.samplePhotoUrl ?? mtf?.photoUrl} fallbackSrc={mtf?.photoUrl} alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? batch.batchQr} secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined} secondaryAlt={mtf?.motifName} secondaryItems={motifStack} fallbackCode={mdl?.modelCode ?? mtf?.motifCode} size="md" />
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label={batch.batchQr} tone="neutral" size="sm" mono />
-                        <StatusBadge label={spk?.spkCode ?? batch.spkId} tone="navy" size="sm" mono />
-                      </div>
-                      <div className="truncate font-semibold text-[#14171A]">
-                        {mdl?.modelName ? `${mdl.modelName} — ` : ''}{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="shrink-0 font-bold tabular-nums text-[#14171A]">{formatQty(batch.initialPcs, 'Pcs')}</span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
-                    <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
-                  </div>
-                  {canPrintQr && (
-                    <button type="button" onClick={() => handlePrint(batch)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-                      <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label={canPrintQr ? 'Daftar batch Grade B siap cetak QR' : 'Daftar batch Grade B'}>
-            <table className="w-full border-collapse text-left alora-type-table tabular-nums">
-              <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                  <th scope="col" className="px-4 py-2.5">Waktu</th>
-                  <th scope="col" className="px-4 py-2.5">QR Batch &amp; SPK</th>
-                  <th scope="col" className="px-4 py-2.5">Model &amp; Motif</th>
-                  <th scope="col" className="px-4 py-2.5">Grade &amp; Status</th>
-                  <th scope="col" className="px-4 py-2.5 text-right">Jumlah</th>
-                  {canPrintQr && <th scope="col" className="px-4 py-2.5 text-right">Stiker QR</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-alora-border">
-                {rows.map(({ batch, spk, mdl, mtf, motifStack, stMeta }) => (
-                  <tr key={batch.id} className="hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 text-[#334155]">{formatDateWib(batch.createdAt, true)}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label={batch.batchQr} tone="neutral" size="sm" mono />
-                        <StatusBadge label={spk?.spkCode ?? batch.spkId} tone="navy" size="sm" mono />
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <EntityThumbnail src={mdl?.samplePhotoUrl ?? mtf?.photoUrl} fallbackSrc={mtf?.photoUrl} alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? batch.batchQr} secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined} secondaryAlt={mtf?.motifName} secondaryItems={motifStack} fallbackCode={mdl?.modelCode ?? mtf?.motifCode} size="md" />
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#14171A]">{mdl?.modelName ?? spk?.spkCode ?? batch.spkId}</div>
-                          <div className="text-xs text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId} • Ukuran {batch.sizeLabel}</div>
+          <div
+            className="max-h-[65vh] overflow-y-auto md:overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label={canPrintQr ? 'Daftar batch Grade B siap cetak QR' : 'Daftar batch Grade B'}
+          >
+            <div className="divide-y divide-alora-border md:hidden">
+              {visibleRows.map(({ batch, spk, mdl, mtf, motifStack, stMeta }) => (
+                <div key={batch.id} className="space-y-2.5 p-4 text-xs">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                        fallbackSrc={mtf?.photoUrl}
+                        alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? batch.batchQr}
+                        secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
+                        secondaryAlt={mtf?.motifName}
+                        secondaryItems={motifStack}
+                        fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                        size="md"
+                      />
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge label={batch.batchQr} tone="neutral" size="sm" mono />
+                          <StatusBadge label={spk?.spkCode ?? batch.spkId} tone="navy" size="sm" mono />
+                        </div>
+                        <div className="truncate font-semibold text-[#14171A]">
+                          {mdl?.modelName ? `${mdl.modelName} — ` : ''}
+                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
-                        <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-bold text-[#14171A]">{formatQty(batch.initialPcs, 'Pcs')}</td>
+                    </div>
+                    <span className="shrink-0 font-bold tabular-nums text-[#14171A]">
+                      {formatQty(batch.initialPcs, 'Pcs')}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
+                      <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
+                    </div>
                     {canPrintQr && (
-                      <td className="px-4 py-2.5 text-right">
-                        <button type="button" onClick={() => handlePrint(batch)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light">
-                          <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
-                        </button>
-                      </td>
+                      <button
+                        type="button"
+                        onClick={() => handlePrint(batch)}
+                        className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
+                      </button>
                     )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block">
+              <table className="w-full border-collapse text-left alora-type-table tabular-nums">
+                <thead className="sticky top-0 z-10 bg-alora-navy">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th scope="col" className="px-4 py-2.5">Waktu</th>
+                    <th scope="col" className="px-4 py-2.5">QR Batch &amp; SPK</th>
+                    <th scope="col" className="px-4 py-2.5">Model &amp; Motif</th>
+                    <th scope="col" className="px-4 py-2.5">Grade &amp; Status</th>
+                    <th scope="col" className="px-4 py-2.5 text-right">Jumlah</th>
+                    {canPrintQr && <th scope="col" className="px-4 py-2.5 text-right">Stiker QR</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-alora-border">
+                  {visibleRows.map(({ batch, spk, mdl, mtf, motifStack, stMeta }) => (
+                    <tr key={batch.id} className="hover:bg-alora-linen">
+                      <td className="px-4 py-2.5 text-[#334155]">
+                        {formatDateWib(batch.createdAt, true)}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge label={batch.batchQr} tone="neutral" size="sm" mono />
+                          <StatusBadge label={spk?.spkCode ?? batch.spkId} tone="navy" size="sm" mono />
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                            fallbackSrc={mtf?.photoUrl}
+                            alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? batch.batchQr}
+                            secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
+                            secondaryAlt={mtf?.motifName}
+                            secondaryItems={motifStack}
+                            fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                            size="md"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#14171A]">
+                              {mdl?.modelName ?? spk?.spkCode ?? batch.spkId}
+                            </div>
+                            <div className="text-xs text-[#334155]">
+                              {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId} •
+                              Ukuran {batch.sizeLabel}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
+                          <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-bold text-[#14171A]">
+                        {formatQty(batch.initialPcs, 'Pcs')}
+                      </td>
+                      {canPrintQr && (
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handlePrint(batch)}
+                            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                          >
+                            <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
+
+          <ListLoadMoreBar
+            shownCount={visibleRows.length}
+            totalCount={filteredRows.length}
+            step={PRODUKSI_LIST_PAGE_STEP}
+            unitLabel="Batch"
+            onLoadMore={() => dispatchList({ type: 'load_more' })}
+          />
         </>
       )}
     </div>

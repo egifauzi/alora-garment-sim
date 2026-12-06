@@ -1,6 +1,12 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { AloraSelect, EntityThumbnail, StatusBadge } from '../../components/shared';
+import {
+  AloraSelect,
+  EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
+  StatusBadge,
+} from '../../components/shared';
 import type {
   FgTrackingMode,
   FinishedGoodsBatch,
@@ -8,6 +14,21 @@ import type {
   GarmentGrade,
 } from '../../types';
 import { FG_UNIT_STATUS_META } from './fgUiHelpers';
+
+export const FG_UNIT_DRAWER_PAGE_STEP = 60;
+
+export function filterFgDrawerUnits(
+  units: readonly FinishedGoodsUnit[],
+  query: string,
+): FinishedGoodsUnit[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...units];
+  return units.filter((u) => {
+    const statusLabel = FG_UNIT_STATUS_META[u.status].label;
+    const haystack = `${u.unitQr} ukuran ${u.sizeLabel} ${u.status} ${statusLabel}`.toLowerCase();
+    return haystack.includes(q);
+  });
+}
 
 interface FgStockFilterBarProps {
   search: string;
@@ -20,6 +41,8 @@ interface FgStockFilterBarProps {
   rackInput: string;
   onChangeRackInput: (v: string) => void;
   searchInputRef?: React.RefObject<HTMLInputElement | null>;
+  shownCount?: number;
+  totalCount?: number;
 }
 
 export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
@@ -33,61 +56,91 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
   rackInput,
   onChangeRackInput,
   searchInputRef,
-}) => (
-  <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]" />
-        <input
-          ref={searchInputRef}
-          type="text"
-          value={search}
-          onChange={(e) => onChangeSearch(e.target.value)}
-          placeholder="Cari Batch QR, SPK, model..."
-          aria-label="Cari batch QR, SPK, atau model"
-          className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-3 pl-9 text-xs text-[#14171A] lg:w-60"
-        />
+  shownCount,
+  totalCount,
+}) => {
+  const countLabel =
+    totalCount !== undefined
+      ? shownCount !== undefined && (search.trim().length > 0 || shownCount !== totalCount)
+        ? `${shownCount} / ${totalCount} Batch`
+        : `${totalCount} Batch`
+      : null;
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]"
+            aria-hidden="true"
+          />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={search}
+            onChange={(e) => onChangeSearch(e.target.value)}
+            placeholder="Cari Batch QR, SPK, model..."
+            aria-label="Cari batch QR, SPK, atau model"
+            autoComplete="off"
+            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none lg:w-60 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {search.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Bersihkan pencarian"
+              onClick={() => onChangeSearch('')}
+              className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        <AloraSelect
+          value={gradeFilter}
+          onChange={(e) => onChangeGradeFilter(e.target.value as GarmentGrade | 'ALL')}
+          aria-label="Filter grade barang jadi"
+          className="min-w-0 font-medium"
+        >
+          <option value="ALL">Semua Grade (A &amp; B)</option>
+          <option value="A">Grade A (Utama)</option>
+          <option value="B">Grade B (Obral)</option>
+        </AloraSelect>
+
+        <AloraSelect
+          value={modeFilter}
+          onChange={(e) => onChangeModeFilter(e.target.value as FgTrackingMode | 'ALL')}
+          aria-label="Filter metode pelacakan"
+          className="min-w-0 font-medium"
+        >
+          <option value="ALL">Per Batch &amp; Per Pcs</option>
+          <option value="batch">Mode Per Batch (Karung)</option>
+          <option value="per_pcs">Mode Per Pcs (Polybag)</option>
+        </AloraSelect>
       </div>
 
-      <AloraSelect
-        value={gradeFilter}
-        onChange={(e) => onChangeGradeFilter(e.target.value as GarmentGrade | 'ALL')}
-        aria-label="Filter grade barang jadi"
-        className="min-w-0 font-medium"
-      >
-        <option value="ALL">Semua Grade (A &amp; B)</option>
-        <option value="A">Grade A (Utama)</option>
-        <option value="B">Grade B (Obral)</option>
-      </AloraSelect>
-
-      <AloraSelect
-        value={modeFilter}
-        onChange={(e) => onChangeModeFilter(e.target.value as FgTrackingMode | 'ALL')}
-        aria-label="Filter metode pelacakan"
-        className="min-w-0 font-medium"
-      >
-        <option value="ALL">Per Batch &amp; Per Pcs</option>
-        <option value="batch">Mode Per Batch (Karung)</option>
-        <option value="per_pcs">Mode Per Pcs (Polybag)</option>
-      </AloraSelect>
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
+        {canWrite ? (
+          <div className="flex items-center gap-2 text-xs">
+            <label htmlFor="fg-rack-input" className="font-semibold text-[#334155]">
+              Rak Simpan:
+            </label>
+            <input
+              id="fg-rack-input"
+              type="text"
+              value={rackInput}
+              onChange={(e) => onChangeRackInput(e.target.value.toUpperCase())}
+              className="min-h-11 sm:min-h-10 w-28 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A]"
+            />
+          </div>
+        ) : null}
+        {countLabel !== null ? (
+          <StatusBadge label={countLabel} tone="neutral" size="sm" />
+        ) : null}
+      </div>
     </div>
-
-    {canWrite ? (
-      <div className="flex items-center gap-2 text-xs">
-        <label htmlFor="fg-rack-input" className="font-semibold text-[#334155]">
-          Rak Simpan:
-        </label>
-        <input
-          id="fg-rack-input"
-          type="text"
-          value={rackInput}
-          onChange={(e) => onChangeRackInput(e.target.value.toUpperCase())}
-          className="min-h-11 sm:min-h-10 w-28 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A]"
-        />
-      </div>
-    ) : null}
-  </div>
-);
+  );
+};
 
 interface FgUnitInspectorDrawerProps {
   batch: FinishedGoodsBatch | null;
@@ -110,6 +163,25 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
   motifName,
   onClose,
 }) => {
+  const [query, setQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(FG_UNIT_DRAWER_PAGE_STEP);
+  const [prevBatchId, setPrevBatchId] = useState<string | null>(batch?.id ?? null);
+
+  if ((batch?.id ?? null) !== prevBatchId) {
+    setPrevBatchId(batch?.id ?? null);
+    setQuery('');
+    setVisibleLimit(FG_UNIT_DRAWER_PAGE_STEP);
+  }
+
+  const filteredUnits = useMemo(
+    () => filterFgDrawerUnits(units, query),
+    [units, query],
+  );
+  const visibleUnits = useMemo(
+    () => filteredUnits.slice(0, visibleLimit),
+    [filteredUnits, visibleLimit],
+  );
+
   if (!batch) return null;
 
   return (
@@ -119,7 +191,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
       }}
       className="alora-scrim-frost fixed inset-0 z-50 flex items-end p-0 sm:static sm:z-auto sm:block sm:bg-transparent sm:backdrop-blur-none"
     >
-      <div className="alora-modal-enter max-h-[85vh] w-full overflow-y-auto rounded-t-2xl border border-alora-border-strong bg-white p-4 shadow-xl sm:max-h-none sm:rounded-2xl sm:p-5 sm:shadow-2xs">
+      <div className="alora-modal-enter w-full overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5 sm:shadow-2xs">
         <div className="mb-3 flex items-center justify-between gap-2 border-b border-alora-border pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <EntityThumbnail
@@ -152,26 +224,63 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
             <span>Tutup</span>
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
-          {units.map((unit) => {
-            const uMeta = FG_UNIT_STATUS_META[unit.status];
-            return (
-              <div
-                key={unit.id}
-                className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs"
-              >
-                <div>
-                  <div className="font-mono font-bold text-[#14171A]">
-                    {unit.unitQr}
-                  </div>
-                  <div className="text-xs text-[#334155]">
-                    Ukuran {unit.sizeLabel}
-                  </div>
-                </div>
-                <StatusBadge label={uMeta.label} tone={uMeta.tone} />
+
+        <div className="overflow-hidden rounded-xl border border-alora-border bg-white">
+          <ListSearchBar
+            compact
+            value={query}
+            onChange={(next) => {
+              setQuery(next);
+              setVisibleLimit(FG_UNIT_DRAWER_PAGE_STEP);
+            }}
+            placeholder="Cari kode QR polybag (ALORA-FG-...), ukuran, atau status..."
+            ariaLabel="Cari unit polybag satuan"
+            shownCount={filteredUnits.length}
+            totalCount={units.length}
+            unitLabel="unit"
+          />
+
+          <div className="max-h-[60vh] overflow-y-auto p-3.5">
+            {visibleUnits.length === 0 ? (
+              <div className="py-5 text-center text-xs text-alora-muted">
+                Tidak ada polybag satuan yang cocok dengan pencarian.
               </div>
-            );
-          })}
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+                {visibleUnits.map((unit) => {
+                  const uMeta = FG_UNIT_STATUS_META[unit.status];
+                  return (
+                    <div
+                      key={unit.id}
+                      className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <div className="font-mono font-bold text-[#14171A]">
+                          {unit.unitQr}
+                        </div>
+                        <div className="text-xs text-[#334155]">
+                          Ukuran {unit.sizeLabel}
+                        </div>
+                      </div>
+                      <StatusBadge label={uMeta.label} tone={uMeta.tone} />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <ListLoadMoreBar
+            compact
+            shownCount={visibleUnits.length}
+            totalCount={filteredUnits.length}
+            step={FG_UNIT_DRAWER_PAGE_STEP}
+            unitLabel="unit"
+            hintText="ketik untuk menyaring"
+            onLoadMore={() =>
+              setVisibleLimit((prev) => prev + FG_UNIT_DRAWER_PAGE_STEP)
+            }
+          />
         </div>
       </div>
     </div>

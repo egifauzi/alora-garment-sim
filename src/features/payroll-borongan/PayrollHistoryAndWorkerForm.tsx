@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { History, Printer } from 'lucide-react';
-import { AloraSelect, EmptyState, StatusBadge } from '../../components/shared';
+import {
+  AloraSelect,
+  EmptyState,
+  ListLoadMoreBar,
+  ListSearchBar,
+  StatusBadge,
+} from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
+
+const PAYROLL_RUNS_PAGE_STEP = 25;
 
 interface QuickAddWorkerFormProps {
   workers: Worker[];
@@ -133,13 +141,44 @@ interface PayrollRunsHistoryTableProps {
   payrollRuns: PayrollRun[];
   currentUser: UserProfile;
   onPrintRun: (run: PayrollRun) => void;
+  initialSearch?: string;
 }
 
 export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = ({
   payrollRuns,
   currentUser,
   onPrintRun,
+  initialSearch = '',
 }) => {
+  const [search, setSearch] = useState(initialSearch);
+  const [pageState, setPageState] = useState({ key: search, limit: PAYROLL_RUNS_PAGE_STEP });
+  const visibleLimit = pageState.key === search ? pageState.limit : PAYROLL_RUNS_PAGE_STEP;
+
+  const filteredRuns = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return payrollRuns;
+    return payrollRuns.filter(
+      (run) =>
+        run.runCode.toLowerCase().includes(q) ||
+        run.startDate.toLowerCase().includes(q) ||
+        run.endDate.toLowerCase().includes(q) ||
+        formatDateWib(run.paidAt, true).toLowerCase().includes(q) ||
+        run.paidBy.toLowerCase().includes(q) ||
+        Boolean(run.notes?.toLowerCase().includes(q))
+    );
+  }, [payrollRuns, search]);
+
+  const visibleRuns = useMemo(
+    () => filteredRuns.slice(0, visibleLimit),
+    [filteredRuns, visibleLimit]
+  );
+
+  const handleLoadMore = () =>
+    setPageState((prev) => ({
+      key: search,
+      limit: (prev.key === search ? prev.limit : PAYROLL_RUNS_PAGE_STEP) + PAYROLL_RUNS_PAGE_STEP,
+    }));
+
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
@@ -167,102 +206,131 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
         </div>
       ) : (
         <>
-          {/* Mobile Stacked Cards */}
-          <div className="divide-y divide-alora-border md:hidden">
-            {payrollRuns.map((run) => (
-              <div key={run.id} className="space-y-2.5 p-4 text-xs">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-mono font-bold text-alora-navy">{run.runCode}</div>
-                    <div className="text-xs tabular-nums text-[#334155]">
-                      {run.startDate} s/d {run.endDate}
+          <ListSearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari kode dokumen (PAY-*), tanggal cutoff, otorisasi, atau catatan..."
+            ariaLabel="Cari riwayat dokumen pembayaran payroll"
+            shownCount={filteredRuns.length}
+            totalCount={payrollRuns.length}
+            unitLabel="dokumen"
+          />
+
+          {filteredRuns.length === 0 ? (
+            <div className="p-4 sm:p-5">
+              <EmptyState
+                title="Tidak ada dokumen pembayaran sesuai pencarian."
+                description="Ubah atau bersihkan kata kunci pencarian riwayat pembayaran."
+              />
+            </div>
+          ) : (
+            <>
+              <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+                <div className="divide-y divide-alora-border md:hidden">
+                  {visibleRuns.map((run) => (
+                    <div key={run.id} className="space-y-2.5 p-4 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-mono font-bold text-alora-navy">{run.runCode}</div>
+                          <div className="text-xs tabular-nums text-[#334155]">
+                            {run.startDate} s/d {run.endDate}
+                          </div>
+                        </div>
+                        <span className="text-sm font-bold tabular-nums text-alora-success-ink">
+                          {formatRp(run.grandTotalRp, currentUser)}
+                        </span>
+                      </div>
+                      {run.notes && <div className="text-xs text-[#334155]">{run.notes}</div>}
+                      <div className="flex items-center justify-between border-t border-alora-border pt-2">
+                        <span className="text-xs tabular-nums text-[#334155]">
+                          {run.paidBy} • {formatDateWib(run.paidAt, true)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onPrintRun(run)}
+                          className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
+                        >
+                          <Printer className="h-3.5 w-3.5" /> Slip A4
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-sm font-bold tabular-nums text-alora-success-ink">
-                    {formatRp(run.grandTotalRp, currentUser)}
-                  </span>
+                  ))}
                 </div>
-                {run.notes && <div className="text-xs text-[#334155]">{run.notes}</div>}
-                <div className="flex items-center justify-between border-t border-alora-border pt-2">
-                  <span className="text-xs tabular-nums text-[#334155]">
-                    {run.paidBy} • {formatDateWib(run.paidAt, true)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onPrintRun(run)}
-                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy"
-                  >
-                    <Printer className="h-3.5 w-3.5" /> Slip A4
-                  </button>
+
+                <div className="hidden md:block">
+                  <table className="w-full border-collapse text-left alora-type-table tabular-nums">
+                    <thead className="sticky top-0 z-10 bg-alora-navy">
+                      <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                        <th className="px-4 py-2.5">Kode Dokumen</th>
+                        <th className="px-4 py-2.5">Rentang Tanggal (WIB)</th>
+                        <th className="px-4 py-2.5 text-right">Sub-Total Jahit</th>
+                        <th className="px-4 py-2.5 text-right">Sub-Total Kancing</th>
+                        <th className="px-4 py-2.5 text-right">Total Dibayar</th>
+                        <th className="px-4 py-2.5">Otorisasi</th>
+                        <th className="px-4 py-2.5 text-right">Cetak Ulang</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-alora-border">
+                      {visibleRuns.map((run) => (
+                        <tr key={run.id} className="transition-colors duration-150 hover:bg-alora-linen">
+                          <td className="px-4 py-2.5">
+                            <span className="font-mono font-bold text-[#14171A]">{run.runCode}</span>
+                            {run.notes && (
+                              <div className="text-xs font-normal text-[#334155]">
+                                {run.notes}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5 tabular-nums text-[#334155]">
+                            {run.startDate} s/d {run.endDate}
+                          </td>
+                          <td
+                            className={`px-4 py-2.5 text-right tabular-nums ${
+                              run.totalTailorRp === 0 ? 'text-[#526071]' : 'text-[#334155]'
+                            }`}
+                          >
+                            {formatRp(run.totalTailorRp, currentUser)}
+                          </td>
+                          <td
+                            className={`px-4 py-2.5 text-right tabular-nums ${
+                              run.totalButtonRp === 0 ? 'text-[#526071]' : 'text-[#334155]'
+                            }`}
+                          >
+                            {formatRp(run.totalButtonRp, currentUser)}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success-ink">
+                            {formatRp(run.grandTotalRp, currentUser)}
+                          </td>
+                          <td className="px-4 py-2.5 text-xs tabular-nums text-[#334155]">
+                            <div>{run.paidBy}</div>
+                            <div>{formatDateWib(run.paidAt, true)} WIB</div>
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => onPrintRun(run)}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                              Slip A4
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            ))}
-          </div>
 
-          {/* Desktop Table */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left alora-type-table tabular-nums">
-              <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                  <th className="px-4 py-2.5">Kode Dokumen</th>
-                  <th className="px-4 py-2.5">Rentang Tanggal (WIB)</th>
-                  <th className="px-4 py-2.5 text-right">Sub-Total Jahit</th>
-                  <th className="px-4 py-2.5 text-right">Sub-Total Kancing</th>
-                  <th className="px-4 py-2.5 text-right">Total Dibayar</th>
-                  <th className="px-4 py-2.5">Otorisasi</th>
-                  <th className="px-4 py-2.5 text-right">Cetak Ulang</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-alora-border">
-                {payrollRuns.map((run) => (
-                  <tr key={run.id} className="transition-colors duration-150 hover:bg-alora-linen">
-                    <td className="px-4 py-2.5">
-                      <span className="font-mono font-bold text-[#14171A]">{run.runCode}</span>
-                      {run.notes && (
-                        <div className="text-xs font-normal text-[#334155]">
-                          {run.notes}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums text-[#334155]">
-                      {run.startDate} s/d {run.endDate}
-                    </td>
-                    <td
-                      className={`px-4 py-2.5 text-right tabular-nums ${
-                        run.totalTailorRp === 0 ? 'text-[#526071]' : 'text-[#334155]'
-                      }`}
-                    >
-                      {formatRp(run.totalTailorRp, currentUser)}
-                    </td>
-                    <td
-                      className={`px-4 py-2.5 text-right tabular-nums ${
-                        run.totalButtonRp === 0 ? 'text-[#526071]' : 'text-[#334155]'
-                      }`}
-                    >
-                      {formatRp(run.totalButtonRp, currentUser)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success-ink">
-                      {formatRp(run.grandTotalRp, currentUser)}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs tabular-nums text-[#334155]">
-                      <div>{run.paidBy}</div>
-                      <div>{formatDateWib(run.paidAt, true)} WIB</div>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onPrintRun(run)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
-                      >
-                        <Printer className="h-3.5 w-3.5" />
-                        Slip A4
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              <ListLoadMoreBar
+                shownCount={visibleRuns.length}
+                totalCount={filteredRuns.length}
+                step={PAYROLL_RUNS_PAGE_STEP}
+                unitLabel="dokumen"
+                onLoadMore={handleLoadMore}
+              />
+            </>
+          )}
         </>
       )}
     </section>

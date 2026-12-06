@@ -319,14 +319,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       )}
 
       <SewingAssignmentsCard
-        canWrite={canWrite}
-        spks={spks}
-        spkMotifs={spkMotifs}
-        fabricMotifs={fabricMotifs}
-        workers={workers}
-        sewingAssignments={sewingAssignments}
-        qcInspections={qcInspections}
-        onOpenTransfer={setTransferSource}
+        canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+        workers={workers} sewingAssignments={sewingAssignments} qcInspections={qcInspections} onOpenTransfer={setTransferSource}
       />
 
       <QcInProcessSamplingCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers} sewingAssignments={sewingAssignments} qcInProcessLogs={qcInProcessLogs} onRecordQcInProcessLog={onRecordQcInProcessLog} onFeedback={onFeedback} />

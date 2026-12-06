@@ -11,6 +11,8 @@ import type {
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
 
+export const GUDANG_LIST_PAGE_STEP = 25;
+
 export const FABRIC_STATUS_META: Record<
   FabricRollStatus,
   { label: string; tone: BadgeTone }
@@ -47,7 +49,7 @@ export function padRollNum(num: number): string {
 export function buildRollThermalLabel(
   roll: FabricRoll,
   motif: FabricMotif | undefined,
-  fabricType: FabricType | undefined
+  fabricType: FabricType | undefined,
 ): ThermalLabelItem {
   const motifLabel = motif
     ? `${motif.motifCode} • ${motif.motifName}`
@@ -66,12 +68,12 @@ export function buildRollThermalLabel(
 
 export function getActiveMotifYards(
   motifId: string,
-  rolls: FabricRoll[]
+  rolls: FabricRoll[],
 ): { rollCount: number; totalYards: number } {
   const active = rolls.filter(
     (r) =>
       r.motifId === motifId &&
-      (r.status === 'in_stock' || r.status === 'pending_scan_in')
+      (r.status === 'in_stock' || r.status === 'pending_scan_in'),
   );
   return {
     rollCount: active.length,
@@ -82,7 +84,7 @@ export function getActiveMotifYards(
 export function describeFabricRollState(
   roll: FabricRoll,
   spks: ProductionSpk[],
-  suratJalanReturs: SuratJalanRetur[] = []
+  suratJalanReturs: SuratJalanRetur[] = [],
 ): string {
   const spkCode = roll.spkId
     ? spks.find((s) => s.id === roll.spkId)?.spkCode
@@ -154,4 +156,63 @@ export function deriveSjReturStageInfo(sj: SuratJalanRetur): {
       };
 
   return { gudang, finance };
+}
+
+export function filterPendingOrKarantinaRolls(
+  rolls: readonly FabricRoll[],
+  motifMap: ReadonlyMap<string, FabricMotif>,
+  query: string,
+): FabricRoll[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...rolls];
+  return rolls.filter((roll) => {
+    const motif = motifMap.get(roll.motifId);
+    const haystack = [
+      roll.qrCode,
+      padRollNum(roll.rollNumber),
+      motif?.motifCode ?? '',
+      motif?.motifName ?? '',
+      motif?.colorVariant ?? '',
+      roll.supplierName,
+      roll.rackLocation,
+      roll.defectReason ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}
+
+export function filterSuratJalanReturs(
+  suratJalans: readonly SuratJalanRetur[],
+  fabricRolls: readonly FabricRoll[],
+  motifMap: ReadonlyMap<string, FabricMotif>,
+  query: string,
+): SuratJalanRetur[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...suratJalans];
+  const rollMap = new Map(fabricRolls.map((r) => [r.id, r]));
+  return suratJalans.filter((sj) => {
+    const rollText = sj.rollIds
+      .map((id) => {
+        const r = rollMap.get(id);
+        if (!r) return '';
+        const m = motifMap.get(r.motifId);
+        return `${r.qrCode} ${m?.motifCode ?? ''} ${m?.motifName ?? ''} ${m?.colorVariant ?? ''}`;
+      })
+      .join(' ');
+    const haystack = [
+      sj.sjNumber,
+      sj.supplierName,
+      sj.notes ?? '',
+      SJ_RETUR_STATUS_META[sj.status].label,
+      SETTLEMENT_LABELS[sj.settlementType],
+      sj.shippedBy ?? '',
+      sj.settledBy ?? '',
+      rollText,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
 }

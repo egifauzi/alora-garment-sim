@@ -36,9 +36,9 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
   lockedSupplier,
   onToggleRoll,
 }) => (
-  <div className="hidden overflow-x-auto md:block">
+  <div className="hidden md:block">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
-      <thead>
+      <thead className="sticky top-0 z-10 bg-alora-navy">
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
           {canWrite ? <th className="w-12 py-3 px-4">Pilih</th> : null}
           <th className="py-3 px-4">Kode Roll</th>
@@ -164,9 +164,9 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   const showActionColumn = resolvedCanPrintA4 || canWrite || resolvedCanSettle;
 
   return (
-    <div className="hidden overflow-x-auto md:block">
+    <div className="hidden md:block">
       <table className="w-full border-collapse text-left alora-type-table tabular-nums">
-        <thead>
+        <thead className="sticky top-0 z-10 bg-alora-navy">
           <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
             <th className="py-3 px-4">No. Surat Jalan</th>
             <th className="py-3 px-4">Supplier</th>

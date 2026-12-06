@@ -1,6 +1,8 @@
 import type { FabricMotif, FabricRoll, FabricType } from '../../types';
 import { getActiveMotifYards } from './fabricUiHelpers';
 
+export const MOTIF_COMBOBOX_PAGE_STEP = 60;
+
 export interface MotifComboboxItem {
   id: string;
   motifCode: string;
@@ -25,6 +27,117 @@ export interface MotifComboboxBuildResult {
   groups: MotifComboboxGroup[];
   flatItems: MotifComboboxItem[];
   exactMatch: MotifComboboxItem | null;
+}
+
+export interface SlicedMotifComboboxGroup extends MotifComboboxGroup {
+  totalGroupCount: number;
+}
+
+export interface SlicedMotifComboboxResult {
+  visibleGroups: SlicedMotifComboboxGroup[];
+  visibleFlatItems: MotifComboboxItem[];
+  shownCount: number;
+  totalCount: number;
+  hasMore: boolean;
+}
+
+export interface MotifComboboxState {
+  visibleLimit: number;
+}
+
+export type MotifComboboxAction =
+  | { type: 'query' }
+  | { type: 'close' }
+  | { type: 'load_more' };
+
+export interface MotifPopoverPos {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
+export function reduceMotifComboboxState(
+  state: MotifComboboxState,
+  action: MotifComboboxAction,
+): MotifComboboxState {
+  if (action.type === 'load_more') {
+    return { visibleLimit: state.visibleLimit + MOTIF_COMBOBOX_PAGE_STEP };
+  }
+  return { visibleLimit: MOTIF_COMBOBOX_PAGE_STEP };
+}
+
+export function sliceMotifComboboxGroups(
+  groups: readonly MotifComboboxGroup[],
+  limit: number,
+): SlicedMotifComboboxResult {
+  const safeLimit = Math.max(0, limit);
+  const totalCount = groups.reduce((sum, g) => sum + g.items.length, 0);
+  let remaining = safeLimit;
+  const visibleGroups: SlicedMotifComboboxGroup[] = [];
+  const visibleFlatItems: MotifComboboxItem[] = [];
+
+  for (const group of groups) {
+    if (remaining <= 0) break;
+    const slicedItems = group.items.slice(0, remaining);
+    if (slicedItems.length > 0) {
+      visibleGroups.push({
+        ...group,
+        items: slicedItems,
+        totalGroupCount: group.items.length,
+      });
+      visibleFlatItems.push(...slicedItems);
+      remaining -= slicedItems.length;
+    }
+  }
+
+  return {
+    visibleGroups,
+    visibleFlatItems,
+    shownCount: visibleFlatItems.length,
+    totalCount,
+    hasMore: visibleFlatItems.length < totalCount,
+  };
+}
+
+export function findMatchedMotifItem(params: {
+  flatItems: readonly MotifComboboxItem[];
+  exactMatch: MotifComboboxItem | null;
+  value: string;
+  colorVariant: string;
+  selectedFabricTypeId: string;
+}): MotifComboboxItem | null {
+  const cleanName = params.value.trim().toLowerCase();
+  const cleanColor = (params.colorVariant.trim() || 'Standar').toLowerCase();
+  if (!cleanName) return null;
+  return (
+    params.flatItems.find(
+      (item) =>
+        item.motifName.trim().toLowerCase() === cleanName &&
+        item.fabricTypeId === params.selectedFabricTypeId &&
+        item.colorVariant.trim().toLowerCase() === cleanColor,
+    ) ?? params.exactMatch
+  );
+}
+
+export function computeMotifPopoverPos(
+  el: HTMLElement,
+  hasFooter: boolean,
+): MotifPopoverPos {
+  const rect = el.getBoundingClientRect();
+  const gap = 6;
+  const spaceBelow = window.innerHeight - rect.bottom - 12;
+  const spaceAbove = rect.top - 12;
+  const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+  const targetMax = hasFooter ? 340 : 300;
+  const maxHeight = Math.max(
+    160,
+    Math.min(targetMax, openUp ? spaceAbove - gap : spaceBelow - gap),
+  );
+  const width = Math.max(rect.width, Math.min(380, window.innerWidth - 24));
+  const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+  const top = openUp ? Math.max(12, rect.top - gap - maxHeight) : rect.bottom + gap;
+  return { top, left, width, maxHeight };
 }
 
 export function buildMotifComboboxGroups(params: {
@@ -60,7 +173,8 @@ export function buildMotifComboboxGroups(params: {
       ? allItems.find(
           (item) =>
             item.motifName.trim().toLowerCase() === normalizedQuery &&
-            (!params.selectedFabricTypeId || item.fabricTypeId === params.selectedFabricTypeId)
+            (!params.selectedFabricTypeId ||
+              item.fabricTypeId === params.selectedFabricTypeId),
         ) ?? null
       : null;
 

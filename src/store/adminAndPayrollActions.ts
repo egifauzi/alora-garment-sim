@@ -13,7 +13,7 @@ import type {
   Worker,
   WorkerType,
 } from '../types';
-import { canViewFinancials, formatRp } from '../utils/formatters';
+import { canViewFinancials, formatRp, hasRoleCapability } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, UpsertModelPayload } from './storeTypes';
 
@@ -59,10 +59,34 @@ export function applyAdminAndPayrollHelpers(
   const now = new Date().toISOString();
 
   if (op.kind === 'settings') {
+    if (!actor || !hasRoleCapability(actor, 'owner')) {
+      return {
+        ok: false,
+        message: 'Pengaturan perusahaan dan wewenang pengguna hanya diizinkan untuk Owner.',
+      };
+    }
+    const nextSettings: CompanySettings = {
+      ...state.companySettings,
+      ...op.patch,
+      updatedAt: now,
+    };
+    const log = makeAuditLog(
+      actor,
+      'UPDATE_COMPANY_SETTINGS',
+      'company_settings',
+      nextSettings.id,
+      `Perbarui pengaturan perusahaan (${nextSettings.companyName})`,
+    );
     return {
       ok: true,
       message: 'Pengaturan perusahaan Alora Garment berhasil diperbarui.',
-      data: { next: { ...state, companySettings: { ...state.companySettings, ...op.patch, updatedAt: now } } },
+      data: {
+        next: {
+          ...state,
+          companySettings: nextSettings,
+          auditLogs: [log, ...state.auditLogs],
+        },
+      },
     };
   }
 
@@ -204,6 +228,12 @@ export function applyAdminAndPayrollHelpers(
   }
 
   if (op.kind === 'update_user') {
+    if (!actor || !hasRoleCapability(actor, 'owner')) {
+      return {
+        ok: false,
+        message: 'Pengaturan perusahaan dan wewenang pengguna hanya diizinkan untuk Owner.',
+      };
+    }
     const target = state.users.find((u) => u.id === op.userId);
     if (!target) return { ok: false, message: 'Akun pengguna tidak ditemukan.' };
     const activeOwners = state.users.filter((u) => u.role === 'owner' && u.isActive);
@@ -219,6 +249,15 @@ export function applyAdminAndPayrollHelpers(
       };
     }
     const cleanExtras = Array.from(new Set(op.extraCapabilities.filter((cap) => cap !== op.role)));
+    const log = makeAuditLog(
+      actor,
+      'UPDATE_USER_ACCESS',
+      'profiles',
+      target.id,
+      `Perbarui wewenang ${target.fullName}: peran ${op.role}${
+        cleanExtras.length > 0 ? ` (+${cleanExtras.join(', ')})` : ''
+      }, status ${op.isActive ? 'aktif' : 'nonaktif'}`,
+    );
     return {
       ok: true,
       message: 'Hak akses pengguna berhasil diperbarui.',
@@ -230,6 +269,7 @@ export function applyAdminAndPayrollHelpers(
               ? { ...u, role: op.role, extraCapabilities: cleanExtras, isActive: op.isActive, updatedAt: now }
               : u
           ),
+          auditLogs: [log, ...state.auditLogs],
         },
       },
     };

@@ -1,0 +1,182 @@
+import { SEED_MODEL_SWATCHES, SEED_MOTIF_SWATCHES } from './seedSwatches';
+
+const toSvgDataUri = (svg: string): string =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}`;
+
+export const RICH_MODEL_SWATCHES = {
+  ...SEED_MODEL_SWATCHES,
+  'MDL-SFR': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#F5F3EC"/>
+      <path d="M24 11 H40 L48 21 L44 27 L40 23 L46 53 H18 L24 23 L20 27 L16 21 Z" fill="#0B1D3A"/>
+      <path d="M19 42 H45" stroke="#D4AF7A" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <circle cx="32" cy="18" r="1.5" fill="#D4AF7A"/>
+      <circle cx="32" cy="25" r="1.5" fill="#D4AF7A"/>
+      <circle cx="32" cy="32" r="1.5" fill="#D4AF7A"/>
+    </svg>`
+  ),
+  'MDL-KNN': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#EAE6DD"/>
+      <path d="M22 14 L27 11 H37 L42 14 L51 24 L45 30 L41 25 V48 H23 V25 L19 30 L13 24 Z" fill="#5D7563"/>
+      <rect x="27" y="10" width="10" height="4" rx="1.5" fill="#0B1D3A"/>
+      <circle cx="32" cy="20" r="1.6" fill="#FAF9F5"/>
+      <circle cx="32" cy="28" r="1.6" fill="#FAF9F5"/>
+      <circle cx="32" cy="36" r="1.6" fill="#FAF9F5"/>
+    </svg>`
+  ),
+  'MDL-ZHR': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#0B1D3A"/>
+      <path d="M24 11 H40 L50 23 L45 30 L40 24 L46 54 H18 L24 24 L19 30 L14 23 Z" fill="#D4AF7A"/>
+      <line x1="32" y1="13" x2="32" y2="33" stroke="#0B1D3A" stroke-width="1.8"/>
+    </svg>`
+  ),
+  'MDL-ARM': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#FAF9F5"/>
+      <rect x="20" y="13" width="24" height="6" rx="2" fill="#0B1D3A"/>
+      <path d="M20 19 H44 L47 53 H35 L32 31 L29 53 H17 Z" fill="#8E725B"/>
+      <line x1="22" y1="16" x2="42" y2="16" stroke="#D4AF7A" stroke-width="1.4" stroke-dasharray="2 2"/>
+    </svg>`
+  ),
+} as const;
+
+export const RICH_MOTIF_SWATCHES = {
+  ...SEED_MOTIF_SWATCHES,
+  'mtf-paisley-terracotta': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#9C624A"/>
+      <circle cx="20" cy="20" r="8" fill="none" stroke="#F5EFE6" stroke-width="2"/>
+      <circle cx="20" cy="20" r="3" fill="#D4AF7A"/>
+      <circle cx="46" cy="44" r="8" fill="none" stroke="#F5EFE6" stroke-width="2"/>
+      <circle cx="46" cy="44" r="3" fill="#D4AF7A"/>
+    </svg>`
+  ),
+  'mtf-abstrak-olive': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#4A5D4E"/>
+      <path d="M12 48 Q20 20 44 14 Q38 38 12 48 Z" fill="#EAE6DD" opacity="0.88"/>
+      <path d="M34 54 Q42 36 56 32 Q50 50 34 54 Z" fill="#D4AF7A" opacity="0.85"/>
+    </svg>`
+  ),
+  'mtf-crinkle-hitam': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#18202C"/>
+      <g fill="none" stroke="#D4AF7A" stroke-width="1.2" opacity="0.32">
+        <path d="M0 14 Q16 10 32 14 T64 14"/>
+        <path d="M0 32 Q16 28 32 32 T64 32"/>
+        <path d="M0 50 Q16 46 32 50 T64 50"/>
+      </g>
+    </svg>`
+  ),
+  'mtf-crinkle-dusty': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#A67B7E"/>
+      <g fill="none" stroke="#FAF9F5" stroke-width="1.3" opacity="0.4">
+        <path d="M0 16 Q16 12 32 16 T64 16"/>
+        <path d="M0 34 Q16 30 32 34 T64 34"/>
+        <path d="M0 52 Q16 48 32 52 T64 52"/>
+      </g>
+    </svg>`
+  ),
+  'mtf-poplin-kotak': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#FAF9F5"/>
+      <g fill="#0B1D3A" opacity="0.22">
+        <rect x="0" y="0" width="64" height="12"/><rect x="0" y="26" width="64" height="12"/><rect x="0" y="52" width="64" height="12"/>
+        <rect x="0" y="0" width="12" height="64"/><rect x="26" y="0" width="12" height="64"/><rect x="52" y="0" width="12" height="64"/>
+      </g>
+    </svg>`
+  ),
+  'mtf-poplin-salur': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#E5ECF2"/>
+      <g fill="#152C52" opacity="0.7">
+        <rect x="8" width="3" height="64"/><rect x="20" width="3" height="64"/>
+        <rect x="32" width="3" height="64"/><rect x="44" width="3" height="64"/><rect x="56" width="3" height="64"/>
+      </g>
+    </svg>`
+  ),
+  'mtf-linen-oat': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#DFD6C5"/>
+      <g stroke="#928A7A" stroke-width="1" opacity="0.45">
+        <line x1="0" y1="16" x2="64" y2="16"/><line x1="0" y1="32" x2="64" y2="32"/><line x1="0" y1="48" x2="64" y2="48"/>
+        <line x1="16" y1="0" x2="16" y2="64"/><line x1="32" y1="0" x2="32" y2="64"/><line x1="48" y1="0" x2="48" y2="64"/>
+      </g>
+    </svg>`
+  ),
+  'mtf-shakila-champagne': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#DFC9A6"/>
+      <line x1="0" y1="64" x2="64" y2="0" stroke="#FAF9F5" stroke-width="6" opacity="0.45"/>
+      <line x1="-16" y1="48" x2="48" y2="-16" stroke="#B5895A" stroke-width="2" opacity="0.35"/>
+    </svg>`
+  ),
+} as const;
+
+export const RICH_INVENTORY_SWATCHES = {
+  'ACC-KNC-14': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#F5F3EC"/>
+      <circle cx="32" cy="32" r="17" fill="#0B1D3A" stroke="#D4AF7A" stroke-width="2"/>
+      <circle cx="27" cy="27" r="2.2" fill="#FAF9F5"/><circle cx="37" cy="27" r="2.2" fill="#FAF9F5"/>
+      <circle cx="27" cy="37" r="2.2" fill="#FAF9F5"/><circle cx="37" cy="37" r="2.2" fill="#FAF9F5"/>
+    </svg>`
+  ),
+  'ACC-KNC-12': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#0B1D3A"/>
+      <circle cx="32" cy="32" r="15" fill="#FAF9F5" stroke="#D4AF7A" stroke-width="3"/>
+      <circle cx="32" cy="32" r="4" fill="#D4AF7A"/>
+    </svg>`
+  ),
+  'ACC-ZIP-25': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#EAE6DD"/>
+      <rect x="27" y="10" width="10" height="44" rx="2" fill="#7A5A43"/>
+      <line x1="32" y1="12" x2="32" y2="52" stroke="#D4AF7A" stroke-width="3" stroke-dasharray="3 2"/>
+      <rect x="28" y="16" width="8" height="9" rx="2" fill="#0B1D3A"/>
+    </svg>`
+  ),
+  'ACC-BNG-402': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#FAF9F5"/>
+      <polygon points="24,16 40,16 44,50 20,50" fill="#0B1D3A"/>
+      <rect x="27" y="10" width="10" height="6" rx="1" fill="#B5895A"/>
+      <rect x="18" y="50" width="28" height="4" rx="1" fill="#B5895A"/>
+    </svg>`
+  ),
+  'KEM-HTG-ALR': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#EAE6DD"/>
+      <path d="M22 14 H42 L46 22 V52 H18 V22 Z" fill="#0B1D3A"/>
+      <circle cx="32" cy="21" r="2.5" fill="#EAE6DD"/>
+      <rect x="24" y="31" width="16" height="2.5" fill="#D4AF7A"/>
+      <rect x="26" y="37" width="12" height="2" fill="#F5EFE6"/>
+    </svg>`
+  ),
+  'KEM-PLB-3040': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#F5F3EC"/>
+      <rect x="17" y="12" width="30" height="40" rx="3" fill="#FFFFFF" stroke="#928A7A" stroke-width="2"/>
+      <line x1="17" y1="19" x2="47" y2="19" stroke="#0B1D3A" stroke-width="1.5" stroke-dasharray="3 2"/>
+    </svg>`
+  ),
+  'SPR-JRM-DB1': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#0B1D3A"/>
+      <line x1="18" y1="48" x2="46" y2="16" stroke="#FAF9F5" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="43" cy="19" r="2" fill="#D4AF7A"/>
+    </svg>`
+  ),
+  'SPR-OLI-1L': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="10" fill="#EAE6DD"/>
+      <rect x="21" y="22" width="22" height="30" rx="4" fill="#0B1D3A"/>
+      <rect x="27" y="13" width="10" height="9" rx="2" fill="#B5895A"/>
+      <circle cx="32" cy="37" r="5" fill="#D4AF7A"/>
+    </svg>`
+  ),
+} as const;

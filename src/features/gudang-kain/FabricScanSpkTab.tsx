@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, QrCode } from 'lucide-react';
 import { AloraSelect, ScannerModal, StatusBadge } from '../../components/shared';
-import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import type {
+  AloraSelectOption,
+  ScannerSelectableItem,
+  StagedScanValidation,
+} from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
 import { describeFabricRollState, padRollNum } from './fabricUiHelpers';
@@ -75,6 +79,26 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const rollByQr = useMemo(() => new Map(fabricRolls.map((r) => [r.qrCode, r])), [fabricRolls]);
   const pendingScanInRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'pending_scan_in'), [fabricRolls]);
   const selectedSpk = useMemo(() => activeSpks.find((s) => s.id === selectedSpkId) ?? null, [activeSpks, selectedSpkId]);
+  const spkSelectOptions = useMemo<AloraSelectOption[]>(() => {
+    if (activeSpks.length === 0) {
+      return [{ value: '', label: '— Belum ada data tersedia —' }];
+    }
+    return [
+      { value: '', label: '-- Pilih SPK --' },
+      ...activeSpks.map((spk) => {
+        const mdl = modelMap.get(spk.modelId);
+        return {
+          value: spk.id,
+          label: `${spk.spkCode} — ${mdl?.modelName ?? spk.modelId}`,
+          thumbnailSrc: mdl?.samplePhotoUrl,
+          thumbnailAlt: mdl?.modelName ?? spk.spkCode,
+          thumbnailColorHint: mdl?.category,
+          thumbnailInitials: mdl?.modelCode ?? spk.spkCode,
+          showThumbnail: true,
+        };
+      }),
+    ];
+  }, [activeSpks, modelMap]);
   const selectedModel = useMemo(() => (selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined), [selectedSpk, modelMap]);
   const selectedSpkMotifRows = useMemo(() => (selectedSpk ? spkMotifs.filter((sm) => sm.spkId === selectedSpk.id) : []), [spkMotifs, selectedSpk]);
   const allowedSpkMotifIds = useMemo(() => new Set(selectedSpkMotifRows.map((sm) => sm.motifId)), [selectedSpkMotifRows]);
@@ -225,21 +249,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 aria-label="Pilih SPK Produksi"
                 value={selectedSpkId}
                 onChange={(e) => setSelectedSpkId(e.target.value)}
+                options={spkSelectOptions}
+                showSelectedThumbnail
                 className="min-w-0 w-full font-semibold"
-              >
-                {activeSpks.length === 0 ? (
-                  <option value="">— Belum ada data tersedia —</option>
-                ) : (
-                  activeSpks.map((spk) => {
-                    const mdl = modelMap.get(spk.modelId);
-                    return (
-                      <option key={spk.id} value={spk.id}>
-                        {spk.spkCode} — {mdl?.modelName ?? spk.modelId}
-                      </option>
-                    );
-                  })
-                )}
-              </AloraSelect>
+              />
             </div>
             {canWrite && selectedSpk ? (
               <button

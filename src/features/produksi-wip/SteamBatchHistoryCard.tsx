@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useReducer } from 'react';
 import { Printer } from 'lucide-react';
 import type {
   FabricMotif,
@@ -9,7 +9,21 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
-import { buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, StatusBadge, type ThermalLabelItem } from '../../components/shared';
+import {
+  buildSpkMotifSwatchStack,
+  EmptyState,
+  EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
+  StatusBadge,
+  type ThermalLabelItem,
+} from '../../components/shared';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
 
 export function buildThermalLabelsForBatch(params: {
   batch: FinishedGoodsBatch;
@@ -58,6 +72,7 @@ export interface SteamBatchHistoryCardProps {
   fabricMotifs: FabricMotif[];
   fgBatches: FinishedGoodsBatch[];
   fgUnits: FinishedGoodsUnit[];
+  initialQuery?: string;
   onPrintLabels: (items: ThermalLabelItem[]) => void;
 }
 
@@ -69,100 +84,92 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
   fabricMotifs,
   fgBatches,
   fgUnits,
+  initialQuery = '',
   onPrintLabels,
-}) => (
-  <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-    <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
-      <h3 className="alora-type-subheading">
-        Batch Serah Terima Gudang Jadi ({fgBatches.length})
-      </h3>
-    </div>
+}) => {
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
 
-    {fgBatches.length === 0 ? (
-      <div className="p-4">
-        <EmptyState
-          title="Belum ada batch serah terima Gudang Jadi."
-          description={
-            canPrintQr
-              ? 'Catat serah terima pakaian selesai uap untuk menghasilkan batch dan stiker QR.'
-              : 'Belum ada riwayat batch serah terima dari Tempat Uap ke Gudang Jadi.'
-          }
-        />
+  const filteredBatches = useMemo(
+    () =>
+      fgBatches.filter((b) => {
+        const spk = spks.find((s) => s.id === b.spkId);
+        const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+        const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
+        const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+        const statusText =
+          b.status === 'pending_scan_in'
+            ? 'Menunggu Scan-In'
+            : b.status === 'in_stock'
+              ? 'Sudah Scan-In'
+              : 'Habis';
+        return matchesProduksiSearch(listState.query, [
+          b.batchQr,
+          spk?.spkCode,
+          mdl?.modelCode,
+          mdl?.modelName,
+          mtf?.motifCode,
+          mtf?.motifName,
+          mtf?.colorVariant,
+          b.sizeLabel,
+          b.rackLocation,
+          `Grade ${b.grade}`,
+          statusText,
+          b.status,
+        ]);
+      }),
+    [fgBatches, spks, models, spkMotifs, fabricMotifs, listState.query],
+  );
+
+  const visibleBatches = useMemo(
+    () => filteredBatches.slice(0, listState.visibleLimit),
+    [filteredBatches, listState.visibleLimit],
+  );
+
+  return (
+    <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <h3 className="alora-type-subheading">
+          Batch Serah Terima Gudang Jadi ({fgBatches.length})
+        </h3>
       </div>
-    ) : (
-      <>
-        <div className="divide-y divide-alora-border md:hidden">
-          {fgBatches.map((b) => {
-            const spk = spks.find((s) => s.id === b.spkId);
-            const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
-            const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
-            const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
-            const motifStack = mdl
-              ? buildSpkMotifSwatchStack({
-                  spkId: b.spkId,
-                  spkMotifs,
-                  fabricMotifs,
-                  activeSpkMotifId: b.spkMotifId,
-                })
-              : undefined;
-            const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
-            return (
-              <div key={b.id} className="flex items-center justify-between gap-3 p-4 text-xs">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <EntityThumbnail
-                    src={mdl?.samplePhotoUrl}
-                    alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
-                    secondarySrc={mtf?.photoUrl}
-                    secondaryAlt={mtf?.motifName}
-                    secondaryItems={motifStack}
-                    fallbackCode={mdl?.modelCode}
-                    size="md"
-                  />
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
-                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} />
-                    </div>
-                    <div className="text-[#334155]"><span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span> — {mtf?.motifName}</div>
-                    <div className="text-xs tabular-nums text-[#334155]">
-                      {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'} • <span className="font-mono">{b.rackLocation}</span>
-                    </div>
-                  </div>
-                </div>
-                {canPrintQr ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onPrintLabels(
-                        buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs })
-                      )
-                    }
-                    className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
-                  >
-                    <Printer className="h-3.5 w-3.5" /> Label QR
-                  </button>
-                ) : null}
-              </div>
-            );
-          })}
+      <ListSearchBar
+        value={listState.query}
+        onChange={(query) => dispatchList({ type: 'query', query })}
+        placeholder="Cari kode batch, SPK, model, motif, ukuran, atau status..."
+        ariaLabel="Cari batch serah terima Gudang Jadi"
+        shownCount={filteredBatches.length}
+        totalCount={fgBatches.length}
+        unitLabel="Batch"
+      />
+
+      {fgBatches.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada batch serah terima Gudang Jadi."
+            description={
+              canPrintQr
+                ? 'Catat serah terima pakaian selesai uap untuk menghasilkan batch dan stiker QR.'
+                : 'Belum ada riwayat batch serah terima dari Tempat Uap ke Gudang Jadi.'
+            }
+          />
         </div>
-
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left alora-type-table">
-            <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                <th className="px-4 py-2.5">Waktu</th>
-                <th className="px-4 py-2.5">QR Batch</th>
-                <th className="px-4 py-2.5">SPK &amp; Motif</th>
-                <th className="px-4 py-2.5">Mode &amp; Rak</th>
-                <th className="px-4 py-2.5 text-right">Qty</th>
-                <th className="px-4 py-2.5">Status Gudang</th>
-                {canPrintQr ? <th className="px-4 py-2.5 text-right">Stiker QR</th> : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-alora-border">
-              {fgBatches.map((b) => {
+      ) : filteredBatches.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Tidak ada batch serah terima yang cocok."
+            description="Ubah atau bersihkan kata kunci pencarian batch serah terima."
+          />
+        </div>
+      ) : (
+        <>
+          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+            <div className="divide-y divide-alora-border md:hidden">
+              {visibleBatches.map((b) => {
                 const spk = spks.find((s) => s.id === b.spkId);
                 const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
@@ -178,61 +185,183 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
                 return (
-                  <tr key={b.id} className="hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 tabular-nums text-[#334155]">{formatDateWib(b.createdAt, true)}</td>
-                    <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
-                      <span className="font-mono text-xs font-bold">{b.batchQr}</span>{' '}
-                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <EntityThumbnail
-                          src={mdl?.samplePhotoUrl}
-                          alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
-                          secondarySrc={mtf?.photoUrl}
-                          secondaryAlt={mtf?.motifName}
-                          secondaryItems={motifStack}
-                          fallbackCode={mdl?.modelCode}
-                          size="md"
-                        />
-                        <div>
-                          <span className="font-mono text-xs font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
-                          <span className="text-[#14171A]">{mtf?.motifName}</span>
+                  <div key={b.id} className="flex items-center justify-between gap-3 p-4 text-xs">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={mdl?.samplePhotoUrl}
+                        alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
+                        secondarySrc={mtf?.photoUrl}
+                        secondaryAlt={mtf?.motifName}
+                        secondaryItems={motifStack}
+                        fallbackCode={mdl?.modelCode}
+                        size="md"
+                      />
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
+                          <StatusBadge
+                            label={`Grade ${b.grade}`}
+                            tone={b.grade === 'A' ? 'success' : 'warning'}
+                          />
+                        </div>
+                        <div className="text-[#334155]">
+                          <span className="font-mono font-semibold text-alora-navy">
+                            {spk?.spkCode}
+                          </span>{' '}
+                          — {mtf?.motifName}
+                        </div>
+                        <div className="text-xs tabular-nums text-[#334155]">
+                          {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'}{' '}
+                          • <span className="font-mono">{b.rackLocation}</span>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-[#334155]">
-                      {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} • <span className="font-mono font-semibold text-[#14171A]">{b.rackLocation}</span> ({b.sizeLabel})
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{b.initialPcs} Pcs</td>
-                    <td className="px-4 py-2.5">
-                      <StatusBadge
-                        label={b.status === 'pending_scan_in' ? 'Menunggu Scan-In' : b.status === 'in_stock' ? 'Sudah Scan-In' : 'Habis'}
-                        tone={b.status === 'pending_scan_in' ? 'warning' : 'success'}
-                      />
-                    </td>
+                    </div>
                     {canPrintQr ? (
-                      <td className="px-4 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onPrintLabels(
-                              buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs })
-                            )
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
-                        >
-                          <Printer className="h-3 w-3" /> Cetak QR
-                        </button>
-                      </td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onPrintLabels(
+                            buildThermalLabelsForBatch({
+                              batch: b,
+                              units: batchUnits,
+                              spks,
+                              spkMotifs,
+                              models,
+                              fabricMotifs,
+                            }),
+                          )
+                        }
+                        className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Label QR
+                      </button>
                     ) : null}
-                  </tr>
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      </>
-    )}
-  </div>
-);
+            </div>
+
+            <div className="hidden md:block">
+              <table className="w-full border-collapse text-left alora-type-table">
+                <thead className="sticky top-0 z-10 bg-alora-navy">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th className="px-4 py-2.5">Waktu</th>
+                    <th className="px-4 py-2.5">QR Batch</th>
+                    <th className="px-4 py-2.5">SPK &amp; Motif</th>
+                    <th className="px-4 py-2.5">Mode &amp; Rak</th>
+                    <th className="px-4 py-2.5 text-right">Qty</th>
+                    <th className="px-4 py-2.5">Status Gudang</th>
+                    {canPrintQr ? <th className="px-4 py-2.5 text-right">Stiker QR</th> : null}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-alora-border">
+                  {visibleBatches.map((b) => {
+                    const spk = spks.find((s) => s.id === b.spkId);
+                    const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+                    const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
+                    const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                    const motifStack = mdl
+                      ? buildSpkMotifSwatchStack({
+                          spkId: b.spkId,
+                          spkMotifs,
+                          fabricMotifs,
+                          activeSpkMotifId: b.spkMotifId,
+                        })
+                      : undefined;
+                    const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
+
+                    return (
+                      <tr key={b.id} className="hover:bg-alora-linen">
+                        <td className="px-4 py-2.5 tabular-nums text-[#334155]">
+                          {formatDateWib(b.createdAt, true)}
+                        </td>
+                        <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
+                          <span className="font-mono text-xs font-bold">{b.batchQr}</span>{' '}
+                          <StatusBadge
+                            label={`Grade ${b.grade}`}
+                            tone={b.grade === 'A' ? 'success' : 'warning'}
+                          />
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <EntityThumbnail
+                              src={mdl?.samplePhotoUrl}
+                              alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
+                              secondarySrc={mtf?.photoUrl}
+                              secondaryAlt={mtf?.motifName}
+                              secondaryItems={motifStack}
+                              fallbackCode={mdl?.modelCode}
+                              size="md"
+                            />
+                            <div>
+                              <span className="font-mono text-xs font-semibold text-alora-navy">
+                                {spk?.spkCode}
+                              </span>{' '}
+                              <span className="text-[#14171A]">{mtf?.motifName}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-xs text-[#334155]">
+                          {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} •{' '}
+                          <span className="font-mono font-semibold text-[#14171A]">
+                            {b.rackLocation}
+                          </span>{' '}
+                          ({b.sizeLabel})
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
+                          {b.initialPcs} Pcs
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <StatusBadge
+                            label={
+                              b.status === 'pending_scan_in'
+                                ? 'Menunggu Scan-In'
+                                : b.status === 'in_stock'
+                                  ? 'Sudah Scan-In'
+                                  : 'Habis'
+                            }
+                            tone={b.status === 'pending_scan_in' ? 'warning' : 'success'}
+                          />
+                        </td>
+                        {canPrintQr ? (
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onPrintLabels(
+                                  buildThermalLabelsForBatch({
+                                    batch: b,
+                                    units: batchUnits,
+                                    spks,
+                                    spkMotifs,
+                                    models,
+                                    fabricMotifs,
+                                  }),
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                            >
+                              <Printer className="h-3 w-3" /> Cetak QR
+                            </button>
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <ListLoadMoreBar
+            shownCount={visibleBatches.length}
+            totalCount={filteredBatches.length}
+            step={PRODUKSI_LIST_PAGE_STEP}
+            unitLabel="Batch"
+            onLoadMore={() => dispatchList({ type: 'load_more' })}
+          />
+        </>
+      )}
+    </div>
+  );
+};

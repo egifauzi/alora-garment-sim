@@ -103,3 +103,6 @@ export function createBlankAloraState(
     auditLogs: [],
   });
 }
+
+export { createRichDemoAloraState } from './seedRichIndex';
+

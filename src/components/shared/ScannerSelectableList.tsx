@@ -1,8 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import React, { useMemo, useReducer } from 'react';
+import { Check, Search, X } from 'lucide-react';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { ListLoadMoreBar } from './ListLoadMoreBar';
 import { SelectOptionThumb } from './SelectOptionThumb';
 import { StatusBadge } from './StatusBadge';
+
+export const SCANNER_LIST_PAGE_STEP = 80;
 
 export interface ScannerSelectableItem {
   qrCode: string;
@@ -22,8 +25,31 @@ export interface ScannerSelectableListProps {
   stagedQrs: Set<string>;
   emptyText?: string;
   toggleable?: boolean;
+  initialQuery?: string;
   onSelect: (qrCode: string) => void;
   onToggle?: (qrCode: string) => void;
+}
+
+export interface ScannerListState {
+  query: string;
+  visibleLimit: number;
+}
+
+export type ScannerListAction =
+  | { type: 'query'; query: string }
+  | { type: 'load_more' };
+
+export function reduceScannerListState(
+  state: ScannerListState,
+  action: ScannerListAction,
+): ScannerListState {
+  if (action.type === 'query') {
+    return { query: action.query, visibleLimit: SCANNER_LIST_PAGE_STEP };
+  }
+  return {
+    query: state.query,
+    visibleLimit: state.visibleLimit + SCANNER_LIST_PAGE_STEP,
+  };
 }
 
 export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
@@ -31,10 +57,14 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
   stagedQrs,
   emptyText,
   toggleable = true,
+  initialQuery = '',
   onSelect,
   onToggle,
 }) => {
-  const [query, setQuery] = useState('');
+  const [state, dispatch] = useReducer(reduceScannerListState, {
+    query: initialQuery,
+    visibleLimit: SCANNER_LIST_PAGE_STEP,
+  });
 
   const selectedCount = useMemo(
     () =>
@@ -43,11 +73,11 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
         const isPicked = stagedQrs.has(item.qrCode) || stagedQrs.has(normalized);
         return acc + (isPicked ? 1 : 0);
       }, 0),
-    [items, stagedQrs]
+    [items, stagedQrs],
   );
 
   const filteredItems = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
+    const trimmed = state.query.trim().toLowerCase();
     if (!trimmed) return items;
     return items.filter((item) => {
       const haystack = [
@@ -61,7 +91,12 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
         .toLowerCase();
       return haystack.includes(trimmed);
     });
-  }, [items, query]);
+  }, [items, state.query]);
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, state.visibleLimit),
+    [filteredItems, state.visibleLimit],
+  );
 
   return (
     <div className="overflow-hidden rounded-xl border border-alora-border bg-white">
@@ -88,24 +123,35 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
           />
           <input
             type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={state.query}
+            onChange={(e) => dispatch({ type: 'query', query: e.target.value })}
             aria-label="Cari dari daftar kode atau motif"
             placeholder="Cari kode QR, motif, warna, rak..."
-            className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-3 pl-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none"
+            autoComplete="off"
+            className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none"
           />
+          {state.query.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Bersihkan pencarian"
+              onClick={() => dispatch({ type: 'query', query: '' })}
+              className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A] focus-visible:outline-2 focus-visible:outline-alora-navy"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       </div>
 
       <div className="max-h-56 divide-y divide-alora-border overflow-y-auto">
-        {filteredItems.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <div className="px-3.5 py-5 text-center text-xs text-alora-muted">
             {items.length === 0
               ? (emptyText ?? 'Tidak ada item tersedia untuk dipilih.')
               : 'Tidak ada item yang cocok dengan pencarian.'}
           </div>
         ) : (
-          filteredItems.map((item) => {
+          visibleItems.map((item) => {
             const normalized = normalizeQrPayload(item.qrCode);
             const isPicked = stagedQrs.has(item.qrCode) || stagedQrs.has(normalized);
             const hasThumb = Boolean(item.showThumbnail || item.thumbnailSrc);
@@ -149,7 +195,9 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
                         {item.qrCode}
                       </span>
                       <span aria-hidden="true" className="text-alora-passive">•</span>
-                      <span className="truncate font-medium text-[#14171A]">{item.title}</span>
+                      <span className="truncate font-medium text-[#14171A]">
+                        {item.title}
+                      </span>
                     </div>
                     {item.subtitle ? (
                       <div className="mt-0.5 truncate text-xs text-alora-muted">
@@ -168,6 +216,16 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
           })
         )}
       </div>
+
+      <ListLoadMoreBar
+        compact
+        shownCount={visibleItems.length}
+        totalCount={filteredItems.length}
+        step={SCANNER_LIST_PAGE_STEP}
+        unitLabel="item"
+        hintText="ketik kode atau scan QR"
+        onLoadMore={() => dispatch({ type: 'load_more' })}
+      />
     </div>
   );
 };

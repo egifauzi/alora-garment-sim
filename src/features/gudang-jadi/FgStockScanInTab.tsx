@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
-import { ScannerModal, StatusBadge } from '../../components/shared';
+import { ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
@@ -15,6 +15,11 @@ import {
   FgStockFilterBar,
   FgUnitInspectorDrawer,
 } from './FgUnitInspectorDrawer';
+import {
+  FG_LIST_PAGE_STEP,
+  filterFgBatches,
+  validateFgScanInCode,
+} from './fgUiHelpers';
 
 interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
@@ -50,10 +55,16 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const [search, setSearch] = useState('');
   const [gradeFilter, setGradeFilter] = useState<GarmentGrade | 'ALL'>('ALL');
   const [modeFilter, setModeFilter] = useState<FgTrackingMode | 'ALL'>('ALL');
+  const [visibleLimit, setVisibleLimit] = useState(FG_LIST_PAGE_STEP);
+  const [prevViewMode, setPrevViewMode] = useState(viewMode);
+
+  if (prevViewMode !== viewMode) {
+    setPrevViewMode(viewMode);
+    setVisibleLimit(FG_LIST_PAGE_STEP);
+  }
 
   const [inspectBatchId, setInspectBatchId] = useState<string | null>(null);
-  const [scanTargetBatch, setScanTargetBatch] =
-    useState<FinishedGoodsBatch | null>(null);
+  const [scanTargetBatch, setScanTargetBatch] = useState<FinishedGoodsBatch | null>(null);
   const [rackInput, setRackInput] = useState('FG-A1');
   const [panelHighlighted, setPanelHighlighted] = useState(false);
   const lastAutoOpenSeqRef = useRef(0);
@@ -98,95 +109,43 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     return m;
   }, [fgUnits]);
 
-  const filteredBatches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return [...fgBatches].reverse().filter((b) => {
-      const hasPendingScan =
-        b.trackingMode === 'batch'
-          ? b.status === 'pending_scan_in'
-          : (pendingUnitCountByBatch.get(b.id) ?? 0) > 0;
+  const { modeScopedCount, filteredBatches } = useMemo(
+    () =>
+      filterFgBatches({
+        fgBatches,
+        pendingUnitCountByBatch,
+        viewMode,
+        gradeFilter,
+        modeFilter,
+        search,
+        spkMap,
+        modelMap,
+        spkMotifMap,
+        motifMap,
+      }),
+    [fgBatches, pendingUnitCountByBatch, viewMode, gradeFilter, modeFilter, search, spkMap, modelMap, spkMotifMap, motifMap],
+  );
 
-      if (viewMode === 'scan_in' && !hasPendingScan) return false;
-      if (gradeFilter !== 'ALL' && b.grade !== gradeFilter) return false;
-      if (modeFilter !== 'ALL' && b.trackingMode !== modeFilter) return false;
-      if (!q) return true;
-
-      const spk = spkMap.get(b.spkId);
-      const mdl = spk ? modelMap.get(spk.modelId) : undefined;
-      const sm = spkMotifMap.get(b.spkMotifId);
-      const mtf = sm ? motifMap.get(sm.motifId) : undefined;
-      return (
-        b.batchQr.toLowerCase().includes(q) ||
-        b.rackLocation.toLowerCase().includes(q) ||
-        (spk?.spkCode.toLowerCase().includes(q) ?? false) ||
-        (mdl?.modelName.toLowerCase().includes(q) ?? false) ||
-        (mtf?.motifName.toLowerCase().includes(q) ?? false) ||
-        (mtf?.colorVariant.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [
-    fgBatches,
-    pendingUnitCountByBatch,
-    viewMode,
-    gradeFilter,
-    modeFilter,
-    search,
-    spkMap,
-    modelMap,
-    spkMotifMap,
-    motifMap,
-  ]);
+  const visibleBatches = useMemo(
+    () => filteredBatches.slice(0, visibleLimit),
+    [filteredBatches, visibleLimit],
+  );
 
   const inspectBatch = useMemo(
     () => fgBatches.find((b) => b.id === inspectBatchId) ?? null,
-    [fgBatches, inspectBatchId]
+    [fgBatches, inspectBatchId],
   );
   const inspectUnits = useMemo(
     () => (inspectBatch ? fgUnits.filter((u) => u.batchId === inspectBatch.id) : []),
-    [fgUnits, inspectBatch]
+    [fgUnits, inspectBatch],
   );
   const inspectSpk = inspectBatch ? spkMap.get(inspectBatch.spkId) : undefined;
   const inspectModel = inspectSpk ? modelMap.get(inspectSpk.modelId) : undefined;
   const inspectSpkMotif = inspectBatch ? spkMotifMap.get(inspectBatch.spkMotifId) : undefined;
   const inspectMotif = inspectSpkMotif ? motifMap.get(inspectSpkMotif.motifId) : undefined;
 
-  const validateScanInCode = (qrCode: string): StagedScanValidation => {
-    if (!scanTargetBatch) {
-      return { valid: false, errorMessage: 'Batch tujuan belum dipilih.' };
-    }
-    if (scanTargetBatch.trackingMode === 'batch') {
-      if (qrCode !== scanTargetBatch.batchQr) {
-        return {
-          valid: false,
-          errorMessage: `Kode QR tidak cocok dengan Batch (${scanTargetBatch.batchQr}).`,
-        };
-      }
-      return {
-        valid: true,
-        label: `Batch ${scanTargetBatch.batchQr} (${scanTargetBatch.initialPcs} Pcs)`,
-      };
-    }
-
-    const unit = fgUnits.find(
-      (u) => u.batchId === scanTargetBatch.id && u.unitQr === qrCode
-    );
-    if (!unit) {
-      return {
-        valid: false,
-        errorMessage: `QR polybag ${qrCode} bukan milik batch ${scanTargetBatch.batchQr}.`,
-      };
-    }
-    if (unit.status !== 'pending_scan_in') {
-      return {
-        valid: false,
-        errorMessage: `Polybag ${qrCode} sudah di-scan sebelumnya.`,
-      };
-    }
-    return {
-      valid: true,
-      label: `Polybag Ukuran ${unit.sizeLabel} (${scanTargetBatch.batchQr})`,
-    };
-  };
+  const validateScanInCode = (qrCode: string): StagedScanValidation =>
+    validateFgScanInCode(scanTargetBatch, fgUnits, qrCode);
 
   const selectableScanInItems = useMemo<ScannerSelectableItem[]>(() => {
     if (!scanTargetBatch) return [];
@@ -243,9 +202,9 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         .find((b) =>
           b.trackingMode === 'batch'
             ? b.status === 'pending_scan_in'
-            : (pendingUnitCountByBatch.get(b.id) ?? 0) > 0
+            : (pendingUnitCountByBatch.get(b.id) ?? 0) > 0,
         ) ?? null,
-    [fgBatches, pendingUnitCountByBatch]
+    [fgBatches, pendingUnitCountByBatch],
   );
 
   useEffect(() => {
@@ -258,9 +217,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
       return;
     }
     lastAutoOpenSeqRef.current = autoOpenScanInSeq;
-    if (firstPendingBatch) {
-      handleOpenScanIn(firstPendingBatch);
-    }
+    if (firstPendingBatch) handleOpenScanIn(firstPendingBatch);
   }, [autoOpenScanInSeq, canWrite, firstPendingBatch, handleOpenScanIn]);
 
   return (
@@ -270,8 +227,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         panelHighlighted ? 'ring-2 ring-alora-gold/80 ring-offset-2 ring-offset-alora-stone' : ''
       }`}
     >
-      {/* Catatan Operasional Tempel Stiker Pasca Uap */}
-      {canWrite && (
+      {canWrite ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
           <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-warning-border bg-alora-warning-soft">
@@ -292,60 +248,81 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           </div>
           <StatusBadge label="Tempel Setelah Dingin" tone="warning" />
         </div>
-      )}
+      ) : null}
 
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <FgStockFilterBar
           search={search}
-          onChangeSearch={setSearch}
+          onChangeSearch={(next) => {
+            setSearch(next);
+            setVisibleLimit(FG_LIST_PAGE_STEP);
+          }}
           gradeFilter={gradeFilter}
-          onChangeGradeFilter={setGradeFilter}
+          onChangeGradeFilter={(next) => {
+            setGradeFilter(next);
+            setVisibleLimit(FG_LIST_PAGE_STEP);
+          }}
           modeFilter={modeFilter}
-          onChangeModeFilter={setModeFilter}
+          onChangeModeFilter={(next) => {
+            setModeFilter(next);
+            setVisibleLimit(FG_LIST_PAGE_STEP);
+          }}
           canWrite={canWrite}
           rackInput={rackInput}
           onChangeRackInput={setRackInput}
           searchInputRef={searchInputRef}
+          shownCount={filteredBatches.length}
+          totalCount={modeScopedCount}
         />
 
-        <FgBatchMobileCards
-          batches={filteredBatches}
-          fgUnits={fgUnits}
-          spkMap={spkMap}
-          spkMotifMap={spkMotifMap}
-          modelMap={modelMap}
-          motifMap={motifMap}
-          spkMotifs={spkMotifs}
-          fabricMotifs={fabricMotifs}
-          canWrite={canWrite}
-          canPrintQr={canPrintQr}
-          onPrintBatch={onPrintBatch}
-          onPrintUnits={onPrintUnits}
-          onToggleInspect={(id) =>
-            setInspectBatchId((prev) => (prev === id ? null : id))
-          }
-          onOpenScanIn={handleOpenScanIn}
-        />
+        <div className="max-h-[65vh] overflow-auto">
+          <FgBatchMobileCards
+            batches={visibleBatches}
+            fgUnits={fgUnits}
+            spkMap={spkMap}
+            spkMotifMap={spkMotifMap}
+            modelMap={modelMap}
+            motifMap={motifMap}
+            spkMotifs={spkMotifs}
+            fabricMotifs={fabricMotifs}
+            canWrite={canWrite}
+            canPrintQr={canPrintQr}
+            onPrintBatch={onPrintBatch}
+            onPrintUnits={onPrintUnits}
+            onToggleInspect={(id) =>
+              setInspectBatchId((prev) => (prev === id ? null : id))
+            }
+            onOpenScanIn={handleOpenScanIn}
+          />
 
-        <FgStockDesktopTable
-          viewMode={viewMode}
-          batches={filteredBatches}
-          fgUnits={fgUnits}
-          pendingUnitCountByBatch={pendingUnitCountByBatch}
-          spkMap={spkMap}
-          spkMotifMap={spkMotifMap}
-          modelMap={modelMap}
-          motifMap={motifMap}
-          spkMotifs={spkMotifs}
-          fabricMotifs={fabricMotifs}
-          canWrite={canWrite}
-          canPrintQr={canPrintQr}
-          onPrintBatch={onPrintBatch}
-          onPrintUnits={onPrintUnits}
-          onToggleInspect={(id) =>
-            setInspectBatchId((prev) => (prev === id ? null : id))
-          }
-          onOpenScanIn={handleOpenScanIn}
+          <FgStockDesktopTable
+            viewMode={viewMode}
+            batches={visibleBatches}
+            fgUnits={fgUnits}
+            pendingUnitCountByBatch={pendingUnitCountByBatch}
+            spkMap={spkMap}
+            spkMotifMap={spkMotifMap}
+            modelMap={modelMap}
+            motifMap={motifMap}
+            spkMotifs={spkMotifs}
+            fabricMotifs={fabricMotifs}
+            canWrite={canWrite}
+            canPrintQr={canPrintQr}
+            onPrintBatch={onPrintBatch}
+            onPrintUnits={onPrintUnits}
+            onToggleInspect={(id) =>
+              setInspectBatchId((prev) => (prev === id ? null : id))
+            }
+            onOpenScanIn={handleOpenScanIn}
+          />
+        </div>
+
+        <ListLoadMoreBar
+          shownCount={visibleBatches.length}
+          totalCount={filteredBatches.length}
+          step={FG_LIST_PAGE_STEP}
+          unitLabel="Batch"
+          onLoadMore={() => setVisibleLimit((prev) => prev + FG_LIST_PAGE_STEP)}
         />
       </div>
 
@@ -360,7 +337,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         onClose={() => setInspectBatchId(null)}
       />
 
-      {canWrite && (
+      {canWrite ? (
         <ScannerModal
           open={Boolean(scanTargetBatch)}
           selectedLabel="Item Terpilih"
@@ -376,7 +353,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           onCommitBatch={handleCommitScanIn}
           onClose={() => setScanTargetBatch(null)}
         />
-      )}
+      ) : null}
     </div>
   );
 };

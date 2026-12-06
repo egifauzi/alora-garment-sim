@@ -1,0 +1,73 @@
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import type { AloraDataset } from '../store/storeTypes';
+import { SEED_COMPANY_SETTINGS, SEED_USERS } from './seedMasterAndFabric';
+import {
+  RICH_FABRIC_MOTIFS,
+  RICH_FABRIC_ROLLS,
+  RICH_FABRIC_TYPES,
+  RICH_MODELS,
+  RICH_SURAT_JALAN_RETURS,
+  RICH_WORKERS,
+} from './seedRichMasterAndFabric';
+import {
+  RICH_AUDIT_LOGS,
+  RICH_PAYROLL_RUNS,
+  RICH_PIECE_RATE_LEDGER,
+} from './seedRichPayrollAndAudit';
+import {
+  RICH_BUTTONING_ASSIGNMENTS,
+  RICH_QC_INPROCESS_LOGS,
+  RICH_QC_INSPECTIONS,
+  RICH_REMNANT_STOCKS,
+  RICH_REMNANT_TXS,
+  RICH_SEWING_ASSIGNMENTS,
+  RICH_SPKS,
+  RICH_SPK_MOTIFS,
+  RICH_STEAM_ENTRIES,
+  RICH_WASTE_LOGS,
+} from './seedRichProduction';
+import {
+  RICH_CUSTOMER_RETURNS,
+  RICH_FG_BATCHES,
+  RICH_FG_UNITS,
+  RICH_INVENTORY_ITEMS,
+  RICH_INVENTORY_TXS,
+  RICH_OUTBOUND_LOGS,
+} from './seedRichWarehouseAndFinance';
+
+const RICH_SEED_NOW_ISO = '2026-12-06T09:00:00+07:00';
+
+export function createRichDemoAloraState(): AloraDataset {
+  return syncSpkStatuses(
+    structuredClone({
+      users: SEED_USERS,
+      companySettings: SEED_COMPANY_SETTINGS,
+      models: RICH_MODELS,
+      workers: RICH_WORKERS,
+      fabricTypes: RICH_FABRIC_TYPES,
+      fabricMotifs: RICH_FABRIC_MOTIFS,
+      fabricRolls: RICH_FABRIC_ROLLS,
+      suratJalanReturs: RICH_SURAT_JALAN_RETURS,
+      spks: RICH_SPKS,
+      spkMotifs: RICH_SPK_MOTIFS,
+      remnantPermakStocks: RICH_REMNANT_STOCKS,
+      remnantPermakTxs: RICH_REMNANT_TXS,
+      wasteLogs: RICH_WASTE_LOGS,
+      sewingAssignments: RICH_SEWING_ASSIGNMENTS,
+      buttoningAssignments: RICH_BUTTONING_ASSIGNMENTS,
+      qcInProcessLogs: RICH_QC_INPROCESS_LOGS,
+      qcInspections: RICH_QC_INSPECTIONS,
+      steamEntries: RICH_STEAM_ENTRIES,
+      fgBatches: RICH_FG_BATCHES,
+      fgUnits: RICH_FG_UNITS,
+      outboundLogs: RICH_OUTBOUND_LOGS,
+      customerReturns: RICH_CUSTOMER_RETURNS,
+      inventoryItems: RICH_INVENTORY_ITEMS,
+      inventoryTransactions: RICH_INVENTORY_TXS,
+      pieceRateLedger: RICH_PIECE_RATE_LEDGER,
+      payrollRuns: RICH_PAYROLL_RUNS,
+      auditLogs: RICH_AUDIT_LOGS,
+    }),
+    RICH_SEED_NOW_ISO
+  );
+}

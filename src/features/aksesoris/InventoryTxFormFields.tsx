@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   AloraSelect,
+  type AloraSelectOption,
   EntityThumbnail,
   getInventoryCategoryIconUri,
   NumericInput,
@@ -52,6 +53,25 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
   onChangeNotes,
   opnameDelta,
 }) => {
+  const spkSelectOptions = useMemo<AloraSelectOption[]>(
+    () => [
+      { value: '', label: '-- Pilih SPK Produksi --' },
+      ...activeSpks.map((spk) => {
+        const mdl = modelMap.get(spk.modelId);
+        return {
+          value: spk.id,
+          label: `${spk.spkCode} — ${mdl?.modelName ?? spk.modelId}`,
+          thumbnailSrc: mdl?.samplePhotoUrl,
+          thumbnailAlt: mdl?.modelName ?? spk.spkCode,
+          thumbnailColorHint: mdl?.category,
+          thumbnailInitials: mdl?.modelCode ?? spk.spkCode,
+          showThumbnail: true,
+        };
+      }),
+    ],
+    [activeSpks, modelMap]
+  );
+
   return (
     <>
       <div className="flex items-center gap-3 rounded-xl border border-alora-border bg-alora-linen px-4 py-3">
@@ -119,19 +139,11 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           <AloraSelect
             value={spkId}
             onChange={(e) => onChangeSpkId(e.target.value)}
+            options={spkSelectOptions}
+            showSelectedThumbnail
             aria-label="Pilih Seri SPK Produksi"
             className="w-full min-w-0 font-medium"
-          >
-            {activeSpks.length === 0 ? (
-              <option value="">— Belum ada data tersedia —</option>
-            ) : (
-              activeSpks.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.spkCode} — {modelMap.get(s.modelId)?.modelName ?? s.modelId}
-                </option>
-              ))
-            )}
-          </AloraSelect>
+          />
         </div>
       ) : null}
 

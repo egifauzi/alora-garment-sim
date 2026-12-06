@@ -1,14 +1,39 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
-import type { ActionResult, FabricMotif, ProductionSpk, RemnantPermakStock } from '../../types';
-import { AloraSelect, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
+import type {
+  ActionResult,
+  FabricMotif,
+  MasterModel,
+  ProductionSpk,
+  RemnantPermakStock,
+} from '../../types';
+import {
+  AloraSelect,
+  EmptyState,
+  EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
+  NumericInput,
+  type AloraSelectOption,
+} from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  buildSpkThumbnailOptions,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
 
 export interface PermakStockCardProps {
   canWrite: boolean;
   spks: ProductionSpk[];
+  models?: MasterModel[];
   fabricMotifs: FabricMotif[];
   remnantPermakStocks: RemnantPermakStock[];
+  initialQuery?: string;
+  defaultModalOpen?: boolean;
+  initialSpkId?: string;
   onLogPermakManual: (params: {
     motifId: string;
     meters: number;
@@ -21,16 +46,25 @@ export interface PermakStockCardProps {
 export const PermakStockCard: React.FC<PermakStockCardProps> = ({
   canWrite,
   spks,
+  models,
   fabricMotifs,
   remnantPermakStocks,
+  initialQuery = '',
+  defaultModalOpen = false,
+  initialSpkId = '',
   onLogPermakManual,
   onFeedback,
 }) => {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(defaultModalOpen);
   const [motifId, setMotifId] = useState(fabricMotifs[0]?.id ?? '');
   const [meters, setMeters] = useState<number>(1);
-  const [spkId, setSpkId] = useState<string>('');
+  const [spkId, setSpkId] = useState<string>(initialSpkId);
   const [notes, setNotes] = useState('');
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
 
   useEffect(() => {
     if (!fabricMotifs.some((m) => m.id === motifId)) {
@@ -44,23 +78,59 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
     }
   }, [spks, spkId]);
 
+  const motifRows = useMemo(
+    () =>
+      fabricMotifs.map((motif) => ({
+        motif,
+        balanceMeters:
+          remnantPermakStocks.find((r) => r.motifId === motif.id)?.balanceMeters ?? 0,
+      })),
+    [fabricMotifs, remnantPermakStocks],
+  );
+
+  const filteredMotifRows = useMemo(
+    () =>
+      motifRows.filter(({ motif }) =>
+        matchesProduksiSearch(listState.query, [
+          motif.motifCode,
+          motif.motifName,
+          motif.colorVariant,
+        ]),
+      ),
+    [motifRows, listState.query],
+  );
+
+  const visibleMotifRows = useMemo(
+    () => filteredMotifRows.slice(0, listState.visibleLimit),
+    [filteredMotifRows, listState.visibleLimit],
+  );
+
   const motifSelectOptions = useMemo<AloraSelectOption[]>(() => {
     if (fabricMotifs.length === 0) {
       return [{ value: '', label: '— Belum ada motif tersedia —', disabled: true }];
     }
-    return fabricMotifs.map((m) => {
-      const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
-      return {
-        value: m.id,
-        label: `${m.motifCode} — ${m.motifName}`,
-        sublabel: `${m.colorVariant} • Saldo: ${bal.toFixed(2)} m`,
-        thumbnailSrc: m.photoUrl,
-        thumbnailAlt: m.motifName,
-        thumbnailColorHint: m.colorVariant,
-        showThumbnail: true,
-      };
-    });
-  }, [fabricMotifs, remnantPermakStocks]);
+    return motifRows.map(({ motif: m, balanceMeters: bal }) => ({
+      value: m.id,
+      label: `${m.motifCode} — ${m.motifName}`,
+      sublabel: `${m.colorVariant} • Saldo: ${bal.toFixed(2)} m`,
+      thumbnailSrc: m.photoUrl,
+      thumbnailAlt: m.motifName,
+      thumbnailColorHint: m.colorVariant,
+      thumbnailInitials: m.motifCode,
+      showThumbnail: true,
+    }));
+  }, [fabricMotifs.length, motifRows]);
+
+  const spkSelectOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      buildSpkThumbnailOptions({
+        spks,
+        models,
+        emptyLabel: 'Tanpa SPK',
+        includeModelInLabel: true,
+      }),
+    [spks, models],
+  );
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,6 +170,16 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
         )}
       </div>
 
+      <ListSearchBar
+        value={listState.query}
+        onChange={(query) => dispatchList({ type: 'query', query })}
+        placeholder="Cari kode motif, nama motif, atau warna..."
+        ariaLabel="Cari motif cadangan permak"
+        shownCount={filteredMotifRows.length}
+        totalCount={motifRows.length}
+        unitLabel="Motif"
+      />
+
       {fabricMotifs.length === 0 ? (
         <div className="p-4">
           <EmptyState
@@ -107,12 +187,18 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
             description="Registrasikan motif kain di Gudang Kain agar saldo Cadangan Permak dapat dicatat."
           />
         </div>
+      ) : filteredMotifRows.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Tidak ada motif kain yang cocok dengan pencarian."
+            description="Ubah atau bersihkan kata kunci pencarian motif Cadangan Permak."
+          />
+        </div>
       ) : (
         <>
-          <div className="divide-y divide-alora-border md:hidden">
-            {fabricMotifs.map((m) => {
-              const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
-              return (
+          <div className="max-h-64 overflow-y-auto md:max-h-80 md:overflow-x-auto">
+            <div className="divide-y divide-alora-border md:hidden">
+              {visibleMotifRows.map(({ motif: m, balanceMeters: bal }) => (
                 <div key={m.id} className="flex items-center justify-between gap-2 px-4 py-3 text-xs">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <EntityThumbnail
@@ -122,33 +208,40 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#14171A]">{m.motifName} ({m.colorVariant})</div>
+                      <div className="font-semibold text-[#14171A]">
+                        {m.motifName} ({m.colorVariant})
+                      </div>
                       <div className="font-mono text-xs text-[#334155]">{m.motifCode}</div>
                     </div>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-alora-danger-soft text-alora-danger' : 'bg-alora-success-soft text-alora-success-ink'}`}>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
+                      bal <= 0
+                        ? 'bg-alora-danger-soft text-alora-danger'
+                        : 'bg-alora-success-soft text-alora-success-ink'
+                    }`}
+                  >
                     {formatQty(bal, 'm')}
                   </span>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
 
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left alora-type-table">
-              <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                  <th className="px-4 py-2.5">Kode</th>
-                  <th className="px-4 py-2.5">Motif &amp; Warna</th>
-                  <th className="px-4 py-2.5 text-right">Saldo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-alora-border">
-                {fabricMotifs.map((m) => {
-                  const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
-                  return (
+            <div className="hidden md:block">
+              <table className="w-full border-collapse text-left alora-type-table">
+                <thead className="sticky top-0 z-10 bg-alora-navy">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th className="px-4 py-2.5">Kode</th>
+                    <th className="px-4 py-2.5">Motif &amp; Warna</th>
+                    <th className="px-4 py-2.5 text-right">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-alora-border">
+                  {visibleMotifRows.map(({ motif: m, balanceMeters: bal }) => (
                     <tr key={m.id} className="hover:bg-alora-linen">
-                      <td className="px-4 py-2.5 font-mono text-xs font-semibold tabular-nums text-alora-navy">{m.motifCode}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold tabular-nums text-alora-navy">
+                        {m.motifCode}
+                      </td>
                       <td className="px-4 py-2.5 text-[#14171A]">
                         <div className="flex items-center gap-2.5">
                           <EntityThumbnail
@@ -163,14 +256,24 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-right font-bold tabular-nums">
-                        <span className={bal <= 0 ? 'text-alora-danger' : 'text-alora-success-ink'}>{formatQty(bal, 'm')}</span>
+                        <span className={bal <= 0 ? 'text-alora-danger' : 'text-alora-success-ink'}>
+                          {formatQty(bal, 'm')}
+                        </span>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
+
+          <ListLoadMoreBar
+            shownCount={visibleMotifRows.length}
+            totalCount={filteredMotifRows.length}
+            step={PRODUKSI_LIST_PAGE_STEP}
+            unitLabel="Motif"
+            onLoadMore={() => dispatchList({ type: 'load_more' })}
+          />
         </>
       )}
 
@@ -183,7 +286,9 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
         >
           <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Tambah Cadangan Permak</h3>
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">
+                Tambah Cadangan Permak
+              </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -207,7 +312,9 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Panjang (Meter)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                    Panjang (Meter)
+                  </label>
                   <NumericInput
                     value={meters}
                     onChange={setMeters}
@@ -221,18 +328,17 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK (Opsional)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                    SPK (Opsional)
+                  </label>
                   <AloraSelect
                     aria-label="SPK Opsional Cadangan Permak"
                     value={spkId}
                     onChange={(e) => setSpkId(e.target.value)}
+                    options={spkSelectOptions}
+                    showSelectedThumbnail
                     className="min-w-0 w-full"
-                  >
-                    <option value="">Tanpa SPK</option>
-                    {spks.map((s) => (
-                      <option key={s.id} value={s.id}>{s.spkCode}</option>
-                    ))}
-                  </AloraSelect>
+                  />
                 </div>
               </div>
               <div>
@@ -246,10 +352,17 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]"
+                >
                   Batal
                 </button>
-                <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                <button
+                  type="submit"
+                  className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                >
                   Simpan Meter
                 </button>
               </div>

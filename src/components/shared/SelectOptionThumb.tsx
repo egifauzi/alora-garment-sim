@@ -22,6 +22,12 @@ export interface SwatchVisual extends SwatchStyle {
   initials: string;
 }
 
+export const SELECT_OPTION_THUMB_PX: Record<SelectOptionThumbSize, number> = {
+  sm: 24,
+  md: 28,
+  lg: 32,
+};
+
 const SIZE_BOX_CLASSES: Record<SelectOptionThumbSize, string> = {
   sm: 'h-6 w-6 rounded-md',
   md: 'h-7 w-7 rounded-lg',
@@ -52,11 +58,14 @@ export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
   const src = option.thumbnailSrc?.trim();
   const [imgFailed, setImgFailed] = useState(false);
 
-  useEffect(() => { setImgFailed(false); }, [src]);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
 
   const fallbackLabel = option.label ?? option.title ?? '';
   const altText = option.thumbnailAlt ?? fallbackLabel;
   const boxClass = SIZE_BOX_CLASSES[size];
+  const px = SELECT_OPTION_THUMB_PX[size];
   const extraClass = className ? ` ${className}` : '';
 
   if (src && !imgFailed) {
@@ -64,6 +73,8 @@ export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
       <img
         src={src}
         alt={altText}
+        width={px}
+        height={px}
         loading="lazy"
         decoding="async"
         onError={() => setImgFailed(true)}
@@ -72,7 +83,11 @@ export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
     );
   }
 
-  const visual = resolveSwatchVisual(option.thumbnailColorHint, fallbackLabel, option.thumbnailInitials);
+  const visual = resolveSwatchVisual(
+    option.thumbnailColorHint,
+    fallbackLabel,
+    option.thumbnailInitials,
+  );
   return (
     <span
       aria-hidden="true"

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 'lucide-react';
 import {
   AloraSelect,
+  type AloraSelectOption,
   EntityThumbnail,
   FeedbackBanner,
   getInventoryCategoryIconUri,
@@ -105,6 +106,21 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) =
   const selectedQuickItem = useMemo(
     () => inventoryItems.find((i) => i.id === quickItemId) ?? inventoryItems[0] ?? null,
     [inventoryItems, quickItemId]
+  );
+
+  const quickItemOptions = useMemo<AloraSelectOption[]>(
+    () => [
+      { value: '', label: '-- Pilih Barang --' },
+      ...inventoryItems.map((it) => ({
+        value: it.id,
+        label: `${it.skuCode} — ${it.name} (Stok: ${formatQty(it.currentStock, it.unit)})`,
+        thumbnailSrc: it.photoUrl || getInventoryCategoryIconUri(it.category),
+        thumbnailAlt: it.name,
+        thumbnailInitials: it.skuCode,
+        showThumbnail: true,
+      })),
+    ],
+    [inventoryItems]
   );
 
   const showMasterTable = subTab === 'daftar_barang' || (subTab === 'opname' && canWrite);
@@ -246,18 +262,10 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) =
                     id="aksesoris-quick-item"
                     value={selectedQuickItem?.id ?? ''}
                     onChange={(e) => setQuickItemId(e.target.value)}
+                    options={quickItemOptions}
+                    showSelectedThumbnail
                     className="min-w-0 flex-1 font-semibold"
-                  >
-                    {inventoryItems.length === 0 ? (
-                      <option value="">— Belum ada data tersedia —</option>
-                    ) : (
-                      inventoryItems.map((it) => (
-                        <option key={it.id} value={it.id}>
-                          {it.skuCode} — {it.name} (Stok: {formatQty(it.currentStock, it.unit)})
-                        </option>
-                      ))
-                    )}
-                  </AloraSelect>
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -300,6 +308,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) =
         {showMasterTable ? (
           <InventoryMasterTableCard
             items={filteredItems}
+            totalCount={inventoryItems.length}
             search={search}
             onChangeSearch={setSearch}
             catFilter={catFilter}

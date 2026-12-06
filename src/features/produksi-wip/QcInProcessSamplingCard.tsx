@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useReducer, useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import type {
   ActionResult,
@@ -16,9 +16,17 @@ import {
   buildSpkMotifSwatchStack,
   EmptyState,
   EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
   StatusBadge,
 } from '../../components/shared';
 import { QcInProcessFormModal } from './QcInProcessFormModal';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
 
 export interface QcInProcessSamplingCardProps {
   canWrite: boolean;
@@ -29,6 +37,7 @@ export interface QcInProcessSamplingCardProps {
   workers: Worker[];
   sewingAssignments: SewingAssignment[];
   qcInProcessLogs: QcInProcessLog[];
+  initialQuery?: string;
   onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
 }
@@ -42,10 +51,16 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
   workers,
   sewingAssignments,
   qcInProcessLogs,
+  initialQuery = '',
   onRecordQcInProcessLog,
   onFeedback,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
 
   const rows = useMemo(
     () =>
@@ -73,7 +88,34 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
             : undefined;
           return { entry, spk, mdl, mtf, sa, wrk, motifStack };
         }),
-    [qcInProcessLogs, spks, models, spkMotifs, fabricMotifs, sewingAssignments, workers]
+    [qcInProcessLogs, spks, models, spkMotifs, fabricMotifs, sewingAssignments, workers],
+  );
+
+  const filteredRows = useMemo(
+    () =>
+      rows.filter(({ entry, spk, mdl, mtf, wrk }) =>
+        matchesProduksiSearch(listState.query, [
+          spk?.spkCode,
+          mdl?.modelCode,
+          mdl?.modelName,
+          mtf?.motifCode,
+          mtf?.motifName,
+          mtf?.colorVariant,
+          wrk?.workerCode,
+          wrk?.fullName,
+          wrk?.mandorGroup,
+          entry.loggedByName,
+          entry.defectPcs > 0 ? 'perlu_perhatian temuan' : 'lolos ok',
+          entry.actionNote,
+          entry.notes,
+        ]),
+      ),
+    [rows, listState.query],
+  );
+
+  const visibleRows = useMemo(
+    () => filteredRows.slice(0, listState.visibleLimit),
+    [filteredRows, listState.visibleLimit],
   );
 
   return (
@@ -86,7 +128,8 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
               Log Sampling QC In-Process ({qcInProcessLogs.length})
             </h3>
             <p className="mt-0.5 alora-type-caption">
-              Pencatatan sampling kualitas selama proses jahit berlangsung (observasional — tidak mengubah kuota garapan maupun buku besar).
+              Pencatatan sampling kualitas selama proses jahit berlangsung (observasional — tidak
+              mengubah kuota garapan maupun buku besar).
             </p>
           </div>
         </div>
@@ -102,6 +145,16 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
         ) : null}
       </div>
 
+      <ListSearchBar
+        value={listState.query}
+        onChange={(query) => dispatchList({ type: 'query', query })}
+        placeholder="Cari SPK, motif, penjahit, pemeriksa, atau status..."
+        ariaLabel="Cari log sampling QC In-Process"
+        shownCount={filteredRows.length}
+        totalCount={rows.length}
+        unitLabel="Sampel"
+      />
+
       {rows.length === 0 ? (
         <div className="p-4">
           <EmptyState
@@ -109,123 +162,163 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
             description="Dokumentasikan hasil uji petik kualitas selama proses jahit untuk pengendalian mutu di meja produksi."
           />
         </div>
+      ) : filteredRows.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Tidak ada log sampling QC yang cocok."
+            description="Ubah atau bersihkan kata kunci pencarian log sampling QC In-Process."
+          />
+        </div>
       ) : (
         <>
-          <div className="divide-y divide-alora-border md:hidden">
-            {rows.map(({ entry, spk, mdl, mtf, wrk, motifStack }) => (
-              <div key={entry.id} className="space-y-2 p-4 text-xs">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <EntityThumbnail
-                      src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
-                      fallbackSrc={mtf?.photoUrl}
-                      alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? entry.spkMotifId}
-                      secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
-                      secondaryAlt={mtf?.motifName}
-                      secondaryItems={motifStack}
-                      fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
-                      size="sm"
-                    />
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
-                        <span className="truncate font-semibold text-[#14171A]">
-                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
-                        </span>
-                      </div>
-                      <div className="text-[#334155]">
-                        {wrk ? `${wrk.fullName} (${wrk.mandorGroup})` : 'Tanpa tautan penjahit'}
+          <div
+            className="max-h-[65vh] overflow-y-auto md:overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Riwayat sampling QC In-Process"
+          >
+            <div className="divide-y divide-alora-border md:hidden">
+              {visibleRows.map(({ entry, spk, mdl, mtf, wrk, motifStack }) => (
+                <div key={entry.id} className="space-y-2 p-4 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                        fallbackSrc={mtf?.photoUrl}
+                        alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? entry.spkMotifId}
+                        secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
+                        secondaryAlt={mtf?.motifName}
+                        secondaryItems={motifStack}
+                        fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
+                          <span className="truncate font-semibold text-[#14171A]">
+                            {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
+                          </span>
+                        </div>
+                        <div className="text-[#334155]">
+                          {wrk ? `${wrk.fullName} (${wrk.mandorGroup})` : 'Tanpa tautan penjahit'}
+                        </div>
                       </div>
                     </div>
+                    <span className="shrink-0 tabular-nums text-[#334155]">
+                      {formatDateWib(entry.inspectedAt, true)}
+                    </span>
                   </div>
-                  <span className="shrink-0 tabular-nums text-[#334155]">
-                    {formatDateWib(entry.inspectedAt, true)}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+                    <span className="font-bold text-[#14171A]">{entry.sampledPcs} Pcs</span>
+                    <StatusBadge label={`${entry.passedPcs} OK`} tone="success" size="sm" />
+                    <StatusBadge
+                      label={`${entry.defectPcs} Temuan`}
+                      tone={entry.defectPcs > 0 ? 'danger' : 'neutral'}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="text-[#14171A]">
+                    <span className="font-semibold">{entry.actionNote}</span>
+                    {entry.notes ? <span className="text-[#334155]"> • {entry.notes}</span> : null}
+                  </div>
+                  <div className="text-[#334155]">Petugas: {entry.loggedByName}</div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-                  <span className="font-bold text-[#14171A]">{entry.sampledPcs} Pcs</span>
-                  <StatusBadge label={`${entry.passedPcs} OK`} tone="success" size="sm" />
-                  <StatusBadge label={`${entry.defectPcs} Temuan`} tone={entry.defectPcs > 0 ? 'danger' : 'neutral'} size="sm" />
-                </div>
-                <div className="text-[#14171A]">
-                  <span className="font-semibold">{entry.actionNote}</span>
-                  {entry.notes ? <span className="text-[#334155]"> • {entry.notes}</span> : null}
-                </div>
-                <div className="text-[#334155]">Petugas: {entry.loggedByName}</div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <div className="hidden md:block">
+              <table className="w-full border-collapse text-left alora-type-table tabular-nums">
+                <thead className="sticky top-0 z-10 bg-alora-navy">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th scope="col" className="px-4 py-2.5">Waktu</th>
+                    <th scope="col" className="px-4 py-2.5">SPK &amp; Motif</th>
+                    <th scope="col" className="px-4 py-2.5">Penjahit / Garapan</th>
+                    <th scope="col" className="px-4 py-2.5 text-right">Diperiksa</th>
+                    <th scope="col" className="px-4 py-2.5">Lolos / Temuan</th>
+                    <th scope="col" className="px-4 py-2.5">Tindak Lanjut &amp; Catatan</th>
+                    <th scope="col" className="px-4 py-2.5">Petugas</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-alora-border">
+                  {visibleRows.map(({ entry, spk, mdl, mtf, sa, wrk, motifStack }) => (
+                    <tr key={entry.id} className="hover:bg-alora-linen">
+                      <td className="px-4 py-2.5 text-[#334155]">
+                        {formatDateWib(entry.inspectedAt, true)}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <EntityThumbnail
+                            src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                            fallbackSrc={mtf?.photoUrl}
+                            alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? entry.spkMotifId}
+                            secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
+                            secondaryAlt={mtf?.motifName}
+                            secondaryItems={motifStack}
+                            fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                            size="md"
+                          />
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
+                              {mdl?.modelName ? (
+                                <span className="font-semibold text-[#14171A]">{mdl.modelName}</span>
+                              ) : null}
+                            </div>
+                            <div className="text-xs text-[#334155]">
+                              {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {wrk ? (
+                          <div>
+                            <div className="font-semibold text-[#14171A]">{wrk.fullName}</div>
+                            <div className="text-xs text-[#334155]">
+                              {wrk.mandorGroup}
+                              {sa
+                                ? ` • Garapan ${Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs)} Pcs`
+                                : ''}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-[#334155]">Tanpa tautan penjahit</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-bold text-[#14171A]">
+                        {entry.sampledPcs} Pcs
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge label={`${entry.passedPcs} OK`} tone="success" size="sm" />
+                          <StatusBadge
+                            label={`${entry.defectPcs} Temuan`}
+                            tone={entry.defectPcs > 0 ? 'danger' : 'neutral'}
+                            size="sm"
+                          />
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="font-semibold text-[#14171A]">{entry.actionNote}</div>
+                        {entry.notes ? (
+                          <div className="text-xs text-[#334155]">{entry.notes}</div>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-2.5 text-[#14171A]">{entry.loggedByName}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Riwayat sampling QC In-Process">
-            <table className="w-full border-collapse text-left alora-type-table tabular-nums">
-              <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                  <th scope="col" className="px-4 py-2.5">Waktu</th>
-                  <th scope="col" className="px-4 py-2.5">SPK &amp; Motif</th>
-                  <th scope="col" className="px-4 py-2.5">Penjahit / Garapan</th>
-                  <th scope="col" className="px-4 py-2.5 text-right">Diperiksa</th>
-                  <th scope="col" className="px-4 py-2.5">Lolos / Temuan</th>
-                  <th scope="col" className="px-4 py-2.5">Tindak Lanjut &amp; Catatan</th>
-                  <th scope="col" className="px-4 py-2.5">Petugas</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-alora-border">
-                {rows.map(({ entry, spk, mdl, mtf, sa, wrk, motifStack }) => (
-                  <tr key={entry.id} className="hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 text-[#334155]">{formatDateWib(entry.inspectedAt, true)}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <EntityThumbnail
-                          src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
-                          fallbackSrc={mtf?.photoUrl}
-                          alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? entry.spkMotifId}
-                          secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
-                          secondaryAlt={mtf?.motifName}
-                          secondaryItems={motifStack}
-                          fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
-                          size="md"
-                        />
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
-                            {mdl?.modelName ? <span className="font-semibold text-[#14171A]">{mdl.modelName}</span> : null}
-                          </div>
-                          <div className="text-xs text-[#334155]">
-                            {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {wrk ? (
-                        <div>
-                          <div className="font-semibold text-[#14171A]">{wrk.fullName}</div>
-                          <div className="text-xs text-[#334155]">
-                            {wrk.mandorGroup}
-                            {sa ? ` • Garapan ${Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs)} Pcs` : ''}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-[#334155]">Tanpa tautan penjahit</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-bold text-[#14171A]">{entry.sampledPcs} Pcs</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label={`${entry.passedPcs} OK`} tone="success" size="sm" />
-                        <StatusBadge label={`${entry.defectPcs} Temuan`} tone={entry.defectPcs > 0 ? 'danger' : 'neutral'} size="sm" />
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="font-semibold text-[#14171A]">{entry.actionNote}</div>
-                      {entry.notes ? <div className="text-xs text-[#334155]">{entry.notes}</div> : null}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#14171A]">{entry.loggedByName}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ListLoadMoreBar
+            shownCount={visibleRows.length}
+            totalCount={filteredRows.length}
+            step={PRODUKSI_LIST_PAGE_STEP}
+            unitLabel="Sampel"
+            onLoadMore={() => dispatchList({ type: 'load_more' })}
+          />
         </>
       )}
 

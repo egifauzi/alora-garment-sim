@@ -1,0 +1,186 @@
+import React, { useMemo, useReducer } from 'react';
+import type { FabricMotif, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
+import {
+  EmptyState,
+  EntityThumbnail,
+  ListLoadMoreBar,
+  ListSearchBar,
+  type EntitySecondarySwatch,
+} from '../../components/shared';
+import {
+  PRODUKSI_LIST_PAGE_STEP,
+  createProduksiListState,
+  matchesProduksiSearch,
+  reduceProduksiListState,
+} from './produksiListHelpers';
+
+export interface MotifSteamQueueRow {
+  spkMotif: SpkMotifItem;
+  spk?: ProductionSpk;
+  model?: MasterModel;
+  motif?: FabricMotif;
+  secondaryItems?: readonly EntitySecondarySwatch[];
+  passedA: number;
+  steamed: number;
+  available: number;
+}
+
+export interface SteamReadyQueueSidebarProps {
+  canWrite: boolean;
+  rows: MotifSteamQueueRow[];
+  selectedSpkMotifId?: string;
+  initialQuery?: string;
+  onSelectSpkMotif: (spkMotifId: string) => void;
+}
+
+export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
+  canWrite,
+  rows,
+  selectedSpkMotifId,
+  initialQuery = '',
+  onSelectSpkMotif,
+}) => {
+  const [listState, dispatchList] = useReducer(
+    reduceProduksiListState,
+    initialQuery,
+    createProduksiListState,
+  );
+
+  const filteredRows = useMemo(
+    () =>
+      rows.filter((row) =>
+        matchesProduksiSearch(listState.query, [
+          row.spk?.spkCode,
+          row.model?.modelCode,
+          row.model?.modelName,
+          row.motif?.motifCode,
+          row.motif?.motifName,
+          row.motif?.colorVariant,
+        ]),
+      ),
+    [rows, listState.query],
+  );
+
+  const visibleRows = useMemo(
+    () => filteredRows.slice(0, listState.visibleLimit),
+    [filteredRows, listState.visibleLimit],
+  );
+
+  return (
+    <div
+      className={`rounded-2xl border border-alora-border bg-white shadow-2xs ${
+        canWrite ? 'lg:col-span-6' : 'lg:col-span-12'
+      }`}
+    >
+      <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+        <h2 className="alora-type-subheading">Antrean Grade A Siap Uap</h2>
+      </div>
+
+      <ListSearchBar
+        value={listState.query}
+        onChange={(query) => dispatchList({ type: 'query', query })}
+        placeholder="Cari kode SPK, model, motif, atau warna..."
+        ariaLabel="Cari antrean Grade A siap uap"
+        shownCount={filteredRows.length}
+        totalCount={rows.length}
+        unitLabel="Antrean"
+      />
+
+      {rows.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada antrean barang Lolos QC Grade A."
+            description="Hasil Final QC Grade A akan muncul di sini untuk proses uap dan serah terima."
+          />
+        </div>
+      ) : filteredRows.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Tidak ada antrean uap yang cocok."
+            description="Ubah atau bersihkan kata kunci pencarian antrean Grade A Siap Uap."
+          />
+        </div>
+      ) : (
+        <>
+          <div className="max-h-60 overflow-y-auto lg:max-h-[460px] divide-y divide-alora-border">
+            {visibleRows.map((row) => {
+              const isSelected = row.spkMotif.id === selectedSpkMotifId;
+              const rowContent = (
+                <>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={row.model?.samplePhotoUrl}
+                      alt={row.model?.modelName ?? row.spk?.spkCode ?? ''}
+                      secondarySrc={row.motif?.photoUrl}
+                      secondaryAlt={row.motif?.motifName}
+                      secondaryItems={row.secondaryItems}
+                      fallbackCode={row.model?.modelCode}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#14171A]">
+                        <span className="font-mono font-bold text-alora-navy">
+                          {row.spk?.spkCode}
+                        </span>{' '}
+                        — {row.model?.modelName}
+                      </div>
+                      <div className="mt-0.5 text-[#334155]">
+                        {row.motif?.motifName} ({row.motif?.colorVariant})
+                      </div>
+                      <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
+                        Lolos A: {row.passedA} • Sudah Uap: {row.steamed}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
+                      row.available > 0
+                        ? 'bg-alora-success text-white'
+                        : 'bg-alora-linen text-[#334155]'
+                    }`}
+                  >
+                    Siap Uap: {row.available}
+                  </span>
+                </>
+              );
+
+              if (!canWrite) {
+                return (
+                  <div
+                    key={row.spkMotif.id}
+                    className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs"
+                  >
+                    {rowContent}
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={row.spkMotif.id}
+                  type="button"
+                  onClick={() => onSelectSpkMotif(row.spkMotif.id)}
+                  className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
+                    isSelected
+                      ? 'border-l-4 border-l-alora-navy bg-alora-stone'
+                      : 'hover:bg-alora-linen'
+                  }`}
+                >
+                  {rowContent}
+                </button>
+              );
+            })}
+          </div>
+
+          <ListLoadMoreBar
+            shownCount={visibleRows.length}
+            totalCount={filteredRows.length}
+            step={PRODUKSI_LIST_PAGE_STEP}
+            unitLabel="Antrean"
+            onLoadMore={() => dispatchList({ type: 'load_more' })}
+          />
+        </>
+      )}
+    </div>
+  );
+};
