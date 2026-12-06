@@ -133,6 +133,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
     [buttonEligibleMotifs, spks, fabricMotifs, models]
   );
 
+  if (!canWrite) return null;
+
   const totalTitikPreview = Math.max(0, btnQtyPcs) * (currentBtnSpk?.titikKancing ?? 0);
 
   const handleConfirmButtoning = () => {

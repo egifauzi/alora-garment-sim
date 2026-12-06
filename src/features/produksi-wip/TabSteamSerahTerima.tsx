@@ -144,7 +144,11 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
+        <div
+          className={`rounded-2xl border border-alora-border bg-white shadow-2xs ${
+            canWrite ? 'lg:col-span-6' : 'lg:col-span-12'
+          }`}
+        >
           <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <h2 className="alora-type-subheading">Antrean Grade A Siap Uap</h2>
           </div>
@@ -160,15 +164,8 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             <div className="max-h-60 divide-y divide-alora-border overflow-y-auto lg:max-h-[460px]">
               {motifSteamRows.map((row) => {
                 const isSelected = row.spkMotif.id === selectedRow?.spkMotif.id;
-                return (
-                  <button
-                    key={row.spkMotif.id}
-                    type="button"
-                    onClick={() => setSelectedSpkMotifId(row.spkMotif.id)}
-                    className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
-                      isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen'
-                    }`}
-                  >
+                const rowContent = (
+                  <>
                     <div className="flex min-w-0 items-center gap-2.5">
                       <EntityThumbnail
                         src={row.model?.samplePhotoUrl}
@@ -196,6 +193,30 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                     >
                       Siap Uap: {row.available}
                     </span>
+                  </>
+                );
+
+                if (!canWrite) {
+                  return (
+                    <div
+                      key={row.spkMotif.id}
+                      className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs"
+                    >
+                      {rowContent}
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    key={row.spkMotif.id}
+                    type="button"
+                    onClick={() => setSelectedSpkMotifId(row.spkMotif.id)}
+                    className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
+                      isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen'
+                    }`}
+                  >
+                    {rowContent}
                   </button>
                 );
               })}
@@ -203,6 +224,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
           )}
         </div>
 
+        {canWrite && (
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2">
@@ -328,6 +350,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             )}
           </form>
         </div>
+        )}
       </div>
 
       <SteamBatchHistoryCard
@@ -340,19 +363,21 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         onPrintLabels={onPrintThermalLabels}
       />
 
-      <ConfirmDialog
-        open={confirmOpen}
-        title="Serah Terima ke Gudang Jadi?"
-        description="Membuat antrean Scan-In Gudang Barang Jadi beserta label QR Direct Thermal."
-        details={[
-          { label: 'SPK / Motif', value: `${selectedRow?.spk?.spkCode ?? '-'} — ${selectedRow?.motif?.motifName ?? '-'}` },
-          { label: 'Jumlah Uap', value: `${steamedPcs} Pcs` },
-          { label: 'Mode QR', value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung' },
-          { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
-        ]}
-        onConfirm={handleConfirmSteam}
-        onCancel={() => setConfirmOpen(false)}
-      />
+      {canWrite && (
+        <ConfirmDialog
+          open={confirmOpen}
+          title="Serah Terima ke Gudang Jadi?"
+          description="Membuat antrean Scan-In Gudang Barang Jadi beserta label QR Direct Thermal."
+          details={[
+            { label: 'SPK / Motif', value: `${selectedRow?.spk?.spkCode ?? '-'} — ${selectedRow?.motif?.motifName ?? '-'}` },
+            { label: 'Jumlah Uap', value: `${steamedPcs} Pcs` },
+            { label: 'Mode QR', value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung' },
+            { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
+          ]}
+          onConfirm={handleConfirmSteam}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      )}
     </div>
   );
 };

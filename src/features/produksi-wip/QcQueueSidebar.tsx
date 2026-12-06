@@ -17,6 +17,7 @@ export interface InspectableAssignmentRow {
 }
 
 export interface QcQueueSidebarProps {
+  canWrite?: boolean;
   rows: InspectableAssignmentRow[];
   selectedId?: string;
   spks: ProductionSpk[];
@@ -28,6 +29,7 @@ export interface QcQueueSidebarProps {
 }
 
 export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
+  canWrite = true,
   rows,
   selectedId,
   spks,
@@ -37,15 +39,25 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
   workers,
   onSelect,
 }) => (
-  <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
+  <div
+    className={`rounded-2xl border border-alora-border bg-white shadow-2xs ${
+      canWrite ? 'lg:col-span-5' : 'lg:col-span-12'
+    }`}
+  >
     <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-      <h2 className="alora-type-subheading">Pilih Garapan Penjahit</h2>
+      <h2 className="alora-type-subheading">
+        {canWrite ? 'Pilih Garapan Penjahit' : 'Antrean Garapan Menunggu Final QC'}
+      </h2>
     </div>
     {rows.length === 0 ? (
       <div className="p-4">
         <EmptyState
           title="Belum ada garapan jahit untuk diperiksa."
-          description="Bagikan garapan penjahit terlebih dahulu agar muncul di antrean Final QC."
+          description={
+            canWrite
+              ? 'Bagikan garapan penjahit terlebih dahulu agar muncul di antrean Final QC.'
+              : 'Belum ada garapan penjahit yang menunggu pemeriksaan Final QC.'
+          }
         />
       </div>
     ) : (
@@ -65,16 +77,8 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
             : undefined;
           const wrk = workers.find((x) => x.id === assignment.workerId);
           const isSelected = assignment.id === selectedId;
-
-          return (
-            <button
-              key={assignment.id}
-              type="button"
-              onClick={() => onSelect(assignment.id)}
-              className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
-                isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen'
-              }`}
-            >
+          const rowContent = (
+            <>
               <div className="flex min-w-0 items-center gap-2.5">
                 <EntityThumbnail
                   src={mdl?.samplePhotoUrl}
@@ -93,6 +97,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                   <div className="mt-0.5 text-[#334155]">{mtf?.motifName} ({mtf?.colorVariant})</div>
                   <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                     {wrk?.fullName} • {(s?.titikKancing ?? 0) > 0 ? `${s?.titikKancing} Titik` : 'Tanpa Kancing'}
+                    {!canWrite ? ` • ${formatDateWib(assignment.assignedAt)}` : ''}
                   </div>
                 </div>
               </div>
@@ -106,6 +111,30 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                 </span>
                 <div className="mt-0.5 text-xs text-[#334155]">Belum QC</div>
               </div>
+            </>
+          );
+
+          if (!canWrite) {
+            return (
+              <div
+                key={assignment.id}
+                className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs"
+              >
+                {rowContent}
+              </div>
+            );
+          }
+
+          return (
+            <button
+              key={assignment.id}
+              type="button"
+              onClick={() => onSelect(assignment.id)}
+              className={`alora-card-interactive flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs ${
+                isSelected ? 'border-l-4 border-l-alora-navy bg-alora-stone' : 'hover:bg-alora-linen'
+              }`}
+            >
+              {rowContent}
             </button>
           );
         })}

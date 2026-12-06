@@ -29,7 +29,9 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
       <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <div className="flex items-center gap-2">
           <ArrowDownToLine className="h-4 w-4 text-alora-navy" />
-          <h3 className="alora-type-subheading">Scan Masuk Roll ke Rak</h3>
+          <h3 className="alora-type-subheading">
+            {canWrite ? 'Scan Masuk Roll ke Rak' : 'Antrean Roll Menunggu Scan Masuk'}
+          </h3>
         </div>
         <StatusBadge
           label={`${pendingScanInRolls.length} Menunggu`}
@@ -38,22 +40,21 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
       </div>
 
       <div className="flex-1 space-y-4 p-5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-              Lokasi Rak Tujuan
-            </label>
-            <input
-              ref={rackInputRef}
-              type="text"
-              disabled={!canWrite}
-              value={rackTarget}
-              onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())}
-              placeholder="Contoh: RAK-A1"
-              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
-            />
-          </div>
-          {canWrite ? (
+        {canWrite ? (
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Lokasi Rak Tujuan
+              </label>
+              <input
+                ref={rackInputRef}
+                type="text"
+                value={rackTarget}
+                onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())}
+                placeholder="Contoh: RAK-A1"
+                className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
+              />
+            </div>
             <button
               type="button"
               onClick={onOpenScanIn}
@@ -62,8 +63,8 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
               <QrCode className="h-4 w-4 text-alora-gold" />
               <span>Scan Masuk ke Rak</span>
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         {pendingScanInRolls.length === 0 ? (
           <div className="rounded-xl border border-alora-border bg-alora-linen py-7 text-center text-xs text-[#334155]">

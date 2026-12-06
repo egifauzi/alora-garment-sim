@@ -269,26 +269,28 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
       }`}
     >
       {/* Catatan Operasional Tempel Stiker Pasca Uap */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
-        <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-warning-border bg-alora-warning-soft">
-            <Flame className="h-4 w-4 text-alora-warning" />
-          </div>
-          <div className="min-w-0">
-            <div className="font-display text-sm font-bold text-[#14171A]">
-              Prosedur Pasca Uap
+      {canWrite && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
+          <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-warning-border bg-alora-warning-soft">
+              <Flame className="h-4 w-4 text-alora-warning" />
             </div>
-            <p className="alora-type-caption mt-0.5">
-              Tempel stiker QR pada polybag atau karung{' '}
-              <strong className="font-semibold text-[#14171A]">
-                setelah lolos uap &amp; dingin
-              </strong>{' '}
-              agar kertas label tidak menghitam terkena panas.
-            </p>
+            <div className="min-w-0">
+              <div className="font-display text-sm font-bold text-[#14171A]">
+                Prosedur Pasca Uap
+              </div>
+              <p className="alora-type-caption mt-0.5">
+                Tempel stiker QR pada polybag atau karung{' '}
+                <strong className="font-semibold text-[#14171A]">
+                  setelah lolos uap &amp; dingin
+                </strong>{' '}
+                agar kertas label tidak menghitam terkena panas.
+              </p>
+            </div>
           </div>
+          <StatusBadge label="Tempel Setelah Dingin" tone="warning" />
         </div>
-        <StatusBadge label="Tempel Setelah Dingin" tone="warning" />
-      </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <FgStockFilterBar

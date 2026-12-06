@@ -118,14 +118,15 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={!canWrite}
-            onClick={() => setScannerOpen(true)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45 sm:w-auto"
-          >
-            <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
-          </button>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover sm:w-auto"
+            >
+              <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
+            </button>
+          )}
         </div>
 
         {/* SPK Rolls List */}
@@ -295,18 +296,20 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
         />
       </div>
 
-      <CuttingRejectModal
-        canWrite={canWrite}
-        scannerOpen={scannerOpen}
-        selectedRoll={selectedRejectRoll}
-        fabricRolls={fabricRolls}
-        fabricMotifs={fabricMotifs}
-        spks={spks}
-        onCloseScanner={() => setScannerOpen(false)}
-        onSelectRollForReject={setSelectedRejectRoll}
-        onFlagDefectiveRoll={onFlagDefectiveRoll}
-        onFeedback={onFeedback}
-      />
+      {canWrite && (
+        <CuttingRejectModal
+          canWrite={canWrite}
+          scannerOpen={scannerOpen}
+          selectedRoll={selectedRejectRoll}
+          fabricRolls={fabricRolls}
+          fabricMotifs={fabricMotifs}
+          spks={spks}
+          onCloseScanner={() => setScannerOpen(false)}
+          onSelectRollForReject={setSelectedRejectRoll}
+          onFlagDefectiveRoll={onFlagDefectiveRoll}
+          onFeedback={onFeedback}
+        />
+      )}
     </div>
   );
 };

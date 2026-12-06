@@ -72,7 +72,9 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
             <th className="py-3 px-4">Rak &amp; Ukuran</th>
             <th className="py-3 px-4 text-right">Siap Jual / Awal</th>
             <th className="py-3 px-4">Status</th>
-            <th className="py-3 px-4 text-right">Label QR &amp; Scan Masuk</th>
+            <th className="py-3 px-4 text-right">
+              {canWrite ? 'Label QR & Scan Masuk' : 'Label QR & Rincian'}
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-alora-border">

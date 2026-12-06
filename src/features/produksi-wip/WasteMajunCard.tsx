@@ -172,7 +172,11 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
         <div className="p-4">
           <EmptyState
             title="Belum ada catatan karung Waste / Majun."
-            description="Catat berat karung sisa potongan kain dalam satuan kilogram pada form di atas."
+            description={
+              canWrite
+                ? 'Catat berat karung sisa potongan kain dalam satuan kilogram pada form di atas.'
+                : 'Belum ada pencatatan sisa potongan kain (majun) dari lantai produksi.'
+            }
           />
         </div>
       ) : (

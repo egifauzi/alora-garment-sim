@@ -44,7 +44,11 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
       <div className="p-4">
         <EmptyState
           title="Belum ada pembagian garapan jahit."
-          description="Alokasikan hasil cutting ke penjahit internal atau CMT pada form Bagi Garapan Jahit."
+          description={
+            canWrite
+              ? 'Alokasikan hasil cutting ke penjahit internal atau CMT pada form Bagi Garapan Jahit.'
+              : 'Belum ada distribusi garapan jahit yang tercatat untuk SPK aktif.'
+          }
         />
       </div>
     ) : (

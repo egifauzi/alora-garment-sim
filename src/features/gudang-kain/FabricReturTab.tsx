@@ -122,7 +122,9 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
               Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
             </h3>
             <p className="alora-type-caption mt-0.5">
-              Pilih roll dari supplier yang sama untuk menerbitkan Surat Jalan Retur.
+              {canWrite
+                ? 'Pilih roll dari supplier yang sama untuk menerbitkan Surat Jalan Retur.'
+                : 'Daftar roll cacat yang dikarantina menunggu Surat Jalan Retur Supplier.'}
             </p>
           </div>
           {canWrite ? (

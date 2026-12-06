@@ -193,6 +193,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <QcQueueSidebar
+          canWrite={canWrite}
           rows={inspectableRows}
           selectedId={activeSa?.id}
           spks={spks}
@@ -203,6 +204,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           onSelect={setSelectedAssignmentId}
         />
 
+        {canWrite && (
         <div className="rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2.5">
@@ -361,6 +363,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           </form>
           )}
         </div>
+        )}
       </div>
 
       <GradeBBatchPrintCard spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
@@ -369,6 +372,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
       <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 
+      {canWrite && (
       <ConfirmDialog
         open={confirmQcOpen}
         title="Simpan Hasil Final QC?"
@@ -381,6 +385,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         onConfirm={handleConfirmQc}
         onCancel={() => setConfirmQcOpen(false)}
       />
+      )}
     </div>
   );
 };

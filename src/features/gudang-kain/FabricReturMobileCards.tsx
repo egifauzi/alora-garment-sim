@@ -56,10 +56,12 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
           lockedSupplier !== roll.supplierName &&
           !checked;
 
+        const HeaderRowTag = canWrite ? 'label' : 'div';
+
         return (
           <div key={roll.id} className="space-y-2.5 p-4">
             <div className="flex items-start justify-between gap-2">
-              <label className="flex items-start gap-2.5">
+              <HeaderRowTag className="flex items-start gap-2.5">
                 {canWrite ? (
                   <input
                     type="checkbox"
@@ -84,7 +86,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                   </div>
                   <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                 </div>
-              </label>
+              </HeaderRowTag>
               <span className="text-sm font-bold tabular-nums text-alora-danger">
                 {formatQty(roll.yardReturned, 'Yd')}
               </span>

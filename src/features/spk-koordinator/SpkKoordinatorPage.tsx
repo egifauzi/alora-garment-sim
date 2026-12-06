@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt } from 'lucide-react';
 import type { MasterModel } from '../../types';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -38,6 +38,12 @@ export const SpkKoordinatorPage: React.FC = () => {
   const [editingModel, setEditingModel] = useState<MasterModel | null>(null);
   const [newlySavedModelId, setNewlySavedModelId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!canWriteSpk && subTab === 'buat_spk') {
+      setSubTab('daftar_spk');
+    }
+  }, [canWriteSpk, subTab]);
 
   const summary = useMemo(() => {
     const activeSpks = spks.filter(
@@ -225,15 +231,17 @@ export const SpkKoordinatorPage: React.FC = () => {
         )}
       </div>
 
-      <PhysicalModelModal
-        open={modelModalOpen}
-        canWrite={canWriteSpk}
-        models={models}
-        initialEditModel={editingModel}
-        onUpsertModel={upsertMasterModel}
-        onSavedModel={(mdl) => setNewlySavedModelId(mdl.id)}
-        onClose={() => setModelModalOpen(false)}
-      />
+      {canWriteSpk && (
+        <PhysicalModelModal
+          open={modelModalOpen}
+          canWrite={canWriteSpk}
+          models={models}
+          initialEditModel={editingModel}
+          onUpsertModel={upsertMasterModel}
+          onSavedModel={(mdl) => setNewlySavedModelId(mdl.id)}
+          onClose={() => setModelModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

@@ -124,7 +124,9 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
             Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
           </h2>
           <p className="mt-0.5 alora-type-caption">
-            Catat realisasi potong per ukuran beserta wajib input sisa kain layak pakai ke Cadangan Permak (meter) per motif.
+            {canWrite
+              ? 'Catat realisasi potong per ukuran beserta wajib input sisa kain layak pakai ke Cadangan Permak (meter) per motif.'
+              : 'Realisasi potong per ukuran dan motif untuk SPK terpilih.'}
           </p>
         </div>
       </div>
@@ -132,7 +134,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
       {motifsInSpk.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            title="Pilih SPK untuk mengisi realisasi potong."
+            title={canWrite ? 'Pilih SPK untuk mengisi realisasi potong.' : 'Pilih SPK untuk melihat realisasi potong.'}
             description="Daftar motif kain pada SPK terpilih akan muncul pada matriks ukuran ini."
           />
         </div>
@@ -144,6 +146,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
               const mtf = fabricMotifs.find((m) => m.id === sm.motifId);
               const draft = drafts[sm.id] ?? { sizes: sm.sizeCutBreakdown, permakMetersAdded: 0 };
               const totalDraftPcs = SIZES.reduce((acc, sz) => acc + (draft.sizes[sz] ?? 0), 0);
+              const totalCutPcs = SIZES.reduce((acc, sz) => acc + (sm.sizeCutBreakdown[sz] ?? 0), 0);
               const currentPermak = remnantPermakStocks.find((r) => r.motifId === sm.motifId)?.balanceMeters ?? 0;
 
               return (
@@ -165,54 +168,72 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         </div>
                       </div>
                     </div>
-                    <span className="rounded-full bg-alora-navy px-2.5 py-1 text-xs font-bold tabular-nums text-white">
-                      {totalDraftPcs} Pcs
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {SIZES.map((sz) => (
-                      <div key={sz} className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
-                        <label className="w-10 shrink-0 text-xs font-bold text-[#334155]">{sz}</label>
-                        <NumericInput
-                          value={draft.sizes[sz] ?? 0}
-                          onChange={(v) => updateSizeQty(sm.id, sz, v)}
-                          min={0}
-                          showStepper
-                          disabled={!canWrite}
-                          ariaLabel={`Qty potong ukuran ${sz}`}
-                          className="flex-1"
-                          inputClassName="text-xs font-bold text-[#14171A]"
-                        />
+                    {canWrite ? (
+                      <span className="rounded-full bg-alora-navy px-2.5 py-1 text-xs font-bold tabular-nums text-white">
+                        {totalDraftPcs} Pcs
+                      </span>
+                    ) : (
+                      <div className="shrink-0 text-right">
+                        <div className="text-xs text-[#526071]">Total Potong</div>
+                        <div className="text-xs font-bold tabular-nums text-[#14171A]">{totalCutPcs} Pcs</div>
                       </div>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="flex-1 space-y-1">
-                      <label className="block text-xs font-semibold text-[#14171A]">+ Sisa Permak (m)</label>
-                      <NumericInput
-                        value={draft.permakMetersAdded}
-                        onChange={(v) => updatePermakMeters(sm.id, v)}
-                        allowDecimal
-                        step={0.5}
-                        min={0}
-                        showStepper
-                        disabled={!canWrite}
-                        ariaLabel="Sisa Permak (m)"
-                        inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
-                      />
-                    </div>
-                    {canWrite && (
-                      <button
-                        type="button"
-                        onClick={() => setPendingConfirmMotif(sm)}
-                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white sm:w-auto"
-                      >
-                        <Save className="h-3.5 w-3.5" /> Simpan
-                      </button>
                     )}
                   </div>
+
+                  {canWrite ? (
+                    <>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {SIZES.map((sz) => (
+                          <div key={sz} className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
+                            <label className="w-10 shrink-0 text-xs font-bold text-[#334155]">{sz}</label>
+                            <NumericInput
+                              value={draft.sizes[sz] ?? 0}
+                              onChange={(v) => updateSizeQty(sm.id, sz, v)}
+                              min={0}
+                              showStepper
+                              ariaLabel={`Qty potong ukuran ${sz}`}
+                              className="flex-1"
+                              inputClassName="text-xs font-bold text-[#14171A]"
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+                        <div className="flex-1 space-y-1">
+                          <label className="block text-xs font-semibold text-[#14171A]">+ Sisa Permak (m)</label>
+                          <NumericInput
+                            value={draft.permakMetersAdded}
+                            onChange={(v) => updatePermakMeters(sm.id, v)}
+                            allowDecimal
+                            step={0.5}
+                            min={0}
+                            showStepper
+                            ariaLabel="Sisa Permak (m)"
+                            inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPendingConfirmMotif(sm)}
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white sm:w-auto"
+                        >
+                          <Save className="h-3.5 w-3.5" /> Simpan
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="grid grid-cols-5 divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen text-center">
+                      {SIZES.map((sz) => (
+                        <div key={sz} className="px-2 py-2">
+                          <div className="text-xs font-semibold text-[#334155]">{sz}</div>
+                          <div className="mt-0.5 text-xs font-bold tabular-nums text-[#14171A]">
+                            {sm.sizeCutBreakdown[sz] ?? 0}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -226,7 +247,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                   <th className="px-4 py-2.5">Motif Kain</th>
                   {SIZES.map((sz) => <th key={sz} className="px-2 py-2.5 text-center">{sz}</th>)}
                   <th className="px-4 py-2.5 text-right">Total Potong</th>
-                  <th className="px-4 py-2.5 text-right">+ Sisa Permak (m)</th>
+                  {canWrite && <th className="px-4 py-2.5 text-right">+ Sisa Permak (m)</th>}
                   {canWrite && <th className="px-4 py-2.5 text-right">Simpan</th>}
                 </tr>
               </thead>
@@ -235,6 +256,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                   const mtf = fabricMotifs.find((m) => m.id === sm.motifId);
                   const draft = drafts[sm.id] ?? { sizes: sm.sizeCutBreakdown, permakMetersAdded: 0 };
                   const totalDraftPcs = SIZES.reduce((acc, sz) => acc + (draft.sizes[sz] ?? 0), 0);
+                  const totalCutPcs = SIZES.reduce((acc, sz) => acc + (sm.sizeCutBreakdown[sz] ?? 0), 0);
                   const currentPermak = remnantPermakStocks.find((r) => r.motifId === sm.motifId)?.balanceMeters ?? 0;
 
                   return (
@@ -256,34 +278,42 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         </div>
                       </td>
                       {SIZES.map((sz) => (
-                        <td key={sz} className="px-1.5 py-2.5 text-center">
-                          <NumericInput
-                            value={draft.sizes[sz] ?? 0}
-                            onChange={(v) => updateSizeQty(sm.id, sz, v)}
-                            min={0}
-                            disabled={!canWrite}
-                            align="right"
-                            ariaLabel={`Qty potong ukuran ${sz}`}
-                            className="mx-auto w-16"
-                            inputClassName="sm:min-h-9 px-2 py-1.5 text-xs font-bold text-[#14171A]"
-                          />
+                        <td key={sz} className={canWrite ? 'px-1.5 py-2.5 text-center' : 'px-2 py-2.5 text-center font-semibold tabular-nums text-[#14171A]'}>
+                          {canWrite ? (
+                            <NumericInput
+                              value={draft.sizes[sz] ?? 0}
+                              onChange={(v) => updateSizeQty(sm.id, sz, v)}
+                              min={0}
+                              align="right"
+                              ariaLabel={`Qty potong ukuran ${sz}`}
+                              className="mx-auto w-16"
+                              inputClassName="sm:min-h-9 px-2 py-1.5 text-xs font-bold text-[#14171A]"
+                            />
+                          ) : (
+                            sm.sizeCutBreakdown[sz] ?? 0
+                          )}
                         </td>
                       ))}
-                      <td className="px-4 py-2.5 text-right text-sm font-bold tabular-nums text-alora-navy">{totalDraftPcs} Pcs</td>
-                      <td className="px-4 py-2.5 text-right">
-                        <NumericInput
-                          value={draft.permakMetersAdded}
-                          onChange={(v) => updatePermakMeters(sm.id, v)}
-                          allowDecimal
-                          step={0.1}
-                          min={0}
-                          disabled={!canWrite}
-                          align="right"
-                          ariaLabel="Sisa Permak (m)"
-                          className="ml-auto w-20"
-                          inputClassName="sm:min-h-9 px-2.5 py-1.5 text-xs font-bold text-[#14171A]"
-                        />
-                      </td>
+                      {canWrite ? (
+                        <td className="px-4 py-2.5 text-right text-sm font-bold tabular-nums text-alora-navy">{totalDraftPcs} Pcs</td>
+                      ) : (
+                        <td className="px-4 py-2.5 text-right text-sm font-bold tabular-nums text-[#14171A]">{totalCutPcs} Pcs</td>
+                      )}
+                      {canWrite && (
+                        <td className="px-4 py-2.5 text-right">
+                          <NumericInput
+                            value={draft.permakMetersAdded}
+                            onChange={(v) => updatePermakMeters(sm.id, v)}
+                            allowDecimal
+                            step={0.1}
+                            min={0}
+                            align="right"
+                            ariaLabel="Sisa Permak (m)"
+                            className="ml-auto w-20"
+                            inputClassName="sm:min-h-9 px-2.5 py-1.5 text-xs font-bold text-[#14171A]"
+                          />
+                        </td>
+                      )}
                       {canWrite && (
                         <td className="px-4 py-2.5 text-right">
                           <button
@@ -304,26 +334,28 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
         </>
       )}
 
-      <ConfirmDialog
-        open={Boolean(pendingConfirmMotif)}
-        title="Simpan Realisasi Cutting?"
-        description="Kuota bagi garapan penjahit diperbarui sesuai total hasil potong motif."
-        details={
-          pendingConfirmMotif
-            ? [
-                { label: 'Motif Kain', value: fabricMotifs.find((m) => m.id === pendingConfirmMotif.motifId)?.motifName ?? pendingConfirmMotif.motifId },
-                {
-                  label: 'Total Potong',
-                  value: `${SIZES.reduce((s, sz) => s + (drafts[pendingConfirmMotif.id]?.sizes[sz] ?? 0), 0)} Pcs`,
-                },
-                { label: '+ Sisa Permak', value: `${drafts[pendingConfirmMotif.id]?.permakMetersAdded ?? 0} Meter` },
-              ]
-            : []
-        }
-        warnings={cuttingWarnings}
-        onConfirm={handleConfirmSaveCutting}
-        onCancel={() => setPendingConfirmMotif(null)}
-      />
+      {canWrite && (
+        <ConfirmDialog
+          open={Boolean(pendingConfirmMotif)}
+          title="Simpan Realisasi Cutting?"
+          description="Kuota bagi garapan penjahit diperbarui sesuai total hasil potong motif."
+          details={
+            pendingConfirmMotif
+              ? [
+                  { label: 'Motif Kain', value: fabricMotifs.find((m) => m.id === pendingConfirmMotif.motifId)?.motifName ?? pendingConfirmMotif.motifId },
+                  {
+                    label: 'Total Potong',
+                    value: `${SIZES.reduce((s, sz) => s + (drafts[pendingConfirmMotif.id]?.sizes[sz] ?? 0), 0)} Pcs`,
+                  },
+                  { label: '+ Sisa Permak', value: `${drafts[pendingConfirmMotif.id]?.permakMetersAdded ?? 0} Meter` },
+                ]
+              : []
+          }
+          warnings={cuttingWarnings}
+          onConfirm={handleConfirmSaveCutting}
+          onCancel={() => setPendingConfirmMotif(null)}
+        />
+      )}
     </div>
   );
 };
