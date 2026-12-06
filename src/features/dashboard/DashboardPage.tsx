@@ -29,7 +29,11 @@ export const DashboardPage: React.FC = () => {
     const readyRolls = fabricRolls.filter((r) => r.status === 'in_stock');
     const quarantineRolls = fabricRolls.filter((r) => r.status === 'karantina_retur');
     const activeSpkCount = spks.filter(
-      (s) => s.status === 'planned' || s.status === 'cutting' || s.status === 'in_progress'
+      (s) =>
+        s.status === 'planned' ||
+        s.status === 'cutting' ||
+        s.status === 'in_progress' ||
+        s.status === 'partial_warehouse'
     ).length;
 
     let cutPcs = 0;

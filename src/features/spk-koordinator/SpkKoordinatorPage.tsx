@@ -41,7 +41,11 @@ export const SpkKoordinatorPage: React.FC = () => {
 
   const summary = useMemo(() => {
     const activeSpks = spks.filter(
-      (s) => s.status === 'planned' || s.status === 'cutting' || s.status === 'in_progress'
+      (s) =>
+        s.status === 'planned' ||
+        s.status === 'cutting' ||
+        s.status === 'in_progress' ||
+        s.status === 'partial_warehouse'
     ).length;
     const totalCutPcs = spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0);
     const totalSewnNet = sewingAssignments.reduce(
@@ -213,6 +217,7 @@ export const SpkKoordinatorPage: React.FC = () => {
         {subTab === 'katalog_model' && (
           <ModelCatalogPanel
             canWrite={canWriteSpk}
+            currentUser={currentUser}
             models={models}
             onAddNew={openAddModel}
             onEditModel={openEditModel}

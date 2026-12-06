@@ -151,7 +151,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   <td className="py-3 px-4">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge
-                        label={`Grade ${batch.grade}`}
+                        label={batch.grade === 'B' ? 'Grade B • Obral' : 'Grade A'}
                         tone={batch.grade === 'A' ? 'navy' : 'warning'}
                       />
                       <StatusBadge

@@ -3,6 +3,7 @@ import {
   validateSewingAssignment,
   validateSewingTransfer,
 } from '../domain/quotaGuards';
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type {
   ActionResult,
   ButtoningAssignment,
@@ -17,7 +18,11 @@ import type {
   UserProfile,
   WasteLog,
 } from '../types';
-import { formatFabricRollStatus, normalizeQrPayload } from '../utils/formatters';
+import {
+  formatFabricRollStatus,
+  hasRoleCapability,
+  normalizeQrPayload,
+} from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
 
@@ -142,14 +147,22 @@ export function applySaveCuttingBreakdown(
     nextRemnantTxs = [{ id: `rmtx-${Date.now()}`, motifId: sm.motifId, spkId: sm.spkId, txType: 'in_from_cutting', meters: params.permakMetersAdded, notes: 'Sisa cutting ke permak', createdAt: now }, ...nextRemnantTxs];
   }
 
-  const nextSpks = state.spks.map((s) =>
-    s.id === sm.spkId && (s.status === 'planned' || s.status === 'cutting') ? { ...s, status: 'in_progress' as const, updatedAt: now } : s
-  );
   const log = makeAuditLog(actor, 'SAVE_CUTTING', 'spk_motifs', sm.id, `Simpan potong ${totalCut} Pcs`);
+  const nextState = syncSpkStatuses(
+    {
+      ...state,
+      spkMotifs: nextSpkMotifs,
+      fabricRolls: nextRolls,
+      remnantPermakStocks: nextRemnantStocks,
+      remnantPermakTxs: nextRemnantTxs,
+      auditLogs: [log, ...state.auditLogs],
+    },
+    now
+  );
   return {
     ok: true,
     message: `Hasil potong disimpan (${totalCut} Pcs).`,
-    data: { ...state, spkMotifs: nextSpkMotifs, fabricRolls: nextRolls, remnantPermakStocks: nextRemnantStocks, remnantPermakTxs: nextRemnantTxs, spks: nextSpks, auditLogs: [log, ...state.auditLogs] },
+    data: nextState,
   };
 }
 
@@ -158,7 +171,7 @@ export function applyWasteAndPermakHelpers(
   actor: UserProfile | null,
   action:
     | { kind: 'permak'; motifId: string; meters: number; spkId?: string; notes?: string }
-    | { kind: 'waste_add'; weightKg: number; spkId?: string; buyerNotes?: string }
+    | { kind: 'waste_add'; weightKg: number; spkId?: string; buyerNotes?: string; notes?: string }
     | { kind: 'waste_sold'; wasteId: string; soldDate: string; soldAmountRp: number; buyerNotes?: string }
 ): ActionResult<{ next: AloraDataset; waste?: WasteLog }> {
   const now = new Date().toISOString();
@@ -171,10 +184,40 @@ export function applyWasteAndPermakHelpers(
     const tx: RemnantPermakTx = { id: `rmtx-${Date.now()}`, motifId: action.motifId, spkId: action.spkId, txType: 'in_from_cutting', meters: action.meters, notes: action.notes || 'Tambah cadangan permak', createdAt: now };
     return { ok: true, message: `Saldo Cadangan Permak bertambah ${action.meters} meter.`, data: { next: { ...state, remnantPermakStocks: nextStocks, remnantPermakTxs: [tx, ...state.remnantPermakTxs] } } };
   }
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return {
+      ok: false,
+      message: 'Pencatatan dan penjualan Waste/Majun hanya diizinkan untuk Admin Produksi.',
+    };
+  }
   if (action.kind === 'waste_add') {
     if (action.weightKg <= 0) return { ok: false, message: 'Berat karung Waste/Majun harus > 0 Kg.' };
-    const waste: WasteLog = { id: `wst-${Date.now()}`, spkId: action.spkId, weightKg: action.weightKg, status: 'stored', soldAmountRp: 0, buyerNotes: action.buyerNotes, createdAt: now };
-    return { ok: true, message: `Waste/Majun ${action.weightKg} Kg berhasil dicatat.`, data: { waste, next: { ...state, wasteLogs: [waste, ...state.wasteLogs] } } };
+    const cleanNote = (action.buyerNotes ?? action.notes)?.trim() || undefined;
+    const spk = action.spkId ? state.spks.find((s) => s.id === action.spkId) : undefined;
+    const waste: WasteLog = {
+      id: `wst-${Date.now()}`,
+      spkId: action.spkId,
+      weightKg: action.weightKg,
+      status: 'stored',
+      soldAmountRp: 0,
+      buyerNotes: cleanNote,
+      createdAt: now,
+    };
+    const log = makeAuditLog(
+      actor,
+      'WASTE_ADDED',
+      'waste_logs',
+      waste.id,
+      `Waste/Majun masuk ${action.weightKg} Kg (${spk ? spk.spkCode : 'Tanpa SPK'})${cleanNote ? ` — ${cleanNote}` : ''}.`
+    );
+    return {
+      ok: true,
+      message: `Waste/Majun ${action.weightKg} Kg berhasil dicatat.`,
+      data: {
+        waste,
+        next: { ...state, wasteLogs: [waste, ...state.wasteLogs], auditLogs: [log, ...state.auditLogs] },
+      },
+    };
   }
   const target = state.wasteLogs.find((w) => w.id === action.wasteId);
   if (!target) return { ok: false, message: 'Data karung Waste/Majun tidak ditemukan.' };

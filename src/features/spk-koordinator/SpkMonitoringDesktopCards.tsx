@@ -3,15 +3,17 @@ import { ChevronDown } from 'lucide-react';
 import type { SpkStatus } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import type { BadgeTone } from '../../components/shared';
 import type { SpkAggregateRow } from './spkMetricsHelper';
 
 export const SPK_MONITORING_STATUS_BADGE: Record<
   SpkStatus,
-  { label: string; tone: 'neutral' | 'navy' | 'gold' | 'success' | 'warning' | 'danger' }
+  { label: string; tone: BadgeTone }
 > = {
   planned: { label: 'Rencana', tone: 'neutral' },
   cutting: { label: 'Meja Gelar', tone: 'warning' },
   in_progress: { label: 'Berjalan', tone: 'navy' },
+  partial_warehouse: { label: 'Sebagian Gudang', tone: 'info' },
   completed: { label: 'Selesai', tone: 'success' },
   cancelled: { label: 'Batal', tone: 'danger' },
 };
@@ -20,6 +22,7 @@ export const SPK_MONITORING_STATUS_BORDER: Record<SpkStatus, string> = {
   planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
+  partial_warehouse: 'border-l-alora-info',
   completed: 'border-l-alora-success',
   cancelled: 'border-l-alora-danger',
 };

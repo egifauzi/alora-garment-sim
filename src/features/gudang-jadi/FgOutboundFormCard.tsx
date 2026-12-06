@@ -76,7 +76,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         return {
           value: b.id,
           label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}`,
-          sublabel: `${spk?.spkCode ?? b.spkId} • Grade ${b.grade} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}`,
+          sublabel: `${spk?.spkCode ?? b.spkId} • ${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}`,
           badge: `${b.inStockPcs} Pcs`,
           thumbnailSrc: mtf?.photoUrl,
           thumbnailAlt: mtf?.motifName,
@@ -199,7 +199,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               </div>
               <div className="flex items-center gap-2 text-xs tabular-nums">
                 <StatusBadge
-                  label={`Grade ${selectedBatch.grade}`}
+                  label={selectedBatch.grade === 'B' ? 'Grade B • Obral' : 'Grade A'}
                   tone={selectedBatch.grade === 'A' ? 'navy' : 'warning'}
                 />
                 <span className="font-bold text-alora-navy">

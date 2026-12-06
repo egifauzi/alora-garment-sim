@@ -32,6 +32,7 @@ const SPK_STATUS_BADGE: Record<SpkStatus, { label: string; tone: BadgeTone }> = 
   planned: { label: 'Terjadwal', tone: 'neutral' },
   cutting: { label: 'Meja Gelar', tone: 'gold' },
   in_progress: { label: 'Berjalan', tone: 'navy' },
+  partial_warehouse: { label: 'Sebagian Gudang', tone: 'info' },
   completed: { label: 'Selesai', tone: 'success' },
   cancelled: { label: 'Batal', tone: 'danger' },
 };
@@ -40,6 +41,7 @@ const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
   planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
+  partial_warehouse: 'border-l-alora-info',
   completed: 'border-l-alora-success',
   cancelled: 'border-l-alora-danger',
 };
@@ -49,13 +51,13 @@ const countTone = (val: number, activeCls: string, passiveCls = 'text-[#526071]'
 
 const SpkPipelineColGroup: React.FC = () => (
   <colgroup>
-    <col className="w-[30%]" />
-    <col className="w-[15%]" />
-    <col className="w-[11%]" />
-    <col className="w-[11%]" />
-    <col className="w-[10%]" />
+    <col className="w-[27%]" />
     <col className="w-[12%]" />
+    <col className="w-[9%]" />
+    <col className="w-[9%]" />
+    <col className="w-[10%]" />
     <col className="w-[11%]" />
+    <col className="w-[22%]" />
   </colgroup>
 );
 

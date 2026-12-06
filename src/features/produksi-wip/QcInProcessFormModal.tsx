@@ -1,0 +1,232 @@
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import { ClipboardCheck, X } from 'lucide-react';
+import type {
+  ActionResult,
+  FabricMotif,
+  MasterModel,
+  ProductionSpk,
+  QcInProcessLog,
+  RecordQcInProcessParams,
+  SewingAssignment,
+  SpkMotifItem,
+  Worker,
+} from '../../types';
+import { AloraSelect, NumericInput, type AloraSelectOption } from '../../components/shared';
+
+const ACTION_PRESET_OPTIONS: AloraSelectOption[] = [
+  { value: 'Sesuai standar — lanjut jahit', label: 'Sesuai standar — lanjut jahit' },
+  { value: 'Dikembalikan ke penjahit untuk perbaikan jahitan', label: 'Dikembalikan ke penjahit untuk perbaikan jahitan' },
+  { value: 'Peringatan kerapian kampuh / ukuran ke mandor', label: 'Peringatan kerapian kampuh / ukuran ke mandor' },
+  { value: '__custom__', label: 'Ketik tindak lanjut khusus...' },
+];
+
+export interface QcInProcessFormModalProps {
+  open: boolean;
+  spks: ProductionSpk[];
+  spkMotifs: SpkMotifItem[];
+  models: MasterModel[];
+  fabricMotifs: FabricMotif[];
+  workers: Worker[];
+  sewingAssignments: SewingAssignment[];
+  onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
+  onFeedback: (fb: { ok: boolean; text: string }) => void;
+  onClose: () => void;
+}
+
+export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
+  open, spks, spkMotifs, models, fabricMotifs, workers, sewingAssignments,
+  onRecordQcInProcessLog, onFeedback, onClose,
+}) => {
+  const titleId = useId();
+  const [spkMotifId, setSpkMotifId] = useState<string>(spkMotifs[0]?.id ?? '');
+  const [sewingAssignmentId, setSewingAssignmentId] = useState<string>('');
+  const [sampledPcs, setSampledPcs] = useState<number>(5);
+  const [passedPcs, setPassedPcs] = useState<number>(5);
+  const [defectPcs, setDefectPcs] = useState<number>(0);
+  const [actionNote, setActionNote] = useState<string>(ACTION_PRESET_OPTIONS[0].value);
+  const [notes, setNotes] = useState<string>('');
+
+  useEffect(() => {
+    if (!open) return;
+    const defaultMotifId = spkMotifs[0]?.id ?? '';
+    const firstAssignment = sewingAssignments.find((s) => s.spkMotifId === defaultMotifId);
+    setSpkMotifId(defaultMotifId);
+    setSewingAssignmentId(firstAssignment?.id ?? '');
+    setSampledPcs(5);
+    setPassedPcs(5);
+    setDefectPcs(0);
+    setActionNote(ACTION_PRESET_OPTIONS[0].value);
+    setNotes('');
+  }, [open, spkMotifs, sewingAssignments]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  const spkMotifOptions = useMemo<AloraSelectOption[]>(
+    () =>
+      spkMotifs.map((sm) => {
+        const spk = spks.find((s) => s.id === sm.spkId);
+        const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
+        const mtf = fabricMotifs.find((f) => f.id === sm.motifId);
+        return {
+          value: sm.id,
+          label: `${spk?.spkCode ?? sm.spkId} — ${mtf?.motifName ?? sm.motifId}`,
+          sublabel: `${mdl?.modelName ?? ''}${mtf?.colorVariant ? ` • ${mtf.colorVariant}` : ''}`,
+          badge: `${sm.totalCutPcs} Pcs`,
+          thumbnailSrc: mtf?.photoUrl,
+          thumbnailAlt: mtf?.motifName,
+          thumbnailColorHint: mtf?.colorVariant,
+          showThumbnail: true,
+        };
+      }),
+    [spkMotifs, spks, models, fabricMotifs]
+  );
+
+  const assignmentOptions = useMemo<AloraSelectOption[]>(() => {
+    const base: AloraSelectOption[] = [{ value: '', label: 'Tanpa tautan garapan spesifik' }];
+    for (const sa of sewingAssignments.filter((s) => s.spkMotifId === spkMotifId)) {
+      const wrk = workers.find((w) => w.id === sa.workerId);
+      const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
+      base.push({
+        value: sa.id,
+        label: `${wrk?.fullName ?? sa.workerId}${wrk?.mandorGroup ? ` (${wrk.mandorGroup})` : ''} — Garapan ${net} Pcs`,
+      });
+    }
+    return base;
+  }, [sewingAssignments, spkMotifId, workers]);
+
+  if (!open) return null;
+
+  const selectedPreset = ACTION_PRESET_OPTIONS.some((o) => o.value !== '__custom__' && o.value === actionNote)
+    ? actionNote
+    : '__custom__';
+
+  const handleSampledChange = (val: number) => {
+    const clean = Math.max(1, Math.floor(Number.isFinite(val) ? val : 1));
+    const clampedDefect = Math.min(defectPcs, clean);
+    setSampledPcs(clean);
+    setDefectPcs(clampedDefect);
+    setPassedPcs(Math.max(0, clean - clampedDefect));
+  };
+
+  const handlePassedChange = (val: number) => {
+    const clean = Math.max(0, Math.min(sampledPcs, Math.floor(Number.isFinite(val) ? val : 0)));
+    setPassedPcs(clean);
+    if (clean + defectPcs > sampledPcs) setDefectPcs(Math.max(0, sampledPcs - clean));
+  };
+
+  const handleDefectChange = (val: number) => {
+    const clean = Math.max(0, Math.min(sampledPcs, Math.floor(Number.isFinite(val) ? val : 0)));
+    setDefectPcs(clean);
+    setPassedPcs(Math.max(0, sampledPcs - clean));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = onRecordQcInProcessLog({
+      spkMotifId,
+      sewingAssignmentId: sewingAssignmentId || undefined,
+      sampledPcs,
+      passedPcs,
+      defectPcs,
+      actionNote,
+      notes: notes.trim() || undefined,
+    });
+    onFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) onClose();
+  };
+
+  const totalChecked = passedPcs + defectPcs;
+  const qtyInvalid = sampledPcs < 1 || totalChecked > sampledPcs || !actionNote.trim() || !spkMotifId;
+
+  return (
+    <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className="alora-modal-enter max-h-[92vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
+          <div className="flex items-center gap-2">
+            <ClipboardCheck className="h-4 w-4 shrink-0 text-alora-gold" />
+            <h3 id={titleId} className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Catat Sampling QC In-Process</h3>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Tutup form sampling QC In-Process" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 p-4 sm:p-5">
+          <div>
+            <label htmlFor="qcip-spk-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
+            <AloraSelect
+              id="qcip-spk-motif"
+              aria-label="SPK dan Motif Kain"
+              value={spkMotifId}
+              onChange={(e) => {
+                setSpkMotifId(e.target.value);
+                setSewingAssignmentId(sewingAssignments.find((s) => s.spkMotifId === e.target.value)?.id ?? '');
+              }}
+              options={spkMotifOptions}
+              showSelectedThumbnail
+              className="w-full min-w-0 font-semibold"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="qcip-assignment" className="mb-1 block text-xs font-semibold text-[#14171A]">Garapan / Penjahit (Opsional)</label>
+            <AloraSelect id="qcip-assignment" aria-label="Garapan atau Penjahit" value={sewingAssignmentId} onChange={(e) => setSewingAssignmentId(e.target.value)} options={assignmentOptions} className="w-full min-w-0 font-medium" />
+          </div>
+
+          <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Diperiksa (Pcs)</label>
+                <NumericInput value={sampledPcs} onChange={handleSampledChange} min={1} showStepper ariaLabel="Qty Diperiksa Sampling (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-alora-success-ink">Lolos / OK (Pcs)</label>
+                <NumericInput value={passedPcs} onChange={handlePassedChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Lolos OK (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-alora-danger-ink">Temuan Cacat (Pcs)</label>
+                <NumericInput value={defectPcs} onChange={handleDefectChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Temuan Cacat (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
+              </div>
+            </div>
+            <p className="text-xs tabular-nums text-[#334155]">
+              Validasi sampel: OK + Temuan ({totalChecked} Pcs) &le; Sampling ({sampledPcs} Pcs). Bersifat observasional.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="qcip-action-preset" className="block text-xs font-semibold text-[#14171A]">Tindak Lanjut Sampling</label>
+            <AloraSelect
+              id="qcip-action-preset"
+              aria-label="Preset Tindak Lanjut Sampling"
+              value={selectedPreset}
+              onChange={(e) => setActionNote(e.target.value !== '__custom__' ? e.target.value : '')}
+              options={ACTION_PRESET_OPTIONS}
+              className="w-full min-w-0 font-medium"
+            />
+            <input id="qcip-action-note" type="text" required value={actionNote} onChange={(e) => setActionNote(e.target.value)} placeholder="Tulis tindak lanjut hasil pemeriksaan..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
+          </div>
+
+          <div>
+            <label htmlFor="qcip-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Tambahan (Opsional)</label>
+            <textarea id="qcip-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Cek kerah & keliman bawah 5 pcs sampel..." className="w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">Batal</button>
+            <button type="submit" disabled={qtyInvalid} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">Simpan Sampling QC</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

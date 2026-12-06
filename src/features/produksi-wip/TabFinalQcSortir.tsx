@@ -17,8 +17,9 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
+import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
 import { QcInspectionHistoryTable, QcQueueSidebar } from './QcQueueSidebar';
 
 export interface TabFinalQcSortirProps {
@@ -47,6 +48,7 @@ export interface TabFinalQcSortirProps {
     notes?: string;
   }) => ActionResult<QcInspection>;
   onResolveCustomerReturnQc: (params: { returnId: string; finalGrade: GarmentGrade }) => ActionResult;
+  onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
 }
 
@@ -55,7 +57,7 @@ const EMPTY_DRAFT = { passedGradeAPcs: 0, reworkSeamPcs: 0, reworkPanelPcs: 0, p
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   canWrite, spks, spkMotifs, models, fabricMotifs, workers,
   sewingAssignments, buttoningAssignments, qcInspections, remnantPermakStocks,
-  customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onFeedback,
+  customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
 }) => {
   const inspectableRows = useMemo(
     () => sewingAssignments.map((sa) => ({ assignment: sa, uninspectedPcs: getUninspectedAssignmentPcs(sa, qcInspections) })),
@@ -360,6 +362,8 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           )}
         </div>
       </div>
+
+      <GradeBBatchPrintCard spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
 
       <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
 

@@ -1,5 +1,6 @@
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type {
   ActionResult,
   FgTrackingMode,
@@ -249,15 +250,18 @@ export function applyRecordQcInspection(
     message: 'Hasil pemeriksaan Final QC berhasil disimpan.',
     data: {
       qc,
-      next: {
-        ...state,
-        qcInspections: [...state.qcInspections, qc],
-        remnantPermakStocks: nextRemnants,
-        remnantPermakTxs: nextRemnantTxs,
-        pieceRateLedger: [...state.pieceRateLedger, ...newLedgerRows],
-        fgBatches: nextFgBatches,
-        auditLogs: [log, ...state.auditLogs],
-      },
+      next: syncSpkStatuses(
+        {
+          ...state,
+          qcInspections: [...state.qcInspections, qc],
+          remnantPermakStocks: nextRemnants,
+          remnantPermakTxs: nextRemnantTxs,
+          pieceRateLedger: [...state.pieceRateLedger, ...newLedgerRows],
+          fgBatches: nextFgBatches,
+          auditLogs: [log, ...state.auditLogs],
+        },
+        now
+      ),
     },
   };
 }
@@ -333,13 +337,16 @@ export function applyRecordSteamHandover(
     data: {
       batch,
       units,
-      next: {
-        ...state,
-        steamEntries: [...state.steamEntries, steam],
-        fgBatches: [...state.fgBatches, batch],
-        fgUnits: [...state.fgUnits, ...units],
-        auditLogs: [log, ...state.auditLogs],
-      },
+      next: syncSpkStatuses(
+        {
+          ...state,
+          steamEntries: [...state.steamEntries, steam],
+          fgBatches: [...state.fgBatches, batch],
+          fgUnits: [...state.fgUnits, ...units],
+          auditLogs: [log, ...state.auditLogs],
+        },
+        now
+      ),
     },
   };
 }

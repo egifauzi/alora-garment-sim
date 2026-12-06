@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import type { ClosureType, MasterModel } from '../../types';
+import type { ClosureType, MasterModel, UserProfile } from '../../types';
+import { canViewFinancials, formatRp } from '../../utils/formatters';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export const CLOSURE_LABEL: Record<ClosureType, string> = {
@@ -11,6 +12,7 @@ export const CLOSURE_LABEL: Record<ClosureType, string> = {
 
 export interface ModelCatalogPanelProps {
   canWrite: boolean;
+  currentUser?: UserProfile | null;
   models: MasterModel[];
   onAddNew: () => void;
   onEditModel: (model: MasterModel) => void;
@@ -18,130 +20,206 @@ export interface ModelCatalogPanelProps {
 
 export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
   canWrite,
+  currentUser = null,
   models,
   onAddNew,
   onEditModel,
-}) => (
-  <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
-      <div>
-        <h2 className="alora-type-subheading">
-          Katalog Model Pakaian ({models.length})
-        </h2>
-        <p className="alora-type-caption mt-0.5">Spesifikasi fisik model, foto sampel &amp; titik kancing</p>
+}) => {
+  const showTariffs = canViewFinancials(currentUser);
+
+  return (
+    <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-4">
+        <div>
+          <h2 className="alora-type-subheading">
+            Katalog Model Pakaian ({models.length})
+          </h2>
+          <p className="alora-type-caption mt-0.5">
+            {showTariffs
+              ? 'Spesifikasi fisik model, titik kancing & tarif upah per model (baca saja)'
+              : 'Spesifikasi fisik model, foto sampel & titik kancing'}
+          </p>
+        </div>
+        {canWrite && (
+          <button
+            type="button"
+            onClick={onAddNew}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          >
+            <Plus className="h-4 w-4" /> Tambah Model
+          </button>
+        )}
       </div>
-      {canWrite && (
-        <button
-          type="button"
-          onClick={onAddNew}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-        >
-          <Plus className="h-4 w-4" /> Tambah Model
-        </button>
+
+      {models.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            title="Belum ada Master Model terdaftar."
+            description="Tambahkan master model pakaian beserta spesifikasi bukaan dan titik kancing."
+          />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
+            {models.map((m) => (
+              <div
+                key={m.id}
+                className={`space-y-2.5 rounded-xl border border-alora-border p-3.5 ${
+                  showTariffs ? 'bg-white' : 'bg-alora-linen'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <EntityThumbnail
+                      src={m.samplePhotoUrl}
+                      alt={m.modelName}
+                      fallbackCode={m.modelCode}
+                      size="lg"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-bold text-alora-navy">{m.modelCode}</div>
+                      <div className="truncate text-xs font-semibold text-[#14171A]">{m.modelName}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <StatusBadge
+                          label={CLOSURE_LABEL[m.closureType]}
+                          tone={m.closureType === 'button' ? 'navy' : 'neutral'}
+                        />
+                        <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" />
+                      </div>
+                    </div>
+                  </div>
+                  {canWrite && (
+                    <button
+                      type="button"
+                      onClick={() => onEditModel(m)}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] sm:min-h-10"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </button>
+                  )}
+                </div>
+
+                {showTariffs && (
+                  <div className="grid grid-cols-3 gap-2 rounded-lg border border-alora-border bg-alora-linen px-3 py-2 text-xs tabular-nums">
+                    <div>
+                      <div className="text-alora-muted">Jahit / CMT</div>
+                      <div className="mt-0.5 font-semibold text-[#14171A]">
+                        {formatRp(m.sewingRateRp, currentUser)}
+                      </div>
+                      <div className="text-[#334155]">{formatRp(m.cmtRateRp, currentUser)}</div>
+                    </div>
+                    <div>
+                      <div className="text-alora-muted">Kancing / Titik</div>
+                      <div className="mt-0.5 font-semibold text-[#14171A]">
+                        {m.closureType === 'button' && m.titikKancing > 0
+                          ? `${formatRp(m.lubangRatePerTitikRp, currentUser)} / ${formatRp(m.pasangRatePerTitikRp, currentUser)}`
+                          : '—'}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-alora-muted">Harga Jual</div>
+                      <div className="mt-0.5 font-semibold text-alora-gold-ink">
+                        {formatRp(m.sellingPriceEstimateRp, currentUser)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-left alora-type-table">
+              <thead>
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                  <th className="px-5 py-3">Kode</th>
+                  <th className="px-5 py-3">Nama Model</th>
+                  <th className="px-5 py-3">Kategori</th>
+                  <th className="px-5 py-3">Bukaan</th>
+                  <th className="px-5 py-3 text-right">Titik Kancing</th>
+                  {showTariffs && (
+                    <>
+                      <th className="px-5 py-3 text-right">Jahit / CMT</th>
+                      <th className="px-5 py-3 text-right">Kancing / Titik</th>
+                      <th className="px-5 py-3 text-right">Harga Jual</th>
+                    </>
+                  )}
+                  {canWrite && <th className="px-5 py-3 text-right">Aksi</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-alora-border bg-white">
+                {models.map((m) => (
+                  <tr key={m.id} className="hover:bg-alora-linen">
+                    <td className="px-5 py-3 font-mono text-xs font-bold tabular-nums text-alora-navy">
+                      {m.modelCode}
+                    </td>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <EntityThumbnail
+                          src={m.samplePhotoUrl}
+                          alt={m.modelName}
+                          fallbackCode={m.modelCode}
+                          size="md"
+                        />
+                        <span className="font-semibold text-[#14171A]">{m.modelName}</span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3 text-[#334155]">{m.category}</td>
+                    <td className="px-5 py-3">
+                      <StatusBadge
+                        label={CLOSURE_LABEL[m.closureType]}
+                        tone={m.closureType === 'button' ? 'navy' : 'neutral'}
+                      />
+                    </td>
+                    <td className="px-5 py-3 text-right font-bold tabular-nums text-[#14171A]">
+                      {m.titikKancing} Titik
+                    </td>
+                    {showTariffs && (
+                      <>
+                        <td className="px-5 py-3 text-right tabular-nums">
+                          <div className="font-semibold text-[#14171A]">
+                            {formatRp(m.sewingRateRp, currentUser)}
+                          </div>
+                          <div className="text-xs text-[#334155]">
+                            CMT {formatRp(m.cmtRateRp, currentUser)}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3 text-right tabular-nums">
+                          {m.closureType === 'button' && m.titikKancing > 0 ? (
+                            <>
+                              <div className="font-medium text-[#14171A]">
+                                {formatRp(m.lubangRatePerTitikRp, currentUser)} /{' '}
+                                {formatRp(m.pasangRatePerTitikRp, currentUser)}
+                              </div>
+                              <div className="text-xs text-[#334155]">Lubang / Pasang</div>
+                            </>
+                          ) : (
+                            <span className="text-[#526071]">—</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3 text-right font-semibold tabular-nums text-alora-gold-ink">
+                          {formatRp(m.sellingPriceEstimateRp, currentUser)}
+                        </td>
+                      </>
+                    )}
+                    {canWrite && (
+                      <td className="px-5 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onEditModel(m)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
-
-    {models.length === 0 ? (
-      <div className="p-4">
-        <EmptyState
-          title="Belum ada Master Model terdaftar."
-          description="Tambahkan master model pakaian beserta spesifikasi bukaan dan titik kancing."
-        />
-      </div>
-    ) : (
-      <>
-        <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
-          {models.map((m) => (
-            <div
-              key={m.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-alora-border bg-alora-linen p-3.5"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <EntityThumbnail
-                  src={m.samplePhotoUrl}
-                  alt={m.modelName}
-                  fallbackCode={m.modelCode}
-                  size="lg"
-                />
-                <div className="min-w-0">
-                  <div className="font-mono text-xs font-bold text-alora-navy">{m.modelCode}</div>
-                  <div className="truncate text-xs font-semibold text-[#14171A]">{m.modelName}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <StatusBadge
-                      label={CLOSURE_LABEL[m.closureType]}
-                      tone={m.closureType === 'button' ? 'navy' : 'neutral'}
-                    />
-                    <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" />
-                  </div>
-                </div>
-              </div>
-              {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => onEditModel(m)}
-                  className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
-                >
-                  <Pencil className="h-3.5 w-3.5" /> Edit
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left alora-type-table">
-            <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                <th className="px-5 py-3">Kode</th>
-                <th className="px-5 py-3">Nama Model</th>
-                <th className="px-5 py-3">Kategori</th>
-                <th className="px-5 py-3">Bukaan</th>
-                <th className="px-5 py-3 text-right">Titik Kancing</th>
-                {canWrite && <th className="px-5 py-3 text-right">Aksi</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-alora-border bg-white">
-              {models.map((m) => (
-                <tr key={m.id} className="hover:bg-alora-linen">
-                  <td className="px-5 py-3 font-mono text-xs font-bold tabular-nums text-alora-navy">{m.modelCode}</td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <EntityThumbnail
-                        src={m.samplePhotoUrl}
-                        alt={m.modelName}
-                        fallbackCode={m.modelCode}
-                        size="md"
-                      />
-                      <span className="font-semibold text-[#14171A]">{m.modelName}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 text-[#334155]">{m.category}</td>
-                  <td className="px-5 py-3">
-                    <StatusBadge
-                      label={CLOSURE_LABEL[m.closureType]}
-                      tone={m.closureType === 'button' ? 'navy' : 'neutral'}
-                    />
-                  </td>
-                  <td className="px-5 py-3 text-right font-bold tabular-nums text-[#14171A]">
-                    {m.titikKancing} Titik
-                  </td>
-                  {canWrite && (
-                    <td className="px-5 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onEditModel(m)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
-                      >
-                        <Pencil className="h-3 w-3" /> Edit
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </>
-    )}
-  </div>
-);
+  );
+};

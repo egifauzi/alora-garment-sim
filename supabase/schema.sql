@@ -185,12 +185,13 @@ CREATE TABLE IF NOT EXISTS public.production_spk (
   model_id UUID NOT NULL REFERENCES public.master_models(id) ON DELETE RESTRICT,
   titik_kancing INTEGER NOT NULL DEFAULT 0 CHECK (titik_kancing >= 0),
   status TEXT NOT NULL DEFAULT 'planned' CHECK (
-    status IN ('planned', 'cutting', 'in_progress', 'completed', 'cancelled')
+    status IN ('planned', 'cutting', 'in_progress', 'partial_warehouse', 'completed', 'cancelled')
   ),
   notes TEXT,
   created_by UUID REFERENCES public.profiles(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
 );
 
 ALTER TABLE public.fabric_rolls
@@ -538,8 +539,10 @@ CREATE POLICY permak_stock_all ON public.remnant_permak_stock FOR ALL TO authent
   USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
 CREATE POLICY permak_tx_all ON public.remnant_permak_tx FOR ALL TO authenticated
   USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
-CREATE POLICY waste_all ON public.waste_logs FOR ALL TO authenticated
-  USING (TRUE) WITH CHECK (public.current_user_role() IN ('admin_produksi', 'admin_finance'));
+CREATE POLICY waste_logs_select ON public.waste_logs FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY waste_logs_write ON public.waste_logs FOR ALL TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
 CREATE POLICY sewing_all ON public.sewing_assignments FOR ALL TO authenticated
   USING (TRUE) WITH CHECK (public.current_user_role() = 'admin_produksi');
 CREATE POLICY buttoning_all ON public.buttoning_assignments FOR ALL TO authenticated

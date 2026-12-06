@@ -1,3 +1,5 @@
+import type { UserRole } from './auth';
+
 export type GarmentSize = 'ALL' | 'S' | 'M' | 'L' | 'XL';
 
 export type SizeCutBreakdown = Record<GarmentSize, number>;
@@ -6,6 +8,7 @@ export type SpkStatus =
   | 'planned'
   | 'cutting'
   | 'in_progress'
+  | 'partial_warehouse'
   | 'completed'
   | 'cancelled';
 
@@ -29,6 +32,7 @@ export interface ProductionSpk {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  completedAt?: string;
 }
 
 export interface RemnantPermakStock {
@@ -110,4 +114,31 @@ export interface SteamEntry {
   steamedGradeAPcs: number;
   handedToFg: boolean;
   steamedAt: string;
+}
+
+export interface QcInProcessLog {
+  id: string;
+  spkId: string;
+  spkMotifId: string;
+  sewingAssignmentId?: string;
+  workerId?: string;
+  sampledPcs: number;
+  passedPcs: number;
+  defectPcs: number;
+  actionNote: string;
+  notes?: string;
+  loggedByName: string;
+  loggedByRole: UserRole;
+  inspectedAt: string;
+}
+
+export interface RecordQcInProcessParams {
+  spkMotifId: string;
+  sewingAssignmentId?: string;
+  workerId?: string;
+  sampledPcs: number;
+  passedPcs: number;
+  defectPcs: number;
+  actionNote: string;
+  notes?: string;
 }

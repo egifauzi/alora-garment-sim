@@ -205,9 +205,9 @@ export const GudangJadiPage: React.FC = () => {
           icon={<PackageCheck className="h-4 w-4" />}
         />
         <MetricCard
-          label="Stok Grade B"
+          label="Stok Grade B (Obral)"
           value={formatQty(stats.gradeBPcs, 'Pcs')}
-          sublabel="Terpisah dari stok utama"
+          sublabel="Stok obral terpisah dari utama"
           accent={stats.gradeBPcs > 0 ? 'gold' : 'neutral'}
           icon={<Boxes className="h-4 w-4" />}
         />

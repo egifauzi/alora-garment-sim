@@ -128,7 +128,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
 
             <div className="flex flex-wrap items-center gap-1.5">
               <StatusBadge
-                label={`Grade ${batch.grade}`}
+                label={batch.grade === 'B' ? 'Grade B • Obral' : 'Grade A'}
                 tone={batch.grade === 'A' ? 'navy' : 'warning'}
               />
               <StatusBadge

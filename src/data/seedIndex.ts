@@ -1,3 +1,4 @@
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type { AloraDataset } from '../store/storeTypes';
 import type { CompanySettings, UserProfile } from '../types';
 import {
@@ -12,6 +13,7 @@ import {
 } from './seedMasterAndFabric';
 import {
   SEED_BUTTONING_ASSIGNMENTS,
+  SEED_QC_INPROCESS_LOGS,
   SEED_QC_INSPECTIONS,
   SEED_REMNANT_STOCKS,
   SEED_REMNANT_TXS,
@@ -34,34 +36,37 @@ import {
 } from './seedWarehouseAndFinance';
 
 export function createInitialAloraState(): AloraDataset {
-  return structuredClone({
-    users: SEED_USERS,
-    companySettings: SEED_COMPANY_SETTINGS,
-    models: SEED_MODELS,
-    workers: SEED_WORKERS,
-    fabricTypes: SEED_FABRIC_TYPES,
-    fabricMotifs: SEED_FABRIC_MOTIFS,
-    fabricRolls: SEED_FABRIC_ROLLS,
-    suratJalanReturs: SEED_SURAT_JALAN_RETURS,
-    spks: SEED_SPKS,
-    spkMotifs: SEED_SPK_MOTIFS,
-    remnantPermakStocks: SEED_REMNANT_STOCKS,
-    remnantPermakTxs: SEED_REMNANT_TXS,
-    wasteLogs: SEED_WASTE_LOGS,
-    sewingAssignments: SEED_SEWING_ASSIGNMENTS,
-    buttoningAssignments: SEED_BUTTONING_ASSIGNMENTS,
-    qcInspections: SEED_QC_INSPECTIONS,
-    steamEntries: SEED_STEAM_ENTRIES,
-    fgBatches: SEED_FG_BATCHES,
-    fgUnits: SEED_FG_UNITS,
-    outboundLogs: SEED_OUTBOUND_LOGS,
-    customerReturns: SEED_CUSTOMER_RETURNS,
-    inventoryItems: SEED_INVENTORY_ITEMS,
-    inventoryTransactions: SEED_INVENTORY_TXS,
-    pieceRateLedger: SEED_PIECE_RATE_LEDGER,
-    payrollRuns: SEED_PAYROLL_RUNS,
-    auditLogs: SEED_AUDIT_LOGS,
-  });
+  return syncSpkStatuses(
+    structuredClone({
+      users: SEED_USERS,
+      companySettings: SEED_COMPANY_SETTINGS,
+      models: SEED_MODELS,
+      workers: SEED_WORKERS,
+      fabricTypes: SEED_FABRIC_TYPES,
+      fabricMotifs: SEED_FABRIC_MOTIFS,
+      fabricRolls: SEED_FABRIC_ROLLS,
+      suratJalanReturs: SEED_SURAT_JALAN_RETURS,
+      spks: SEED_SPKS,
+      spkMotifs: SEED_SPK_MOTIFS,
+      remnantPermakStocks: SEED_REMNANT_STOCKS,
+      remnantPermakTxs: SEED_REMNANT_TXS,
+      wasteLogs: SEED_WASTE_LOGS,
+      sewingAssignments: SEED_SEWING_ASSIGNMENTS,
+      buttoningAssignments: SEED_BUTTONING_ASSIGNMENTS,
+      qcInProcessLogs: SEED_QC_INPROCESS_LOGS,
+      qcInspections: SEED_QC_INSPECTIONS,
+      steamEntries: SEED_STEAM_ENTRIES,
+      fgBatches: SEED_FG_BATCHES,
+      fgUnits: SEED_FG_UNITS,
+      outboundLogs: SEED_OUTBOUND_LOGS,
+      customerReturns: SEED_CUSTOMER_RETURNS,
+      inventoryItems: SEED_INVENTORY_ITEMS,
+      inventoryTransactions: SEED_INVENTORY_TXS,
+      pieceRateLedger: SEED_PIECE_RATE_LEDGER,
+      payrollRuns: SEED_PAYROLL_RUNS,
+      auditLogs: SEED_AUDIT_LOGS,
+    })
+  );
 }
 
 export function createBlankAloraState(
@@ -84,6 +89,7 @@ export function createBlankAloraState(
     wasteLogs: [],
     sewingAssignments: [],
     buttoningAssignments: [],
+    qcInProcessLogs: [],
     qcInspections: [],
     steamEntries: [],
     fgBatches: [],

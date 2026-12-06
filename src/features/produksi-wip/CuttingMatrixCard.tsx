@@ -117,11 +117,16 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-      <div className="flex items-center gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-        <Scissors className="h-4 w-4 text-alora-navy" />
-        <h2 className="alora-type-subheading">
-          Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
-        </h2>
+      <div className="flex items-start gap-2.5 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+        <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-alora-navy" />
+        <div>
+          <h2 className="alora-type-subheading">
+            Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
+          </h2>
+          <p className="mt-0.5 alora-type-caption">
+            Catat realisasi potong per ukuran beserta wajib input sisa kain layak pakai ke Cadangan Permak (meter) per motif.
+          </p>
+        </div>
       </div>
 
       {motifsInSpk.length === 0 ? (

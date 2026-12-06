@@ -57,7 +57,7 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
       >
         <option value="ALL">Semua Grade (A &amp; B)</option>
         <option value="A">Grade A (Utama)</option>
-        <option value="B">Grade B (Turun Kelas)</option>
+        <option value="B">Grade B (Obral)</option>
       </AloraSelect>
 
       <AloraSelect

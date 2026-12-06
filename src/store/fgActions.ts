@@ -1,4 +1,5 @@
 import { validateFgOutbound } from '../domain/quotaGuards';
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type {
   ActionResult,
   CustomerReturn,
@@ -36,7 +37,13 @@ export function applyScanInFgBatchOrUnits(
     return {
       ok: true,
       message: `Batch ${batch.batchQr} (${batch.initialPcs} Pcs) berhasil Scan-In.`,
-      data: { count: batch.initialPcs, next: { ...state, fgBatches: nextBatches, auditLogs: [log, ...state.auditLogs] } },
+      data: {
+        count: batch.initialPcs,
+        next: syncSpkStatuses(
+          { ...state, fgBatches: nextBatches, auditLogs: [log, ...state.auditLogs] },
+          now
+        ),
+      },
     };
   }
 
@@ -63,7 +70,13 @@ export function applyScanInFgBatchOrUnits(
   return {
     ok: true,
     message: `${normalized.length} polybag berhasil Scan-In ke Gudang Jadi.`,
-    data: { count: normalized.length, next: { ...state, fgBatches: nextBatches, fgUnits: nextUnits, auditLogs: [log, ...state.auditLogs] } },
+    data: {
+      count: normalized.length,
+      next: syncSpkStatuses(
+        { ...state, fgBatches: nextBatches, fgUnits: nextUnits, auditLogs: [log, ...state.auditLogs] },
+        now
+      ),
+    },
   };
 }
 
@@ -110,7 +123,19 @@ export function applyRecordFgOutbound(
   return {
     ok: true,
     message: `${params.qtyPcs} Pcs berhasil dikeluarkan ke ${outbound.destination}.`,
-    data: { outbound, next: { ...state, fgBatches: nextBatches, fgUnits: nextUnits, outboundLogs: [outbound, ...state.outboundLogs], auditLogs: [log, ...state.auditLogs] } },
+    data: {
+      outbound,
+      next: syncSpkStatuses(
+        {
+          ...state,
+          fgBatches: nextBatches,
+          fgUnits: nextUnits,
+          outboundLogs: [outbound, ...state.outboundLogs],
+          auditLogs: [log, ...state.auditLogs],
+        },
+        now
+      ),
+    },
   };
 }
 
@@ -218,6 +243,15 @@ export function applyResolveCustomerReturnQc(
   return {
     ok: true,
     message: `Retur ${cr.qtyPcs} Pcs masuk kembali ke stok Gudang Jadi Grade ${params.finalGrade}.`,
-    data: { ...state, fgBatches: nextBatches, fgUnits: nextUnits, customerReturns: nextReturns, auditLogs: [log, ...state.auditLogs] },
+    data: syncSpkStatuses(
+      {
+        ...state,
+        fgBatches: nextBatches,
+        fgUnits: nextUnits,
+        customerReturns: nextReturns,
+        auditLogs: [log, ...state.auditLogs],
+      },
+      now
+    ),
   };
 }

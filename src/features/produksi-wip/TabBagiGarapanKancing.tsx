@@ -7,7 +7,9 @@ import type {
   FabricMotif,
   MasterModel,
   ProductionSpk,
+  QcInProcessLog,
   QcInspection,
+  RecordQcInProcessParams,
   SewingAssignment,
   SpkMotifItem,
   Worker,
@@ -16,6 +18,7 @@ import { getRemainingSewingQuota } from '../../domain/quotaGuards';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
+import { QcInProcessSamplingCard } from './QcInProcessSamplingCard';
 import { SewingAssignmentsCard } from './SewingAssignmentsCard';
 
 export interface TabBagiGarapanKancingProps {
@@ -27,6 +30,7 @@ export interface TabBagiGarapanKancingProps {
   workers: Worker[];
   sewingAssignments: SewingAssignment[];
   buttoningAssignments: ButtoningAssignment[];
+  qcInProcessLogs: QcInProcessLog[];
   qcInspections: QcInspection[];
   onOpenWorkerModal: () => void;
   onAssignSewing: (params: {
@@ -49,24 +53,14 @@ export interface TabBagiGarapanKancingProps {
     pasangWorkerId: string;
     qtyPcs: number;
   }) => ActionResult<ButtoningAssignment>;
+  onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
 }
 
 export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
-  canWrite,
-  spks,
-  spkMotifs,
-  models,
-  fabricMotifs,
-  workers,
-  sewingAssignments,
-  buttoningAssignments,
-  qcInspections,
-  onOpenWorkerModal,
-  onAssignSewing,
-  onTransferSewing,
-  onAssignButtoning,
-  onFeedback,
+  canWrite, spks, spkMotifs, models, fabricMotifs, workers,
+  sewingAssignments, buttoningAssignments, qcInProcessLogs, qcInspections,
+  onOpenWorkerModal, onAssignSewing, onTransferSewing, onAssignButtoning, onRecordQcInProcessLog, onFeedback,
 }) => {
   const activeTailors = useMemo(
     () => workers.filter((w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')),
@@ -332,6 +326,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
         qcInspections={qcInspections}
         onOpenTransfer={setTransferSource}
       />
+
+      <QcInProcessSamplingCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers} sewingAssignments={sewingAssignments} qcInProcessLogs={qcInProcessLogs} onRecordQcInProcessLog={onRecordQcInProcessLog} onFeedback={onFeedback} />
 
       <ButtoningTrackingTable
         spks={spks}

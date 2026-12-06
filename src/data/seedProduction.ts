@@ -1,6 +1,7 @@
 import type {
   ButtoningAssignment,
   ProductionSpk,
+  QcInProcessLog,
   QcInspection,
   RemnantPermakStock,
   RemnantPermakTx,
@@ -16,7 +17,7 @@ export const SEED_SPKS: ProductionSpk[] = [
     spkCode: 'SPK-2612-001',
     modelId: 'mdl-melisa',
     titikKancing: 5,
-    status: 'in_progress',
+    status: 'partial_warehouse',
     notes: 'Produksi reguler Melisa 2 motif (Polkadot & Bunga Aster)',
     createdBy: 'Pak Amin (Koordinator Produksi)',
     createdAt: '2026-11-28T07:30:00+07:00',
@@ -27,7 +28,7 @@ export const SEED_SPKS: ProductionSpk[] = [
     spkCode: 'SPK-2612-002',
     modelId: 'mdl-lala',
     titikKancing: 0,
-    status: 'in_progress',
+    status: 'partial_warehouse',
     notes: 'Gamis Lala Resleting Crinkle Mocha',
     createdBy: 'Pak Amin (Koordinator Produksi)',
     createdAt: '2026-11-29T07:45:00+07:00',
@@ -226,3 +227,5 @@ export const SEED_STEAM_ENTRIES: SteamEntry[] = [
     steamedAt: '2026-12-02T15:30:00+07:00',
   },
 ];
+
+export const SEED_QC_INPROCESS_LOGS: QcInProcessLog[] = [];

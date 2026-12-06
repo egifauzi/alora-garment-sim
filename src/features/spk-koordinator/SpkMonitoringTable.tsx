@@ -88,12 +88,13 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
             aria-label="Filter status SPK"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | SpkStatus)}
-            className="w-full min-w-0 font-semibold sm:w-44"
+            className="w-full min-w-0 font-semibold sm:w-48"
           >
             <option value="all">Semua Status</option>
             <option value="planned">Rencana</option>
             <option value="cutting">Meja Gelar</option>
             <option value="in_progress">Berjalan</option>
+            <option value="partial_warehouse">Sebagian Gudang</option>
             <option value="completed">Selesai</option>
           </AloraSelect>
         </div>

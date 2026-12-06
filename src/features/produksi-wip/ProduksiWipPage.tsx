@@ -41,6 +41,7 @@ export const ProduksiWipPage: React.FC = () => {
     wasteLogs,
     sewingAssignments,
     buttoningAssignments,
+    qcInProcessLogs,
     qcInspections,
     steamEntries,
     fgBatches,
@@ -57,6 +58,7 @@ export const ProduksiWipPage: React.FC = () => {
     assignSewingWork,
     transferSewingWork,
     assignButtoningWork,
+    recordQcInProcessLog,
     recordQcInspection,
     resolveCustomerReturnQc,
     recordSteamHandover,
@@ -274,11 +276,13 @@ export const ProduksiWipPage: React.FC = () => {
             workers={workers}
             sewingAssignments={sewingAssignments}
             buttoningAssignments={buttoningAssignments}
+            qcInProcessLogs={qcInProcessLogs}
             qcInspections={qcInspections}
             onOpenWorkerModal={() => setWorkerModalOpen(true)}
             onAssignSewing={assignSewingWork}
             onTransferSewing={transferSewingWork}
             onAssignButtoning={assignButtoningWork}
+            onRecordQcInProcessLog={recordQcInProcessLog}
             onFeedback={setFeedback}
           />
         )}
@@ -299,6 +303,7 @@ export const ProduksiWipPage: React.FC = () => {
             fgBatches={fgBatches}
             onRecordQcInspection={recordQcInspection}
             onResolveCustomerReturnQc={resolveCustomerReturnQc}
+            onPrintThermalLabels={setThermalLabelItems}
             onFeedback={setFeedback}
           />
         )}
@@ -332,7 +337,11 @@ export const ProduksiWipPage: React.FC = () => {
 
       <ThermalLabelModal
         open={Boolean(thermalLabelItems)}
-        heading="Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)"
+        heading={
+          thermalLabelItems?.some((i) => i.metaRight === 'GRD-B')
+            ? 'Cetak Stiker QR Batch Grade B (50×30mm)'
+            : 'Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)'
+        }
         items={thermalLabelItems ?? []}
         onClose={() => setThermalLabelItems(null)}
       />

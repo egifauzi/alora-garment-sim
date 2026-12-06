@@ -15,6 +15,7 @@ const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
   planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
   in_progress: 'border-l-alora-navy',
+  partial_warehouse: 'border-l-alora-info',
   completed: 'border-l-alora-success',
   cancelled: 'border-l-alora-danger',
 };

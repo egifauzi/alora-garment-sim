@@ -32,7 +32,9 @@ import type {
   PayrollRun,
   PieceRateLedgerRow,
   ProductionSpk,
+  QcInProcessLog,
   QcInspection,
+  RecordQcInProcessParams,
   RemnantPermakStock,
   RemnantPermakTx,
   SewingAssignment,
@@ -65,6 +67,7 @@ export interface AloraDataset {
   wasteLogs: WasteLog[];
   sewingAssignments: SewingAssignment[];
   buttoningAssignments: ButtoningAssignment[];
+  qcInProcessLogs: QcInProcessLog[];
   qcInspections: QcInspection[];
   steamEntries: SteamEntry[];
   fgBatches: FinishedGoodsBatch[];
@@ -77,6 +80,9 @@ export interface AloraDataset {
   payrollRuns: PayrollRun[];
   auditLogs: AuditLogEntry[];
 }
+
+export type AloraState = AloraDataset;
+export type { RecordQcInProcessParams };
 
 export interface ReceiveFabricRollsPayload {
   fabricTypeId: string;
@@ -218,6 +224,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     pasangWorkerId: string;
     qtyPcs: number;
   }) => ActionResult<ButtoningAssignment>;
+  recordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   recordQcInspection: (params: {
     sewingAssignmentId: string;
     buttoningAssignmentId?: string;

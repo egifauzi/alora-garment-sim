@@ -21,6 +21,7 @@ import {
   applyEditInventoryItem,
   applyInventoryTransaction,
 } from './inventoryActions';
+import { applyRecordQcInProcessLog } from './qcInProcessActions';
 import { applyRecordQcInspection, applyRecordSteamHandover } from './qcAndSteamActions';
 import {
   applyAssignButtoning,
@@ -193,6 +194,14 @@ export function bindStoreActions(
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: res.data.buttoning };
+      }
+      return { ok: false, message: res.message };
+    },
+    recordQcInProcessLog: (params) => {
+      const res = applyRecordQcInProcessLog(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.entry };
       }
       return { ok: false, message: res.message };
     },

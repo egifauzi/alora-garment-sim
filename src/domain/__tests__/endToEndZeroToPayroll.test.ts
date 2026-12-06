@@ -192,9 +192,25 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
       permakMetersAdded: 1.2,
     }).data!;
 
-    const wasteAdd = applyWasteAndPermakHelpers(state, produksi, { kind: 'waste_add', spkId: spk.id, weightKg: 14.5 });
+    const wasteAdd = applyWasteAndPermakHelpers(state, produksi, {
+      kind: 'waste_add',
+      spkId: spk.id,
+      weightKg: 14.5,
+      buyerNotes: 'Karung perca Polkadot & Aster',
+    });
+    expect(wasteAdd.ok).toBe(true);
     state = wasteAdd.data!.next;
-    const wasteSold = applyWasteAndPermakHelpers(state, finance, {
+    expect(state.auditLogs[0]?.actionCode).toBe('WASTE_ADDED');
+
+    const rejectedFinanceWaste = applyWasteAndPermakHelpers(state, finance, {
+      kind: 'waste_sold',
+      wasteId: wasteAdd.data!.waste!.id,
+      soldDate: '2026-12-03',
+      soldAmountRp: 72500,
+    });
+    expect(rejectedFinanceWaste.ok).toBe(false);
+
+    const wasteSold = applyWasteAndPermakHelpers(state, produksi, {
       kind: 'waste_sold',
       wasteId: wasteAdd.data!.waste!.id,
       soldDate: '2026-12-03',

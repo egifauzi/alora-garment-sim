@@ -108,7 +108,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                       {formatQty(out.qtyPcs, 'Pcs')}
                     </div>
                     <StatusBadge
-                      label={`Grade ${out.grade}`}
+                      label={out.grade === 'B' ? 'Grade B • Obral' : 'Grade A'}
                       tone={out.grade === 'A' ? 'navy' : 'warning'}
                     />
                   </div>
@@ -199,7 +199,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     </td>
                     <td className="py-3 px-4">
                       <StatusBadge
-                        label={`Grade ${out.grade}`}
+                        label={out.grade === 'B' ? 'Grade B • Obral' : 'Grade A'}
                         tone={out.grade === 'A' ? 'navy' : 'warning'}
                       />
                     </td>

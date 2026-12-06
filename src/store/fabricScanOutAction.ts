@@ -1,3 +1,4 @@
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
 import {
   buildScanOutSummaryToast,
@@ -88,10 +89,6 @@ export function applyScanOutRollsToSpkAction(
         }
       : r
   );
-  const nextSpks = state.spks.map((s) =>
-    s.id === spkId && s.status === 'planned' ? { ...s, status: 'cutting' as const, updatedAt: now } : s
-  );
-
   const auditSummary =
     overTargetDetails.length > 0
       ? `Scan-Out ${normalized.length} roll ke ${spk.spkCode} (Over-target: ${overTargetDetails
@@ -114,7 +111,10 @@ export function applyScanOutRollsToSpkAction(
     message: toastMessage,
     data: {
       count: normalized.length,
-      next: { ...state, fabricRolls: nextRolls, spks: nextSpks, auditLogs: [log, ...state.auditLogs] },
+      next: syncSpkStatuses(
+        { ...state, fabricRolls: nextRolls, auditLogs: [log, ...state.auditLogs] },
+        now
+      ),
     },
   };
 }

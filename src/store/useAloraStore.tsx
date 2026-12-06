@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { createBlankAloraState, createInitialAloraState } from '../data/seedIndex';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
 import {
   runModuleTransition,
@@ -31,18 +32,25 @@ const STORAGE_KEY = 'alora_garment_sim_v1';
 const SESSION_USER_KEY = 'alora_garment_user_v1';
 const DEV_SESSION_KEY = 'alora_garment_dev_v1';
 
-function loadPersistedState(): AloraDataset {
-  if (typeof window === 'undefined') return createInitialAloraState();
+export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {
+  if (!rawJson) return syncSpkStatuses(createInitialAloraState());
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialAloraState();
-    const parsed = JSON.parse(raw) as Partial<AloraDataset>;
-    if (!parsed.users || !parsed.models || !parsed.fabricRolls) {
-      return createInitialAloraState();
+    const parsed = JSON.parse(rawJson) as Partial<AloraDataset> | null;
+    if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
+      return syncSpkStatuses(createInitialAloraState());
     }
-    return { ...createInitialAloraState(), ...parsed };
+    return syncSpkStatuses({ ...createInitialAloraState(), ...parsed });
   } catch {
-    return createInitialAloraState();
+    return syncSpkStatuses(createInitialAloraState());
+  }
+}
+
+function loadPersistedState(): AloraDataset {
+  if (typeof window === 'undefined') return hydrateAloraState(null);
+  try {
+    return hydrateAloraState(window.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return hydrateAloraState(null);
   }
 }
 
@@ -241,7 +249,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const resetSimulationData = useCallback(() => {
-    setDataset(createInitialAloraState());
+    setDataset(hydrateAloraState(null));
   }, []);
 
   const clearAllOperationalData = useCallback(() => {
