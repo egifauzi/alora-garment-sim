@@ -62,6 +62,7 @@ export const GudangJadiPage: React.FC = () => {
   const [thermalOpen, setThermalOpen] = useState(false);
 
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
+  const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
 
   useEffect(() => {
@@ -287,6 +288,7 @@ export const GudangJadiPage: React.FC = () => {
         <FgStockScanInTab
           viewMode="ready_stock"
           canWrite={canWrite}
+          canPrintQr={canPrintQr}
           onNotify={handleNotify}
           onPrintBatch={handlePrintBatch}
           onPrintUnits={handlePrintUnits}
@@ -297,6 +299,7 @@ export const GudangJadiPage: React.FC = () => {
         <FgStockScanInTab
           viewMode="scan_in"
           canWrite={canWrite}
+          canPrintQr={canPrintQr}
           autoOpenScanInSeq={autoOpenScanInSeq}
           focusPanelSeq={focusScanInSeq}
           onNotify={handleNotify}
@@ -321,13 +324,15 @@ export const GudangJadiPage: React.FC = () => {
         </div>
       ) : null}
 
-      <ThermalLabelModal
-        open={thermalOpen}
-        heading="Cetak Label QR Barang Jadi (Tempel Setelah Dingin)"
-        items={thermalItems}
-        defaultPreset="40x30"
-        onClose={() => setThermalOpen(false)}
-      />
+      {canPrintQr && (
+        <ThermalLabelModal
+          open={thermalOpen}
+          heading="Cetak Label QR Barang Jadi (Tempel Setelah Dingin)"
+          items={thermalItems}
+          defaultPreset="40x30"
+          onClose={() => setThermalOpen(false)}
+        />
+      )}
     </div>
   );
 };

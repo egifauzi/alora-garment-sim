@@ -24,6 +24,7 @@ import { QcInspectionHistoryTable, QcQueueSidebar } from './QcQueueSidebar';
 
 export interface TabFinalQcSortirProps {
   canWrite: boolean;
+  canPrintQr?: boolean;
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
@@ -55,7 +56,7 @@ export interface TabFinalQcSortirProps {
 const EMPTY_DRAFT = { passedGradeAPcs: 0, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 0, gradeBJahitPcs: 0, notes: '' };
 
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
-  canWrite, spks, spkMotifs, models, fabricMotifs, workers,
+  canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, workers,
   sewingAssignments, buttoningAssignments, qcInspections, remnantPermakStocks,
   customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
 }) => {
@@ -366,7 +367,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         )}
       </div>
 
-      <GradeBBatchPrintCard spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
+      <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
 
       <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
 

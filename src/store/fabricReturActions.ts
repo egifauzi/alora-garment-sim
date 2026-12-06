@@ -1,0 +1,212 @@
+import { SETTLEMENT_LABELS } from '../features/gudang-kain/fabricUiHelpers';
+import type {
+  ActionResult,
+  AuditLogEntry,
+  SupplierReturnStatus,
+  SupplierSettlementType,
+  SuratJalanRetur,
+  UserProfile,
+} from '../types';
+import {
+  formatSupplierReturnStatus,
+  hasRoleCapability,
+} from '../utils/formatters';
+import type { AloraDataset } from './storeTypes';
+
+type MakeAuditLogFn = (
+  actor: UserProfile | null,
+  actionCode: string,
+  entityType: string,
+  entityId: string,
+  summary: string
+) => AuditLogEntry;
+
+export function applyCreateSuratJalanReturAction(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: { supplierName: string; rollIds: string[]; notes?: string },
+  makeAuditLogFn: MakeAuditLogFn
+): ActionResult<{ next: AloraDataset; sj: SuratJalanRetur }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Penerbitan Surat Jalan Retur hanya diizinkan untuk Admin Gudang.' };
+  }
+  if (params.rollIds.length === 0) {
+    return { ok: false, message: 'Pilih minimal 1 roll berstatus Karantina Retur.' };
+  }
+  const idSet = new Set(params.rollIds);
+  const rolls = state.fabricRolls.filter((r) => idSet.has(r.id));
+  if (rolls.length !== idSet.size) {
+    return { ok: false, message: 'Sebagian data roll retur tidak ditemukan.' };
+  }
+  if (rolls.some((r) => r.status !== 'karantina_retur')) {
+    return { ok: false, message: 'Hanya roll berstatus Karantina Retur yang bisa dibuatkan Surat Jalan Retur.' };
+  }
+  if (rolls.some((r) => Boolean(r.sjReturId))) {
+    return { ok: false, message: 'Roll terpilih sudah terdaftar pada Surat Jalan Retur aktif.' };
+  }
+
+  const now = new Date().toISOString();
+  const seq = state.suratJalanReturs.length + 1;
+  const sj: SuratJalanRetur = {
+    id: `sjr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    sjNumber: `SJR-ALR-${String(seq).padStart(4, '0')}`,
+    supplierName: params.supplierName.trim() || rolls[0].supplierName,
+    status: 'karantina_retur',
+    settlementType: 'pending',
+    settlementAmountRp: rolls.reduce((s, r) => s + r.yardReturned * r.pricePerYardRp, 0),
+    rollIds: params.rollIds,
+    notes: params.notes,
+    createdAt: now,
+  };
+
+  const nextRolls = state.fabricRolls.map((r) =>
+    idSet.has(r.id) ? { ...r, status: 'karantina_retur' as const, sjReturId: sj.id } : r
+  );
+  const statusLabel = formatSupplierReturnStatus('karantina_retur');
+  const log = makeAuditLogFn(
+    actor,
+    'SURAT_JALAN_RETUR',
+    'surat_jalan_retur',
+    sj.id,
+    `Terbitkan ${sj.sjNumber} ke ${sj.supplierName} (${statusLabel})`
+  );
+  return {
+    ok: true,
+    message: `Surat Jalan Retur ${sj.sjNumber} berhasil dibuat.`,
+    data: {
+      sj,
+      next: {
+        ...state,
+        fabricRolls: nextRolls,
+        suratJalanReturs: [sj, ...state.suratJalanReturs],
+        auditLogs: [log, ...state.auditLogs],
+      },
+    },
+  };
+}
+
+export function applyUpdateSuratJalanStatusAction(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: {
+    sjId: string;
+    status: SupplierReturnStatus;
+    settlementType?: SupplierSettlementType;
+    settlementAmountRp?: number;
+  },
+  makeAuditLogFn: MakeAuditLogFn
+): ActionResult<AloraDataset> {
+  if (!actor) {
+    return { ok: false, message: 'Sesi pengguna tidak valid untuk memperbarui status retur.' };
+  }
+  const sj = state.suratJalanReturs.find((s) => s.id === params.sjId);
+  if (!sj) return { ok: false, message: 'Surat Jalan Retur tidak ditemukan.' };
+
+  const now = new Date().toISOString();
+  const idSet = new Set(sj.rollIds);
+
+  if (params.status === 'dikirim_ke_supplier') {
+    if (!hasRoleCapability(actor, 'admin_gudang')) {
+      return {
+        ok: false,
+        message: 'Tahap 1 (Selesai Dikirim) hanya diizinkan untuk Admin Gudang.',
+      };
+    }
+    if (sj.status !== 'karantina_retur') {
+      return {
+        ok: false,
+        message:
+          sj.status === 'dikirim_ke_supplier'
+            ? 'Tahap 1 pengiriman sudah diselesaikan sebelumnya.'
+            : 'Surat Jalan Retur ini sudah berstatus Selesai Retur.',
+      };
+    }
+
+    const statusLabel = formatSupplierReturnStatus('dikirim_ke_supplier');
+    const nextSjs = state.suratJalanReturs.map((s) =>
+      s.id === sj.id
+        ? { ...s, status: 'dikirim_ke_supplier' as const, shippedAt: now, shippedBy: actor.fullName }
+        : s
+    );
+    const nextRolls = state.fabricRolls.map((r) =>
+      idSet.has(r.id) ? { ...r, status: 'dikirim_ke_supplier' as const } : r
+    );
+    const log = makeAuditLogFn(
+      actor,
+      'SJ_RETUR_SHIPPED',
+      'surat_jalan_retur',
+      sj.id,
+      `Tahap Gudang selesai dikirim: ${sj.sjNumber} -> ${statusLabel} oleh ${actor.fullName}`
+    );
+    return {
+      ok: true,
+      message: `Tahap Gudang selesai dikirim: ${sj.sjNumber} diperbarui menjadi ${statusLabel}.`,
+      data: { ...state, fabricRolls: nextRolls, suratJalanReturs: nextSjs, auditLogs: [log, ...state.auditLogs] },
+    };
+  }
+
+  if (params.status === 'selesai_retur') {
+    if (!hasRoleCapability(actor, 'admin_finance')) {
+      return {
+        ok: false,
+        message: 'Tahap 2 (Selesai Penyelesaian) hanya diizinkan untuk Admin Finance.',
+      };
+    }
+    if (sj.status === 'karantina_retur') {
+      return {
+        ok: false,
+        message: 'Tahap 2 ditolak: Admin Gudang wajib menyelesaikan Tahap 1 (Selesai Dikirim) terlebih dahulu.',
+      };
+    }
+    if (sj.status !== 'dikirim_ke_supplier') {
+      return { ok: false, message: 'Surat Jalan Retur ini sudah berstatus Selesai Retur.' };
+    }
+    if (!params.settlementType || params.settlementType === 'pending') {
+      return {
+        ok: false,
+        message: 'Pilih skema penyelesaian supplier (Ganti Roll Baru, Potong Faktur / Nota Kredit, atau Pengembalian Dana).',
+      };
+    }
+    const rawAmount = params.settlementAmountRp;
+    const minValid = sj.settlementAmountRp > 0 ? 1 : 0;
+    if (typeof rawAmount !== 'number' || !Number.isFinite(rawAmount) || rawAmount < minValid) {
+      return {
+        ok: false,
+        message: 'Konfirmasi nominal penyelesaian klaim retur dengan angka Rupiah yang valid.',
+      };
+    }
+
+    const confirmedAmount = Math.round(rawAmount);
+    const statusLabel = formatSupplierReturnStatus('selesai_retur');
+    const schemeLabel = SETTLEMENT_LABELS[params.settlementType];
+    const nextSjs = state.suratJalanReturs.map((s) =>
+      s.id === sj.id
+        ? {
+            ...s,
+            status: 'selesai_retur' as const,
+            settlementType: params.settlementType!,
+            settlementAmountRp: confirmedAmount,
+            settledAt: now,
+            settledBy: actor.fullName,
+          }
+        : s
+    );
+    const nextRolls = state.fabricRolls.map((r) =>
+      idSet.has(r.id) ? { ...r, status: 'selesai_retur' as const } : r
+    );
+    const log = makeAuditLogFn(
+      actor,
+      'SJ_RETUR_SETTLED',
+      'surat_jalan_retur',
+      sj.id,
+      `Tahap Finance selesai penyelesaian: ${sj.sjNumber} -> ${statusLabel} (${schemeLabel}) oleh ${actor.fullName}`
+    );
+    return {
+      ok: true,
+      message: `Tahap Finance selesai penyelesaian: ${sj.sjNumber} diperbarui menjadi ${statusLabel}.`,
+      data: { ...state, fabricRolls: nextRolls, suratJalanReturs: nextSjs, auditLogs: [log, ...state.auditLogs] },
+    };
+  }
+
+  return { ok: false, message: 'Transisi status Surat Jalan Retur tidak diizinkan.' };
+}

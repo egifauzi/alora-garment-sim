@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Printer } from 'lucide-react';
+import { CheckCircle2, Printer, Truck } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
@@ -7,10 +7,11 @@ import type {
   SuratJalanRetur,
   UserProfile,
 } from '../../types';
-import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { formatDateWib, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import {
   SETTLEMENT_LABELS,
   SJ_RETUR_STATUS_META,
+  deriveSjReturStageInfo,
   padRollNum,
 } from './fabricUiHelpers';
 
@@ -131,9 +132,12 @@ interface SjReturDesktopTableProps {
   fabricRolls: FabricRoll[];
   motifMap: Map<string, FabricMotif>;
   canWrite: boolean;
+  canSettle?: boolean;
+  canPrintA4?: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
   onPrint: (sj: SuratJalanRetur) => void;
+  onShip?: (sj: SuratJalanRetur) => void;
   onSettle: (sj: SuratJalanRetur) => void;
 }
 
@@ -142,40 +146,58 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   fabricRolls,
   motifMap,
   canWrite,
+  canSettle,
+  canPrintA4,
   showFinancials,
   currentUser,
   onPrint,
+  onShip,
   onSettle,
-}) => (
-  <div className="hidden overflow-x-auto md:block">
-    <table className="w-full border-collapse text-left alora-type-table tabular-nums">
-      <thead>
-        <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-          <th className="py-3 px-4">No. Surat Jalan</th>
-          <th className="py-3 px-4">Supplier</th>
-          <th className="py-3 px-4 text-right">Total Diretur</th>
-          {showFinancials ? <th className="py-3 px-4 text-right">Nilai Klaim</th> : null}
-          <th className="py-3 px-4">Penyelesaian</th>
-          <th className="py-3 px-4">Status</th>
-          <th className="py-3 px-4 text-right">Aksi</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-alora-border">
-        {suratJalans.length === 0 ? (
-          <tr>
-            <td colSpan={showFinancials ? 7 : 6} className="p-4">
-              <EmptyState
-                title="Belum ada Surat Jalan Retur yang diterbitkan."
-                description="Pilih roll pada Karantina Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier."
-              />
-            </td>
+}) => {
+  const resolvedCanSettle =
+    canSettle ?? hasRoleCapability(currentUser, 'admin_finance');
+  const resolvedCanPrintA4 =
+    canPrintA4 ??
+    (canWrite ||
+      hasRoleCapability(currentUser, 'owner') ||
+      resolvedCanSettle);
+  const showActionColumn = resolvedCanPrintA4 || canWrite || resolvedCanSettle;
+
+  return (
+    <div className="hidden overflow-x-auto md:block">
+      <table className="w-full border-collapse text-left alora-type-table tabular-nums">
+        <thead>
+          <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+            <th className="py-3 px-4">No. Surat Jalan</th>
+            <th className="py-3 px-4">Supplier</th>
+            <th className="py-3 px-4 text-right">Total Diretur</th>
+            {showFinancials ? <th className="py-3 px-4 text-right">Nilai Klaim</th> : null}
+            <th className="py-3 px-4">Tahapan &amp; Penyelesaian</th>
+            <th className="py-3 px-4">Status</th>
+            {showActionColumn ? <th className="py-3 px-4 text-right">Aksi</th> : null}
           </tr>
-        ) : (
+        </thead>
+        <tbody className="divide-y divide-alora-border">
+          {suratJalans.length === 0 ? (
+            <tr>
+              <td colSpan={(showFinancials ? 6 : 5) + (showActionColumn ? 1 : 0)} className="p-4">
+                <EmptyState
+                  title="Belum ada Surat Jalan Retur yang diterbitkan."
+                  description={
+                    canWrite
+                      ? 'Pilih roll pada Karantina Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier.'
+                      : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
+                  }
+                />
+              </td>
+            </tr>
+          ) : (
           suratJalans.map((sj) => {
             const idSet = new Set(sj.rollIds);
             const rolls = fabricRolls.filter((r) => idSet.has(r.id));
             const yards = rolls.reduce((s, r) => s + r.yardReturned, 0);
             const stMeta = SJ_RETUR_STATUS_META[sj.status];
+            const stages = deriveSjReturStageInfo(sj);
             const uniqueMotifs: FabricMotif[] = [];
             const seenMotifIds = new Set<string>();
             for (const r of rolls) {
@@ -225,32 +247,54 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     {formatRp(sj.settlementAmountRp, currentUser)}
                   </td>
                 ) : null}
-                <td className="py-3 px-4 text-[#334155]">{SETTLEMENT_LABELS[sj.settlementType]}</td>
+                <td className="py-3 px-4">
+                  <div className="font-medium text-[#14171A]">
+                    {SETTLEMENT_LABELS[sj.settlementType]}
+                  </div>
+                  <div className="mt-1.5 flex flex-col items-start gap-1">
+                    <StatusBadge label={stages.gudang.summary} tone={stages.gudang.tone} size="sm" />
+                    <StatusBadge label={stages.finance.summary} tone={stages.finance.tone} size="sm" />
+                  </div>
+                </td>
                 <td className="py-3 px-4">
                   <StatusBadge label={stMeta.label} tone={stMeta.tone} />
                 </td>
-                <td className="py-3 px-4 text-right">
-                  <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onPrint(sj)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                      <span>Cetak A4</span>
-                    </button>
-                    {canWrite && sj.status === 'dikirim_ke_supplier' ? (
-                      <button
-                        type="button"
-                        onClick={() => onSettle(sj)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-success px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Selesai Retur</span>
-                      </button>
-                    ) : null}
-                  </div>
-                </td>
+                {showActionColumn ? (
+                  <td className="py-3 px-4 text-right">
+                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      {resolvedCanPrintA4 ? (
+                        <button
+                          type="button"
+                          onClick={() => onPrint(sj)}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                          <span>Cetak A4</span>
+                        </button>
+                      ) : null}
+                      {canWrite && sj.status === 'karantina_retur' && onShip ? (
+                        <button
+                          type="button"
+                          onClick={() => onShip(sj)}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                        >
+                          <Truck className="h-3.5 w-3.5 text-alora-gold-light" />
+                          <span>Selesai Dikirim</span>
+                        </button>
+                      ) : null}
+                      {resolvedCanSettle && sj.status === 'dikirim_ke_supplier' ? (
+                        <button
+                          type="button"
+                          onClick={() => onSettle(sj)}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-success px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Selesai Penyelesaian</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                ) : null}
               </tr>
             );
           })
@@ -258,4 +302,5 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
       </tbody>
     </table>
   </div>
-);
+  );
+};

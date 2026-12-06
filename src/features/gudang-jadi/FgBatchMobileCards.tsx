@@ -27,6 +27,7 @@ interface FgBatchMobileCardsProps {
   spkMotifs?: readonly SpkMotifItem[];
   fabricMotifs?: readonly FabricMotif[];
   canWrite: boolean;
+  canPrintQr?: boolean;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
   onToggleInspect: (batchId: string) => void;
@@ -43,6 +44,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
   spkMotifs,
   fabricMotifs,
   canWrite,
+  canPrintQr = true,
   onPrintBatch,
   onPrintUnits,
   onToggleInspect,
@@ -87,6 +89,10 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
           batch.trackingMode === 'batch'
             ? batch.status === 'pending_scan_in'
             : pendingUnitCount > 0;
+        const hasCardActions =
+          canPrintQr ||
+          batch.trackingMode === 'per_pcs' ||
+          (canWrite && needsScanIn);
 
         return (
           <div key={batch.id} className="space-y-3 p-4">
@@ -167,48 +173,54 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
               Dibuat {formatDateWib(batch.createdAt)}
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {batch.trackingMode === 'batch' ? (
-                <button
-                  type="button"
-                  onClick={() => onPrintBatch(batch)}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
-                >
-                  <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                  <span>Cetak Label</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onPrintUnits(batch, batchUnits)}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
-                  >
-                    <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                    <span>Label ({batchUnits.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onToggleInspect(batch.id)}
-                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold text-[#334155]"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    <span>Rincian</span>
-                  </button>
-                </>
-              )}
+            {hasCardActions ? (
+              <div className="flex flex-wrap gap-2">
+                {batch.trackingMode === 'batch' ? (
+                  canPrintQr ? (
+                    <button
+                      type="button"
+                      onClick={() => onPrintBatch(batch)}
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                      <span>Cetak Label</span>
+                    </button>
+                  ) : null
+                ) : (
+                  <>
+                    {canPrintQr ? (
+                      <button
+                        type="button"
+                        onClick={() => onPrintUnits(batch, batchUnits)}
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                      >
+                        <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                        <span>Label ({batchUnits.length})</span>
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => onToggleInspect(batch.id)}
+                      className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold text-[#334155]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Rincian</span>
+                    </button>
+                  </>
+                )}
 
-              {canWrite && needsScanIn ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenScanIn(batch)}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white"
-                >
-                  <QrCode className="h-4 w-4 text-alora-gold" />
-                  <span>Scan Masuk</span>
-                </button>
-              ) : null}
-            </div>
+                {canWrite && needsScanIn ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenScanIn(batch)}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white"
+                  >
+                    <QrCode className="h-4 w-4 text-alora-gold" />
+                    <span>Scan Masuk</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         );
       })}

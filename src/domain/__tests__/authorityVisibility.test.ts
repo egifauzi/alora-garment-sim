@@ -179,23 +179,14 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
     const gudang = state.users.find((u) => u.role === 'admin_gudang')!;
 
     const qcRes = applyRecordQcInspection(state, produksi, {
-      sewingAssignmentId: 'sew-002',
-      buttoningAssignmentId: 'btn-002',
-      passedGradeAPcs: 28,
-      reworkSeamPcs: 0,
-      reworkPanelPcs: 0,
-      permakMetersUsed: 0,
-      gradeBKainPcs: 1,
-      gradeBJahitPcs: 1,
+      sewingAssignmentId: 'sew-002', buttoningAssignmentId: 'btn-002', passedGradeAPcs: 28,
+      reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 1, gradeBJahitPcs: 1,
     });
     expect(qcRes.ok).toBe(true);
     state = qcRes.data!.next;
 
     const retRes = applyLogCustomerReturn(state, gudang, {
-      batchId: 'fgb-001',
-      outboundId: 'out-001',
-      qtyPcs: 2,
-      reason: 'Kancing lepas saat pengiriman kurir',
+      batchId: 'fgb-001', outboundId: 'out-001', qtyPcs: 2, reason: 'Kancing lepas saat pengiriman kurir',
     });
     expect(retRes.ok).toBe(true);
     state = retRes.data!.next;
@@ -227,9 +218,11 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(sidebarHtml).not.toContain('lg:col-span-5');
       expect(sidebarHtml).not.toContain('<button');
 
+      const canPrintFloorQr = canWrite || hasRoleCapability(reader, 'owner');
       const qcTabHtml = renderToStaticMarkup(
         React.createElement(TabFinalQcSortir, {
           canWrite,
+          canPrintQr: canPrintFloorQr,
           spks: state.spks,
           spkMotifs: state.spkMotifs,
           models: state.models,
@@ -252,7 +245,8 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(qcTabHtml).not.toContain('<input');
       expect(qcTabHtml).not.toContain('Layak Grade A');
       expect(qcTabHtml).not.toContain('Turun Grade B');
-      expect(qcTabHtml).toContain('Cetak QR Grade B');
+      if (canPrintFloorQr) expect(qcTabHtml).toContain('Cetak QR Grade B');
+      else expect(qcTabHtml).not.toContain('Cetak QR Grade B');
       expect(qcTabHtml).toContain('Kancing lepas saat pengiriman kurir');
       expect(qcTabHtml).toContain('Riwayat Pemeriksaan QC');
     }
@@ -267,9 +261,11 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       const canWrite = hasRoleCapability(reader, 'admin_produksi');
       expect(canWrite).toBe(false);
 
+      const canPrintFloorQr = canWrite || hasRoleCapability(reader, 'owner');
       const steamHtml = renderToStaticMarkup(
         React.createElement(TabSteamSerahTerima, {
           canWrite,
+          canPrintQr: canPrintFloorQr,
           spks: seed.spks,
           spkMotifs: seed.spkMotifs,
           models: seed.models,
@@ -279,8 +275,7 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
           fgBatches: seed.fgBatches,
           fgUnits: seed.fgUnits,
           onRecordSteamHandover: (): ActionResult<{ batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }> => ({
-            ok: false,
-            message: 'blocked',
+            ok: false, message: 'blocked',
           }),
           onPrintThermalLabels: () => undefined,
           onFeedback: noopFeedback,
@@ -302,8 +297,13 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(queueOnlyMarkup).not.toContain('<button');
 
       const historyMarkup = steamHtml.slice(historySplitIdx);
-      expect(historyMarkup).toContain('Label QR');
-      expect(historyMarkup).toContain('Cetak QR');
+      if (canPrintFloorQr) {
+        expect(historyMarkup).toContain('Label QR');
+        expect(historyMarkup).toContain('Cetak QR');
+      } else {
+        expect(historyMarkup).not.toContain('Label QR');
+        expect(historyMarkup).not.toContain('Cetak QR');
+      }
     }
   });
 
@@ -371,27 +371,23 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(karantinaHtml).not.toContain('<input');
       expect(karantinaHtml).toContain(karantinaRolls[0].qrCode);
 
+      const canPrintFgQr = canWrite || hasRoleCapability(reader, 'owner');
       const fgDesktopHtml = renderToStaticMarkup(
         React.createElement(FgStockDesktopTable, {
-          viewMode: 'scan_in',
-          batches: state.fgBatches,
-          fgUnits: state.fgUnits,
-          pendingUnitCountByBatch: new Map(),
-          spkMap,
-          spkMotifMap,
-          modelMap,
-          motifMap,
-          canWrite,
-          onPrintBatch: () => undefined,
-          onPrintUnits: () => undefined,
-          onToggleInspect: () => undefined,
-          onOpenScanIn: () => undefined,
+          viewMode: 'scan_in', batches: state.fgBatches, fgUnits: state.fgUnits, pendingUnitCountByBatch: new Map(),
+          spkMap, spkMotifMap, modelMap, motifMap, canWrite, canPrintQr: canPrintFgQr,
+          onPrintBatch: () => undefined, onPrintUnits: () => undefined, onToggleInspect: () => undefined, onOpenScanIn: () => undefined,
         })
       );
-      expect(fgDesktopHtml).toContain('Label QR &amp; Rincian');
       expect(fgDesktopHtml).not.toContain('Label QR &amp; Scan Masuk');
       expect(fgDesktopHtml).not.toContain('<span>Scan Masuk</span>');
-      expect(fgDesktopHtml).toContain('Cetak QR');
+      if (canPrintFgQr) {
+        expect(fgDesktopHtml).toContain('Label QR &amp; Rincian');
+        expect(fgDesktopHtml).toContain('Cetak QR');
+      } else {
+        expect(fgDesktopHtml).toContain('Rincian Unit');
+        expect(fgDesktopHtml).not.toContain('Cetak QR');
+      }
     }
   });
 });

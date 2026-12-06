@@ -1,4 +1,5 @@
 import type { UserProfile } from '../types';
+import { hasRoleCapability } from '../utils/formatters';
 import { applyAdminAndPayrollHelpers } from './adminAndPayrollActions';
 import {
   applyAddFabricType,
@@ -73,6 +74,9 @@ export function bindStoreActions(
 ): BoundMethods {
   return {
     addFabricType: (code, name, description) => {
+      if (!currentUser || !hasRoleCapability(currentUser, 'admin_gudang')) {
+        return { ok: false, message: 'Penambahan jenis bahan hanya diizinkan untuk Admin Gudang.' };
+      }
       const res = applyAddFabricType(dataset, code, name, description);
       if (res.ok && res.data) {
         commit(res.data.next);
@@ -251,6 +255,9 @@ export function bindStoreActions(
       return { ok: res.ok, message: res.message };
     },
     addInventoryItem: (params) => {
+      if (!currentUser || !hasRoleCapability(currentUser, 'admin_inventory')) {
+        return { ok: false, message: 'Penambahan barang inventory hanya diizinkan untuk Admin Inventory.' };
+      }
       const res = applyAddInventoryItem(dataset, params);
       if (res.ok && res.data) {
         commit(res.data.next);

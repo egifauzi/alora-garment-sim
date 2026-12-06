@@ -249,7 +249,11 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
             {workers.length === 0 ? (
               <EmptyState
                 title="Belum ada pekerja terdaftar."
-                description="Tambahkan penjahit internal, CMT/maklon, atau operator kancing pada formulir."
+                description={
+                  canWrite
+                    ? 'Tambahkan penjahit internal, CMT/maklon, atau operator kancing pada formulir.'
+                    : 'Belum ada data pekerja yang didaftarkan oleh Admin Produksi.'
+                }
               />
             ) : (
               <div className="space-y-2">

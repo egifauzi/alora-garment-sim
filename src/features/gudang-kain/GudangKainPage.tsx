@@ -52,6 +52,7 @@ export const GudangKainPage: React.FC = () => {
   const [thermalOpen, setThermalOpen] = useState(false);
 
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
+  const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
 
   useEffect(() => {
@@ -233,7 +234,7 @@ export const GudangKainPage: React.FC = () => {
               onPrintRolls={handlePrintRolls}
             />
           ) : null}
-          <FabricStockTable onPrintRolls={handlePrintRolls} />
+          <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} />
         </div>
       ) : null}
 
@@ -252,13 +253,15 @@ export const GudangKainPage: React.FC = () => {
         </div>
       ) : null}
 
-      <ThermalLabelModal
-        open={thermalOpen}
-        heading="Cetak Label QR Roll Kain"
-        items={thermalItems}
-        defaultPreset="50x30"
-        onClose={() => setThermalOpen(false)}
-      />
+      {canPrintQr && (
+        <ThermalLabelModal
+          open={thermalOpen}
+          heading="Cetak Label QR Roll Kain"
+          items={thermalItems}
+          defaultPreset="50x30"
+          onClose={() => setThermalOpen(false)}
+        />
+      )}
     </div>
   );
 };

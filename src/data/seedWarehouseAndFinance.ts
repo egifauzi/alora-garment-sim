@@ -303,7 +303,7 @@ export const SEED_PIECE_RATE_LEDGER: PieceRateLedgerRow[] = [
 export const SEED_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 'aud-001',
-    actorName: 'Pak Amin (Koordinator Produksi)',
+    actorName: 'Pak Amin',
     actorRole: 'koordinator_produksi',
     actionCode: 'CREATE_SPK',
     entityType: 'production_spk',
@@ -313,7 +313,7 @@ export const SEED_AUDIT_LOGS: AuditLogEntry[] = [
   },
   {
     id: 'aud-002',
-    actorName: 'Sinta Permata (Admin Produksi)',
+    actorName: 'Sinta Permata',
     actorRole: 'admin_produksi',
     actionCode: 'KARANTINA_RETUR',
     entityType: 'fabric_rolls',

@@ -171,6 +171,13 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
     expect(sjRes.ok).toBe(true);
     state = sjRes.data!.next;
 
+    const sjShip = applyUpdateSuratJalanStatus(state, gudang, {
+      sjId: sjRes.data!.sj.id,
+      status: 'dikirim_ke_supplier',
+    });
+    expect(sjShip.ok).toBe(true);
+    state = sjShip.data!;
+
     const sjSettle = applyUpdateSuratJalanStatus(state, finance, {
       sjId: sjRes.data!.sj.id,
       status: 'selesai_retur',

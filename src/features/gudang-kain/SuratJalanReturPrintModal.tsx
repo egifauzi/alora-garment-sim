@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { AloraSelect, ConfirmDialog, PrintA4Modal } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, NumericInput, PrintA4Modal } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -11,11 +11,13 @@ import type {
 import {
   formatDateWib,
   formatQty,
+  formatRp,
   normalizeQrPayload,
 } from '../../utils/formatters';
 import {
   SETTLEMENT_LABELS,
   SJ_RETUR_STATUS_META,
+  deriveSjReturStageInfo,
   padRollNum,
 } from './fabricUiHelpers';
 
@@ -24,12 +26,14 @@ interface SuratJalanReturPrintModalProps {
   rolls: FabricRoll[];
   motifMap: Map<string, FabricMotif>;
   actorName?: string;
+  isWarehouseActor?: boolean;
   onClose: () => void;
 }
 
 export const SuratJalanReturPrintModal: React.FC<
   SuratJalanReturPrintModalProps
-> = ({ sj, rolls, motifMap, actorName, onClose }) => {
+> = ({ sj, rolls, motifMap, actorName, isWarehouseActor = true, onClose }) => {
+  const stages = sj ? deriveSjReturStageInfo(sj) : null;
   return (
     <PrintA4Modal
       open={Boolean(sj)}
@@ -37,29 +41,42 @@ export const SuratJalanReturPrintModal: React.FC<
       documentCode={sj?.sjNumber}
       subtitle={sj ? `Kepada Yth: ${sj.supplierName}` : undefined}
       signatures={[
-        { roleTitle: 'Admin Gudang Alora', personName: actorName },
+        {
+          roleTitle: 'Admin Gudang Alora',
+          personName: sj?.shippedBy ?? (isWarehouseActor ? actorName : undefined),
+        },
         { roleTitle: 'Pengirim / Ekspedisi' },
         { roleTitle: `Penerima (${sj?.supplierName ?? 'Supplier'})` },
       ]}
       onClose={onClose}
     >
-      {sj && (
+      {sj && stages && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 rounded border border-black p-3 text-xs">
-            <div>
+            <div className="space-y-1">
               <div>
                 <span className="font-semibold">Tujuan Supplier:</span>{' '}
                 {sj.supplierName}
               </div>
-              <div className="mt-1">
+              <div>
                 <span className="font-semibold">Status Dokumen:</span>{' '}
                 {SJ_RETUR_STATUS_META[sj.status].label}
               </div>
+              <div>{stages.gudang.summary}</div>
+              <div>
+                {stages.finance.summary}
+                {sj.settlementType !== 'pending'
+                  ? ` (${SETTLEMENT_LABELS[sj.settlementType]})`
+                  : ''}
+              </div>
             </div>
-            <div className="text-right tabular-nums">
+            <div className="space-y-1 text-right tabular-nums">
               <div>No. SJ: <span className="font-mono font-semibold">{sj.sjNumber}</span></div>
-              <div className="mt-1">
-                Tgl Kirim: {formatDateWib(sj.shippedAt ?? sj.createdAt, true)} WIB
+              <div>
+                Tgl Terbit: {formatDateWib(sj.createdAt, true)} WIB
+              </div>
+              <div>
+                Tgl Kirim: {sj.shippedAt ? `${formatDateWib(sj.shippedAt, true)} WIB` : 'Belum Dikirim'}
               </div>
             </div>
           </div>
@@ -145,7 +162,7 @@ export const SuratJalanReturPrintModal: React.FC<
 
 interface SettleReturModalProps {
   target: SuratJalanRetur | null;
-  onConfirm: (settlementType: SupplierSettlementType) => void;
+  onConfirm: (settlementType: SupplierSettlementType, settlementAmountRp: number) => void;
   onClose: () => void;
 }
 
@@ -155,10 +172,21 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
   onClose,
 }) => {
   const [settlementType, setSettlementType] =
-    useState<SupplierSettlementType>('replacement_roll');
+    useState<Exclude<SupplierSettlementType, 'pending'>>('credit_note');
+  const [amountRp, setAmountRp] = useState<number>(target?.settlementAmountRp ?? 0);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
+  useEffect(() => {
+    if (!target) return;
+    setSettlementType('credit_note');
+    setAmountRp(target.settlementAmountRp);
+    setConfirmOpen(false);
+  }, [target]);
+
   if (!target) return null;
+
+  const minRequired = target.settlementAmountRp > 0 ? 1 : 0;
+  const amountValid = Number.isFinite(amountRp) && amountRp >= minRequired;
 
   return (
     <>
@@ -166,16 +194,16 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
         className="alora-scrim-frost fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4"
         role="dialog"
         aria-modal="true"
-        aria-label={`Penyelesaian Retur ${target.sjNumber}`}
+        aria-label={`Tahap 2 Selesai Penyelesaian ${target.sjNumber}`}
       >
         <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-4 shadow-lg sm:rounded-2xl sm:p-5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="alora-type-subheading">
-                Penyelesaian Retur — {target.sjNumber}
+                Tahap 2 — Selesai Penyelesaian ({target.sjNumber})
               </h3>
               <p className="alora-type-caption mt-1">
-                Pilih bentuk penyelesaian dari {target.supplierName}.
+                Konfirmasi penerimaan dana, nota kredit, atau roll pengganti dari {target.supplierName}.
               </p>
             </div>
             <button
@@ -187,23 +215,41 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="mt-3.5">
-            <label htmlFor="alora-settle-retur-type" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-              Skema Penyelesaian Supplier
-            </label>
-            <AloraSelect
-              id="alora-settle-retur-type"
-              aria-label="Skema Penyelesaian Supplier"
-              value={settlementType}
-              onChange={(e) =>
-                setSettlementType(e.target.value as SupplierSettlementType)
-              }
-              className="min-w-0 w-full font-semibold"
-            >
-              <option value="replacement_roll">Ganti Roll Baru</option>
-              <option value="credit_note">Potong Faktur / Nota Kredit</option>
-              <option value="refund">Pengembalian Dana</option>
-            </AloraSelect>
+          <div className="mt-3.5 space-y-3.5">
+            <div>
+              <label htmlFor="alora-settle-retur-type" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Skema Penyelesaian Supplier
+              </label>
+              <AloraSelect
+                id="alora-settle-retur-type"
+                aria-label="Skema Penyelesaian Supplier"
+                value={settlementType}
+                onChange={(e) =>
+                  setSettlementType(e.target.value as Exclude<SupplierSettlementType, 'pending'>)
+                }
+                className="min-w-0 w-full font-semibold"
+              >
+                <option value="credit_note">Potong Faktur / Nota Kredit</option>
+                <option value="refund">Pengembalian Dana</option>
+                <option value="replacement_roll">Ganti Roll Baru</option>
+              </AloraSelect>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Nominal Penyelesaian Dikonfirmasi (Rp)
+              </label>
+              <NumericInput
+                value={amountRp}
+                onChange={setAmountRp}
+                min={minRequired}
+                formatThousands
+                ariaLabel="Nominal Penyelesaian Dikonfirmasi (Rp)"
+                inputClassName="rounded-xl font-bold text-[#14171A]"
+              />
+              <p className="mt-1 text-xs tabular-nums text-[#526071]">
+                Nilai klaim awal Surat Jalan: {formatRp(target.settlementAmountRp)}
+              </p>
+            </div>
           </div>
           <div className="mt-5 flex justify-end gap-2">
             <button
@@ -215,8 +261,9 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
             </button>
             <button
               type="button"
+              disabled={!amountValid}
               onClick={() => setConfirmOpen(true)}
-              className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
               Lanjut Konfirmasi
             </button>
@@ -226,17 +273,18 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Konfirmasi Selesai Retur Supplier"
-        description="Status Surat Jalan Retur akan dikunci menjadi Selesai Retur."
-        confirmLabel="Tandai Selesai Retur"
+        title="Konfirmasi Tahap 2 — Selesai Penyelesaian"
+        description="Tahap 2 Finance akan diselesaikan dan status dokumen dikunci menjadi Selesai Retur."
+        confirmLabel="Selesai Penyelesaian"
         details={[
           { label: 'No. Surat Jalan', value: target.sjNumber },
           { label: 'Supplier', value: target.supplierName },
           { label: 'Skema Penyelesaian', value: SETTLEMENT_LABELS[settlementType] },
+          { label: 'Nominal Dikonfirmasi', value: formatRp(amountRp) },
         ]}
         onConfirm={() => {
           setConfirmOpen(false);
-          onConfirm(settlementType);
+          onConfirm(settlementType, amountRp);
         }}
         onCancel={() => setConfirmOpen(false)}
       />

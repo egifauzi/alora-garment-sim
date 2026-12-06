@@ -8,6 +8,7 @@ import type {
   MinStockAlert,
   UserProfile,
 } from '../types';
+import { hasRoleCapability } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -124,6 +125,9 @@ export function applyEditInventoryItem(
     photoUrl?: string | null;
   }
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_inventory')) {
+    return { ok: false, message: 'Perubahan master barang hanya diizinkan untuk Admin Inventory.' };
+  }
   const existing = state.inventoryItems.find((i) => i.id === params.itemId);
   if (!existing) {
     return { ok: false, message: 'Item inventory tidak ditemukan.' };
@@ -209,6 +213,9 @@ export function applyInventoryTransaction(
     notes?: string;
   }
 ): ActionResult<AloraDataset> {
+  if (!actor || !hasRoleCapability(actor, 'admin_inventory')) {
+    return { ok: false, message: 'Mutasi dan stock opname hanya diizinkan untuk Admin Inventory.' };
+  }
   const item = state.inventoryItems.find((i) => i.id === params.itemId);
   if (!item) return { ok: false, message: 'Item inventory tidak ditemukan.' };
   if (params.txType !== 'opname' && params.qty <= 0) {

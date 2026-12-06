@@ -332,6 +332,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       <QcInProcessSamplingCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers} sewingAssignments={sewingAssignments} qcInProcessLogs={qcInProcessLogs} onRecordQcInProcessLog={onRecordQcInProcessLog} onFeedback={onFeedback} />
 
       <ButtoningTrackingTable
+        canWrite={canWrite}
         spks={spks}
         spkMotifs={spkMotifs}
         models={models}

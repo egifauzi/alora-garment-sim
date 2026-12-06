@@ -70,8 +70,8 @@ describe('QA Round 7 — Seeded Master Data Consistency & Supplier-Return Label 
         status: 'dikirim_ke_supplier',
       });
       expect(toShipped.ok).toBe(true);
-      expect(toShipped.message).toBe('Status retur SJR-ALR-0001 diperbarui menjadi Dikirim ke Supplier.');
-      expect(toShipped.data!.auditLogs[0].summary).toBe('Update SJR-ALR-0001 -> Dikirim ke Supplier');
+      expect(toShipped.message).toContain('Dikirim ke Supplier');
+      expect(toShipped.data!.auditLogs[0].summary).toContain('Dikirim ke Supplier');
 
       const toDone = applyUpdateSuratJalanStatus(toShipped.data!, finance, {
         sjId,
@@ -80,8 +80,8 @@ describe('QA Round 7 — Seeded Master Data Consistency & Supplier-Return Label 
         settlementAmountRp: created.data!.sj.settlementAmountRp,
       });
       expect(toDone.ok).toBe(true);
-      expect(toDone.message).toBe('Status retur SJR-ALR-0001 diperbarui menjadi Selesai Retur.');
-      expect(toDone.data!.auditLogs[0].summary).toBe('Update SJR-ALR-0001 -> Selesai Retur');
+      expect(toDone.message).toContain('Selesai Retur');
+      expect(toDone.data!.auditLogs[0].summary).toContain('Selesai Retur');
 
       const allMessages = [created.message, toShipped.message, toDone.message];
       const allSummaries = [

@@ -7,7 +7,7 @@ import type {
   OutboundLog,
   UserProfile,
 } from '../types';
-import { normalizeQrPayload } from '../utils/formatters';
+import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -16,6 +16,9 @@ export function applyScanInFgBatchOrUnits(
   actor: UserProfile | null,
   params: { batchId: string; scannedQrs: string[]; rackLocation?: string }
 ): ActionResult<{ next: AloraDataset; count: number }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Scan masuk Gudang Jadi hanya diizinkan untuk Admin Gudang.' };
+  }
   const batch = state.fgBatches.find((b) => b.id === params.batchId);
   if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
   const normalized = Array.from(new Set(params.scannedQrs.map(normalizeQrPayload).filter(Boolean)));
@@ -85,6 +88,9 @@ export function applyRecordFgOutbound(
   actor: UserProfile | null,
   params: { batchId: string; qtyPcs: number; destination: string; scannedUnitQrs?: string[] }
 ): ActionResult<{ next: AloraDataset; outbound: OutboundLog }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Pencatatan pengiriman barang jadi hanya diizinkan untuk Admin Gudang.' };
+  }
   const batch = state.fgBatches.find((b) => b.id === params.batchId);
   if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
   if (!params.destination.trim()) return { ok: false, message: 'Tujuan pengiriman wajib diisi.' };
@@ -144,6 +150,9 @@ export function applyLogCustomerReturn(
   actor: UserProfile | null,
   params: { batchId: string; outboundId?: string; qtyPcs: number; reason: string }
 ): ActionResult<{ next: AloraDataset; customerReturn: CustomerReturn }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Pencatatan retur pelanggan hanya diizinkan untuk Admin Gudang.' };
+  }
   const batch = state.fgBatches.find((b) => b.id === params.batchId);
   if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
   if (params.qtyPcs <= 0 || params.qtyPcs > batch.shippedPcs) {
@@ -174,6 +183,9 @@ export function applyResolveCustomerReturnQc(
   actor: UserProfile | null,
   params: { returnId: string; finalGrade: GarmentGrade }
 ): ActionResult<AloraDataset> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Penyelesaian QC retur pelanggan hanya diizinkan untuk Admin Produksi.' };
+  }
   const cr = state.customerReturns.find((r) => r.id === params.returnId);
   if (!cr || cr.status !== 'pending_qc') {
     return { ok: false, message: 'Data retur belum selesai QC tidak ditemukan.' };

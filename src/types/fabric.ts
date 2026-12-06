@@ -74,7 +74,9 @@ export interface SuratJalanRetur {
   rollIds: string[];
   notes?: string;
   shippedAt?: string;
+  shippedBy?: string;
   settledAt?: string;
+  settledBy?: string;
   createdAt: string;
 }
 

@@ -18,6 +18,7 @@ interface FabricStockMobileCardsProps {
   spkMap: Map<string, ProductionSpk>;
   showFinancials: boolean;
   currentUser: UserProfile | null;
+  canPrintQr?: boolean;
   onPrintRoll: (roll: FabricRoll, motif?: FabricMotif) => void;
 }
 
@@ -28,6 +29,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
   spkMap,
   showFinancials,
   currentUser,
+  canPrintQr = true,
   onPrintRoll,
 }) => {
   if (rolls.length === 0) {
@@ -126,14 +128,16 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                 {roll.supplierName} • {formatDateWib(roll.receivedAt)}
                 {linkedSpk ? <> • <span className="font-mono">{linkedSpk.spkCode}</span></> : null}
               </div>
-              <button
-                type="button"
-                onClick={() => onPrintRoll(roll, motif)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
-              >
-                <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                <span>Label QR</span>
-              </button>
+              {canPrintQr ? (
+                <button
+                  type="button"
+                  onClick={() => onPrintRoll(roll, motif)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                >
+                  <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                  <span>Label QR</span>
+                </button>
+              ) : null}
             </div>
           </div>
         );

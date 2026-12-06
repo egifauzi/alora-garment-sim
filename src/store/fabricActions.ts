@@ -12,9 +12,13 @@ import type {
   UserProfile,
 } from '../types';
 import {
-  formatSupplierReturnStatus,
+  hasRoleCapability,
   normalizeQrPayload,
 } from '../utils/formatters';
+import {
+  applyCreateSuratJalanReturAction,
+  applyUpdateSuratJalanStatusAction,
+} from './fabricReturActions';
 import type { AloraDataset, ReceiveFabricRollsPayload } from './storeTypes';
 import {
   applyScanOutRollsToSpkAction,
@@ -91,6 +95,9 @@ export function applyDeleteFabricType(
   actor: UserProfile | null,
   fabricTypeId: string
 ): ActionResult<AloraDataset> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Pengelolaan jenis bahan hanya diizinkan untuk Admin Gudang.' };
+  }
   const ft = state.fabricTypes.find((t) => t.id === fabricTypeId);
   if (!ft) return { ok: false, message: 'Jenis bahan tidak ditemukan.' };
   const usedCount = state.fabricMotifs.filter((m) => m.fabricTypeId === fabricTypeId).length;
@@ -118,6 +125,9 @@ export function applySetFabricTypeActive(
   fabricTypeId: string,
   isActive: boolean
 ): ActionResult<AloraDataset> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Pengelolaan jenis bahan hanya diizinkan untuk Admin Gudang.' };
+  }
   const ft = state.fabricTypes.find((t) => t.id === fabricTypeId);
   if (!ft) return { ok: false, message: 'Jenis bahan tidak ditemukan.' };
   const nextTypes = state.fabricTypes.map((t) => (t.id === fabricTypeId ? { ...t, isActive } : t));
@@ -138,6 +148,9 @@ export function applyReceiveFabricRolls(
   actor: UserProfile | null,
   payload: ReceiveFabricRollsPayload
 ): ActionResult<{ next: AloraDataset; motif: FabricMotif; rolls: FabricRoll[] }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Penerimaan roll kain hanya diizinkan untuk Admin Gudang.' };
+  }
   const fType = state.fabricTypes.find((t) => t.id === payload.fabricTypeId);
   if (!fType) return { ok: false, message: 'Jenis bahan tidak ditemukan.' };
   if (fType.isActive === false) {
@@ -244,6 +257,9 @@ export function applyScanInFabricRolls(
   qrCodes: string[],
   rackLocation?: string
 ): ActionResult<{ next: AloraDataset; count: number }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Scan masuk roll kain hanya diizinkan untuk Admin Gudang.' };
+  }
   const normalized = Array.from(new Set(qrCodes.map(normalizeQrPayload).filter(Boolean)));
   if (normalized.length === 0) return { ok: false, message: 'Tidak ada QR roll yang di-scan.' };
   const qrSet = new Set(normalized);
@@ -288,37 +304,7 @@ export function applyCreateSuratJalanRetur(
   actor: UserProfile | null,
   params: { supplierName: string; rollIds: string[]; notes?: string }
 ): ActionResult<{ next: AloraDataset; sj: SuratJalanRetur }> {
-  if (params.rollIds.length === 0) return { ok: false, message: 'Pilih minimal 1 roll berstatus Karantina Retur.' };
-  const idSet = new Set(params.rollIds);
-  const rolls = state.fabricRolls.filter((r) => idSet.has(r.id));
-  if (rolls.some((r) => r.status !== 'karantina_retur')) {
-    return { ok: false, message: 'Hanya roll berstatus Karantina Retur yang bisa dikirim ke supplier.' };
-  }
-
-  const now = new Date().toISOString();
-  const seq = state.suratJalanReturs.length + 1;
-  const sj: SuratJalanRetur = {
-    id: `sjr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    sjNumber: `SJR-ALR-${String(seq).padStart(4, '0')}`,
-    supplierName: params.supplierName.trim() || rolls[0].supplierName,
-    status: 'dikirim_ke_supplier',
-    settlementType: 'pending',
-    settlementAmountRp: rolls.reduce((s, r) => s + r.yardReturned * r.pricePerYardRp, 0),
-    rollIds: params.rollIds,
-    notes: params.notes,
-    shippedAt: now,
-    createdAt: now,
-  };
-
-  const nextRolls = state.fabricRolls.map((r) =>
-    idSet.has(r.id) ? { ...r, status: 'dikirim_ke_supplier' as const, sjReturId: sj.id } : r
-  );
-  const log = makeAuditLog(actor, 'SURAT_JALAN_RETUR', 'surat_jalan_retur', sj.id, `Cetak ${sj.sjNumber} ke ${sj.supplierName}`);
-  return {
-    ok: true,
-    message: `Surat Jalan Retur ${sj.sjNumber} berhasil dibuat.`,
-    data: { sj, next: { ...state, fabricRolls: nextRolls, suratJalanReturs: [sj, ...state.suratJalanReturs], auditLogs: [log, ...state.auditLogs] } },
-  };
+  return applyCreateSuratJalanReturAction(state, actor, params, makeAuditLog);
 }
 
 export function applyUpdateSuratJalanStatus(
@@ -326,28 +312,5 @@ export function applyUpdateSuratJalanStatus(
   actor: UserProfile | null,
   params: { sjId: string; status: SupplierReturnStatus; settlementType?: SupplierSettlementType; settlementAmountRp?: number }
 ): ActionResult<AloraDataset> {
-  const sj = state.suratJalanReturs.find((s) => s.id === params.sjId);
-  if (!sj) return { ok: false, message: 'Surat Jalan Retur tidak ditemukan.' };
-  const now = new Date().toISOString();
-  const idSet = new Set(sj.rollIds);
-
-  const nextSjs = state.suratJalanReturs.map((s) =>
-    s.id === sj.id
-      ? {
-          ...s,
-          status: params.status,
-          settlementType: params.settlementType ?? s.settlementType,
-          settlementAmountRp: params.settlementAmountRp ?? s.settlementAmountRp,
-          settledAt: params.status === 'selesai_retur' ? now : s.settledAt,
-        }
-      : s
-  );
-  const nextRolls = state.fabricRolls.map((r) => (idSet.has(r.id) ? { ...r, status: params.status } : r));
-  const statusLabel = formatSupplierReturnStatus(params.status);
-  const log = makeAuditLog(actor, 'UPDATE_RETUR_SUPPLIER', 'surat_jalan_retur', sj.id, `Update ${sj.sjNumber} -> ${statusLabel}`);
-  return {
-    ok: true,
-    message: `Status retur ${sj.sjNumber} diperbarui menjadi ${statusLabel}.`,
-    data: { ...state, fabricRolls: nextRolls, suratJalanReturs: nextSjs, auditLogs: [log, ...state.auditLogs] },
-  };
+  return applyUpdateSuratJalanStatusAction(state, actor, params, makeAuditLog);
 }

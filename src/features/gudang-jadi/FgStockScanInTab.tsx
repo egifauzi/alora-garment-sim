@@ -19,6 +19,7 @@ import {
 interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
   canWrite: boolean;
+  canPrintQr?: boolean;
   autoOpenScanInSeq?: number;
   focusPanelSeq?: number;
   onNotify: (ok: boolean, text: string) => void;
@@ -29,6 +30,7 @@ interface FgStockScanInTabProps {
 export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   viewMode,
   canWrite,
+  canPrintQr = true,
   autoOpenScanInSeq,
   focusPanelSeq,
   onNotify,
@@ -316,6 +318,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           spkMotifs={spkMotifs}
           fabricMotifs={fabricMotifs}
           canWrite={canWrite}
+          canPrintQr={canPrintQr}
           onPrintBatch={onPrintBatch}
           onPrintUnits={onPrintUnits}
           onToggleInspect={(id) =>
@@ -336,6 +339,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           spkMotifs={spkMotifs}
           fabricMotifs={fabricMotifs}
           canWrite={canWrite}
+          canPrintQr={canPrintQr}
           onPrintBatch={onPrintBatch}
           onPrintUnits={onPrintUnits}
           onToggleInspect={(id) =>
@@ -356,21 +360,23 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         onClose={() => setInspectBatchId(null)}
       />
 
-      <ScannerModal
-        open={Boolean(scanTargetBatch)}
-        selectedLabel="Item Terpilih"
-        title={`Scan Masuk Gudang Jadi — ${scanTargetBatch?.batchQr ?? ''}`}
-        subtitle={
-          scanTargetBatch?.trackingMode === 'batch'
-            ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) ke Rak ${rackInput}`
-            : `Scan label QR polybag satuan ke Rak ${rackInput}`
-        }
-        mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
-        validateCode={validateScanInCode}
-        selectableItems={selectableScanInItems}
-        onCommitBatch={handleCommitScanIn}
-        onClose={() => setScanTargetBatch(null)}
-      />
+      {canWrite && (
+        <ScannerModal
+          open={Boolean(scanTargetBatch)}
+          selectedLabel="Item Terpilih"
+          title={`Scan Masuk Gudang Jadi — ${scanTargetBatch?.batchQr ?? ''}`}
+          subtitle={
+            scanTargetBatch?.trackingMode === 'batch'
+              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) ke Rak ${rackInput}`
+              : `Scan label QR polybag satuan ke Rak ${rackInput}`
+          }
+          mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
+          validateCode={validateScanInCode}
+          selectableItems={selectableScanInItems}
+          onCommitBatch={handleCommitScanIn}
+          onClose={() => setScanTargetBatch(null)}
+        />
+      )}
     </div>
   );
 };

@@ -13,7 +13,7 @@ import type {
   SteamEntry,
   UserProfile,
 } from '../types';
-import { normalizeQrPayload } from '../utils/formatters';
+import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -33,6 +33,9 @@ export function applyRecordQcInspection(
     notes?: string;
   }
 ): ActionResult<{ next: AloraDataset; qc: QcInspection }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Pemeriksaan Final QC hanya diizinkan untuk Admin Produksi.' };
+  }
   const cleanKey = params.idempotencyKey?.trim();
   if (cleanKey && state.qcInspections.some((q) => q.idempotencyKey === cleanKey)) {
     return { ok: false, message: 'Pemeriksaan QC ini sudah tersimpan sebelumnya (cegah simpan ganda).' };
@@ -277,6 +280,9 @@ export function applyRecordSteamHandover(
     rackLocation?: string;
   }
 ): ActionResult<{ next: AloraDataset; batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Serah terima uap hanya diizinkan untuk Admin Produksi.' };
+  }
   const sm = state.spkMotifs.find((m) => m.id === params.spkMotifId);
   if (!sm) return { ok: false, message: 'Motif SPK tidak ditemukan.' };
   const check = validateSteamInput({

@@ -156,7 +156,7 @@ describe('WS4 Paket 2 — Optional Sample Photo per-SKU, Edit Master & Storage Q
 
   it('edits master inventory item while preserving currentStock, validating duplicate SKU, and keeping Rp 0 conservation drift', () => {
     const state = createInitialAloraState();
-    const actor = state.users[0] ?? null;
+    const actor = state.users.find((u) => u.role === 'admin_inventory') ?? null;
     const target = state.inventoryItems[0];
     const other = state.inventoryItems[1];
     expect(target).toBeDefined();

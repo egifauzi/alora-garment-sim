@@ -5,7 +5,7 @@ import {
   detectOverTargetScanOut,
 } from '../features/gudang-kain/spkScanOutHelper';
 import type { ActionResult, AuditLogEntry, UserProfile } from '../types';
-import { normalizeQrPayload } from '../utils/formatters';
+import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import type { AloraDataset } from './storeTypes';
 
 export interface ScanOutRollsOptions {
@@ -27,6 +27,9 @@ export function applyScanOutRollsToSpkAction(
   ) => AuditLogEntry,
   options?: ScanOutRollsOptions
 ): ActionResult<{ next: AloraDataset; count: number }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
+    return { ok: false, message: 'Scan keluar roll ke SPK hanya diizinkan untuk Admin Gudang.' };
+  }
   const spk = state.spks.find((s) => s.id === spkId);
   if (!spk) return { ok: false, message: 'SPK tidak ditemukan.' };
   const allowedMotifs = new Set(

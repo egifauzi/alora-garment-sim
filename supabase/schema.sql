@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS public.surat_jalan_retur (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   sj_number TEXT NOT NULL UNIQUE,
   supplier_name TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'dikirim_ke_supplier' CHECK (
+  status TEXT NOT NULL DEFAULT 'karantina_retur' CHECK (
     status IN ('karantina_retur', 'dikirim_ke_supplier', 'selesai_retur')
   ),
   settlement_type TEXT CHECK (
@@ -137,7 +137,9 @@ CREATE TABLE IF NOT EXISTS public.surat_jalan_retur (
   settlement_amount_rp NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (settlement_amount_rp >= 0),
   notes TEXT,
   shipped_at TIMESTAMPTZ,
+  shipped_by TEXT,
   settled_at TIMESTAMPTZ,
+  settled_by TEXT,
   created_by UUID REFERENCES public.profiles(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -31,6 +31,9 @@ export function applyCreateMultiMotifSpk(
   actor: UserProfile | null,
   payload: CreateSpkPayload
 ): ActionResult<{ next: AloraDataset; spk: ProductionSpk }> {
+  if (!actor || !hasRoleCapability(actor, 'koordinator_produksi')) {
+    return { ok: false, message: 'Pembuatan SPK hanya diizinkan untuk Koordinator Produksi.' };
+  }
   const model = state.models.find((m) => m.id === payload.modelId);
   if (!model) return { ok: false, message: 'Master model tidak ditemukan.' };
   if (payload.motifs.length === 0) return { ok: false, message: 'Pilih minimal 1 motif kain untuk SPK.' };
@@ -74,6 +77,9 @@ export function applyFlagDefectiveRollAtCutting(
   actor: UserProfile | null,
   params: { qrCode: string; yardReturned: number; defectReason: string }
 ): ActionResult<{ next: AloraDataset; roll: FabricRoll }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Penandaan roll cacat di meja gelar hanya diizinkan untuk Admin Produksi.' };
+  }
   const qr = normalizeQrPayload(params.qrCode);
   const roll = state.fabricRolls.find((r) => r.qrCode === qr);
   if (!roll) return { ok: false, message: `QR roll ${qr} tidak ditemukan.` };
@@ -114,6 +120,9 @@ export function applySaveCuttingBreakdown(
   actor: UserProfile | null,
   params: { spkMotifId: string; sizeCutBreakdown: SizeCutBreakdown; permakMetersAdded?: number }
 ): ActionResult<AloraDataset> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Pencatatan realisasi cutting hanya diizinkan untuk Admin Produksi.' };
+  }
   const sm = state.spkMotifs.find((item) => item.id === params.spkMotifId);
   if (!sm) return { ok: false, message: 'Motif SPK tidak ditemukan.' };
   const totalCut = Object.values(params.sizeCutBreakdown).reduce((s, v) => s + Math.max(0, Math.floor(v)), 0);
@@ -174,6 +183,12 @@ export function applyWasteAndPermakHelpers(
     | { kind: 'waste_add'; weightKg: number; spkId?: string; buyerNotes?: string; notes?: string }
     | { kind: 'waste_sold'; wasteId: string; soldDate: string; soldAmountRp: number; buyerNotes?: string }
 ): ActionResult<{ next: AloraDataset; waste?: WasteLog }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return {
+      ok: false,
+      message: 'Pencatatan Cadangan Permak dan Waste/Majun hanya diizinkan untuk Admin Produksi.',
+    };
+  }
   const now = new Date().toISOString();
   if (action.kind === 'permak') {
     if (action.meters <= 0) return { ok: false, message: 'Meter cadangan permak harus > 0.' };
@@ -183,12 +198,6 @@ export function applyWasteAndPermakHelpers(
       : [...state.remnantPermakStocks, { motifId: action.motifId, balanceMeters: action.meters, updatedAt: now }];
     const tx: RemnantPermakTx = { id: `rmtx-${Date.now()}`, motifId: action.motifId, spkId: action.spkId, txType: 'in_from_cutting', meters: action.meters, notes: action.notes || 'Tambah cadangan permak', createdAt: now };
     return { ok: true, message: `Saldo Cadangan Permak bertambah ${action.meters} meter.`, data: { next: { ...state, remnantPermakStocks: nextStocks, remnantPermakTxs: [tx, ...state.remnantPermakTxs] } } };
-  }
-  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
-    return {
-      ok: false,
-      message: 'Pencatatan dan penjualan Waste/Majun hanya diizinkan untuk Admin Produksi.',
-    };
   }
   if (action.kind === 'waste_add') {
     if (action.weightKg <= 0) return { ok: false, message: 'Berat karung Waste/Majun harus > 0 Kg.' };
@@ -241,6 +250,9 @@ export function applyAssignSewingWork(
   actor: UserProfile | null,
   params: { spkMotifId: string; workerId: string; assignedPcs: number; notes?: string }
 ): ActionResult<{ next: AloraDataset; assignment: SewingAssignment }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Pembagian garapan jahit hanya diizinkan untuk Admin Produksi.' };
+  }
   const sm = state.spkMotifs.find((i) => i.id === params.spkMotifId);
   const worker = state.workers.find((w) => w.id === params.workerId);
   if (!sm || !worker) return { ok: false, message: 'Motif SPK atau penjahit tidak ditemukan.' };
@@ -271,6 +283,9 @@ export function applyTransferSewingWork(
   actor: UserProfile | null,
   params: { sourceAssignmentId: string; targetWorkerId: string; transferPcs: number; notes?: string }
 ): ActionResult<AloraDataset> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Oper garapan jahit hanya diizinkan untuk Admin Produksi.' };
+  }
   const src = state.sewingAssignments.find((s) => s.id === params.sourceAssignmentId);
   const targetWorker = state.workers.find((w) => w.id === params.targetWorkerId);
   if (!src || !targetWorker) return { ok: false, message: 'Data garapan asal atau penjahit tujuan tidak ditemukan.' };
@@ -301,6 +316,9 @@ export function applyAssignButtoning(
   actor: UserProfile | null,
   params: { spkMotifId: string; sewingAssignmentId?: string; mode: ButtoningMode; lubangWorkerId: string; pasangWorkerId: string; qtyPcs: number }
 ): ActionResult<{ next: AloraDataset; buttoning: ButtoningAssignment }> {
+  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
+    return { ok: false, message: 'Pencatatan proses kancing hanya diizinkan untuk Admin Produksi.' };
+  }
   const sm = state.spkMotifs.find((i) => i.id === params.spkMotifId);
   const spk = sm ? state.spks.find((s) => s.id === sm.spkId) : undefined;
   if (!sm || !spk) return { ok: false, message: 'SPK / Motif tidak ditemukan.' };

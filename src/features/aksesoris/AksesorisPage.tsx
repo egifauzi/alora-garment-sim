@@ -30,7 +30,11 @@ const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>([
   'opname',
 ]);
 
-export const AksesorisPage: React.FC = () => {
+export interface AksesorisPageProps {
+  initialSubTab?: AksesorisSubTab;
+}
+
+export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab }) => {
   const {
     currentUser,
     navIntent,
@@ -42,7 +46,7 @@ export const AksesorisPage: React.FC = () => {
     storageQuotaExceeded,
   } = useAloraStore();
 
-  const [subTab, setSubTab] = useState<AksesorisSubTab>('daftar_barang');
+  const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<InventoryCategory | 'ALL'>('ALL');
   const [criticalOnly, setCriticalOnly] = useState(false);
@@ -103,7 +107,7 @@ export const AksesorisPage: React.FC = () => {
     [inventoryItems, quickItemId]
   );
 
-  const showMasterTable = subTab === 'daftar_barang' || subTab === 'opname';
+  const showMasterTable = subTab === 'daftar_barang' || (subTab === 'opname' && canWrite);
 
   return (
     <div className="space-y-5">
@@ -316,11 +320,13 @@ export const AksesorisPage: React.FC = () => {
         ) : null}
       </div>
 
-      <InventoryActionModal
-        modal={modal}
-        onNotify={(ok, text) => setBanner({ ok, text })}
-        onClose={() => setModal(null)}
-      />
+      {canWrite && (
+        <InventoryActionModal
+          modal={modal}
+          onNotify={(ok, text) => setBanner({ ok, text })}
+          onClose={() => setModal(null)}
+        />
+      )}
     </div>
   );
 };

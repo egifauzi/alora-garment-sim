@@ -29,6 +29,7 @@ import {
 
 export interface TabSteamSerahTerimaProps {
   canWrite: boolean;
+  canPrintQr?: boolean;
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
@@ -52,6 +53,7 @@ const SIZE_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'X
 
 export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   canWrite,
+  canPrintQr = true,
   spks,
   spkMotifs,
   models,
@@ -354,6 +356,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
       </div>
 
       <SteamBatchHistoryCard
+        canPrintQr={canPrintQr}
         spks={spks}
         spkMotifs={spkMotifs}
         models={models}

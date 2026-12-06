@@ -11,6 +11,7 @@ import type {
 import { buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 
 export interface ButtoningTrackingTableProps {
+  canWrite?: boolean;
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   models?: MasterModel[];
@@ -21,6 +22,7 @@ export interface ButtoningTrackingTableProps {
 }
 
 export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
+  canWrite = false,
   spks,
   spkMotifs,
   models,
@@ -40,7 +42,11 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
       <div className="p-4">
         <EmptyState
           title="Belum ada pencatatan Proses Kancing."
-          description="Catat pekerjaan lubang dan pasang kancing pada panel Proses Kancing di atas."
+          description={
+            canWrite
+              ? 'Catat pekerjaan lubang dan pasang kancing pada panel Proses Kancing di atas.'
+              : 'Belum ada riwayat pekerjaan lubang dan pasang kancing yang tercatat.'
+          }
         />
       </div>
     ) : (

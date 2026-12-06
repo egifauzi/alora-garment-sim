@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Printer } from 'lucide-react';
+import { CheckCircle2, Printer, Truck } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
@@ -7,10 +7,11 @@ import type {
   SuratJalanRetur,
   UserProfile,
 } from '../../types';
-import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { formatDateWib, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import {
   SETTLEMENT_LABELS,
   SJ_RETUR_STATUS_META,
+  deriveSjReturStageInfo,
   padRollNum,
 } from './fabricUiHelpers';
 
@@ -118,9 +119,12 @@ interface SjReturMobileListProps {
   fabricRolls: FabricRoll[];
   motifMap: Map<string, FabricMotif>;
   canWrite: boolean;
+  canSettle?: boolean;
+  canPrintA4?: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
   onPrint: (sj: SuratJalanRetur) => void;
+  onShip?: (sj: SuratJalanRetur) => void;
   onSettle: (sj: SuratJalanRetur) => void;
 }
 
@@ -129,17 +133,32 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
   fabricRolls,
   motifMap,
   canWrite,
+  canSettle,
+  canPrintA4,
   showFinancials,
   currentUser,
   onPrint,
+  onShip,
   onSettle,
 }) => {
+  const resolvedCanSettle =
+    canSettle ?? hasRoleCapability(currentUser, 'admin_finance');
+  const resolvedCanPrintA4 =
+    canPrintA4 ??
+    (canWrite ||
+      hasRoleCapability(currentUser, 'owner') ||
+      resolvedCanSettle);
+
   if (suratJalans.length === 0) {
     return (
       <div className="p-4 md:hidden">
         <EmptyState
           title="Belum ada Surat Jalan Retur yang diterbitkan."
-          description="Pilih roll pada Karantina Retur untuk menerbitkan Surat Jalan Retur Supplier."
+          description={
+            canWrite
+              ? 'Pilih roll pada Karantina Retur untuk menerbitkan Surat Jalan Retur Supplier.'
+              : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
+          }
         />
       </div>
     );
@@ -152,6 +171,9 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
         const rolls = fabricRolls.filter((r) => idSet.has(r.id));
         const yards = rolls.reduce((s, r) => s + r.yardReturned, 0);
         const stMeta = SJ_RETUR_STATUS_META[sj.status];
+        const stages = deriveSjReturStageInfo(sj);
+        const showShipBtn = canWrite && sj.status === 'karantina_retur' && Boolean(onShip);
+        const showSettleBtn = resolvedCanSettle && sj.status === 'dikirim_ke_supplier';
         const uniqueMotifs: FabricMotif[] = [];
         const seenMotifIds = new Set<string>();
         for (const r of rolls) {
@@ -205,32 +227,51 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
               </span>
             </div>
 
+            <div className="flex flex-col items-start gap-1">
+              <StatusBadge label={stages.gudang.summary} tone={stages.gudang.tone} size="sm" />
+              <StatusBadge label={stages.finance.summary} tone={stages.finance.tone} size="sm" />
+            </div>
+
             {showFinancials ? (
               <div className="text-xs font-semibold tabular-nums text-alora-navy">
                 Nilai Retur: {formatRp(sj.settlementAmountRp, currentUser)}
               </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onPrint(sj)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
-              >
-                <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                <span>Surat Jalan A4</span>
-              </button>
-              {canWrite && sj.status === 'dikirim_ke_supplier' ? (
-                <button
-                  type="button"
-                  onClick={() => onSettle(sj)}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-success px-3 py-2 text-xs font-semibold text-white hover:bg-alora-success-hover"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Selesai Retur</span>
-                </button>
-              ) : null}
-            </div>
+            {(resolvedCanPrintA4 || showShipBtn || showSettleBtn) ? (
+              <div className="flex flex-wrap gap-2">
+                {resolvedCanPrintA4 ? (
+                  <button
+                    type="button"
+                    onClick={() => onPrint(sj)}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                    <span>Surat Jalan A4</span>
+                  </button>
+                ) : null}
+                {showShipBtn && onShip ? (
+                  <button
+                    type="button"
+                    onClick={() => onShip(sj)}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                  >
+                    <Truck className="h-3.5 w-3.5 text-alora-gold-light" />
+                    <span>Selesai Dikirim</span>
+                  </button>
+                ) : null}
+                {showSettleBtn ? (
+                  <button
+                    type="button"
+                    onClick={() => onSettle(sj)}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-success px-3 py-2 text-xs font-semibold text-white hover:bg-alora-success-hover"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Selesai Penyelesaian</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         );
       })}

@@ -3,7 +3,7 @@ import { FileText } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
-import { canViewFinancials, formatQty } from '../../utils/formatters';
+import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
 import {
   KarantinaDesktopTable,
   SjReturDesktopTable,
@@ -36,17 +36,23 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   } = useAloraStore();
 
   const showFinancials = canViewFinancials(currentUser);
+  const canSettle = hasRoleCapability(currentUser, 'admin_finance');
+  const canPrintSjA4 =
+    canWrite ||
+    hasRoleCapability(currentUser, 'owner') ||
+    canSettle;
 
   const [selectedRollIds, setSelectedRollIds] = useState<string[]>([]);
   const [sjNotes, setSjNotes] = useState('');
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
   const [printSj, setPrintSj] = useState<SuratJalanRetur | null>(null);
+  const [shipTarget, setShipTarget] = useState<SuratJalanRetur | null>(null);
   const [settleTarget, setSettleTarget] = useState<SuratJalanRetur | null>(null);
 
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
   const karantinaRolls = useMemo(
-    () => fabricRolls.filter((r) => r.status === 'karantina_retur'),
+    () => fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId),
     [fabricRolls]
   );
 
@@ -59,10 +65,11 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 
   useEffect(() => {
     if (printSj && !suratJalanReturs.some((s) => s.id === printSj.id)) setPrintSj(null);
+    if (shipTarget && !suratJalanReturs.some((s) => s.id === shipTarget.id)) setShipTarget(null);
     if (settleTarget && !suratJalanReturs.some((s) => s.id === settleTarget.id)) {
       setSettleTarget(null);
     }
-  }, [suratJalanReturs, printSj, settleTarget]);
+  }, [suratJalanReturs, printSj, shipTarget, settleTarget]);
 
   const selectedRolls = useMemo(
     () => karantinaRolls.filter((r) => selectedRollIds.includes(r.id)),
@@ -179,7 +186,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
           </h3>
           <p className="alora-type-caption mt-0.5">
-            Karantina -&gt; Dikirim ke Supplier -&gt; Selesai Retur
+            Karantina Retur -&gt; Tahap 1 Gudang (Selesai Dikirim) -&gt; Tahap 2 Finance (Selesai Penyelesaian) -&gt; Selesai Retur
           </p>
         </div>
 
@@ -188,9 +195,12 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           fabricRolls={fabricRolls}
           motifMap={motifMap}
           canWrite={canWrite}
+          canSettle={canSettle}
+          canPrintA4={canPrintSjA4}
           showFinancials={showFinancials}
           currentUser={currentUser}
           onPrint={setPrintSj}
+          onShip={setShipTarget}
           onSettle={setSettleTarget}
         />
 
@@ -199,49 +209,89 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           fabricRolls={fabricRolls}
           motifMap={motifMap}
           canWrite={canWrite}
+          canSettle={canSettle}
+          canPrintA4={canPrintSjA4}
           showFinancials={showFinancials}
           currentUser={currentUser}
           onPrint={setPrintSj}
+          onShip={setShipTarget}
           onSettle={setSettleTarget}
         />
       </div>
 
-      <ConfirmDialog
-        open={confirmCreateOpen}
-        title="Terbitkan & Cetak Surat Jalan Retur"
-        description="Status roll terpilih akan berubah menjadi Dikirim ke Supplier dan dokumen Surat Jalan A4 siap dicetak."
-        confirmLabel="Buat & Cetak A4"
-        details={[
-          { label: 'Tujuan Supplier', value: lockedSupplier ?? '-' },
-          { label: 'Jumlah Roll', value: `${selectedRolls.length} Roll` },
-          { label: 'Total Yard Diretur', value: formatQty(totalSelectedReturnYards, 'Yard') },
-        ]}
-        onConfirm={handleConfirmCreateSj}
-        onCancel={() => setConfirmCreateOpen(false)}
-      />
+      {canWrite && (
+        <>
+          <ConfirmDialog
+            open={confirmCreateOpen}
+            title="Terbitkan & Cetak Surat Jalan Retur"
+            description="Surat Jalan Retur akan diterbitkan pada status Karantina Retur dan siap dilanjutkan ke Tahap 1 pengiriman oleh Admin Gudang."
+            confirmLabel="Buat & Cetak A4"
+            details={[
+              { label: 'Tujuan Supplier', value: lockedSupplier ?? '-' },
+              { label: 'Jumlah Roll', value: `${selectedRolls.length} Roll` },
+              { label: 'Total Yard Diretur', value: formatQty(totalSelectedReturnYards, 'Yard') },
+            ]}
+            onConfirm={handleConfirmCreateSj}
+            onCancel={() => setConfirmCreateOpen(false)}
+          />
 
-      <SettleReturModal
-        target={settleTarget}
-        onConfirm={(settlementType) => {
-          if (!settleTarget) return;
-          const res = updateSuratJalanReturStatus({
-            sjId: settleTarget.id,
-            status: 'selesai_retur',
-            settlementType,
-          });
-          onNotify(res.ok, res.message);
-          setSettleTarget(null);
-        }}
-        onClose={() => setSettleTarget(null)}
-      />
+          <ConfirmDialog
+            open={Boolean(shipTarget)}
+            title="Konfirmasi Tahap 1 — Selesai Dikirim"
+            description="Pastikan roll fisik telah diserahkan ke ekspedisi/supplier sesuai dokumen Surat Jalan Retur."
+            confirmLabel="Tandai Selesai Dikirim"
+            details={
+              shipTarget
+                ? [
+                    { label: 'No. Surat Jalan', value: shipTarget.sjNumber },
+                    { label: 'Tujuan Supplier', value: shipTarget.supplierName },
+                    { label: 'Jumlah Roll', value: `${shipTarget.rollIds.length} Roll` },
+                    { label: 'Petugas Gudang', value: currentUser?.fullName ?? '-' },
+                  ]
+                : []
+            }
+            onConfirm={() => {
+              if (!shipTarget) return;
+              const res = updateSuratJalanReturStatus({
+                sjId: shipTarget.id,
+                status: 'dikirim_ke_supplier',
+              });
+              onNotify(res.ok, res.message);
+              setShipTarget(null);
+            }}
+            onCancel={() => setShipTarget(null)}
+          />
+        </>
+      )}
 
-      <SuratJalanReturPrintModal
-        sj={printSj}
-        rolls={printSjRolls}
-        motifMap={motifMap}
-        actorName={currentUser?.fullName}
-        onClose={() => setPrintSj(null)}
-      />
+      {canSettle && (
+        <SettleReturModal
+          target={settleTarget}
+          onConfirm={(settlementType, settlementAmountRp) => {
+            if (!settleTarget) return;
+            const res = updateSuratJalanReturStatus({
+              sjId: settleTarget.id,
+              status: 'selesai_retur',
+              settlementType,
+              settlementAmountRp,
+            });
+            onNotify(res.ok, res.message);
+            setSettleTarget(null);
+          }}
+          onClose={() => setSettleTarget(null)}
+        />
+      )}
+
+      {canPrintSjA4 && (
+        <SuratJalanReturPrintModal
+          sj={printSj}
+          rolls={printSjRolls}
+          motifMap={motifMap}
+          actorName={canWrite ? currentUser?.fullName : undefined}
+          isWarehouseActor={canWrite}
+          onClose={() => setPrintSj(null)}
+        />
+      )}
     </div>
   );
 };

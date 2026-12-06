@@ -9,6 +9,7 @@ import type {
   SupplierSettlementType,
   SuratJalanRetur,
 } from '../../types';
+import { formatDateWib } from '../../utils/formatters';
 
 export const FABRIC_STATUS_META: Record<
   FabricRollStatus,
@@ -106,4 +107,51 @@ export function describeFabricRollState(
     case 'selesai_retur':
       return `Roll ${roll.qrCode} sudah selesai diretur ke supplier${sjNumber ? ` (${sjNumber})` : ''}.`;
   }
+}
+
+export interface SjStageDetail {
+  done: boolean;
+  tone: BadgeTone;
+  summary: string;
+}
+
+export function deriveSjReturStageInfo(sj: SuratJalanRetur): {
+  gudang: SjStageDetail;
+  finance: SjStageDetail;
+} {
+  const stage1Done =
+    Boolean(sj.shippedAt) ||
+    sj.status === 'dikirim_ke_supplier' ||
+    sj.status === 'selesai_retur';
+  const stage2Done = Boolean(sj.settledAt) || sj.status === 'selesai_retur';
+
+  const gudangActor = sj.shippedBy || 'Admin Gudang';
+  const gudangDate = sj.shippedAt ? formatDateWib(sj.shippedAt, true) : null;
+  const gudang: SjStageDetail = stage1Done
+    ? {
+        done: true,
+        tone: 'success',
+        summary: `Gudang: Selesai Dikirim · ${gudangActor}${gudangDate ? ` · ${gudangDate}` : ''}`,
+      }
+    : {
+        done: false,
+        tone: 'warning',
+        summary: 'Gudang: Belum Dikirim',
+      };
+
+  const finActor = sj.settledBy || 'Admin Finance';
+  const finDate = sj.settledAt ? formatDateWib(sj.settledAt, true) : null;
+  const finance: SjStageDetail = stage2Done
+    ? {
+        done: true,
+        tone: 'success',
+        summary: `Finance: Selesai Penyelesaian · ${finActor}${finDate ? ` · ${finDate}` : ''}`,
+      }
+    : {
+        done: false,
+        tone: stage1Done ? 'warning' : 'neutral',
+        summary: 'Finance: Menunggu',
+      };
+
+  return { gudang, finance };
 }

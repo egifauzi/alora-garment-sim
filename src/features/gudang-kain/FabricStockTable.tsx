@@ -9,12 +9,7 @@ import {
 } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
-import {
-  canViewFinancials,
-  formatDateWib,
-  formatQty,
-  formatRp,
-} from '../../utils/formatters';
+import { canViewFinancials, formatDateWib, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import { FabricStockMobileCards } from './FabricStockMobileCards';
 import {
   FABRIC_STATUS_META,
@@ -24,19 +19,26 @@ import {
 
 interface FabricStockTableProps {
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
+  canPrintQr?: boolean;
+  initialMotifFilter?: string;
 }
 
 export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   onPrintRolls,
+  canPrintQr,
+  initialMotifFilter,
 }) => {
   const { currentUser, fabricTypes, fabricMotifs, fabricRolls, spks } =
     useAloraStore();
 
   const [search, setSearch] = useState('');
-  const [motifFilter, setMotifFilter] = useState('ALL');
+  const [motifFilter, setMotifFilter] = useState(initialMotifFilter ?? 'ALL');
   const [statusFilter, setStatusFilter] = useState<FabricRollStatus | 'ALL'>('ALL');
 
   const showFinancials = canViewFinancials(currentUser);
+  const resolvedCanPrintQr =
+    canPrintQr ??
+    (!currentUser || hasRoleCapability(currentUser, 'admin_gudang') || hasRoleCapability(currentUser, 'owner'));
 
   useEffect(() => {
     if (motifFilter !== 'ALL' && !fabricMotifs.some((m) => m.id === motifFilter)) {
@@ -44,18 +46,9 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     }
   }, [fabricMotifs, motifFilter]);
 
-  const typeMap = useMemo(
-    () => new Map(fabricTypes.map((t) => [t.id, t])),
-    [fabricTypes]
-  );
-  const motifMap = useMemo(
-    () => new Map(fabricMotifs.map((m) => [m.id, m])),
-    [fabricMotifs]
-  );
-  const spkMap = useMemo(
-    () => new Map(spks.map((s) => [s.id, s])),
-    [spks]
-  );
+  const typeMap = useMemo(() => new Map(fabricTypes.map((t) => [t.id, t])), [fabricTypes]);
+  const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
+  const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
 
   const motifFilterOptions = useMemo<AloraSelectOption[]>(
     () => [
@@ -176,7 +169,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                     Min {formatQty(motif.minStockYards, 'Yd')}
                   </div>
                 </div>
-                {motifActiveRolls.length > 0 ? (
+                {resolvedCanPrintQr && motifActiveRolls.length > 0 ? (
                   <button
                     type="button"
                     onClick={() => onPrintRolls(motifActiveRolls, motif)}
@@ -235,7 +228,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           </div>
 
           <div className="flex items-center justify-between gap-2 lg:justify-end">
-            {motifFilter !== 'ALL' && selectedMotifActiveRolls.length > 0 ? (
+            {resolvedCanPrintQr && motifFilter !== 'ALL' && selectedMotifActiveRolls.length > 0 ? (
               <button
                 type="button"
                 onClick={() => onPrintRolls(selectedMotifActiveRolls)}
@@ -259,6 +252,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           spkMap={spkMap}
           showFinancials={showFinancials}
           currentUser={currentUser}
+          canPrintQr={resolvedCanPrintQr}
           onPrintRoll={(roll, motif) => onPrintRolls([roll], motif)}
         />
 
@@ -275,13 +269,13 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                   <th className="py-3 px-4 text-right">Harga / Yard</th>
                 ) : null}
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Label</th>
+                {resolvedCanPrintQr ? <th className="py-3 px-4 text-right">Label</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-alora-border">
               {filteredRolls.length === 0 ? (
                 <tr>
-                  <td colSpan={showFinancials ? 7 : 6} className="p-4">
+                  <td colSpan={(showFinancials ? 6 : 5) + (resolvedCanPrintQr ? 1 : 0)} className="p-4">
                     <EmptyState
                       title="Tidak ada data roll kain sesuai filter."
                       description="Ubah kata kunci pencarian, pilihan motif, atau filter status roll untuk melihat stok lainnya."
@@ -368,16 +362,18 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                           </div>
                         ) : null}
                       </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onPrintRolls([roll], motif)}
-                          className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
-                        >
-                          <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                          <span>Cetak QR</span>
-                        </button>
-                      </td>
+                      {resolvedCanPrintQr ? (
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => onPrintRolls([roll], motif)}
+                            className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                          >
+                            <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                            <span>Cetak QR</span>
+                          </button>
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })

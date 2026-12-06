@@ -29,6 +29,7 @@ interface FgStockDesktopTableProps {
   spkMotifs?: readonly SpkMotifItem[];
   fabricMotifs?: readonly FabricMotif[];
   canWrite: boolean;
+  canPrintQr?: boolean;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
   onToggleInspect: (batchId: string) => void;
@@ -47,6 +48,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
   spkMotifs,
   fabricMotifs,
   canWrite,
+  canPrintQr = true,
   onPrintBatch,
   onPrintUnits,
   onToggleInspect,
@@ -73,7 +75,11 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
             <th className="py-3 px-4 text-right">Siap Jual / Awal</th>
             <th className="py-3 px-4">Status</th>
             <th className="py-3 px-4 text-right">
-              {canWrite ? 'Label QR & Scan Masuk' : 'Label QR & Rincian'}
+              {canWrite
+                ? 'Label QR & Scan Masuk'
+                : canPrintQr
+                  ? 'Label QR & Rincian'
+                  : 'Rincian Unit'}
             </th>
           </tr>
         </thead>
@@ -189,24 +195,30 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   <td className="py-3 px-4 text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1.5">
                       {batch.trackingMode === 'batch' ? (
-                        <button
-                          type="button"
-                          onClick={() => onPrintBatch(batch)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
-                        >
-                          <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                          <span>Cetak QR</span>
-                        </button>
-                      ) : (
-                        <>
+                        canPrintQr ? (
                           <button
                             type="button"
-                            onClick={() => onPrintUnits(batch, batchUnits)}
+                            onClick={() => onPrintBatch(batch)}
                             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                           >
                             <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                            <span>QR ({batchUnits.length})</span>
+                            <span>Cetak QR</span>
                           </button>
+                        ) : !(canWrite && needsScanIn) ? (
+                          <span className="text-xs text-[#526071]">—</span>
+                        ) : null
+                      ) : (
+                        <>
+                          {canPrintQr ? (
+                            <button
+                              type="button"
+                              onClick={() => onPrintUnits(batch, batchUnits)}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                            >
+                              <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                              <span>QR ({batchUnits.length})</span>
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => onToggleInspect(batch.id)}

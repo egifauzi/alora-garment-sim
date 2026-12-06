@@ -279,40 +279,45 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         </div>
       </div>
 
-      <ScannerModal
-        open={scanInOpen}
-        title="Scan Masuk Roll Kain ke Rak"
-        subtitle={`Lokasi rak tujuan: ${rackTarget || 'Sesuai data awal'}`}
-        mode="staged_batch"
-        selectableItems={scanInSelectableItems}
-        selectableEmptyText="Tidak ada roll kain yang menunggu Scan-In ke rak."
-        validateCode={validateScanIn}
-        onCommitBatch={handleCommitScanIn}
-        onClose={() => setScanInOpen(false)}
-      />
+      {canWrite && (
+        <>
+          <ScannerModal
+            open={scanInOpen}
+            title="Scan Masuk Roll Kain ke Rak"
+            subtitle={`Lokasi rak tujuan: ${rackTarget || 'Sesuai data awal'}`}
+            mode="staged_batch"
+            selectableItems={scanInSelectableItems}
+            selectableEmptyText="Tidak ada roll kain yang menunggu Scan-In ke rak."
+            validateCode={validateScanIn}
+            onCommitBatch={handleCommitScanIn}
+            onClose={() => setScanInOpen(false)}
+          />
 
-      <ScannerModal
-        open={scanOutOpen}
-        title={`Scan Roll Kain ke ${selectedSpk?.spkCode ?? 'SPK'}`}
-        subtitle="Scan label QR roll yang tersedia di rak sesuai motif SPK"
-        mode="staged_batch"
-        selectableItems={scanOutSelectableItems}
-        selectableEmptyText="Tidak ada roll tersedia di rak untuk motif SPK ini."
-        validateCode={validateScanOut}
-        onCommitBatch={handleCommitScanOut}
-        onClose={() => setScanOutOpen(false)}
-      />
-      <OverTargetScanOutModal
-        open={overTargetDetails.length > 0 && pendingOverTargetQrs.length > 0}
-        spkCode={selectedSpk?.spkCode ?? 'SPK'}
-        rollCount={pendingOverTargetQrs.length}
-        details={overTargetDetails}
-        onConfirm={handleConfirmOverTarget}
-        onCancel={() => {
-          setPendingOverTargetQrs([]);
-          setOverTargetDetails([]);
-        }}
-      />
+          <ScannerModal
+            open={scanOutOpen}
+            title={`Scan Roll Kain ke ${selectedSpk?.spkCode ?? 'SPK'}`}
+            subtitle="Scan label QR roll yang tersedia di rak sesuai motif SPK"
+            mode="staged_batch"
+            selectableItems={scanOutSelectableItems}
+            selectableEmptyText="Tidak ada roll tersedia di rak untuk motif SPK ini."
+            validateCode={validateScanOut}
+            onCommitBatch={handleCommitScanOut}
+            onClose={() => setScanOutOpen(false)}
+          />
+
+          <OverTargetScanOutModal
+            open={overTargetDetails.length > 0 && pendingOverTargetQrs.length > 0}
+            spkCode={selectedSpk?.spkCode ?? 'SPK'}
+            rollCount={pendingOverTargetQrs.length}
+            details={overTargetDetails}
+            onConfirm={handleConfirmOverTarget}
+            onCancel={() => {
+              setPendingOverTargetQrs([]);
+              setOverTargetDetails([]);
+            }}
+          />
+        </>
+      )}
     </div>
   );
 };

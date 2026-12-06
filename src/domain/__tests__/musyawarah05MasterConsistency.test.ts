@@ -204,35 +204,36 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
       }
     });
 
-    it('emits human-readable labels in applyUpdateSuratJalanStatus with zero snake_case leaks', () => {
+    it('emits human-readable labels in applyUpdateSuratJalanStatus across both stages with zero snake_case leaks', () => {
       const state0 = createInitialAloraState();
+      const gudang = state0.users.find((u) => u.role === 'admin_gudang')!;
       const finance = state0.users.find((u) => u.role === 'admin_finance')!;
-      const sjId = state0.suratJalanReturs[0]?.id ?? 'sjr-test-1';
-      let current: AloraDataset = state0.suratJalanReturs.length > 0
-        ? state0
-        : {
-            ...state0,
-            suratJalanReturs: [{
-              id: sjId, sjNumber: 'SJR-ALR-0001', supplierName: 'PT Tekstil Nusantara',
-              status: 'dikirim_ke_supplier', settlementType: 'pending',
-              settlementAmountRp: 500000, rollIds: [], createdAt: '2026-12-01T08:00:00.000Z',
-            }],
-          };
+      const sjId = 'sjr-test-1';
+      let current: AloraDataset = {
+        ...state0,
+        suratJalanReturs: [{
+          id: sjId, sjNumber: 'SJR-ALR-0001', supplierName: 'PT Tekstil Nusantara',
+          status: 'karantina_retur', settlementType: 'pending',
+          settlementAmountRp: 500000, rollIds: [], createdAt: '2026-12-01T08:00:00.000Z',
+        }],
+      };
 
-      const transitions: Array<[SupplierReturnStatus, string]> = [
-        ['karantina_retur', 'Karantina Retur'],
-        ['dikirim_ke_supplier', 'Dikirim ke Supplier'],
-        ['selesai_retur', 'Selesai Retur'],
-      ];
-      for (const [status, expectedLabel] of transitions) {
-        const res = applyUpdateSuratJalanStatus(current, finance, { sjId, status });
-        expect(res.ok).toBe(true);
-        expect(res.message).toContain(expectedLabel);
+      const res1 = applyUpdateSuratJalanStatus(current, gudang, { sjId, status: 'dikirim_ke_supplier' });
+      expect(res1.ok).toBe(true);
+      expect(res1.message).toContain('Dikirim ke Supplier');
+      current = res1.data!;
+
+      const res2 = applyUpdateSuratJalanStatus(current, finance, {
+        sjId, status: 'selesai_retur', settlementType: 'credit_note', settlementAmountRp: 500000,
+      });
+      expect(res2.ok).toBe(true);
+      expect(res2.message).toContain('Selesai Retur');
+
+      for (const res of [res1, res2]) {
         for (const raw of RAW_SNAKE_ENUMS) {
           expect(res.message).not.toContain(raw);
           expect(res.data!.auditLogs[0].summary).not.toContain(raw);
         }
-        current = res.data!;
       }
     });
 

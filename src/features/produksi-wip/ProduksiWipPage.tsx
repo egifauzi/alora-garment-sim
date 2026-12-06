@@ -65,6 +65,7 @@ export const ProduksiWipPage: React.FC = () => {
   } = useAloraStore();
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
+  const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
   const [subTab, setSubTab] = useState<FloorSubTab>('cutting');
   const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -290,6 +291,7 @@ export const ProduksiWipPage: React.FC = () => {
         {subTab === 'final_qc' && (
           <TabFinalQcSortir
             canWrite={canWriteFloor}
+            canPrintQr={canPrintFloorQr}
             spks={spks}
             spkMotifs={spkMotifs}
             models={models}
@@ -311,6 +313,7 @@ export const ProduksiWipPage: React.FC = () => {
         {subTab === 'steam_fg' && (
           <TabSteamSerahTerima
             canWrite={canWriteFloor}
+            canPrintQr={canPrintFloorQr}
             spks={spks}
             spkMotifs={spkMotifs}
             models={models}
@@ -335,16 +338,18 @@ export const ProduksiWipPage: React.FC = () => {
         onClose={() => setWorkerModalOpen(false)}
       />
 
-      <ThermalLabelModal
-        open={Boolean(thermalLabelItems)}
-        heading={
-          thermalLabelItems?.some((i) => i.metaRight === 'GRD-B')
-            ? 'Cetak Stiker QR Batch Grade B (50×30mm)'
-            : 'Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)'
-        }
-        items={thermalLabelItems ?? []}
-        onClose={() => setThermalLabelItems(null)}
-      />
+      {canPrintFloorQr && (
+        <ThermalLabelModal
+          open={Boolean(thermalLabelItems)}
+          heading={
+            thermalLabelItems?.some((i) => i.metaRight === 'GRD-B')
+              ? 'Cetak Stiker QR Batch Grade B (50×30mm)'
+              : 'Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)'
+          }
+          items={thermalLabelItems ?? []}
+          onClose={() => setThermalLabelItems(null)}
+        />
+      )}
     </div>
   );
 };

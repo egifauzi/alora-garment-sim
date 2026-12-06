@@ -26,6 +26,7 @@ const BATCH_STATUS_BADGE: Record<FgBatchStatus, { label: string; tone: BadgeTone
 };
 
 export interface GradeBBatchPrintCardProps {
+  canPrintQr?: boolean;
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
@@ -35,7 +36,7 @@ export interface GradeBBatchPrintCardProps {
 }
 
 export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
-  spks, spkMotifs, models, fabricMotifs, fgBatches, onPrintThermalLabels,
+  canPrintQr = true, spks, spkMotifs, models, fabricMotifs, fgBatches, onPrintThermalLabels,
 }) => {
   const rows = useMemo(
     () =>
@@ -64,9 +65,15 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
       <div className="flex items-start gap-2.5 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-alora-navy" />
         <div>
-          <h3 className="alora-type-subheading">Batch Grade B &amp; Cetak Label QR ({rows.length})</h3>
+          <h3 className="alora-type-subheading">
+            {canPrintQr
+              ? `Batch Grade B & Cetak Label QR (${rows.length})`
+              : `Batch Grade B • Obral (${rows.length})`}
+          </h3>
           <p className="mt-0.5 alora-type-caption">
-            Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B sebelum scan masuk Gudang Jadi.
+            {canPrintQr
+              ? 'Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B sebelum scan masuk Gudang Jadi.'
+              : 'Daftar batch hasil sortir Grade B (stok obral) untuk serah terima ke Gudang Jadi.'}
           </p>
         </div>
       </div>
@@ -75,7 +82,11 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
         <div className="p-4">
           <EmptyState
             title="Belum ada batch Grade B tercatat."
-            description="Batch Grade B dari hasil sortir Final QC akan tampil di sini untuk cetak stiker QR 50×30mm sebelum scan masuk Gudang Jadi."
+            description={
+              canPrintQr
+                ? 'Batch Grade B dari hasil sortir Final QC akan tampil di sini untuk cetak stiker QR 50×30mm sebelum scan masuk Gudang Jadi.'
+                : 'Batch Grade B dari hasil sortir Final QC akan tampil pada daftar pantauan ini.'
+            }
           />
         </div>
       ) : (
@@ -103,15 +114,17 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                     <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
                     <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
                   </div>
-                  <button type="button" onClick={() => handlePrint(batch)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-                    <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
-                  </button>
+                  {canPrintQr && (
+                    <button type="button" onClick={() => handlePrint(batch)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                      <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Daftar batch Grade B siap cetak QR">
+          <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label={canPrintQr ? 'Daftar batch Grade B siap cetak QR' : 'Daftar batch Grade B'}>
             <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead>
                 <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
@@ -120,7 +133,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                   <th scope="col" className="px-4 py-2.5">Model &amp; Motif</th>
                   <th scope="col" className="px-4 py-2.5">Grade &amp; Status</th>
                   <th scope="col" className="px-4 py-2.5 text-right">Jumlah</th>
-                  <th scope="col" className="px-4 py-2.5 text-right">Stiker QR</th>
+                  {canPrintQr && <th scope="col" className="px-4 py-2.5 text-right">Stiker QR</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-alora-border">
@@ -149,11 +162,13 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-right font-bold text-[#14171A]">{formatQty(batch.initialPcs, 'Pcs')}</td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button type="button" onClick={() => handlePrint(batch)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light">
-                        <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
-                      </button>
-                    </td>
+                    {canPrintQr && (
+                      <td className="px-4 py-2.5 text-right">
+                        <button type="button" onClick={() => handlePrint(batch)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                          <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
