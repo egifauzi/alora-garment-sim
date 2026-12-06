@@ -113,13 +113,13 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           >
             <AloraLogo variant="navy" size="sm" showWordmark={false} />
             <div className="min-w-0">
-              <div className="font-editorial truncate text-base font-bold leading-none text-alora-linen sm:text-[22px]">
+              <div className="font-display truncate text-base font-bold leading-none tracking-[-0.02em] text-alora-linen sm:text-xl">
                 {companySettings.companyName}
               </div>
-              <div className="mt-1 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-alora-gold-light md:hidden">
+              <div className="mt-1 truncate text-xs font-medium tracking-[0.01em] text-alora-gold-light md:hidden">
                 {roleSpec.shortBadge}
               </div>
-              <div className="mt-1 hidden truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-alora-gold-light md:block">
+              <div className="mt-1 hidden truncate text-xs font-medium tracking-[0.02em] text-alora-gold-light md:block">
                 Inventory &amp; Production System
               </div>
             </div>
@@ -164,7 +164,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 <div className="text-xs font-semibold leading-none text-alora-linen">
                   {currentUser.fullName}
                 </div>
-                <div className="mt-1 text-[10px] leading-none text-slate-300">
+                <div className="mt-1 text-xs leading-none text-slate-300">
                   {roleSpec.label}
                 </div>
               </div>
@@ -212,7 +212,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                     <span>{tab.label}</span>
                     {badgeCount > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${
+                        className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
                           isActive
                             ? 'bg-alora-gold text-alora-navy-dark'
                             : 'bg-alora-danger-badge text-alora-danger-ink'
@@ -232,18 +232,18 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           </div>
 
           <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
-            <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 font-mono text-[11px] font-semibold leading-none text-alora-navy">
+            <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none tabular-nums text-alora-navy">
               {currentUser.extraCapabilities.length > 0
                 ? `${roleSpec.shortBadge} +${currentUser.extraCapabilities.length}`
                 : roleSpec.shortBadge}
             </span>
             {roleSpec.canViewFinancials ? (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-[11px] font-semibold leading-none text-alora-success-ink">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold leading-none text-alora-success-ink">
                 <ShieldCheck className="h-3 w-3 text-alora-success" />
                 <span>Akses Finansial</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-[11px] font-semibold leading-none text-alora-gold-ink">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold leading-none text-alora-gold-ink">
                 <Lock className="h-3 w-3" />
                 <span>Mode Operasional</span>
               </span>

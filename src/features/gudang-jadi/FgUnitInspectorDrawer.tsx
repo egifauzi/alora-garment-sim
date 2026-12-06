@@ -164,7 +164,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
                   <div className="font-mono font-bold text-[#14171A]">
                     {unit.unitQr}
                   </div>
-                  <div className="text-[11px] text-[#334155]">
+                  <div className="text-xs text-[#334155]">
                     Ukuran {unit.sizeLabel}
                   </div>
                 </div>

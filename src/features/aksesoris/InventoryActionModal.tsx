@@ -331,7 +331,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
           isMasterForm
             ? [
                 { label: 'Kode & Nama', value: `${skuCode} — ${itemName}` },
-                { label: 'Kategori / Satuan', value: `${category.toUpperCase()} / ${unit}` },
+                { label: 'Kategori / Satuan', value: `${category.charAt(0).toUpperCase()}${category.slice(1)} / ${unit}` },
                 { label: 'Stok Minimum', value: `${minStock} ${unit}` },
                 {
                   label: 'Foto Sampel',

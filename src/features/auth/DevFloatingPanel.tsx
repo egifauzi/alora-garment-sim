@@ -45,7 +45,7 @@ export const DevFloatingPanel: React.FC = () => {
                   <div className="text-xs font-bold tracking-wide text-alora-linen">
                     Panel Kendali DEV
                   </div>
-                  <div className="text-[10px] text-slate-300">
+                  <div className="text-xs text-slate-300">
                     Aktif: {currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-'}
                   </div>
                 </div>
@@ -62,7 +62,7 @@ export const DevFloatingPanel: React.FC = () => {
 
             <div className="space-y-4 p-4 text-xs">
               <div>
-                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-alora-gold-light">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
                   <Users className="h-3.5 w-3.5" />
                   <span>Pindah Peran Cepat</span>
                 </div>
@@ -74,7 +74,7 @@ export const DevFloatingPanel: React.FC = () => {
                         key={role}
                         type="button"
                         onClick={() => devSwitchRole(role)}
-                        className={`min-h-10 rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors ${
+                        className={`min-h-10 rounded-xl border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
                           isCurrent
                             ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
                             : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
@@ -124,7 +124,7 @@ export const DevFloatingPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-2 font-mono text-[11px] font-bold tracking-wider text-alora-gold-light shadow-lg hover:bg-alora-navy-light"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-2 text-xs font-bold tracking-wide text-alora-gold-light shadow-lg hover:bg-alora-navy-light"
           >
             <Terminal className="h-3.5 w-3.5" />
             <span>DEV</span>

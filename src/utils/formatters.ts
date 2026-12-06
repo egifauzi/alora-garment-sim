@@ -12,7 +12,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   owner: {
     role: 'owner',
     label: 'Owner (Pak Salas)',
-    shortBadge: 'OWNER',
+    shortBadge: 'Owner',
     canViewFinancials: true,
     canEditTariffs: true,
     canManagePayroll: true,
@@ -37,7 +37,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   admin_finance: {
     role: 'admin_finance',
     label: 'Admin Finance',
-    shortBadge: 'FINANCE',
+    shortBadge: 'Finance',
     canViewFinancials: true,
     canEditTariffs: true,
     canManagePayroll: true,
@@ -57,7 +57,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   koordinator_produksi: {
     role: 'koordinator_produksi',
     label: 'Koordinator Produksi (Pak Amin)',
-    shortBadge: 'KOORD PROD',
+    shortBadge: 'Koord. Produksi',
     canViewFinancials: false,
     canEditTariffs: false,
     canManagePayroll: false,
@@ -79,7 +79,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   admin_gudang: {
     role: 'admin_gudang',
     label: 'Admin Gudang',
-    shortBadge: 'GUDANG',
+    shortBadge: 'Gudang',
     canViewFinancials: false,
     canEditTariffs: false,
     canManagePayroll: false,
@@ -94,7 +94,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   admin_produksi: {
     role: 'admin_produksi',
     label: 'Admin Produksi',
-    shortBadge: 'PRODUKSI',
+    shortBadge: 'Produksi',
     canViewFinancials: false,
     canEditTariffs: false,
     canManagePayroll: false,
@@ -109,7 +109,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   admin_inventory: {
     role: 'admin_inventory',
     label: 'Admin Inventory Aksesoris',
-    shortBadge: 'INVENTORY',
+    shortBadge: 'Inventory',
     canViewFinancials: false,
     canEditTariffs: false,
     canManagePayroll: false,

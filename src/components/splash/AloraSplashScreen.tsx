@@ -116,7 +116,7 @@ function stopAtSettledFrame(handle: LottieHandle | null): void {
 }
 
 export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
-  subtitle = 'ATELIER & MANUFACTURING SYSTEM',
+  subtitle = 'Atelier & Manufacturing System',
   durationMs = 2350,
   oncePerSession = true,
   replayTrigger = 0,
@@ -346,14 +346,14 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
           className="alora-glass-dark flex flex-col items-center rounded-2xl px-6 py-4 text-center"
         >
           <h1
-            className={`font-editorial text-2xl font-bold tracking-[0.24em] text-[#F5EFE6] sm:text-3xl ${
+            className={`font-editorial text-[2rem] font-semibold tracking-[0.24em] text-[#F5EFE6] sm:text-4xl ${
               reducedMotion ? '' : 'alora-splash-wordmark'
             }`}
           >
             ALORA GARMENT
           </h1>
           <p
-            className={`mt-1.5 font-mono text-[10px] font-medium tracking-[0.26em] text-[#E6DEC8] uppercase sm:text-[11px] ${
+            className={`mt-1.5 font-sans text-xs font-medium tracking-[0.04em] text-[#E6DEC8] ${
               reducedMotion ? '' : 'alora-splash-subtitle'
             }`}
           >

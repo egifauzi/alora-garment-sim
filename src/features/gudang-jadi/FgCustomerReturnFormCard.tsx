@@ -198,20 +198,21 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                   <div className="truncate text-xs font-bold text-[#14171A]">
                     {selModel?.modelName ?? selectedBatch.spkId}
                   </div>
-                  <div className="truncate text-[11px] text-[#334155]">
-                    {selectedBatch.batchQr} • {selSpk?.spkCode ?? '-'} •{' '}
+                  <div className="truncate text-xs text-[#334155]">
+                    <span className="font-mono">{selectedBatch.batchQr}</span> •{' '}
+                    <span className="font-mono">{selSpk?.spkCode ?? '-'}</span> •{' '}
                     {selMotif
                       ? `${selMotif.motifName} (${selMotif.colorVariant})`
                       : selectedBatch.spkMotifId}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+              <div className="flex items-center gap-2 text-xs tabular-nums">
                 <StatusBadge
                   label={`Grade ${selectedBatch.grade}`}
                   tone={selectedBatch.grade === 'A' ? 'navy' : 'warning'}
                 />
-                <span className="font-extrabold text-alora-navy">
+                <span className="font-bold text-alora-navy">
                   Terkirim {selectedBatch.shippedPcs} Pcs
                 </span>
               </div>

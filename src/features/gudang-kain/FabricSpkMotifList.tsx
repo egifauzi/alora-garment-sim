@@ -41,8 +41,8 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
             <div className="truncate font-semibold text-[#14171A]">
               {selectedModel.modelName}
             </div>
-            <div className="font-mono text-[11px] text-[#334155]">
-              {selectedSpk.spkCode} • {selectedModel.modelCode}
+            <div className="text-xs text-[#334155]">
+              <span className="font-mono">{selectedSpk.spkCode}</span> • <span className="font-mono">{selectedModel.modelCode}</span>
             </div>
           </div>
         </div>
@@ -74,25 +74,25 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
                   <div className="font-semibold text-[#14171A]">
                     {motif?.motifName ?? sm.motifId} ({motif?.colorVariant})
                   </div>
-                  <div className="font-mono text-[11px] text-[#334155]">
+                  <div className="font-mono text-xs text-[#334155]">
                     {motif?.motifCode}
                   </div>
                 </div>
               </div>
-              <div className="text-right font-mono text-xs font-bold tabular-nums text-alora-navy">
+              <div className="text-right text-xs font-bold tabular-nums text-alora-navy">
                 Keluar {issuedCount} / Target {sm.targetRolls} Roll
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <StatusBadge label={status.label} tone={status.tone} />
-              <span className="font-mono text-[11px] tabular-nums text-alora-muted">
+              <span className="text-xs tabular-nums text-alora-muted">
                 {status.rackNote}
               </span>
             </div>
 
             {status.rackShortageWarning ? (
-              <div className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1 text-[11px] font-medium text-alora-warning-ink">
+              <div className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1 text-xs font-medium text-alora-warning-ink">
                 {status.rackShortageWarning}
               </div>
             ) : null}
@@ -102,9 +102,9 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
                 {readyRolls.map((r) => (
                   <span
                     key={r.id}
-                    className="rounded-lg border border-alora-border bg-alora-linen px-2 py-1 font-mono text-[11px] font-medium text-[#14171A]"
+                    className="rounded-lg border border-alora-border bg-alora-linen px-2 py-1 text-xs font-medium tabular-nums text-[#14171A]"
                   >
-                    {r.qrCode} • {r.rackLocation} ({r.yardInitial} Yd)
+                    <span className="font-mono">{r.qrCode}</span> • <span className="font-mono">{r.rackLocation}</span> ({r.yardInitial} Yd)
                   </span>
                 ))}
               </div>

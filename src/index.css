@@ -56,26 +56,27 @@
   --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
   --font-editorial: "Cormorant Garamond", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  /* 7-Role Typography Scale Tokens (MUSYAWARAH_06 C2) */
-  --text-alora-display: 1.75rem;
-  --text-alora-display--line-height: 1.15;
-  --text-alora-display--letter-spacing: -0.022em;
-  --text-alora-heading: 1.25rem;
+  /* 7-Role Typography Scale Tokens (Design Round 2 — Unified rem Scale) */
+  --text-alora-display: 2.25rem;
+  --text-alora-display--line-height: 1.12;
+  --text-alora-display--letter-spacing: -0.025em;
+  --text-alora-heading: 1.375rem;
   --text-alora-heading--line-height: 1.25;
-  --text-alora-heading--letter-spacing: -0.022em;
-  --text-alora-subheading: 0.9375rem;
-  --text-alora-subheading--line-height: 1.35;
+  --text-alora-heading--letter-spacing: -0.02em;
+  --text-alora-subheading: 1rem;
+  --text-alora-subheading--line-height: 1.3;
   --text-alora-subheading--letter-spacing: -0.015em;
-  --text-alora-body: 0.8125rem;
+  --text-alora-body: 0.875rem;
   --text-alora-body--line-height: 1.5;
   --text-alora-label: 0.75rem;
   --text-alora-label--line-height: 1.35;
-  --text-alora-label--letter-spacing: 0.005em;
+  --text-alora-label--letter-spacing: 0.01em;
   --text-alora-caption: 0.75rem;
-  --text-alora-caption--line-height: 1.45;
-  --text-alora-meta: 0.6875rem;
-  --text-alora-meta--line-height: 1.3;
-  --text-alora-meta--letter-spacing: 0.06em;
+  --text-alora-caption--line-height: 1.4;
+  --text-alora-caption--letter-spacing: 0.01em;
+  --text-alora-meta: 0.75rem;
+  --text-alora-meta--line-height: 1.4;
+  --text-alora-meta--letter-spacing: 0.01em;
 }
 
 :root {
@@ -104,6 +105,8 @@
 
   body {
     font-family: var(--font-sans);
+    font-size-adjust: from-font;
+    font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
     background-color: var(--color-alora-stone);
     color: #14171A;
   }
@@ -113,7 +116,9 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    font-size-adjust: from-font;
     letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   button {
@@ -184,6 +189,34 @@ input[type="number"]::-webkit-outer-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
+}
+
+/* ============================================================================
+   ATELIER AMBIENT CANVAS (Design Round 2 — Background Option A, F-G12 Intact)
+   ============================================================================ */
+.alora-canvas-atelier {
+  background-color: var(--color-alora-stone);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(11, 29, 58, 0.024) 1px, transparent 0),
+    radial-gradient(65% 50% at 8% 0%, rgba(11, 29, 58, 0.032), transparent 70%),
+    radial-gradient(60% 48% at 92% 0%, rgba(181, 137, 90, 0.04), transparent 70%),
+    linear-gradient(180deg, #EFECE4 0%, #EAE6DD 48%, #E6E2D8 100%);
+  background-size:
+    24px 24px,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+}
+
+@supports (background: linear-gradient(in oklab, #EFECE4, #E6E2D8)) {
+  .alora-canvas-atelier {
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(11, 29, 58, 0.024) 1px, transparent 0),
+      radial-gradient(65% 50% at 8% 0%, rgba(11, 29, 58, 0.032), transparent 70%),
+      radial-gradient(60% 48% at 92% 0%, rgba(181, 137, 90, 0.04), transparent 70%),
+      linear-gradient(180deg in oklab, #EFECE4 0%, #EAE6DD 48%, #E6E2D8 100%);
+  }
 }
 
 /* ============================================================================
@@ -362,52 +395,106 @@ input[type="number"] {
 }
 
 /* ============================================================================
-   TYPOGRAPHY HELPERS, SINGLE-LANGUAGE SUB-TABS & SELECT POPOVER (M06 C2/C4/C5)
+   TYPOGRAPHY HELPERS, SINGLE-LANGUAGE SUB-TABS & SELECT POPOVER (R2 Option 1)
    ============================================================================ */
-.alora-type-heading {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: -0.022em;
-  color: #14171A;
-}
+@layer components {
+  .alora-type-display-kpi {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.25rem);
+    line-height: 1.12;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-size-adjust: from-font;
+  }
 
-.alora-type-subheading {
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #14171A;
-}
-
-@media (min-width: 640px) {
   .alora-type-heading {
-    font-size: 1.375rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    font-size-adjust: from-font;
+    color: #14171A;
   }
 
   .alora-type-subheading {
+    font-family: var(--font-display);
     font-size: 1rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-size-adjust: from-font;
+    color: #14171A;
   }
-}
 
-.alora-type-caption {
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  line-height: 1.45;
-  font-weight: 400;
-  color: var(--color-alora-muted);
-}
+  .alora-type-kpi {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-size-adjust: from-font;
+  }
 
-.alora-type-overline {
-  font-family: var(--font-display);
-  font-size: 0.6875rem;
-  line-height: 1.3;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--color-alora-gold-ink);
+  @media (min-width: 640px) {
+    .alora-type-heading {
+      font-size: 1.375rem;
+    }
+
+    .alora-type-kpi {
+      font-size: 1.5rem;
+    }
+  }
+
+  .alora-type-body {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+    font-size-adjust: from-font;
+  }
+
+  .alora-type-table {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
+    font-size-adjust: from-font;
+  }
+
+  .alora-type-caption {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    font-weight: 400;
+    color: var(--color-alora-muted);
+  }
+
+  .alora-type-meta {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    font-weight: 500;
+    color: var(--color-alora-muted);
+  }
+
+  .alora-type-overline {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: var(--color-alora-gold-ink);
+  }
 }
 
 .alora-subtab-track {
@@ -458,12 +545,21 @@ input[type="number"] {
 
 .font-editorial {
   font-family: var(--font-editorial);
+  font-size-adjust: from-font;
   letter-spacing: -0.01em;
 }
 
 .font-display {
   font-family: var(--font-display);
+  font-size-adjust: from-font;
+  font-feature-settings: "tnum" 1;
   letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-size-adjust: from-font;
+  font-weight: 500;
 }
 
 .tabular-nums {
@@ -493,6 +589,10 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .alora-canvas-atelier {
+    background: var(--color-alora-stone) !important;
+    background-image: none !important;
+  }
   .alora-glass-dark {
     background: #0B1D3A !important;
     backdrop-filter: none !important;
@@ -510,6 +610,14 @@ input[type="number"] {
     background: rgba(6, 16, 34, 0.85) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .alora-canvas-atelier {
+    background: Canvas !important;
+    color: CanvasText !important;
+    background-image: none !important;
   }
 }
 
@@ -543,6 +651,11 @@ input[type="number"] {
     color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .alora-canvas-atelier {
+    background: #FFFFFF !important;
+    background-image: none !important;
   }
 
   .alora-surface-enter,

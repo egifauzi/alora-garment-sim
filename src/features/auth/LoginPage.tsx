@@ -41,7 +41,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+    <div className="alora-canvas-atelier flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
       <div className="alora-surface-enter mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-sm lg:grid-cols-12">
         {/* Left Brand Panel */}
         <div className="relative flex flex-col justify-between overflow-hidden bg-alora-navy p-4 text-white lg:col-span-5 lg:p-7 xl:p-10">
@@ -89,23 +89,23 @@ export const LoginPage: React.FC = () => {
                   <AloraLogo variant="navy" size="md" showWordmark={false} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-alora-gold-light sm:text-[11px] sm:tracking-[0.2em]">
+                  <p className="text-xs font-semibold tracking-[0.02em] text-alora-gold-light">
                     Inventory &amp; Production System
                   </p>
-                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-alora-linen lg:mt-1">
+                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium text-alora-linen lg:mt-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-alora-gold-light" />
                     <span>Manajemen Produksi Garmen</span>
                   </div>
                 </div>
               </div>
 
-              <h1 className="font-editorial mt-3 text-2xl font-bold leading-[1.06] text-white sm:text-3xl lg:mt-5 lg:text-4xl">
+              <h1 className="font-editorial mt-3 text-[2rem] font-semibold leading-[1.08] text-white lg:mt-5 lg:text-4xl">
                 {companySettings.companyName}
               </h1>
 
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2.5 text-xs text-alora-linen lg:mt-4 lg:pt-3.5">
                 <span>{companySettings.address}</span>
-                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-alora-gold-light">
+                <span className="inline-flex items-center gap-1.5 tabular-nums text-alora-gold-light">
                   <Phone className="h-3.5 w-3.5" />
                   {companySettings.phone}
                 </span>
@@ -118,7 +118,7 @@ export const LoginPage: React.FC = () => {
               <div className="h-px w-10 bg-alora-gold/25" />
             </div>
 
-            <ul className="hidden space-y-3.5 text-[13px] text-[#E6E2D8] lg:block">
+            <ul className="hidden space-y-3.5 text-sm text-[#E6E2D8] lg:block">
               <li className="flex items-center gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-gold/30 bg-alora-navy-light text-alora-gold-light">
                   <QrCode className="h-4 w-4" />
@@ -146,8 +146,8 @@ export const LoginPage: React.FC = () => {
             </ul>
           </div>
 
-          <div className="relative z-10 mt-8 hidden border-t border-white/12 pt-3.5 text-[11px] text-slate-300 lg:block">
-            Zona Waktu Pencatatan Buku Besar: <span className="font-mono text-alora-gold-light">Asia/Jakarta (WIB)</span>
+          <div className="relative z-10 mt-8 hidden border-t border-white/12 pt-3.5 text-xs text-slate-300 lg:block">
+            Zona Waktu Pencatatan Buku Besar: <span className="font-semibold text-alora-gold-light">Asia/Jakarta (WIB)</span>
           </div>
         </div>
 
@@ -155,8 +155,8 @@ export const LoginPage: React.FC = () => {
         <div className="flex flex-col justify-center bg-white p-5 sm:p-10 lg:col-span-7">
           <div className="mx-auto w-full max-w-md">
             <div className="border-b border-alora-border pb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-alora-gold-ink">
-                Otorisasi Akun Kerja
+              <div className="alora-type-overline">
+                Otorisasi akun kerja
               </div>
               <h2 className="font-display mt-1 text-xl font-bold text-[#14171A] sm:text-2xl">
                 Masuk ke Sistem Kerja

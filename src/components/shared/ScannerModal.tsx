@@ -166,7 +166,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" />
             <div>
               <h3 className="font-display text-sm font-semibold">{title}</h3>
-              {subtitle ? <p className="text-[11px] text-slate-300">{subtitle}</p> : null}
+              {subtitle ? <p className="text-xs text-slate-300">{subtitle}</p> : null}
             </div>
           </div>
           <button
@@ -237,7 +237,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-alora-success-ink"
+                className="flex items-center gap-1.5 px-1 text-xs font-medium text-alora-success-ink"
               >
                 <Check className="h-3.5 w-3.5 shrink-0 text-alora-success" aria-hidden="true" />
                 <span className="truncate">{feedback.text}</span>
@@ -271,7 +271,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[#14171A]">
                   {selectedLabel}{' '}
-                  <span className="font-mono font-bold tabular-nums text-alora-navy">
+                  <span className="font-bold tabular-nums text-alora-navy">
                     ({staged.length}
                     {expectedCount ? ` / ${expectedCount}` : ''})
                   </span>
@@ -283,7 +283,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                       setStaged([]);
                       setFeedback(null);
                     }}
-                    className="text-[11px] font-semibold text-alora-danger-ink hover:underline"
+                    className="text-xs font-semibold text-alora-danger-ink hover:underline"
                   >
                     Bersihkan
                   </button>
@@ -291,7 +291,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               </div>
 
               {staged.length === 0 ? (
-                <p className="mt-1.5 text-[11px] text-alora-muted">
+                <p className="mt-1.5 text-xs text-alora-muted">
                   {selectableItems !== undefined
                     ? 'Klik baris pada daftar di atas atau pindai kode QR untuk memilih.'
                     : 'Belum ada kode QR yang dipindai.'}
@@ -301,7 +301,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                   {staged.map((item) => (
                     <span
                       key={item.qrCode}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2.5 text-[11px] text-[#14171A]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2.5 text-xs text-[#14171A]"
                     >
                       <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
                       <button
@@ -335,7 +335,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               type="button"
               disabled={!canCommit}
               onClick={() => onCommitBatch(staged.map((s) => s.qrCode))}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Check className="h-4 w-4" />
               Konfirmasi Batch ({staged.length})

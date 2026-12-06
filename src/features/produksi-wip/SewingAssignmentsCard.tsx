@@ -73,7 +73,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                       <span className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</span>
                     </div>
                     <div className="text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                       <span>Net: <strong>{net} Pcs</strong></span>
                       <span className={uninspected > 0 ? 'font-bold text-alora-navy' : 'font-bold text-alora-success'}>
                         • Belum QC: {uninspected} Pcs
@@ -97,9 +97,9 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left alora-type-table">
             <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="px-4 py-2.5">Tanggal</th>
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
                 <th className="px-4 py-2.5">Penjahit / CMT</th>
@@ -121,7 +121,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
 
                 return (
                   <tr key={sa.id} className="hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(sa.assignedAt)}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-[#334155]">{formatDateWib(sa.assignedAt)}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">
                         <EntityThumbnail
@@ -131,24 +131,24 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                           size="sm"
                         />
                         <div>
-                          <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
-                          <div className="text-[11px] text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
+                          <span className="font-mono text-xs font-bold text-alora-navy">{spk?.spkCode}</span>
+                          <div className="text-xs text-[#334155]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="font-semibold text-[#14171A]">{worker?.fullName ?? sa.workerId}</div>
-                      <div className="text-[11px] text-[#334155]">
+                      <div className="text-xs text-[#334155]">
                         {worker?.mandorGroup}{sa.transferredFromId ? ' • Hasil Oper' : ''}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{sa.assignedPcs}</td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-alora-warning-ink">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">{sa.assignedPcs}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-alora-warning-ink">
                       {sa.returnedUnsewnPcs > 0 ? `-${sa.returnedUnsewnPcs}` : '0'}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{net} Pcs</td>
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{net} Pcs</td>
                     <td className="px-4 py-2.5 text-right">
-                      <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${uninspected > 0 ? 'bg-alora-linen text-alora-navy' : 'bg-alora-success-soft text-alora-success'}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${uninspected > 0 ? 'bg-alora-linen text-alora-navy' : 'bg-alora-success-soft text-alora-success'}`}>
                         {uninspected} Pcs
                       </span>
                     </td>
@@ -158,7 +158,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenTransfer(sa)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:bg-alora-linen"
+                            className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
                           >
                             <ArrowRightLeft className="h-3 w-3" /> Oper Sisa
                           </button>

@@ -125,7 +125,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
           <h2 className="alora-type-subheading">{title}</h2>
           <p className="alora-type-caption mt-0.5">{subtitle}</p>
         </div>
-        <StatusBadge label={`${groups.length} Pekerja`} tone="navy" mono />
+        <StatusBadge label={`${groups.length} Pekerja`} tone="navy" />
       </div>
 
       {groups.length === 0 ? (
@@ -156,11 +156,11 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                 </div>
 
                 <div className="flex items-center gap-3 text-xs">
-                  <span className="font-mono tabular-nums text-[#334155]">
+                  <span className="tabular-nums text-[#334155]">
                     {formatQty(worker.totalPcs, 'pcs')}
                     {isButtonSection ? ` • ${formatQty(worker.totalPoints, 'titik')}` : ''}
                   </span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-alora-navy">
+                  <span className="font-display text-sm font-bold tabular-nums text-alora-navy">
                     {formatRp(worker.netPayRp, currentUser)}
                   </span>
                 </div>
@@ -182,9 +182,9 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
 
               {/* Desktop Table */}
               <div className="hidden overflow-x-auto rounded-xl border border-alora-border md:block">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                   <thead>
-                    <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                    <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                       <th className="px-3.5 py-2.5">Tgl QC</th>
                       <th className="px-3.5 py-2.5">SPK / Model / Motif</th>
                       <th className="px-3.5 py-2.5">Peran &amp; Grade</th>
@@ -219,14 +219,14 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
 
                       return (
                         <tr key={row.id} className="transition-colors duration-150 hover:bg-alora-linen">
-                          <td className="whitespace-nowrap px-3.5 py-2.5 align-top font-mono text-[11px] tabular-nums text-[#334155]">
+                          <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-xs tabular-nums text-[#334155]">
                             {formatDateWib(row.earnedAt)}
                           </td>
                           <td className="px-3.5 py-2.5 align-top">
                             <div className="font-mono font-semibold text-[#14171A]">
                               {spk?.spkCode ?? row.spkId}
                             </div>
-                            <div className="text-[11px] text-[#334155]">
+                            <div className="text-xs text-[#334155]">
                               {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
                             </div>
                           </td>
@@ -234,16 +234,16 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                             <div className="font-medium text-[#14171A]">
                               {ROLE_CATEGORY_LABEL[row.roleCategory]}
                             </div>
-                            <div className="font-mono text-[11px] text-[#334155]">
+                            <div className="text-xs text-[#334155]">
                               Grade {row.gradeAttributed}
                             </div>
                           </td>
-                          <td className="px-3.5 py-2.5 align-top text-right font-mono tabular-nums text-[#14171A]">
+                          <td className="px-3.5 py-2.5 align-top text-right tabular-nums text-[#14171A]">
                             {isButtonSection
                               ? `${row.qtyPcs} x ${row.titikKancing} (${row.qtyPcs * row.titikKancing} ttk)`
                               : formatQty(row.qtyPcs, 'pcs')}
                           </td>
-                          <td className="px-3.5 py-2.5 align-top text-right font-mono tabular-nums">
+                          <td className="px-3.5 py-2.5 align-top text-right tabular-nums">
                             {isEditing ? (
                               <NumericInput
                                 allowEmpty
@@ -289,13 +289,13 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                                     setDraft({ ...draft, adjustmentNote: e.target.value })
                                   }
                                   placeholder="Catatan singkat"
-                                  className="min-h-9 w-36 rounded-lg border border-alora-border-strong bg-white px-2 py-1 text-[11px]"
+                                  className="min-h-9 w-36 rounded-lg border border-alora-border-strong bg-white px-2 py-1 text-xs"
                                 />
                               </div>
                             ) : (
                               <div>
                                 <div
-                                  className={`font-mono tabular-nums ${
+                                  className={`tabular-nums ${
                                     row.adjustmentRp > 0
                                       ? 'font-semibold text-alora-success'
                                       : row.adjustmentRp < 0
@@ -308,19 +308,19 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                                     : `${row.adjustmentRp > 0 ? '+' : ''}${formatRp(row.adjustmentRp, currentUser)}`}
                                 </div>
                                 {row.adjustmentRp !== 0 && row.adjustmentNote && (
-                                  <div className="text-[11px] text-[#334155]">
+                                  <div className="text-xs text-[#334155]">
                                     {row.adjustmentNote}
                                   </div>
                                 )}
                               </div>
                             )}
                           </td>
-                          <td className="px-3.5 py-2.5 align-top text-right font-mono font-bold tabular-nums text-[#14171A]">
+                          <td className="px-3.5 py-2.5 align-top text-right font-bold tabular-nums text-[#14171A]">
                             {formatRp(previewGross, currentUser)}
                           </td>
                           <td className="px-3.5 py-2.5 align-top text-right">
                             {isPaid ? (
-                              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-alora-success-ink">
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-0.5 text-xs font-semibold text-alora-success-ink">
                                 <Lock className="h-3 w-3" /> Lunas
                               </span>
                             ) : isEditing ? (
@@ -328,7 +328,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                                 <button
                                   type="button"
                                   onClick={saveEdit}
-                                  className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
+                                  className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
                                 >
                                   <Check className="h-3 w-3" /> Simpan
                                 </button>
@@ -345,7 +345,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
                               <button
                                 type="button"
                                 onClick={() => beginEdit(row)}
-                                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-navy hover:bg-alora-linen"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                               >
                                 <Edit3 className="h-3 w-3" /> Tarif / Koreksi
                               </button>

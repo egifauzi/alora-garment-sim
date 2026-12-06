@@ -59,7 +59,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
       className="alora-surface-enter grid items-end gap-3 rounded-xl border border-alora-border bg-alora-linen p-4 sm:grid-cols-2 lg:grid-cols-6"
     >
       <div>
-        <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
           Kode Pekerja
         </label>
         <input
@@ -75,7 +75,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         />
       </div>
       <div className="sm:col-span-2">
-        <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
           Nama Lengkap / Mitra CMT
         </label>
         <input
@@ -88,7 +88,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         />
       </div>
       <div>
-        <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
           Kategori Pekerja
         </label>
         <AloraSelect
@@ -109,7 +109,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         </AloraSelect>
       </div>
       <div>
-        <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+        <label className="mb-1 block text-xs font-semibold text-[#14171A]">
           Blok / Mandor
         </label>
         <input
@@ -154,7 +154,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
             </p>
           </div>
         </div>
-        <StatusBadge label={`${payrollRuns.length} Dokumen Lunas`} tone="neutral" mono />
+        <StatusBadge label={`${payrollRuns.length} Dokumen Lunas`} tone="neutral" />
       </div>
 
       {payrollRuns.length === 0 ? (
@@ -174,17 +174,17 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-mono font-bold text-alora-navy">{run.runCode}</div>
-                    <div className="font-mono text-[11px] text-[#334155]">
+                    <div className="text-xs tabular-nums text-[#334155]">
                       {run.startDate} s/d {run.endDate}
                     </div>
                   </div>
-                  <span className="font-mono text-sm font-bold tabular-nums text-alora-success-ink">
+                  <span className="text-sm font-bold tabular-nums text-alora-success-ink">
                     {formatRp(run.grandTotalRp, currentUser)}
                   </span>
                 </div>
-                {run.notes && <div className="text-[11px] text-[#334155]">{run.notes}</div>}
+                {run.notes && <div className="text-xs text-[#334155]">{run.notes}</div>}
                 <div className="flex items-center justify-between border-t border-alora-border pt-2">
-                  <span className="text-[11px] text-[#334155]">
+                  <span className="text-xs tabular-nums text-[#334155]">
                     {run.paidBy} • {formatDateWib(run.paidAt, true)}
                   </span>
                   <button
@@ -201,9 +201,9 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
 
           {/* Desktop Table */}
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Kode Dokumen</th>
                   <th className="px-4 py-2.5">Rentang Tanggal (WIB)</th>
                   <th className="px-4 py-2.5 text-right">Sub-Total Jahit</th>
@@ -216,37 +216,37 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
               <tbody className="divide-y divide-alora-border">
                 {payrollRuns.map((run) => (
                   <tr key={run.id} className="transition-colors duration-150 hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 font-mono font-bold text-[#14171A]">
-                      {run.runCode}
+                    <td className="px-4 py-2.5">
+                      <span className="font-mono font-bold text-[#14171A]">{run.runCode}</span>
                       {run.notes && (
-                        <div className="font-sans text-[11px] font-normal text-[#334155]">
+                        <div className="text-xs font-normal text-[#334155]">
                           {run.notes}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">
+                    <td className="px-4 py-2.5 tabular-nums text-[#334155]">
                       {run.startDate} s/d {run.endDate}
                     </td>
                     <td
-                      className={`px-4 py-2.5 text-right font-mono tabular-nums ${
+                      className={`px-4 py-2.5 text-right tabular-nums ${
                         run.totalTailorRp === 0 ? 'text-[#526071]' : 'text-[#334155]'
                       }`}
                     >
                       {formatRp(run.totalTailorRp, currentUser)}
                     </td>
                     <td
-                      className={`px-4 py-2.5 text-right font-mono tabular-nums ${
+                      className={`px-4 py-2.5 text-right tabular-nums ${
                         run.totalButtonRp === 0 ? 'text-[#526071]' : 'text-[#334155]'
                       }`}
                     >
                       {formatRp(run.totalButtonRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-success-ink">
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success-ink">
                       {formatRp(run.grandTotalRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-[11px] text-[#334155]">
+                    <td className="px-4 py-2.5 text-xs tabular-nums text-[#334155]">
                       <div>{run.paidBy}</div>
-                      <div className="font-mono">{formatDateWib(run.paidAt, true)} WIB</div>
+                      <div>{formatDateWib(run.paidAt, true)} WIB</div>
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <button

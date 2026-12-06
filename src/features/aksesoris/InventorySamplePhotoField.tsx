@@ -87,17 +87,17 @@ export const InventorySamplePhotoField: React.FC<
           <div className="text-xs font-semibold text-[#14171A]">
             Foto Sampel per-SKU (Opsional)
           </div>
-          <p className="text-[11px] leading-relaxed text-[#334155]">
+          <p className="text-xs leading-relaxed text-[#334155]">
             Cukup 1 foto per SKU untuk membedakan kancing, benang, atau label
             serupa. Otomatis dikompres ke WebP {INVENTORY_SAMPLE_MAX_DIMENSION}
             px. Kosongkan untuk ikon kategori otomatis (0 byte).
           </p>
           {sizeInfo ? (
-            <div className="font-mono text-[11px] font-semibold tabular-nums text-alora-success-ink">
+            <div className="text-xs font-semibold tabular-nums text-alora-success-ink">
               Tersimpan: {sizeInfo}
             </div>
           ) : photoUrl ? (
-            <div className="font-mono text-[11px] text-[#334155]">
+            <div className="text-xs text-[#334155]">
               {photoUrl.startsWith('http')
                 ? 'Sumber: URL Storage'
                 : 'Sumber: Foto Sampel WebP'}
@@ -148,13 +148,13 @@ export const InventorySamplePhotoField: React.FC<
       </div>
 
       {errorMsg ? (
-        <div className="rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-2 text-[11px] font-medium text-alora-danger-ink">
+        <div className="rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-2 text-xs font-medium text-alora-danger-ink">
           {errorMsg}
         </div>
       ) : null}
 
       {isNearQuota ? (
-        <div className="flex items-start gap-2 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-2 text-[11px] text-alora-warning-ink">
+        <div className="flex items-start gap-2 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-2 text-xs text-alora-warning-ink">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-warning" />
           <span>
             {storageQuotaExceeded
@@ -202,7 +202,7 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
             <HardDrive className="h-4 w-4 shrink-0" />
           </div>
           <div>
-            <div className="font-display text-[13px] font-bold text-[#14171A]">
+            <div className="font-display text-sm font-bold text-[#14171A]">
               Indikator Penyimpanan Lokal
             </div>
             <div className="alora-type-caption">
@@ -223,7 +223,7 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
               }`}
             />
           </div>
-          <span className="whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-[#14171A]">
+          <span className="whitespace-nowrap text-xs font-bold tabular-nums text-[#14171A]">
             {formatKb(quota.usedBytes)} / {formatKb(quota.quotaBytes)} •{' '}
             {quota.usagePercent}%
           </span>
@@ -247,7 +247,7 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
             <AlertTriangle className="h-4 w-4 shrink-0" />
           </div>
           <div className="min-w-0 space-y-0.5">
-            <div className="font-display text-[13px] font-bold text-[#14171A]">
+            <div className="font-display text-sm font-bold text-[#14171A]">
               {exceeded
                 ? 'Kuota Penyimpanan Lokal Penuh — Perubahan Terbaru Belum Tersimpan di Browser'
                 : isCritical

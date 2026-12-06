@@ -237,7 +237,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
             <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-xs text-[#334155] tabular-nums">
                 Total akan dibuat:{' '}
-                <strong className="font-mono text-[#14171A]">
+                <strong className="font-bold text-[#14171A]">
                   {rollYards.length} Roll ({formatQty(totalYards, 'Yard')})
                 </strong>
               </span>

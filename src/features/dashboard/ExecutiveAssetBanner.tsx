@@ -107,14 +107,14 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
 
       <div className="relative z-10 flex flex-col gap-4 border-b border-white/12 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-alora-gold/40 bg-alora-navy-light px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-alora-gold-light">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-alora-gold/40 bg-alora-navy-light px-3 py-1 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>Valuasi Real-Time • Khusus Owner &amp; Finance</span>
           </div>
-          <h2 className="font-editorial mt-2.5 text-xl font-semibold text-alora-linen sm:text-2xl">
+          <h2 className="font-display mt-2.5 text-lg font-semibold tracking-[-0.02em] text-alora-linen sm:text-xl">
             Total Nilai Aset Persediaan &amp; Produksi {p.companyName}
           </h2>
-          <div className="mt-1 break-words font-mono text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
+          <div className="alora-type-display-kpi font-display mt-1 break-words tabular-nums text-white">
             {formatRp(p.totalFactoryAssetRp, p.currentUser)}
           </div>
         </div>
@@ -137,14 +137,14 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           const canJump = p.allowedTabs.includes(pillar.targetTab);
           const inner = (
             <>
-              <div className="flex items-center justify-between text-[11px] font-semibold text-alora-linen">
+              <div className="flex items-center justify-between text-xs font-semibold text-alora-linen">
                 <span>{pillar.title}</span>
-                <span className={`font-mono tabular-nums ${pillar.shareClass}`}>{pillar.share}</span>
+                <span className={`tabular-nums ${pillar.shareClass}`}>{pillar.share}</span>
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-white">
+              <div className="font-display mt-1 text-lg font-bold tracking-[-0.02em] tabular-nums text-white">
                 {formatRp(pillar.amountRp, p.currentUser)}
               </div>
-              <div className={`mt-0.5 text-[11px] ${pillar.subClass}`}>{pillar.subtext}</div>
+              <div className={`mt-0.5 text-xs tabular-nums ${pillar.subClass}`}>{pillar.subtext}</div>
             </>
           );
           return canJump ? (
@@ -164,9 +164,9 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
         })}
       </div>
 
-      <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-3.5 text-[11px] text-slate-200">
-        <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
-          <span className="font-sans font-semibold text-alora-gold-light">Alur Unit SPK:</span>
+      <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-3.5 text-xs text-slate-200">
+        <div className="flex flex-wrap items-center gap-2 tabular-nums">
+          <span className="font-semibold text-alora-gold-light">Alur Unit SPK:</span>
           <span>{p.cutPcs} potong =</span>
           <span className="rounded bg-white/10 px-2 py-0.5">{p.preQcPcs} WIP</span>
           <span>+</span>
@@ -180,7 +180,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
         </div>
 
         {p.unitBalanced && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-alora-success-on-dark/40 bg-alora-success/20 px-2.5 py-0.5 text-[10px] font-bold text-alora-success-on-dark">
+          <span className="inline-flex items-center gap-1 rounded-full border border-alora-success-on-dark/40 bg-alora-success/20 px-2.5 py-0.5 text-xs font-bold tabular-nums text-alora-success-on-dark">
             <CheckCircle2 className="h-3 w-3" />
             <span>Unit Seimbang 100%</span>
           </span>

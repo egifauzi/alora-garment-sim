@@ -93,7 +93,7 @@ export const InventoryMasterTableCard: React.FC<
           </label>
         </div>
 
-        <span className="font-mono text-xs font-semibold tabular-nums text-[#334155]">
+        <span className="text-xs font-semibold tabular-nums text-[#334155]">
           {items.length} Barang
         </span>
       </div>
@@ -108,9 +108,9 @@ export const InventoryMasterTableCard: React.FC<
       />
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-left text-xs tabular-nums">
+        <table className="w-full border-collapse text-left alora-type-table tabular-nums">
           <thead>
-            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
               <th className="py-3 px-4">Nama &amp; Kode Barang</th>
               <th className="py-3 px-4">Kategori</th>
               <th className="py-3 px-4 text-right">Stok Saat Ini</th>
@@ -156,7 +156,7 @@ export const InventoryMasterTableCard: React.FC<
                           <div className="font-semibold text-[#14171A]">
                             {item.name}
                           </div>
-                          <div className="font-mono text-[11px] text-[#334155]">
+                          <div className="font-mono text-xs text-[#334155]">
                             {item.skuCode}
                           </div>
                         </div>
@@ -166,21 +166,21 @@ export const InventoryMasterTableCard: React.FC<
                       {CATEGORY_LABELS[item.category]}
                     </td>
                     <td
-                      className={`py-3 px-4 text-right font-mono text-sm font-extrabold ${
+                      className={`py-3 px-4 text-right text-sm font-bold tabular-nums ${
                         isCritical ? 'text-alora-danger' : 'text-[#14171A]'
                       }`}
                     >
                       {formatQty(item.currentStock, item.unit)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-[#334155]">
+                    <td className="py-3 px-4 text-right tabular-nums text-[#334155]">
                       {formatQty(item.minStock, item.unit)}
                     </td>
                     {showFinancials ? (
                       <>
-                        <td className="py-3 px-4 text-right font-mono text-[#334155]">
+                        <td className="py-3 px-4 text-right tabular-nums text-[#334155]">
                           {formatRp(item.unitPriceRp, currentUser)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-[#14171A]">
+                        <td className="py-3 px-4 text-right font-bold tabular-nums text-[#14171A]">
                           {formatRp(
                             item.currentStock * item.unitPriceRp,
                             currentUser
@@ -204,7 +204,7 @@ export const InventoryMasterTableCard: React.FC<
                                 onOpenModal({ kind: 'edit_item', item })
                               }
                               aria-label={`Edit master ${item.name}`}
-                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                             >
                               <Pencil className="h-3.5 w-3.5 text-[#334155]" />
                               <span>Edit</span>
@@ -214,7 +214,7 @@ export const InventoryMasterTableCard: React.FC<
                               onClick={() =>
                                 onOpenModal({ kind: 'tx', txType: 'opname', item })
                               }
-                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
+                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
                             >
                               <ClipboardCheck className="h-3.5 w-3.5 text-alora-gold" />
                               <span>Hitung Opname</span>
@@ -228,7 +228,7 @@ export const InventoryMasterTableCard: React.FC<
                                 onOpenModal({ kind: 'edit_item', item })
                               }
                               aria-label={`Edit master ${item.name}`}
-                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+                              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
                             >
                               <Pencil className="h-3.5 w-3.5 text-[#334155]" />
                               <span>Edit</span>
@@ -238,7 +238,7 @@ export const InventoryMasterTableCard: React.FC<
                               onClick={() =>
                                 onOpenModal({ kind: 'tx', txType: 'in', item })
                               }
-                              className="min-h-11 sm:min-h-9 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-[11px] font-semibold text-alora-success-ink hover:bg-alora-success-badge"
+                              className="min-h-11 sm:min-h-9 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge"
                             >
                               + Masuk
                             </button>
@@ -247,7 +247,7 @@ export const InventoryMasterTableCard: React.FC<
                               onClick={() =>
                                 onOpenModal({ kind: 'tx', txType: 'out', item })
                               }
-                              className="min-h-11 sm:min-h-9 rounded-lg bg-alora-navy px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
+                              className="min-h-11 sm:min-h-9 rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
                             >
                               - Keluar
                             </button>
@@ -260,7 +260,7 @@ export const InventoryMasterTableCard: React.FC<
                                   item,
                                 })
                               }
-                              className="min-h-11 sm:min-h-9 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                              className="min-h-11 sm:min-h-9 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                             >
                               Retur SPK
                             </button>

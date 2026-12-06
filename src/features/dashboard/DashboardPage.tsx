@@ -128,15 +128,15 @@ export const DashboardPage: React.FC = () => {
           </svg>
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="alora-type-overline !text-alora-gold-light">
-                Pantauan Alur Unit Lintas Divisi
+              <div className="alora-type-overline text-alora-gold-light">
+                Pantauan alur unit lintas divisi
               </div>
-              <h2 className="font-editorial mt-1 text-2xl font-bold text-alora-linen">
+              <h2 className="font-display mt-1 text-xl font-bold tracking-[-0.02em] text-alora-linen sm:text-2xl">
                 Ringkasan Produksi &amp; Persediaan Fisik
               </h2>
             </div>
             {stats.unitBalanced && (
-              <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-alora-success-on-dark">
+              <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-alora-success-on-dark">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Alur Unit Seimbang</span>
               </span>

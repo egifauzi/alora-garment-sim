@@ -123,10 +123,10 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                     />
                     <div className="min-w-0">
                       <div className="font-semibold text-[#14171A]">{m.motifName} ({m.colorVariant})</div>
-                      <div className="font-mono text-[11px] text-[#334155]">{m.motifCode}</div>
+                      <div className="font-mono text-xs text-[#334155]">{m.motifCode}</div>
                     </div>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-alora-danger-soft text-alora-danger' : 'bg-alora-success-soft text-alora-success-ink'}`}>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${bal <= 0 ? 'bg-alora-danger-soft text-alora-danger' : 'bg-alora-success-soft text-alora-success-ink'}`}>
                     {formatQty(bal, 'm')}
                   </span>
                 </div>
@@ -135,9 +135,9 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
           </div>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Kode</th>
                   <th className="px-4 py-2.5">Motif &amp; Warna</th>
                   <th className="px-4 py-2.5 text-right">Saldo</th>
@@ -148,7 +148,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   const bal = remnantPermakStocks.find((r) => r.motifId === m.id)?.balanceMeters ?? 0;
                   return (
                     <tr key={m.id} className="hover:bg-alora-linen">
-                      <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-alora-navy">{m.motifCode}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold tabular-nums text-alora-navy">{m.motifCode}</td>
                       <td className="px-4 py-2.5 text-[#14171A]">
                         <div className="flex items-center gap-2.5">
                           <EntityThumbnail
@@ -162,7 +162,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums">
+                      <td className="px-4 py-2.5 text-right font-bold tabular-nums">
                         <span className={bal <= 0 ? 'text-alora-danger' : 'text-alora-success-ink'}>{formatQty(bal, 'm')}</span>
                       </td>
                     </tr>
@@ -183,7 +183,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
         >
           <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Tambah Cadangan Permak</h3>
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Tambah Cadangan Permak</h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}

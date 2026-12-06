@@ -116,11 +116,11 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
-                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} mono />
+                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} />
                     </div>
-                    <div className="text-[#334155]">{spk?.spkCode} — {mtf?.motifName}</div>
-                    <div className="font-mono text-[11px] tabular-nums text-[#334155]">
-                      {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'} • {b.rackLocation}
+                    <div className="text-[#334155]"><span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span> — {mtf?.motifName}</div>
+                    <div className="text-xs tabular-nums text-[#334155]">
+                      {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'} • <span className="font-mono">{b.rackLocation}</span>
                     </div>
                   </div>
                 </div>
@@ -141,9 +141,9 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left alora-type-table">
             <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="px-4 py-2.5">Waktu</th>
                 <th className="px-4 py-2.5">QR Batch</th>
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
@@ -171,10 +171,10 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
 
                 return (
                   <tr key={b.id} className="hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(b.createdAt, true)}</td>
-                    <td className="px-4 py-2.5 font-mono font-bold tabular-nums text-[#14171A]">
-                      {b.batchQr}{' '}
-                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} mono />
+                    <td className="px-4 py-2.5 tabular-nums text-[#334155]">{formatDateWib(b.createdAt, true)}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
+                      <span className="font-mono text-xs font-bold">{b.batchQr}</span>{' '}
+                      <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} />
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">
@@ -188,15 +188,15 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           size="md"
                         />
                         <div>
-                          <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
+                          <span className="font-mono text-xs font-semibold text-alora-navy">{spk?.spkCode}</span>{' '}
                           <span className="text-[#14171A]">{mtf?.motifName}</span>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-[#334155]">
-                      {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} • {b.rackLocation} ({b.sizeLabel})
+                    <td className="px-4 py-2.5 text-xs text-[#334155]">
+                      {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} • <span className="font-mono font-semibold text-[#14171A]">{b.rackLocation}</span> ({b.sizeLabel})
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{b.initialPcs} Pcs</td>
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{b.initialPcs} Pcs</td>
                     <td className="px-4 py-2.5">
                       <StatusBadge
                         label={b.status === 'pending_scan_in' ? 'Menunggu Scan-In' : b.status === 'in_stock' ? 'Sudah Scan-In' : 'Habis'}
@@ -211,7 +211,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                             buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs })
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14171A] hover:bg-alora-linen"
+                        className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
                       >
                         <Printer className="h-3 w-3" /> Cetak QR
                       </button>

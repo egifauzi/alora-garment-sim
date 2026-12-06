@@ -53,7 +53,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
               <span className="alora-type-subheading">
                 {card.title}
               </span>
-              <StatusBadge label={card.metricBadge} tone="success" mono />
+              <StatusBadge label={card.metricBadge} tone="success" />
             </div>
             <p className="alora-type-caption mt-0.5">{card.detail}</p>
           </div>
@@ -68,7 +68,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
         <h2 className="alora-type-subheading">
           Prioritas Tindakan Hari Ini
         </h2>
-        <span className="font-mono text-[11px] font-medium text-alora-passive">
+        <span className="text-xs font-medium tabular-nums text-alora-passive">
           {insights.length} antrean terdeteksi
         </span>
       </div>
@@ -89,7 +89,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
                     <Icon className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                     <span>{card.category}</span>
                   </span>
-                  <StatusBadge label={card.metricBadge} tone={meta.badgeTone} mono />
+                  <StatusBadge label={card.metricBadge} tone={meta.badgeTone} />
                 </div>
 
                 <h3 className="alora-type-subheading mt-2">

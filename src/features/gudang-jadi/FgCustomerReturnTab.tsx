@@ -184,7 +184,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                         </div>
                       </div>
                     </div>
-                    <span className="font-mono text-sm font-extrabold tabular-nums text-alora-navy">
+                    <span className="text-sm font-bold tabular-nums text-alora-navy">
                       {formatQty(cr.qtyPcs, 'Pcs')}
                     </span>
                   </div>
@@ -207,9 +207,9 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
 
         {/* Desktop Table (>= 768px) */}
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs tabular-nums">
+          <table className="w-full border-collapse text-left alora-type-table tabular-nums">
             <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="py-3 px-4">Waktu Retur</th>
                 <th className="py-3 px-4">Batch &amp; SPK</th>
                 <th className="py-3 px-4">Model &amp; Motif</th>
@@ -245,14 +245,14 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
 
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen">
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
+                      <td className="py-3 px-4 text-xs tabular-nums text-[#334155]">
                         {formatDateWib(cr.returnedAt, true)}
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-mono font-bold text-[#14171A]">
                           {batch?.batchQr ?? cr.batchId}
                         </div>
-                        <div className="text-[11px] text-[#334155]">{spk?.spkCode}</div>
+                        <div className="font-mono text-xs text-[#334155]">{spk?.spkCode}</div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
@@ -269,16 +269,16 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                             <div className="font-semibold text-[#14171A]">
                               {mdl?.modelName ?? cr.spkId}
                             </div>
-                            <div className="text-[11px] text-[#334155]">
+                            <div className="text-xs text-[#334155]">
                               {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-[#14171A]">
+                      <td className="py-3 px-4 text-right text-sm font-bold tabular-nums text-[#14171A]">
                         {formatQty(cr.qtyPcs, 'Pcs')}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[#14171A]">
+                      <td className="py-3 px-4 text-[#14171A]">
                         Grade {cr.originalGrade} -&gt;{' '}
                         {cr.finalGrade ? `Grade ${cr.finalGrade}` : 'Cek QC'}
                       </td>

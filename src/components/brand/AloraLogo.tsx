@@ -15,9 +15,9 @@ export interface AloraLogoProps {
 }
 
 const SIZE_MAP = {
-  xs: { icon: 18, title: 'text-xs tracking-[0.16em]', sub: 'text-[8px] tracking-[0.26em]' },
-  sm: { icon: 28, title: 'text-sm tracking-[0.18em]', sub: 'text-[9px] tracking-[0.28em]' },
-  md: { icon: 38, title: 'text-lg tracking-[0.20em]', sub: 'text-[10px] tracking-[0.30em]' },
+  xs: { icon: 18, title: 'text-xs tracking-[0.16em]', sub: 'text-[0.5rem] tracking-[0.26em]' },
+  sm: { icon: 28, title: 'text-sm tracking-[0.18em]', sub: 'text-[0.5625rem] tracking-[0.28em]' },
+  md: { icon: 38, title: 'text-lg tracking-[0.20em]', sub: 'text-[0.625rem] tracking-[0.30em]' },
   lg: { icon: 54, title: 'text-2xl tracking-[0.22em]', sub: 'text-xs tracking-[0.34em]' },
   xl: { icon: 192, title: 'text-4xl tracking-[0.24em]', sub: 'text-sm tracking-[0.36em]' },
 } as const;
@@ -173,7 +173,7 @@ export const AloraLogo: React.FC<AloraLogoProps> = ({
 
       {showWordmark && (
         <div className={`flex flex-col leading-none ${layout === 'stacked' ? 'items-center' : ''}`}>
-          <span className={`font-editorial font-bold uppercase ${dim.title} ${wordmarkMain}`}>
+          <span className={`font-editorial font-semibold uppercase ${dim.title} ${wordmarkMain}`}>
             ALORA
           </span>
           <span className={`font-display mt-1 font-bold uppercase ${dim.sub} ${wordmarkSub}`}>

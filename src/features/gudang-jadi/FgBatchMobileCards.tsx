@@ -137,33 +137,33 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                 }
                 tone={batch.trackingMode === 'per_pcs' ? 'gold' : 'neutral'}
               />
-              <span className="rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 font-mono text-[11px] font-semibold text-[#14171A]">
-                Ukuran {batch.sizeLabel} • {batch.rackLocation}
+              <span className="rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-semibold text-[#14171A]">
+                Ukuran {batch.sizeLabel} • <span className="font-mono">{batch.rackLocation}</span>
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center text-xs tabular-nums">
               <div>
-                <div className="text-[10px] text-[#334155]">Awal</div>
-                <div className="font-mono font-semibold text-[#334155]">
+                <div className="text-xs text-[#334155]">Awal</div>
+                <div className="font-semibold tabular-nums text-[#334155]">
                   {formatQty(batch.initialPcs)}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-[#334155]">Siap Jual</div>
-                <div className="font-mono text-sm font-extrabold text-alora-navy">
+                <div className="text-xs text-[#334155]">Siap Jual</div>
+                <div className="text-sm font-bold tabular-nums text-alora-navy">
                   {formatQty(batch.inStockPcs, 'Pcs')}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-[#334155]">Terkirim</div>
-                <div className="font-mono font-semibold text-[#334155]">
+                <div className="text-xs text-[#334155]">Terkirim</div>
+                <div className="font-semibold tabular-nums text-[#334155]">
                   {formatQty(batch.shippedPcs)}
                 </div>
               </div>
             </div>
 
-            <div className="text-[11px] text-[#334155]">
+            <div className="text-xs tabular-nums text-[#334155]">
               Dibuat {formatDateWib(batch.createdAt)}
             </div>
 

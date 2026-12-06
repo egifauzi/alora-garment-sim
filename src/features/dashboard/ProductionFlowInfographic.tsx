@@ -65,7 +65,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
           <div className="alora-type-overline">
-            Alur Produksi 5 Tahap
+            Alur produksi 5 tahap
           </div>
           <h2 className="alora-type-subheading mt-0.5">
             Peta Pergerakan Fisik Bahan hingga Barang Jadi
@@ -87,19 +87,19 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
             const cardInner = (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-alora-gold-ink">
-                    TAHAP {stage.stepNum}
+                  <span className="text-xs font-semibold tabular-nums text-alora-gold-ink">
+                    Tahap {stage.stepNum}
                   </span>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light sm:h-9 sm:w-9">
                     <Icon className="h-4 w-4" />
                   </span>
                 </div>
                 <div className="mt-2 text-xs font-bold text-[#14171A] sm:mt-2.5">{stage.label}</div>
-                <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#14171A] sm:text-xl">
+                <div className="font-display mt-1 text-lg font-bold tracking-[-0.02em] tabular-nums text-[#14171A] sm:text-xl">
                   {stage.value}
-                  <span className="text-xs font-semibold text-alora-muted">{stage.suffix}</span>
+                  <span className="font-sans text-xs font-semibold text-alora-muted">{stage.suffix}</span>
                 </div>
-                <div className="mt-1 text-[11px] leading-snug text-alora-muted sm:mt-1.5">
+                <div className="mt-1 text-xs leading-snug tabular-nums text-alora-muted sm:mt-1.5">
                   {stage.sublabel}
                 </div>
               </>

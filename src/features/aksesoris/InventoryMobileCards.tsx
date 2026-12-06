@@ -77,8 +77,8 @@ export const InventoryItemsMobileCards: React.FC<
                   size="md"
                 />
                 <div className="min-w-0">
-                  <div className="font-mono text-xs font-bold text-[#334155]">
-                    {item.skuCode} • {CATEGORY_LABELS[item.category]}
+                  <div className="text-xs font-bold text-[#334155]">
+                    <span className="font-mono">{item.skuCode}</span> • {CATEGORY_LABELS[item.category]}
                   </div>
                   <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
                     {item.name}
@@ -93,9 +93,9 @@ export const InventoryItemsMobileCards: React.FC<
 
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">
               <div>
-                <div className="text-[11px] text-[#334155]">Stok Saat Ini</div>
+                <div className="text-xs text-[#334155]">Stok Saat Ini</div>
                 <div
-                  className={`font-mono text-sm font-extrabold ${
+                  className={`text-sm font-bold tabular-nums ${
                     isCritical ? 'text-alora-danger' : 'text-alora-navy'
                   }`}
                 >
@@ -103,17 +103,17 @@ export const InventoryItemsMobileCards: React.FC<
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#334155]">Batas Minimum</div>
-                <div className="font-mono text-sm font-semibold text-[#334155]">
+                <div className="text-xs text-[#334155]">Batas Minimum</div>
+                <div className="text-sm font-semibold tabular-nums text-[#334155]">
                   {formatQty(item.minStock, item.unit)}
                 </div>
               </div>
               {showFinancials ? (
-                <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-[11px]">
+                <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-xs tabular-nums">
                   <span className="text-[#334155]">
                     {formatRp(item.unitPriceRp, currentUser)} / {item.unit}
                   </span>
-                  <span className="font-mono font-bold text-[#14171A]">
+                  <span className="font-bold tabular-nums text-[#14171A]">
                     Total {formatRp(item.currentStock * item.unitPriceRp, currentUser)}
                   </span>
                 </div>
@@ -149,7 +149,7 @@ export const InventoryItemsMobileCards: React.FC<
                       onClick={() =>
                         onOpenModal({ kind: 'tx', txType: 'in', item })
                       }
-                      className="min-h-11 whitespace-nowrap rounded-xl border border-alora-success-border bg-alora-success-soft px-1.5 py-2 text-[11px] font-semibold text-alora-success-ink sm:text-xs"
+                      className="min-h-11 whitespace-nowrap rounded-xl border border-alora-success-border bg-alora-success-soft px-1.5 py-2 text-xs font-semibold text-alora-success-ink"
                     >
                       + Masuk
                     </button>
@@ -158,7 +158,7 @@ export const InventoryItemsMobileCards: React.FC<
                       onClick={() =>
                         onOpenModal({ kind: 'tx', txType: 'out', item })
                       }
-                      className="min-h-11 whitespace-nowrap rounded-xl bg-alora-navy px-1.5 py-2 text-[11px] font-semibold text-white sm:text-xs"
+                      className="min-h-11 whitespace-nowrap rounded-xl bg-alora-navy px-1.5 py-2 text-xs font-semibold text-white"
                     >
                       - Keluar
                     </button>
@@ -171,7 +171,7 @@ export const InventoryItemsMobileCards: React.FC<
                           item,
                         })
                       }
-                      className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-1.5 py-2 text-[11px] font-semibold text-[#14171A] sm:text-xs"
+                      className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-1.5 py-2 text-xs font-semibold text-[#14171A]"
                     >
                       Retur SPK
                     </button>
@@ -252,13 +252,13 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                   <div className="text-sm font-bold text-[#14171A]">
                     {item?.name ?? tx.itemId}
                   </div>
-                  <div className="font-mono text-[11px] text-[#334155]">
-                    {item?.skuCode} • {formatDateWib(tx.createdAt, true)}
+                  <div className="text-xs tabular-nums text-[#334155]">
+                    <span className="font-mono">{item?.skuCode}</span> • {formatDateWib(tx.createdAt, true)}
                   </div>
                 </div>
               </div>
               <span
-                className={`font-mono text-sm font-extrabold tabular-nums ${
+                className={`text-sm font-bold tabular-nums ${
                   tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
                     ? 'text-alora-danger'
                     : 'text-alora-success-ink'
@@ -279,11 +279,11 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                     mono
                   />
                 ) : (
-                  <span className="text-[11px] text-[#334155]">Umum Lantai</span>
+                  <span className="text-xs text-[#334155]">Umum Lantai</span>
                 )}
               </div>
               {showFinancials ? (
-                <span className="font-mono font-semibold text-[#14171A]">
+                <span className="font-semibold tabular-nums text-[#14171A]">
                   {formatRp(tx.unitPriceRp, currentUser)}
                 </span>
               ) : null}

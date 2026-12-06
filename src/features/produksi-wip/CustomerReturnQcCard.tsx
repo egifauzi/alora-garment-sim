@@ -62,7 +62,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
           <h3 className="alora-type-subheading">Antrean QC Retur Pelanggan</h3>
         </div>
         {pendingCount > 0 && (
-          <span className="rounded-full bg-alora-warning px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+          <span className="rounded-full bg-alora-warning px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
             {pendingCount} Menunggu
           </span>
         )}
@@ -113,13 +113,13 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                           {mdl?.modelName ?? cr.spkId}
                         </div>
                         {mtf ? (
-                          <div className="text-[11px] text-[#334155]">
+                          <div className="text-xs text-[#334155]">
                             {mtf.motifName} ({mtf.colorVariant})
                           </div>
                         ) : null}
                       </div>
                     </div>
-                    <span className="shrink-0 font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</span>
+                    <span className="shrink-0 font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</span>
                   </div>
                   <div className="text-[#334155]">{cr.reason}</div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -153,9 +153,9 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
           </div>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Tanggal</th>
                   <th className="px-4 py-2.5">Batch &amp; SPK</th>
                   <th className="px-4 py-2.5">Alasan</th>
@@ -182,7 +182,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                     : undefined;
                   return (
                     <tr key={cr.id} className="hover:bg-alora-linen">
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(cr.returnedAt)}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[#334155]">{formatDateWib(cr.returnedAt)}</td>
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <EntityThumbnail
@@ -195,10 +195,10 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <div className="font-mono font-semibold text-[#14171A]">
+                            <div className="font-mono text-xs font-semibold text-[#14171A]">
                               {batch?.batchQr ?? cr.batchId} <span className="text-[#334155]">({spk?.spkCode})</span>
                             </div>
-                            <div className="text-[11px] text-[#334155]">
+                            <div className="text-xs text-[#334155]">
                               {mdl?.modelName ?? cr.spkId}
                               {mtf ? ` • ${mtf.motifName}` : ''}
                             </div>
@@ -206,8 +206,8 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-[#14171A]">{cr.reason}</td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</td>
-                      <td className="px-4 py-2.5"><StatusBadge label={`Grade ${cr.originalGrade}`} tone="navy" mono /></td>
+                      <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{cr.qtyPcs} Pcs</td>
+                      <td className="px-4 py-2.5"><StatusBadge label={`Grade ${cr.originalGrade}`} tone="navy" /></td>
                       <td className="px-4 py-2.5">
                         {cr.status === 'pending_qc' ? (
                           <StatusBadge label="Menunggu QC" tone="warning" />
@@ -222,20 +222,20 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setPendingDecision({ ret: cr, finalGrade: 'A' })}
-                                className="rounded-lg bg-alora-success px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-alora-success-hover"
+                                className="rounded-lg bg-alora-success px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-success-hover"
                               >
                                 Layak Grade A
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setPendingDecision({ ret: cr, finalGrade: 'B' })}
-                                className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-danger hover:bg-alora-danger-soft"
+                                className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft"
                               >
                                 Turun Grade B
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#526071]">Selesai</span>
+                            <span className="text-xs text-[#526071]">Selesai</span>
                           )}
                         </td>
                       )}

@@ -76,8 +76,8 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                   size="sm"
                 />
                 <div>
-                  <div className="font-mono text-xs font-bold text-[#14171A]">
-                    {roll.qrCode} • {padRollNum(roll.rollNumber)}
+                  <div className="text-xs font-bold text-[#14171A]">
+                    <span className="font-mono">{roll.qrCode}</span> • <span className="tabular-nums">{padRollNum(roll.rollNumber)}</span>
                   </div>
                   <div className="text-sm font-bold text-[#14171A]">
                     {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
@@ -85,13 +85,13 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                   <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                 </div>
               </label>
-              <span className="font-mono text-sm font-extrabold tabular-nums text-alora-danger">
+              <span className="text-sm font-bold tabular-nums text-alora-danger">
                 {formatQty(roll.yardReturned, 'Yd')}
               </span>
             </div>
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
-              <div className="flex justify-between font-mono text-[11px] text-[#334155]">
+              <div className="flex justify-between text-xs tabular-nums text-[#334155]">
                 <span>Awal: {formatQty(roll.yardInitial, 'Yd')}</span>
                 <span>Terpakai: {formatQty(roll.yardUsedInSpk, 'Yd')}</span>
               </div>
@@ -99,7 +99,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                 Alasan: {roll.defectReason || 'Cacat kain di meja gelar'}
               </div>
               {showFinancials ? (
-                <div className="mt-1 font-mono font-semibold text-alora-navy">
+                <div className="mt-1 font-semibold tabular-nums text-alora-navy">
                   Nilai Klaim: {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
                 </div>
               ) : null}
@@ -173,7 +173,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                       size="sm"
                     />
                     {uniqueMotifs.length > 1 ? (
-                      <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] font-bold text-alora-navy">
+                      <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-bold tabular-nums text-alora-navy">
                         +{uniqueMotifs.length - 1}
                       </span>
                     ) : null}
@@ -186,7 +186,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                   <div className="text-sm font-bold text-[#14171A]">
                     {sj.supplierName}
                   </div>
-                  <div className="text-[11px] text-[#334155]">
+                  <div className="text-xs tabular-nums text-[#334155]">
                     {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
                   </div>
                 </div>
@@ -195,7 +195,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
             </div>
 
             <div className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs tabular-nums">
-              <span className="font-mono font-bold text-[#14171A]">
+              <span className="font-bold text-[#14171A]">
                 {sj.rollIds.length} Roll • {formatQty(yards, 'Yd')}
               </span>
               <span className="text-[#334155]">
@@ -204,7 +204,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
             </div>
 
             {showFinancials ? (
-              <div className="font-mono text-xs font-semibold text-alora-navy">
+              <div className="text-xs font-semibold tabular-nums text-alora-navy">
                 Nilai Retur: {formatRp(sj.settlementAmountRp, currentUser)}
               </div>
             ) : null}

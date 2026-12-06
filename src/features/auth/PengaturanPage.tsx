@@ -108,7 +108,7 @@ export const PengaturanPage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="font-mono text-[11px] text-alora-muted">
+            <span className="text-xs tabular-nums text-alora-muted">
               Diperbarui: {formatDateWib(companySettings.updatedAt, true)}
             </span>
           </div>
@@ -139,7 +139,7 @@ export const PengaturanPage: React.FC = () => {
                   aria-required="true"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
             </div>
@@ -224,7 +224,7 @@ export const PengaturanPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t border-alora-border bg-alora-linen px-5 py-3 text-[11px] text-alora-muted">
+          <div className="border-t border-alora-border bg-alora-linen px-5 py-3 text-xs text-alora-muted">
             Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.
           </div>
         </section>

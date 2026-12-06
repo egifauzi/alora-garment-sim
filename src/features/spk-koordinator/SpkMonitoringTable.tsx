@@ -142,13 +142,13 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                           <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
                           <StatusBadge label={badge.label} tone={badge.tone} />
                           {spk.titikKancing > 0 && (
-                            <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" mono />
+                            <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" />
                           )}
                         </div>
                         <div className="mt-1 text-sm font-semibold text-[#14171A]">
                           {model ? model.modelName : spk.modelId}
                         </div>
-                        <div className="text-[11px] text-[#334155]">
+                        <div className="text-xs tabular-nums text-[#334155]">
                           {motifs.length} Motif • {formatDateWib(spk.createdAt)}
                         </div>
                       </div>
@@ -158,26 +158,26 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-4 divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen py-2 text-center font-mono text-[11px] tabular-nums">
+                  <div className="grid grid-cols-4 divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen py-2 text-center text-xs tabular-nums">
                     <div className="px-1">
-                      <div className="font-sans text-[10px] font-medium text-alora-muted">Roll</div>
+                      <div className="text-xs font-medium text-alora-muted">Roll</div>
                       <div className="mt-0.5 font-bold text-[#14171A]">{totals.rollsScannedOut}/{totals.targetRolls}</div>
                     </div>
                     <div className="px-1">
-                      <div className="font-sans text-[10px] font-medium text-alora-muted">Potong</div>
+                      <div className="text-xs font-medium text-alora-muted">Potong</div>
                       <div className={`mt-0.5 ${spkActiveNumClass(totals.cutPcs)}`}>{totals.cutPcs}</div>
                     </div>
                     <div className="px-1">
-                      <div className="font-sans text-[10px] font-medium text-alora-muted">QC A</div>
+                      <div className="text-xs font-medium text-alora-muted">QC A</div>
                       <div className={`mt-0.5 ${totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}`}>
                         {totals.passedGradeA}
                       </div>
                     </div>
                     <div className="px-1">
-                      <div className="font-sans text-[10px] font-medium text-alora-muted">Uap/FG</div>
+                      <div className="text-xs font-medium text-alora-muted">Uap/FG</div>
                       <div className={`mt-0.5 leading-tight ${spkActiveNumClass(totals.steamedPcs)}`}>
                         {totals.steamedPcs}
-                        <span className="block text-[9px] font-medium text-alora-passive">{pct}%</span>
+                        <span className="block text-xs font-medium text-alora-passive">{pct}%</span>
                       </div>
                     </div>
                   </div>
@@ -191,9 +191,9 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                               <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
                               <span className="truncate font-semibold text-[#14171A]">{m.motifLabel}</span>
                             </div>
-                            <span className="shrink-0 font-mono text-[11px] text-[#334155]">{m.motifCode}</span>
+                            <span className="shrink-0 font-mono text-xs text-[#334155]">{m.motifCode}</span>
                           </div>
-                          <div className="mt-1.5 flex flex-wrap gap-2 font-mono text-[11px] tabular-nums text-[#334155]">
+                          <div className="mt-1.5 flex flex-wrap gap-2 text-xs tabular-nums text-[#334155]">
                             <span>Potong: <strong className={spkActiveNumClass(m.cutPcs)}>{m.cutPcs}</strong></span>
                             <span>• Jahit: <strong className={spkActiveNumClass(m.sewnAssignedNet)}>{m.sewnAssignedNet}</strong></span>
                             {spk.titikKancing > 0 && (

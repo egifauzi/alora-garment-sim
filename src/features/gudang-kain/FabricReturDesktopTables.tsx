@@ -36,9 +36,9 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
   onToggleRoll,
 }) => (
   <div className="hidden overflow-x-auto md:block">
-    <table className="w-full border-collapse text-left text-xs tabular-nums">
+    <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead>
-        <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+        <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
           {canWrite ? <th className="w-12 py-3 px-4">Pilih</th> : null}
           <th className="py-3 px-4">Kode Roll</th>
           <th className="py-3 px-4">Motif &amp; Supplier</th>
@@ -81,8 +81,8 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
                   </td>
                 ) : null}
                 <td className="py-3 px-4">
-                  <div className="font-mono font-bold text-[#14171A]">{roll.qrCode}</div>
-                  <div className="text-[11px] text-[#334155]">
+                  <div className="font-mono text-xs font-bold text-[#14171A]">{roll.qrCode}</div>
+                  <div className="text-xs text-[#334155]">
                     {padRollNum(roll.rollNumber)} •{' '}
                     {formatDateWib(roll.returnedAt ?? roll.receivedAt)}
                   </div>
@@ -99,18 +99,18 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
                       <div className="font-semibold text-[#14171A]">
                         {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
                       </div>
-                      <div className="text-[11px] text-[#334155]">{roll.supplierName}</div>
+                      <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                     </div>
                   </div>
                 </td>
-                <td className="py-3 px-4 text-right font-mono text-[#334155]">
+                <td className="py-3 px-4 text-right text-[#334155]">
                   {formatQty(roll.yardInitial)} / {formatQty(roll.yardUsedInSpk)} Yd
                 </td>
-                <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-alora-danger">
+                <td className="py-3 px-4 text-right text-sm font-bold text-alora-danger">
                   {formatQty(roll.yardReturned, 'Yd')}
                 </td>
                 {showFinancials ? (
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-[#14171A]">
+                  <td className="py-3 px-4 text-right font-semibold text-[#14171A]">
                     {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
                   </td>
                 ) : null}
@@ -148,9 +148,9 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   onSettle,
 }) => (
   <div className="hidden overflow-x-auto md:block">
-    <table className="w-full border-collapse text-left text-xs tabular-nums">
+    <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead>
-        <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+        <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
           <th className="py-3 px-4">No. Surat Jalan</th>
           <th className="py-3 px-4">Supplier</th>
           <th className="py-3 px-4 text-right">Total Diretur</th>
@@ -199,15 +199,15 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                           size="xs"
                         />
                         {uniqueMotifs.length > 1 ? (
-                          <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] font-bold text-alora-navy">
+                          <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-bold tabular-nums text-alora-navy">
                             +{uniqueMotifs.length - 1}
                           </span>
                         ) : null}
                       </div>
                     ) : null}
                     <div className="min-w-0">
-                      <div className="font-mono font-bold text-[#14171A]">{sj.sjNumber}</div>
-                      <div className="text-[11px] text-[#334155]">
+                      <div className="font-mono text-xs font-bold text-[#14171A]">{sj.sjNumber}</div>
+                      <div className="text-xs text-[#334155]">
                         {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
                       </div>
                     </div>
@@ -215,13 +215,13 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                 </td>
                 <td className="py-3 px-4">
                   <div className="font-semibold text-[#14171A]">{sj.supplierName}</div>
-                  {sj.notes ? <div className="text-[11px] text-[#334155]">{sj.notes}</div> : null}
+                  {sj.notes ? <div className="text-xs text-[#334155]">{sj.notes}</div> : null}
                 </td>
-                <td className="py-3 px-4 text-right font-mono font-bold text-[#14171A]">
+                <td className="py-3 px-4 text-right font-bold text-[#14171A]">
                   {sj.rollIds.length} Roll • {formatQty(yards, 'Yd')}
                 </td>
                 {showFinancials ? (
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-[#14171A]">
+                  <td className="py-3 px-4 text-right font-semibold text-[#14171A]">
                     {formatRp(sj.settlementAmountRp, currentUser)}
                   </td>
                 ) : null}
@@ -234,7 +234,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     <button
                       type="button"
                       onClick={() => onPrint(sj)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                     >
                       <Printer className="h-3.5 w-3.5 text-alora-navy" />
                       <span>Cetak A4</span>
@@ -243,7 +243,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onSettle(sj)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-success px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-success-hover"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-success px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Selesai Retur</span>

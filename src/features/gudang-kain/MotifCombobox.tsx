@@ -239,10 +239,10 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
       </div>
 
       {value.trim().length > 0 && selectedType && (
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-alora-muted">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-alora-muted">
           <span className="truncate font-medium text-[#14171A]">{value.trim()}</span>
           <span aria-hidden="true">•</span>
-          <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] font-semibold text-alora-navy">
+          <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
             {matchedItem ? matchedItem.fabricTypeName : selectedType.name}
           </span>
         </div>
@@ -271,11 +271,11 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
             ) : (
               groups.map((group) => (
                 <div key={group.fabricTypeId} role="group" aria-label={group.fabricTypeName} className="mb-1 last:mb-0">
-                  <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-alora-linen px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-alora-navy">
+                  <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-alora-linen px-2.5 py-1.5 text-xs font-semibold tracking-[0.01em] text-alora-navy">
                     <span className="truncate">
-                      {group.fabricTypeCode} — {group.fabricTypeName}
+                      <span className="font-mono">{group.fabricTypeCode}</span> — {group.fabricTypeName}
                     </span>
-                    <span className="shrink-0 font-mono font-semibold text-alora-passive">
+                    <span className="shrink-0 font-semibold tabular-nums text-alora-passive">
                       {group.items.length} motif
                     </span>
                   </div>
@@ -313,7 +313,7 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
                             <div className="min-w-0">
                               <div className="truncate font-semibold">{item.motifName}</div>
                               <div
-                                className={`truncate text-[10px] ${
+                                className={`truncate text-xs ${
                                   isSelected ? 'text-alora-gold-muted' : 'text-alora-muted'
                                 }`}
                               >
@@ -327,7 +327,6 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
                                 label={`${item.activeRollCount} Roll`}
                                 tone={isSelected ? 'gold' : 'success'}
                                 size="sm"
-                                mono
                               />
                             ) : (
                               <StatusBadge label="Stok 0" tone="neutral" size="sm" />

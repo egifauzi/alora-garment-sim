@@ -110,7 +110,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
         <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-alora-gold" />
-            <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">
+            <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">
               {canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}
             </h3>
           </div>
@@ -128,7 +128,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
           {canWrite && (
             <form onSubmit={handleSave} className="space-y-3 p-5 lg:col-span-5">
               <div className="flex items-center justify-between">
-                <span className="font-display text-xs font-bold uppercase tracking-wider text-[#14171A]">
+                <span className="font-display text-sm font-semibold text-[#14171A]">
                   {editingId ? 'Edit Pekerja' : 'Tambah Pekerja'}
                 </span>
                 {editingId && (
@@ -138,7 +138,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                       loadWorker(undefined);
                       setLocalFeedback(null);
                     }}
-                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong px-3 py-1.5 text-[11px] font-semibold text-[#14171A]"
+                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                   >
                     <Plus className="h-3 w-3" /> Baru
                   </button>
@@ -224,7 +224,7 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                     inputMode="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                   />
                 </div>
               </div>

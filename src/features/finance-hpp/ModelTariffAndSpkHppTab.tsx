@@ -154,8 +154,8 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
                   />
                   <div>
                     <div className="text-sm font-bold text-[#14171A]">{m.modelName}</div>
-                    <div className="font-mono text-xs text-[#334155]">
-                      {m.modelCode} • {m.category} (
+                    <div className="text-xs tabular-nums text-[#334155]">
+                      <span className="font-mono">{m.modelCode}</span> • {m.category} (
                       {m.closureType === 'button'
                         ? `${m.titikKancing} titik`
                         : m.closureType === 'zipper'
@@ -173,21 +173,21 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
                   <Edit3 className="h-3 w-3" /> Ubah
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-xs tabular-nums">
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">
                 <div>
-                  <span className="font-sans text-[10px] text-[#334155]">Jahit: </span>
+                  <span className="text-xs text-[#334155]">Jahit: </span>
                   {formatRp(m.sewingRateRp, currentUser)}
                 </div>
                 <div>
-                  <span className="font-sans text-[10px] text-[#334155]">CMT: </span>
+                  <span className="text-xs text-[#334155]">CMT: </span>
                   {formatRp(m.cmtRateRp, currentUser)}
                 </div>
                 <div>
-                  <span className="font-sans text-[10px] text-[#334155]">Kancing/ttk: </span>
+                  <span className="text-xs text-[#334155]">Kancing/ttk: </span>
                   {formatRp(m.lubangRatePerTitikRp + m.pasangRatePerTitikRp, currentUser)}
                 </div>
                 <div className="font-bold text-alora-gold-ink">
-                  <span className="font-sans text-[10px] text-[#334155]">Jual: </span>
+                  <span className="text-xs text-[#334155]">Jual: </span>
                   {formatRp(m.sellingPriceEstimateRp, currentUser)}
                 </div>
               </div>
@@ -197,9 +197,9 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
 
         {/* Desktop Table */}
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left alora-type-table tabular-nums">
             <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="px-4 py-2.5">Kode &amp; Nama Model</th>
                 <th className="px-4 py-2.5">Bukaan</th>
                 <th className="px-4 py-2.5 text-right">Jahit / Pcs</th>
@@ -223,32 +223,32 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
                       />
                       <div>
                         <div className="font-semibold text-[#14171A]">{m.modelName}</div>
-                        <div className="font-mono text-[11px] text-[#334155]">
-                          {m.modelCode} — {m.category}
+                        <div className="text-xs text-[#334155]">
+                          <span className="font-mono">{m.modelCode}</span> — {m.category}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">
+                  <td className="px-4 py-2.5 tabular-nums text-[#334155]">
                     {m.closureType === 'button'
                       ? `Kancing (${m.titikKancing} ttk)`
                       : m.closureType === 'zipper'
                         ? 'Resleting'
                         : 'Polos'}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-medium tabular-nums text-[#14171A]">
+                  <td className="px-4 py-2.5 text-right font-medium tabular-nums text-[#14171A]">
                     {formatRp(m.sewingRateRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                  <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                     {formatRp(m.cmtRateRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                  <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                     {formatRp(m.lubangRatePerTitikRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                  <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                     {formatRp(m.pasangRatePerTitikRp, currentUser)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-gold-ink">
+                  <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-alora-gold-ink">
                     {formatRp(m.sellingPriceEstimateRp, currentUser)}
                   </td>
                   <td className="px-4 py-2.5 text-right">

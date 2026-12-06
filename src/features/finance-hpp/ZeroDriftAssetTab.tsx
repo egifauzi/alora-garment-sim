@@ -124,7 +124,6 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                       : `Selisih: ${formatRp(report.conservationDriftExactRp)}`
                   }
                   tone={isBalanced ? 'success' : 'danger'}
-                  mono
                 />
               </div>
               <p className="alora-type-caption mt-0.5">
@@ -148,29 +147,29 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-alora-muted">
+                <span className="text-xs font-bold tracking-[0.01em] text-alora-muted">
                   Total Biaya Masuk ke SPK
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[#14171A]">
+                <span className="font-display text-sm font-bold tabular-nums text-[#14171A]">
                   {formatRp(display.totalSpkInputsRp, currentUser)}
                 </span>
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">1. Kain Keluar ke SPK</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[#14171A]">
+                  <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inGrossKainRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">2. Pemakaian Aksesoris Bersih SPK</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[#14171A]">
+                  <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inNetAccRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">3. Upah Borongan Lolos QC</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[#14171A]">
+                  <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.inLaborRp, currentUser)}
                   </dd>
                 </div>
@@ -179,29 +178,29 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-alora-muted">
+                <span className="text-xs font-bold tracking-[0.01em] text-alora-muted">
                   Total Posisi Persediaan &amp; HPP SPK
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-alora-success-ink">
+                <span className="font-display text-sm font-bold tabular-nums text-alora-success-ink">
                   {formatRp(display.totalSpkAccountedRp, currentUser)}
                 </span>
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">1. Klaim Retur Kain Cacat</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[#14171A]">
+                  <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.quarantineClaimRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[#14171A]">
+                  <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.wipAssetRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[#14171A]">
+                  <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.fgAssetRp + display.shippedCogsRp, currentUser)}
                   </dd>
                 </div>
@@ -218,14 +217,14 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-[#14171A]">{row.bucket}</span>
-                  <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[10px] font-semibold text-[#334155]">
+                  <span className="shrink-0 rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#334155]">
                     {row.category}
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-[#334155]">
+                <div className="mt-1 text-xs tabular-nums text-[#334155]">
                   {row.physicalNote}
                 </div>
-                <div className="mt-2 font-mono text-sm font-bold tabular-nums text-alora-navy">
+                <div className="mt-2 text-sm font-bold tabular-nums text-alora-navy">
                   {formatRp(row.amountRp, currentUser)}
                 </div>
               </div>
@@ -234,7 +233,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               <div className="text-xs font-medium text-slate-300">
                 Total Persediaan Aktif di Pabrik &amp; Klaim Supplier
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-alora-gold-light">
+              <div className="mt-1 font-display text-lg font-bold tabular-nums text-alora-gold-light">
                 {formatRp(totalOnHandAndClaimRp, currentUser)}
               </div>
             </div>
@@ -242,9 +241,9 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
 
           {/* Desktop Asset Table */}
           <div className="hidden overflow-x-auto rounded-xl border border-alora-border md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead>
-                <tr className="border-b border-alora-gold/30 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/30 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-3">Pos Persediaan &amp; Beban Pokok</th>
                   <th className="px-4 py-3">Kelompok</th>
                   <th className="px-4 py-3">Rincian Fisik</th>
@@ -256,10 +255,10 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   <tr key={row.bucket} className="transition-colors duration-150 hover:bg-alora-linen">
                     <td className="px-4 py-3 font-semibold text-[#14171A]">{row.bucket}</td>
                     <td className="px-4 py-3 text-[#334155]">{row.category}</td>
-                    <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-[#334155]">
+                    <td className="px-4 py-3 text-xs tabular-nums text-[#334155]">
                       {row.physicalNote}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-[#14171A]">
+                    <td className="px-4 py-3 text-right font-bold tabular-nums text-[#14171A]">
                       {formatRp(row.amountRp, currentUser)}
                     </td>
                   </tr>
@@ -268,7 +267,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   <td className="px-4 py-3 text-[#14171A]" colSpan={3}>
                     Total Nilai Persediaan Aktif di Dalam Pabrik &amp; Klaim Supplier (di luar HPP Terkirim)
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm tabular-nums text-alora-navy">
+                  <td className="px-4 py-3 text-right font-display text-sm tabular-nums text-alora-navy">
                     {formatRp(totalOnHandAndClaimRp, currentUser)}
                   </td>
                 </tr>

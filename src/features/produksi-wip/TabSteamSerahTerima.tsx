@@ -180,17 +180,17 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                         size="md"
                       />
                       <div className="min-w-0">
-                        <div className="font-mono font-bold text-alora-navy">
-                          {row.spk?.spkCode} <span className="font-sans font-semibold text-[#14171A]">— {row.model?.modelName}</span>
+                        <div className="font-semibold text-[#14171A]">
+                          <span className="font-mono font-bold text-alora-navy">{row.spk?.spkCode}</span> — {row.model?.modelName}
                         </div>
                         <div className="mt-0.5 text-[#334155]">{row.motif?.motifName} ({row.motif?.colorVariant})</div>
-                        <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                        <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                           Lolos A: {row.passedA} • Sudah Uap: {row.steamed}
                         </div>
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
                         row.available > 0 ? 'bg-alora-success text-white' : 'bg-alora-linen text-[#334155]'
                       }`}
                     >
@@ -209,7 +209,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               <Flame className="h-4 w-4 text-alora-navy" />
               <h2 className="alora-type-subheading">Serah Terima Gudang Jadi</h2>
             </div>
-            <span className="rounded-full bg-alora-navy px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+            <span className="rounded-full bg-alora-navy px-3 py-0.5 text-xs font-bold tabular-nums text-white">
               Siap Uap: {selectedRow?.available ?? 0} Pcs
             </span>
           </div>
@@ -233,7 +233,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   <button
                     type="button"
                     onClick={() => setSteamedPcs(selectedRow?.available ?? 0)}
-                    className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 font-mono text-[11px] font-bold text-alora-navy hover:bg-white"
+                    className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
                   >
                     Isi Maks ({selectedRow?.available})
                   </button>
@@ -264,7 +264,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   }`}
                 >
                   <div className="font-bold">Per-Batch (Karung / PO)</div>
-                  <div className={`mt-0.5 text-[11px] ${trackingMode === 'batch' ? 'text-white/80' : 'text-[#334155]'}`}>
+                  <div className={`mt-0.5 text-xs ${trackingMode === 'batch' ? 'text-white/80' : 'text-[#334155]'}`}>
                     1 QR Master Batch
                   </div>
                 </button>
@@ -278,7 +278,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   }`}
                 >
                   <div className="font-bold">Per-Pcs (Polybag)</div>
-                  <div className={`mt-0.5 text-[11px] ${trackingMode === 'per_pcs' ? 'text-white/80' : 'text-[#334155]'}`}>
+                  <div className={`mt-0.5 text-xs ${trackingMode === 'per_pcs' ? 'text-white/80' : 'text-[#334155]'}`}>
                     QR unik tiap pcs
                   </div>
                 </button>
@@ -293,7 +293,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   value={sizeLabel}
                   onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')}
                   disabled={!canWrite}
-                  className="min-w-0 w-full font-mono font-bold"
+                  className="min-w-0 w-full font-semibold"
                 >
                   {SIZE_LABELS.map((sz) => (
                     <option key={sz} value={sz}>{sz === 'MIX' ? 'MIX (Campur)' : `Size ${sz}`}</option>

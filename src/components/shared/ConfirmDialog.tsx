@@ -79,7 +79,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               {details.map((d) => (
                 <div key={d.label} className="flex items-center justify-between gap-2">
                   <dt className="text-alora-muted">{d.label}</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-[#14171A]">
+                  <dd className="font-semibold tabular-nums text-[#14171A]">
                     {d.value}
                   </dd>
                 </div>

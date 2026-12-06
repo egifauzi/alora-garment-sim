@@ -69,8 +69,8 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-alora-muted">
-        <span className="alora-type-overline">Data Utama Kain</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-alora-muted">
+        <span className="alora-type-overline">Data utama kain</span>
         <span>
           Kolom bertanda <span className="font-bold text-alora-danger">*</span> wajib diisi.
         </span>
@@ -87,14 +87,14 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
               <button
                 type="button"
                 onClick={onToggleNewType}
-                className="inline-flex min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-[11px] font-semibold text-alora-navy hover:bg-white"
+                className="inline-flex min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-white"
               >
                 + Jenis Bahan Baru
               </button>
               <button
                 type="button"
                 onClick={onOpenManageTypes}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-[11px] font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy"
               >
                 <Settings2 className="h-3 w-3" />
                 <span>Kelola Jenis Bahan</span>
@@ -166,37 +166,37 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge label="Lanjut Stok Aktif" tone="success" />
-              <span className="font-mono text-xs font-bold tabular-nums text-alora-success-ink">
-                Kode {resolution.motifCode} • Roll {padRollNum(resolution.startRollNumber)}–
+              <span className="text-xs font-bold tabular-nums text-alora-success-ink">
+                Kode <span className="font-mono">{resolution.motifCode}</span> • Roll {padRollNum(resolution.startRollNumber)}–
                 {padRollNum(resolution.endRollNumber)} (sudah ada {resolution.activeRollCount ?? 0} roll)
               </span>
             </div>
             {forceLotCheckbox('border-alora-success-border')}
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-alora-success-ink">{resolution.reason}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-alora-success-ink">{resolution.reason}</p>
         </div>
       ) : isForcedNewLot ? (
         <div className="rounded-xl border border-alora-gold/50 border-l-[3px] border-l-alora-gold bg-alora-gold-muted px-3.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge label="Lot / Celupan Baru" tone="gold" />
-              <span className="font-mono text-xs font-bold tabular-nums text-[#5C3A16]">
-                Kode {resolution.motifCode} • Roll R01–{padRollNum(resolution.endRollNumber)}
+              <span className="text-xs font-bold tabular-nums text-[#5C3A16]">
+                Kode <span className="font-mono">{resolution.motifCode}</span> • Roll R01–{padRollNum(resolution.endRollNumber)}
               </span>
             </div>
             {forceLotCheckbox('border-alora-gold/50')}
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-[#5C3A16]">{resolution.reason}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#5C3A16]">{resolution.reason}</p>
         </div>
       ) : (
         <div className="rounded-xl border border-alora-border border-l-[3px] border-l-alora-navy bg-alora-linen px-3.5 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge label="Motif Baru" tone="navy" />
-            <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">
-              Kode {resolution.motifCode} • Roll R01–{padRollNum(resolution.endRollNumber)}
+            <span className="text-xs font-bold tabular-nums text-alora-navy">
+              Kode <span className="font-mono">{resolution.motifCode}</span> • Roll R01–{padRollNum(resolution.endRollNumber)}
             </span>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-[#334155]">{resolution.reason}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#334155]">{resolution.reason}</p>
         </div>
       )}
 
@@ -227,14 +227,14 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           onChange={onChangePricePerYardRp}
           inputClassName="rounded-xl text-xs font-semibold text-[#14171A] disabled:opacity-50"
         />
-        <p className="mt-1.5 text-[11px] text-alora-muted">
+        <p className="mt-1.5 text-xs text-alora-muted">
           Jika dicentang, harga akan dilengkapi Owner / Admin Finance di Laporan Valuasi → Rekonsiliasi Aset.
         </p>
       </div>
 
       {/* Blok 2 — Detail Tambahan (Opsional) */}
       <div className="border-t border-alora-border pt-3.5">
-        <div className="mb-3 alora-type-overline">Detail Tambahan (Opsional)</div>
+        <div className="mb-3 alora-type-overline">Detail tambahan (opsional)</div>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Supplier Kain (Opsional)</label>
@@ -282,7 +282,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
                 <input type="file" accept="image/*" onChange={onPhotoUpload} className="hidden" />
               </label>
               {photoUrl ? <img src={photoUrl} alt="Motif" className="h-10 w-12 shrink-0 rounded-lg border border-alora-border object-cover" /> : null}
-              {photoMeta ? <span className="truncate font-mono text-[10px] text-[#334155]">{photoMeta}</span> : null}
+              {photoMeta ? <span className="truncate text-xs tabular-nums text-[#334155]">{photoMeta}</span> : null}
             </div>
           </div>
         </div>

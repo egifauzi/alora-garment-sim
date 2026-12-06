@@ -27,7 +27,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           {icon}
         </div>
       )}
-      <p className="font-display text-[15px] font-bold text-[#14171A]">{title}</p>
+      <p className="alora-type-subheading">{title}</p>
       {description && (
         <p className="mx-auto mt-1 max-w-md text-xs font-normal leading-relaxed text-alora-muted">
           {description}

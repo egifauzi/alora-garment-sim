@@ -183,7 +183,7 @@ describe('NumericInput state machine & pure helpers', () => {
     expect(intStepperHtml).toContain('min-h-11 min-w-11 shrink-0');
     expect(intStepperHtml).toContain('Kurangi Target Roll');
     expect(intStepperHtml).toContain('Tambah Target Roll');
-    expect(intStepperHtml).toContain('font-mono');
+    expect(intStepperHtml).not.toContain('font-mono');
     expect(intStepperHtml).toContain('tabular-nums');
     expect(intStepperHtml).not.toContain('type="number"');
     expect(intStepperHtml).not.toContain('backdrop-blur');

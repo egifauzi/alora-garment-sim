@@ -56,8 +56,8 @@ export const SuratJalanReturPrintModal: React.FC<
                 {SJ_RETUR_STATUS_META[sj.status].label}
               </div>
             </div>
-            <div className="text-right font-mono">
-              <div>No. SJ: {sj.sjNumber}</div>
+            <div className="text-right tabular-nums">
+              <div>No. SJ: <span className="font-mono font-semibold">{sj.sjNumber}</span></div>
               <div className="mt-1">
                 Tgl Kirim: {formatDateWib(sj.shippedAt ?? sj.createdAt, true)} WIB
               </div>
@@ -82,7 +82,7 @@ export const SuratJalanReturPrintModal: React.FC<
                 const safeQr = normalizeQrPayload(r.qrCode);
                 return (
                   <tr key={r.id} className="border-b border-black">
-                    <td className="border-r border-black py-1.5 px-2 font-mono">
+                    <td className="border-r border-black py-1.5 px-2 tabular-nums">
                       {i + 1}
                     </td>
                     <td className="border-r border-black py-1.5 px-2">
@@ -102,17 +102,17 @@ export const SuratJalanReturPrintModal: React.FC<
                       <div className="font-semibold">
                         {motif?.motifName ?? r.motifId} ({padRollNum(r.rollNumber)})
                       </div>
-                      <div className="font-mono text-[10px]">
-                        {motif?.motifCode} • {motif?.colorVariant}
+                      <div className="text-xs">
+                        <span className="font-mono">{motif?.motifCode}</span> • {motif?.colorVariant}
                       </div>
                     </td>
-                    <td className="border-r border-black py-1.5 px-2 text-right font-mono tabular-nums">
+                    <td className="border-r border-black py-1.5 px-2 text-right tabular-nums">
                       {formatQty(r.yardInitial)}
                     </td>
-                    <td className="border-r border-black py-1.5 px-2 text-right font-mono tabular-nums">
+                    <td className="border-r border-black py-1.5 px-2 text-right tabular-nums">
                       {formatQty(r.yardUsedInSpk)}
                     </td>
-                    <td className="border-r border-black py-1.5 px-2 text-right font-mono font-bold tabular-nums">
+                    <td className="border-r border-black py-1.5 px-2 text-right font-bold tabular-nums">
                       {formatQty(r.yardReturned)} yd
                     </td>
                     <td className="py-1.5 px-2">
@@ -127,7 +127,7 @@ export const SuratJalanReturPrintModal: React.FC<
                 <td colSpan={5} className="border-r border-black py-1.5 px-2 text-right">
                   TOTAL YARD DIRETUR ({rolls.length} ROLL)
                 </td>
-                <td className="border-r border-black py-1.5 px-2 text-right font-mono tabular-nums">
+                <td className="border-r border-black py-1.5 px-2 text-right tabular-nums">
                   {formatQty(
                     rolls.reduce((s, r) => s + r.yardReturned, 0),
                     'yd'

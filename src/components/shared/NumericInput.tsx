@@ -150,7 +150,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   const atMax = max !== undefined && numericNow !== undefined && numericNow >= max;
   const resolvedAlign = align ?? (showStepper ? 'center' : 'left');
   const alignCls = resolvedAlign === 'right' ? 'text-right' : resolvedAlign === 'center' ? 'text-center' : 'text-left';
-  const btnCls = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen font-mono text-base font-bold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45';
+  const btnCls = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen text-base font-bold tabular-nums text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45';
   const showControls = showStepper || (showSignToggle && allowNegative);
 
   return (
@@ -173,7 +173,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
           value={draft} placeholder={placeholder} disabled={disabled} readOnly={readOnly} required={required}
           onFocus={handleFocus} onChange={handleChange} onBlur={handleBlur} onKeyDown={handleKeyDown}
           onWheel={(e) => { if (document.activeElement === e.currentTarget) e.currentTarget.blur(); }}
-          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 font-mono text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName}`.trim()}
+          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName}`.trim()}
         />
         {unitSuffix && (
           <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">

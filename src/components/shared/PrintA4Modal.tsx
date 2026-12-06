@@ -68,7 +68,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             <h3 className="font-display text-sm font-semibold">
               Pratinjau Cetak A4 — {documentTitle}
             </h3>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-xs text-slate-300">
               Kop resmi {companySettings.companyName} ({companySettings.address})
             </p>
           </div>
@@ -83,7 +83,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
         </div>
 
         <div className="flex-1 overflow-x-auto overflow-y-auto bg-alora-stone p-3 sm:p-6">
-          <p className="mb-2 text-center text-[11px] font-medium text-[#475569] sm:hidden print:hidden">
+          <p className="mb-2 text-center text-xs font-medium text-[#475569] sm:hidden print:hidden">
             Geser ke kanan untuk melihat lembar A4 penuh
           </p>
           <div
@@ -99,7 +99,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
                     {companySettings.companyName}
                   </h1>
                   <p className="text-xs text-[#334155] print:text-black">{companySettings.address}</p>
-                  <p className="font-mono text-xs text-[#334155] print:text-black">Telp: {companySettings.phone}</p>
+                  <p className="text-xs tabular-nums text-[#334155] print:text-black">Telp: {companySettings.phone}</p>
                 </div>
               </div>
               <div className="text-right">
@@ -107,7 +107,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
                 {documentCode && (
                   <div className="mt-0.5 font-mono text-xs font-semibold">{documentCode}</div>
                 )}
-                <div className="mt-0.5 font-mono text-[11px] text-[#334155] print:text-black">
+                <div className="mt-0.5 text-xs tabular-nums text-[#334155] print:text-black">
                   Tgl Cetak: {formatDateWib(new Date().toISOString(), true)} WIB
                 </div>
                 {subtitle && <div className="mt-0.5 text-xs text-[#334155] print:text-black">{subtitle}</div>}

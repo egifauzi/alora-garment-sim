@@ -33,7 +33,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
   return (
     <div className="border-b border-alora-border bg-alora-linen p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-wider text-alora-navy">
+        <span className="text-xs font-bold tracking-[0.01em] text-alora-navy">
           {addingNew ? 'Tambah Model Pakaian Baru' : `Ubah Tarif: ${draft.modelName}`}
         </span>
         <button
@@ -56,7 +56,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">Kode Model</label>
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
           <input
             type="text"
             aria-required="true"
@@ -70,7 +70,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">Nama Model</label>
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model</label>
           <input
             type="text"
             aria-required="true"
@@ -84,7 +84,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">Kategori Bahan</label>
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori Bahan</label>
           <input
             type="text"
             value={draft.category}
@@ -93,7 +93,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Tipe Bukaan
           </label>
           <AloraSelect
@@ -115,7 +115,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           </AloraSelect>
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Titik Kancing / Baju
           </label>
           <NumericInput
@@ -130,7 +130,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Harga Jual / Pcs (Rp)
           </label>
           <NumericInput
@@ -146,7 +146,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
 
       <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Jahit Internal / Pcs (Rp)
           </label>
           <NumericInput
@@ -159,7 +159,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             CMT Maklon / Pcs (Rp)
           </label>
           <NumericInput
@@ -172,7 +172,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Lubang Kancing / Titik (Rp)
           </label>
           <NumericInput
@@ -185,7 +185,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-[#14171A]">
+          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
             Pasang Kancing / Titik (Rp)
           </label>
           <NumericInput

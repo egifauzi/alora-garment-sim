@@ -210,7 +210,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             <ArrowUpRight className="h-4 w-4 text-alora-navy" />
             <h3 className="alora-type-subheading">Scan Keluar ke Meja Cutting (SPK)</h3>
           </div>
-          <StatusBadge label={`${activeSpks.length} SPK Aktif`} tone="navy" mono />
+          <StatusBadge label={`${activeSpks.length} SPK Aktif`} tone="navy" />
         </div>
 
         <div className="flex-1 space-y-4 p-5">

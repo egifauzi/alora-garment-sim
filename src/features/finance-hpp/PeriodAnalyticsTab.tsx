@@ -167,7 +167,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
               />
             </div>
             <div className="min-w-0">
@@ -182,7 +182,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
               />
             </div>
           </div>
@@ -205,7 +205,6 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
               : 'Seluruh Riwayat'
           }
           tone="navy"
-          mono
         />
       </section>
 
@@ -249,7 +248,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 Volume Pengiriman per Model
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-[#334155]">Satuan: Pcs</span>
+            <span className="text-xs text-[#334155]">Satuan: Pcs</span>
           </div>
 
           {chartData.length === 0 ? (
@@ -279,11 +278,11 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                         <span className="block truncate text-xs font-semibold text-[#14171A]">
                           {item.modelName}
                         </span>
-                        <span className="font-mono text-[11px] text-[#334155]">
+                        <span className="font-mono text-xs text-[#334155]">
                           {item.modelCode}
                         </span>
                       </div>
-                      <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-[#14171A]">
+                      <span className="shrink-0 text-xs font-bold tabular-nums text-[#14171A]">
                         {item.shippedPcs} pcs
                       </span>
                     </div>
@@ -323,11 +322,11 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                   <div key={ch.channel} className="space-y-1.5 p-4 text-xs">
                     <div className="flex items-center justify-between font-bold text-[#14171A]">
                       <span>{ch.channel}</span>
-                      <span className="font-mono tabular-nums">
+                      <span className="tabular-nums">
                         {formatQty(ch.qtyPcs, 'pcs')} ({ch.shipmentCount}x)
                       </span>
                     </div>
-                    <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#334155]">
+                    <div className="flex justify-between text-xs tabular-nums text-[#334155]">
                       <span>Omzet: {formatRp(ch.estRevenueRp, currentUser)}</span>
                       <span>HPP: {formatRp(ch.estCogsRp, currentUser)}</span>
                     </div>
@@ -335,9 +334,9 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                 ))}
               </div>
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                   <thead>
-                    <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                    <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                       <th className="px-4 py-2.5">Kanal Tujuan</th>
                       <th className="px-4 py-2.5 text-right">Kirim</th>
                       <th className="px-4 py-2.5 text-right">Qty Pcs</th>
@@ -349,16 +348,16 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                     {channelStats.map((ch) => (
                       <tr key={ch.channel} className="hover:bg-alora-linen">
                         <td className="px-4 py-2.5 font-semibold text-[#14171A]">{ch.channel}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                           {ch.shipmentCount}x
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">
+                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
                           {formatQty(ch.qtyPcs, 'pcs')}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#14171A]">
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#14171A]">
                           {formatRp(ch.estRevenueRp, currentUser)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                           {formatRp(ch.estCogsRp, currentUser)}
                         </td>
                       </tr>

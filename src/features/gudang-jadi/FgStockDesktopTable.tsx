@@ -63,9 +63,9 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
 
   return (
     <div className="hidden overflow-x-auto md:block">
-      <table className="w-full border-collapse text-left text-xs tabular-nums">
+      <table className="w-full border-collapse text-left alora-type-table tabular-nums">
         <thead>
-          <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+          <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
             <th className="py-3 px-4">Kode Batch &amp; SPK</th>
             <th className="py-3 px-4">Model &amp; Motif</th>
             <th className="py-3 px-4">Grade &amp; Mode</th>
@@ -116,8 +116,8 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                     <div className="font-mono font-bold text-[#14171A]">
                       {batch.batchQr}
                     </div>
-                    <div className="text-[11px] text-[#334155]">
-                      {spk?.spkCode} • {formatDateWib(batch.createdAt)}
+                    <div className="text-xs tabular-nums text-[#334155]">
+                      <span className="font-mono">{spk?.spkCode}</span> • {formatDateWib(batch.createdAt)}
                     </div>
                   </td>
                   <td className="py-3 px-4">
@@ -140,7 +140,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                         <div className="font-semibold text-[#14171A]">
                           {mdl?.modelName ?? batch.spkId}
                         </div>
-                        <div className="text-[11px] text-[#334155]">
+                        <div className="text-xs text-[#334155]">
                           {motif
                             ? `${motif.motifName} (${motif.colorVariant})`
                             : batch.spkMotifId}
@@ -164,19 +164,19 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                       />
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-mono text-[#14171A]">
-                    <div className="font-bold text-alora-navy">
+                  <td className="py-3 px-4 text-[#14171A]">
+                    <div className="font-mono font-bold text-alora-navy">
                       {batch.rackLocation}
                     </div>
-                    <div className="text-[11px] text-[#334155]">
+                    <div className="text-xs text-[#334155]">
                       Ukuran {batch.sizeLabel}
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <div className="font-mono text-sm font-extrabold text-[#14171A]">
+                    <div className="text-sm font-bold tabular-nums text-[#14171A]">
                       {formatQty(batch.inStockPcs, 'Pcs')}
                     </div>
-                    <div className="text-[11px] text-[#334155]">
+                    <div className="text-xs tabular-nums text-[#334155]">
                       Awal {formatQty(batch.initialPcs)} • Kirim{' '}
                       {formatQty(batch.shippedPcs)}
                     </div>
@@ -190,7 +190,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onPrintBatch(batch)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                         >
                           <Printer className="h-3.5 w-3.5 text-alora-navy" />
                           <span>Cetak QR</span>
@@ -200,7 +200,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onPrintUnits(batch, batchUnits)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                           >
                             <Printer className="h-3.5 w-3.5 text-alora-navy" />
                             <span>QR ({batchUnits.length})</span>
@@ -208,7 +208,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onToggleInspect(batch.id)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1.5 text-[11px] font-semibold text-[#334155] hover:bg-white"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-white"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>Unit</span>
@@ -220,7 +220,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenScanIn(batch)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-navy-light"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
                         >
                           <QrCode className="h-3.5 w-3.5 text-alora-gold" />
                           <span>Scan Masuk</span>

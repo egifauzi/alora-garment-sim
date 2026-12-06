@@ -55,7 +55,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   if (!currentUser) return null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-alora-stone text-[#14171A]">
+    <div className="alora-canvas-atelier flex min-h-screen flex-col bg-alora-stone text-[#14171A]">
       <TopNavHeader
         currentUser={currentUser}
         companySettings={companySettings}

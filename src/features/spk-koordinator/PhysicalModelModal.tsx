@@ -272,7 +272,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             {samplePhotoUrl ? (
               <img src={samplePhotoUrl} alt={modelName || 'Sampel'} className="h-16 w-16 shrink-0 rounded-lg border border-alora-border object-cover" />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-alora-border-strong bg-white text-[10px] font-semibold text-[#334155]">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-alora-border-strong bg-white text-xs font-semibold text-[#334155]">
                 Sampel
               </div>
             )}
@@ -296,7 +296,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                   </button>
                 )}
               </div>
-              {photoInfo && <p className="mt-1 font-mono text-[11px] text-alora-success">{photoInfo}</p>}
+              {photoInfo && <p className="mt-1 text-xs tabular-nums text-alora-success">{photoInfo}</p>}
             </div>
           </div>
 

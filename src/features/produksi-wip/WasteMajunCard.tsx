@@ -112,7 +112,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           <Scale className="h-4 w-4 text-alora-navy" />
           <h3 className="alora-type-subheading">Waste / Majun (Kg)</h3>
         </div>
-        <span className="rounded-full border border-alora-gold/40 bg-alora-gold-muted px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums text-alora-gold-ink">
+        <span className="rounded-full border border-alora-gold/40 bg-alora-gold-muted px-3 py-0.5 text-xs font-bold tabular-nums text-alora-gold-ink">
           Karung Siap Jual: {formatQty(storedTotalKg, 'Kg')}
         </span>
       </div>
@@ -184,18 +184,18 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                 <div key={w.id} className="flex items-center justify-between gap-3 p-4 text-xs">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-bold tabular-nums text-[#14171A]">{formatQty(w.weightKg, 'Kg')}</span>
-                      {spk && <span className="font-mono text-[11px] font-semibold text-alora-navy">({spk.spkCode})</span>}
+                      <span className="font-bold tabular-nums text-[#14171A]">{formatQty(w.weightKg, 'Kg')}</span>
+                      {spk && <span className="text-xs font-semibold text-alora-navy">(<span className="font-mono">{spk.spkCode}</span>)</span>}
                     </div>
                     <div className="mt-0.5 text-[#334155]">{w.buyerNotes || 'Karung Majun'}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       {w.status === 'sold' ? (
-                        <StatusBadge label={`Terjual ${w.soldDate ?? ''}`} tone="success" mono />
+                        <StatusBadge label={`Terjual ${w.soldDate ?? ''}`} tone="success" />
                       ) : (
                         <StatusBadge label="Tersimpan" tone="warning" />
                       )}
                       {showFinancialColumn && w.status === 'sold' && (
-                        <span className="font-mono font-semibold text-[#14171A]">{formatRp(w.soldAmountRp, currentUser)}</span>
+                        <span className="font-semibold tabular-nums text-[#14171A]">{formatRp(w.soldAmountRp, currentUser)}</span>
                       )}
                     </div>
                   </div>
@@ -214,9 +214,9 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           </div>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Tanggal</th>
                   <th className="px-4 py-2.5">SPK / Catatan</th>
                   <th className="px-4 py-2.5 text-right">Berat</th>
@@ -230,21 +230,21 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
                   return (
                     <tr key={w.id} className="hover:bg-alora-linen">
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-[#334155]">{formatDateWib(w.createdAt)}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[#334155]">{formatDateWib(w.createdAt)}</td>
                       <td className="px-4 py-2.5">
-                        {spk && <span className="mr-1.5 font-mono font-semibold text-alora-navy">{spk.spkCode}</span>}
+                        {spk && <span className="mr-1.5 font-mono text-xs font-semibold text-alora-navy">{spk.spkCode}</span>}
                         <span className="text-[#14171A]">{w.buyerNotes || 'Karung Majun'}</span>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">{formatQty(w.weightKg, 'Kg')}</td>
+                      <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{formatQty(w.weightKg, 'Kg')}</td>
                       <td className="px-4 py-2.5">
                         {w.status === 'sold' ? (
-                          <StatusBadge label={`Terjual (${w.soldDate ?? '-'})`} tone="success" mono />
+                          <StatusBadge label={`Terjual (${w.soldDate ?? '-'})`} tone="success" />
                         ) : (
                           <StatusBadge label="Tersimpan" tone="warning" />
                         )}
                       </td>
                       {showFinancialColumn && (
-                        <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#14171A]">
+                        <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#14171A]">
                           {w.status === 'sold' ? formatRp(w.soldAmountRp, currentUser) : '—'}
                         </td>
                       )}
@@ -254,12 +254,12 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                             <button
                               type="button"
                               onClick={() => openSellModal(w)}
-                              className="rounded-lg border border-alora-navy bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-navy hover:bg-alora-linen"
+                              className="rounded-lg border border-alora-navy bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                             >
                               Catat Terjual
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#526071]">Selesai</span>
+                            <span className="text-xs text-[#526071]">Selesai</span>
                           )}
                         </td>
                       )}
@@ -281,7 +281,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
         >
           <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Catat Penjualan Waste / Majun</h3>
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Catat Penjualan Waste / Majun</h3>
               <button
                 type="button"
                 onClick={() => setSellingWaste(null)}
@@ -298,7 +298,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
               }}
               className="space-y-3.5 p-4 sm:p-5"
             >
-              <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 font-mono text-xs tabular-nums text-[#14171A]">
+              <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs tabular-nums text-[#14171A]">
                 Berat Karung: <strong>{formatQty(sellingWaste.weightKg, 'Kg')}</strong>
               </div>
               <div>
@@ -308,7 +308,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                   required
                   value={soldDate}
                   onChange={(e) => setSoldDate(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
               <div>

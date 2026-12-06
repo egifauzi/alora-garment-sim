@@ -31,8 +31,8 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 };
 
 const SIZE_CLASSES: Record<BadgeSize, string> = {
-  sm: 'px-2 py-0.5 text-[10px]',
-  md: 'px-2.5 py-0.5 text-[11px]',
+  sm: 'px-2 py-0.5 text-xs',
+  md: 'px-2.5 py-0.5 text-xs',
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
@@ -44,8 +44,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border font-semibold leading-tight tracking-[0.01em] ${SIZE_CLASSES[size]} ${
-        mono ? 'font-mono tabular-nums' : ''
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border font-semibold leading-tight tracking-[0.01em] tabular-nums ${SIZE_CLASSES[size]} ${
+        mono ? 'font-mono' : ''
       } ${TONE_CLASSES[tone]} ${className}`}
     >
       {label}
@@ -67,7 +67,7 @@ export const ReadOnlyTag: React.FC<ReadOnlyTagProps> = ({
   return (
     <span
       title={title}
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-alora-border bg-alora-linen px-2.5 py-0.5 text-[11px] font-medium leading-tight text-alora-passive ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-alora-border bg-alora-linen px-2.5 py-0.5 text-xs font-medium leading-tight text-alora-passive ${className}`}
     >
       <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{label}</span>

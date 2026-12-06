@@ -84,7 +84,7 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <p className="text-xs leading-relaxed text-[#334155]">
-            Pengeluaran <strong className="font-mono text-[#14171A]">{rollCount} roll</strong> ini
+            Pengeluaran <strong className="font-bold tabular-nums text-[#14171A]">{rollCount} roll</strong> ini
             melebihi rencana target roll pada SPK. Roll ekstra akan dicatat ke beban kain SPK dan
             terekam di riwayat audit.
           </p>
@@ -101,13 +101,13 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
                   />
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-alora-warning-ink">{d.motifName}</div>
-                    <div className="font-mono text-[11px] text-alora-warning-ink/80">
-                      {d.motifCode}
+                    <div className="text-xs text-alora-warning-ink/80">
+                      <span className="font-mono">{d.motifCode}</span>
                       {d.colorVariant ? ` • ${d.colorVariant}` : ''}
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 text-right font-mono text-[11px] font-bold tabular-nums text-alora-warning-ink">
+                <div className="shrink-0 text-right text-xs font-bold tabular-nums text-alora-warning-ink">
                   Target {d.targetRolls} → Total {d.projectedTotal} (+{d.overBy} Roll)
                 </div>
               </div>
@@ -130,7 +130,7 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
               className="w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
             />
             {error ? (
-              <p role="alert" className="mt-1 text-[11px] font-medium text-alora-danger-ink">
+              <p role="alert" className="mt-1 text-xs font-medium text-alora-danger-ink">
                 {error}
               </p>
             ) : null}

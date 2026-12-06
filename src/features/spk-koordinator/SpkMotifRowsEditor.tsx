@@ -45,16 +45,16 @@ export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
     <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-display text-xs font-bold uppercase tracking-wider text-[#14171A]">
+          <span className="font-display text-xs font-bold text-[#14171A]">
             Daftar Motif Kain
           </span>
-          <span className="rounded-full bg-alora-navy px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+          <span className="rounded-full bg-alora-navy px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
             {motifRows.length} Motif • {totalTargetRolls} Roll
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {allMotifsUsed ? (
-            <span className="text-[11px] font-medium text-alora-muted">
+            <span className="text-xs font-medium text-alora-muted">
               Semua motif aktif ({activeMotifs.length}) sudah dimasukkan
             </span>
           ) : null}
@@ -103,7 +103,7 @@ export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
               className="grid grid-cols-1 items-center gap-3 rounded-xl border border-alora-border bg-white p-3 md:grid-cols-12"
             >
               <div className="md:col-span-5">
-                <label className="mb-1 block text-[11px] font-semibold text-[#334155] md:hidden">
+                <label className="mb-1 block text-xs font-semibold text-[#334155] md:hidden">
                   Motif Kain
                 </label>
                 <div className="flex items-center gap-2.5">
@@ -124,8 +124,8 @@ export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
               </div>
 
               <div className="flex items-center justify-between md:col-span-3 md:justify-end">
-                <span className="text-[11px] text-[#334155] md:hidden">Stok Gudang:</span>
-                <div className="text-right font-mono text-xs tabular-nums">
+                <span className="text-xs text-[#334155] md:hidden">Stok Gudang:</span>
+                <div className="text-right text-xs tabular-nums">
                   <span
                     className={
                       (stat?.inStockRolls ?? 0) === 0
@@ -142,7 +142,7 @@ export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-2 md:col-span-4 md:justify-end">
-                <span className="text-[11px] font-semibold text-[#14171A] md:hidden">
+                <span className="text-xs font-semibold text-[#14171A] md:hidden">
                   Target Roll:
                 </span>
                 <div className="flex items-center gap-2">
@@ -173,9 +173,9 @@ export const SpkMotifRowsEditor: React.FC<SpkMotifRowsEditorProps> = ({
               {overStock && (
                 <div
                   role="status"
-                  className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[11px] leading-snug font-medium text-alora-warning-ink md:col-span-12"
+                  className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-xs leading-snug font-medium text-alora-warning-ink md:col-span-12"
                 >
-                  Target melebihi stok rak (<span className="font-mono font-semibold tabular-nums">{stat.inStockRolls}</span> roll tersedia) —{' '}
+                  Target melebihi stok rak (<span className="font-semibold tabular-nums">{stat.inStockRolls}</span> roll tersedia) —{' '}
                   <strong className="font-semibold">SPK tetap dapat diterbitkan sebagai rencana</strong>; kontrol stok berlaku saat scan-out rak.
                 </div>
               )}

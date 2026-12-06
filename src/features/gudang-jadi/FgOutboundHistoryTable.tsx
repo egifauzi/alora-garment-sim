@@ -104,7 +104,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-mono text-sm font-extrabold tabular-nums text-alora-navy">
+                    <div className="text-sm font-bold tabular-nums text-alora-navy">
                       {formatQty(out.qtyPcs, 'Pcs')}
                     </div>
                     <StatusBadge
@@ -118,7 +118,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                   <div className="font-semibold text-[#14171A]">
                     Tujuan: {out.destination}
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[#334155]">
+                  <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                     {formatDateWib(out.shippedAt, true)}
                   </div>
                 </div>
@@ -130,9 +130,9 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
 
       {/* Desktop Table (>= 768px) */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-left text-xs tabular-nums">
+        <table className="w-full border-collapse text-left alora-type-table tabular-nums">
           <thead>
-            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
               <th className="py-3 px-4">Waktu Kirim</th>
               <th className="py-3 px-4">Batch &amp; SPK</th>
               <th className="py-3 px-4">Model &amp; Motif</th>
@@ -162,14 +162,14 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
 
                 return (
                   <tr key={out.id} className="hover:bg-alora-linen">
-                    <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
+                    <td className="py-3 px-4 text-xs tabular-nums text-[#334155]">
                       {formatDateWib(out.shippedAt, true)}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-mono font-bold text-[#14171A]">
                         {batch?.batchQr ?? out.batchId}
                       </div>
-                      <div className="text-[11px] text-[#334155]">{spk?.spkCode}</div>
+                      <div className="font-mono text-xs text-[#334155]">{spk?.spkCode}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
@@ -191,7 +191,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                           <div className="font-semibold text-[#14171A]">
                             {mdl?.modelName ?? out.spkId}
                           </div>
-                          <div className="text-[11px] text-[#334155]">
+                          <div className="text-xs text-[#334155]">
                             {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
                           </div>
                         </div>
@@ -206,24 +206,24 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     <td className="py-3 px-4 font-semibold text-[#14171A]">
                       {out.destination}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-sm font-extrabold text-[#14171A]">
+                    <td className="py-3 px-4 text-right text-sm font-bold tabular-nums text-[#14171A]">
                       {formatQty(out.qtyPcs, 'Pcs')}
                     </td>
                     <td className="py-3 px-4">
                       {out.unitQrs.length === 0 ? (
-                        <span className="text-[11px] text-[#334155]">Per Batch</span>
+                        <span className="text-xs text-[#334155]">Per Batch</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {out.unitQrs.slice(0, 3).map((qr) => (
                             <span
                               key={qr}
-                              className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[10px] text-[#334155]"
+                              className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-xs text-[#334155]"
                             >
                               {qr}
                             </span>
                           ))}
                           {out.unitQrs.length > 3 ? (
-                            <span className="text-[11px] text-[#334155]">
+                            <span className="text-xs tabular-nums text-[#334155]">
                               +{out.unitQrs.length - 3}
                             </span>
                           ) : null}

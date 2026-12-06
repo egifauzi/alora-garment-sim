@@ -69,7 +69,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
         <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
           <div>
             <h3 className="font-display text-sm font-semibold">{heading}</h3>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-xs text-slate-300 tabular-nums">
               Stiker Thermal Tempel ({items.length} label siap cetak)
             </p>
           </div>
@@ -89,7 +89,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             <button
               type="button"
               onClick={() => setPreset('40x30')}
-              className={`min-h-11 rounded-xl border px-3 py-1.5 font-mono font-medium transition-colors ${
+              className={`min-h-11 rounded-xl border px-3 py-1.5 font-medium tabular-nums transition-colors ${
                 preset === '40x30'
                   ? 'border-alora-navy bg-alora-navy text-white'
                   : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
@@ -100,7 +100,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             <button
               type="button"
               onClick={() => setPreset('50x30')}
-              className={`min-h-11 rounded-xl border px-3 py-1.5 font-mono font-medium transition-colors ${
+              className={`min-h-11 rounded-xl border px-3 py-1.5 font-medium tabular-nums transition-colors ${
                 preset === '50x30'
                   ? 'border-alora-navy bg-alora-navy text-white'
                   : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
@@ -111,7 +111,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
           </div>
 
           {hasFgNotice && (
-            <span className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1 text-[11px] font-semibold text-alora-warning-ink">
+            <span className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1 text-xs font-semibold text-alora-warning-ink">
               Wajib tempel di polybag SETELAH baju dingin dari Uap
             </span>
           )}
@@ -136,10 +136,10 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
                   <div className="flex items-center justify-between border-b border-black pb-0.5">
                     <div className="flex items-center gap-1">
                       <AloraLogo variant="monochrome" size="xs" showWordmark={false} />
-                      <span className="text-[8px] font-bold tracking-wider">ALORA GARMENT</span>
+                      <span className="text-[0.5rem] font-bold tracking-wider">ALORA GARMENT</span>
                     </div>
                     {item.metaRight && (
-                      <span className="font-mono text-[8px] font-bold">{item.metaRight}</span>
+                      <span className="font-mono text-[0.5rem] font-bold">{item.metaRight}</span>
                     )}
                   </div>
 
@@ -157,21 +157,21 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
                       marginSize={0}
                     />
                     <div className="min-w-0 flex-1 leading-tight">
-                      <div className="truncate font-mono text-[8.5px] font-bold">{safeQr}</div>
-                      <div className="mt-[1px] line-clamp-1 text-[8px] font-semibold leading-tight">
+                      <div className="truncate font-mono text-[0.53125rem] font-bold">{safeQr}</div>
+                      <div className="mt-[1px] line-clamp-1 text-[0.5rem] font-semibold leading-tight">
                         {item.title}
                       </div>
                       <div
                         className={`mt-[1px] break-words font-mono leading-tight ${
                           preset === '40x30'
-                            ? 'line-clamp-3 text-[6.5px]'
-                            : 'line-clamp-2 text-[7.5px]'
+                            ? 'line-clamp-3 text-[0.40625rem]'
+                            : 'line-clamp-2 text-[0.46875rem]'
                         }`}
                       >
                         {item.subtitle}
                       </div>
                       {item.isFinishedGoods && (
-                        <div className="mt-[1px] font-mono text-[6px] font-bold leading-none uppercase">
+                        <div className="mt-[1px] font-mono text-[0.375rem] font-bold leading-none uppercase">
                           TEMPEL PASCA UAP DINGIN
                         </div>
                       )}
@@ -194,7 +194,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
           <button
             type="button"
             onClick={() => handlePrint()}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light"
           >
             <Printer className="h-4 w-4" />
             Cetak Stiker Thermal ({items.length})

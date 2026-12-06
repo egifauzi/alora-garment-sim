@@ -34,7 +34,6 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
         <StatusBadge
           label={`${pendingScanInRolls.length} Menunggu`}
           tone={pendingScanInRolls.length > 0 ? 'warning' : 'neutral'}
-          mono
         />
       </div>
 
@@ -87,21 +86,21 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="font-mono font-bold text-[#14171A]">
-                        {roll.qrCode}{' '}
-                        <span className="text-alora-navy">
+                      <div className="font-bold text-[#14171A]">
+                        <span className="font-mono">{roll.qrCode}</span>{' '}
+                        <span className="tabular-nums text-alora-navy">
                           ({padRollNum(roll.rollNumber)})
                         </span>
                       </div>
                       <div className="mt-0.5 font-medium text-[#14171A]">
                         {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
                       </div>
-                      <div className="text-[11px] text-[#334155]">
+                      <div className="text-xs tabular-nums text-[#334155]">
                         Terima {formatDateWib(roll.receivedAt, true)}
                       </div>
                     </div>
                   </div>
-                  <div className="text-right font-mono text-sm font-extrabold tabular-nums text-alora-navy">
+                  <div className="text-right text-sm font-bold tabular-nums text-alora-navy">
                     {formatQty(roll.yardInitial, 'Yd')}
                   </div>
                 </div>

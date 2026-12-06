@@ -258,7 +258,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="break-words leading-snug">{opt.label}</div>
                     {opt.sublabel ? (
-                      <div className="mt-0.5 truncate text-[10px] font-normal text-alora-muted">
+                      <div className="mt-0.5 truncate text-xs font-normal text-alora-muted">
                         {opt.sublabel}
                       </div>
                     ) : null}
@@ -266,7 +266,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   {opt.badge ? (
-                    <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[10px] font-semibold text-alora-muted">
+                    <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold tabular-nums text-alora-muted">
                       {opt.badge}
                     </span>
                   ) : null}

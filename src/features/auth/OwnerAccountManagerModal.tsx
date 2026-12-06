@@ -158,7 +158,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
           {request.mode !== 'create' && (
             <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs">
               <div className="font-semibold text-[#14171A]">{request.user.fullName}</div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#334155]">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#334155]">
                 {request.user.username && (
                   <span className="rounded-md border border-alora-border-strong bg-white px-1.5 py-0.5 text-alora-navy">
                     @{request.user.username}
@@ -198,7 +198,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="cth: gudang2 atau dedi@aloragarment.id"
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
               </div>
             </>
@@ -271,7 +271,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                   onChange={(e) => setPinCode(e.target.value)}
                   placeholder="Minimal 4 karakter"
                   autoComplete="new-password"
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white pl-3.5 pr-12 py-2 font-mono text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white pl-3.5 pr-12 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
                 <button
                   type="button"
@@ -285,7 +285,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
             </div>
           )}
 
-          <p className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-[11px] text-alora-muted">
+          <p className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs text-alora-muted">
             Mode lokal: kredensial tersimpan di perangkat ini dan skema identitas siap disambungkan ke Supabase Auth.
           </p>
 

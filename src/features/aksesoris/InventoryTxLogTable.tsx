@@ -78,9 +78,9 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
       />
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-left text-xs tabular-nums">
+        <table className="w-full border-collapse text-left alora-type-table tabular-nums">
           <thead>
-            <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+            <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
               <th className="py-3 px-4">Waktu</th>
               <th className="py-3 px-4">Nama &amp; Kode Barang</th>
               <th className="py-3 px-4">Jenis Mutasi</th>
@@ -118,7 +118,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
 
                 return (
                   <tr key={tx.id} className="hover:bg-alora-linen">
-                    <td className="py-3 px-4 font-mono text-[11px] text-[#334155]">
+                    <td className="py-3 px-4 text-xs tabular-nums text-[#334155]">
                       {formatDateWib(tx.createdAt, true)}
                     </td>
                     <td className="py-3 px-4">
@@ -138,7 +138,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                           <div className="font-semibold text-[#14171A]">
                             {item?.name ?? tx.itemId}
                           </div>
-                          <div className="font-mono text-[11px] text-[#334155]">
+                          <div className="font-mono text-xs text-[#334155]">
                             {item?.skuCode}
                           </div>
                         </div>
@@ -159,7 +159,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                       )}
                     </td>
                     <td
-                      className={`py-3 px-4 text-right font-mono text-sm font-extrabold ${
+                      className={`py-3 px-4 text-right text-sm font-bold tabular-nums ${
                         tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
                           ? 'text-alora-danger'
                           : 'text-alora-success-ink'
@@ -169,7 +169,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                       {formatQty(tx.qty, item?.unit)}
                     </td>
                     {showFinancials ? (
-                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#14171A]">
+                      <td className="py-3 px-4 text-right font-semibold tabular-nums text-[#14171A]">
                         {formatRp(tx.unitPriceRp, currentUser)}
                       </td>
                     ) : null}

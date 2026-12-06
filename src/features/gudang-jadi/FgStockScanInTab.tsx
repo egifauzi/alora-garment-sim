@@ -275,7 +275,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
             <Flame className="h-4 w-4 text-alora-warning" />
           </div>
           <div className="min-w-0">
-            <div className="font-display text-[13px] font-bold text-[#14171A]">
+            <div className="font-display text-sm font-bold text-[#14171A]">
               Prosedur Pasca Uap
             </div>
             <p className="alora-type-caption mt-0.5">

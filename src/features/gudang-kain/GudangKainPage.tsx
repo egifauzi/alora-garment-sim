@@ -108,7 +108,7 @@ export const GudangKainPage: React.FC = () => {
       {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
-          <span className="alora-type-overline">Gudang Bahan Baku</span>
+          <span className="alora-type-overline">Gudang bahan baku</span>
           <h1 className="alora-type-heading mt-0.5">
             Persediaan Kain Roll &amp; Distribusi Cutting
           </h1>
@@ -218,7 +218,6 @@ export const GudangKainPage: React.FC = () => {
                   label={tab.badge}
                   tone={tab.id === 'retur_supplier' ? 'danger' : 'warning'}
                   size="sm"
-                  mono
                 />
               ) : null}
             </button>

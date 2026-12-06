@@ -77,7 +77,6 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
           }
           tone={selectedCount > 0 ? 'navy' : 'neutral'}
           size="sm"
-          mono
         />
       </div>
 
@@ -153,14 +152,14 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
                       <span className="truncate font-medium text-[#14171A]">{item.title}</span>
                     </div>
                     {item.subtitle ? (
-                      <div className="mt-0.5 truncate text-[11px] text-alora-muted">
+                      <div className="mt-0.5 truncate text-xs text-alora-muted">
                         {item.subtitle}
                       </div>
                     ) : null}
                   </div>
                 </div>
                 {item.metaRight ? (
-                  <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-alora-navy">
+                  <span className="shrink-0 text-xs font-bold tabular-nums text-alora-navy">
                     {item.metaRight}
                   </span>
                 ) : null}

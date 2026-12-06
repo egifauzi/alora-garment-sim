@@ -122,7 +122,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
               </p>
             </div>
           </div>
-          <StatusBadge label={`${spks.length} SPK`} tone="navy" mono />
+          <StatusBadge label={`${spks.length} SPK`} tone="navy" />
         </div>
 
         {enrichedSpks.length === 0 ? (
@@ -155,7 +155,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                         <div className="font-mono text-xs font-bold text-alora-navy">{row.spk.spkCode}</div>
                         <div className="text-sm font-bold text-[#14171A]">
                           {row.modelName}{' '}
-                          <span className="text-xs font-normal text-[#334155]">
+                          <span className="text-xs font-normal tabular-nums text-[#334155]">
                             ({row.motifCount} motif • {row.rollsOut} roll)
                           </span>
                         </div>
@@ -165,28 +165,28 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                   </div>
                   <div className="grid grid-cols-4 divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen py-2 text-center text-xs">
                     <div className="px-1">
-                      <div className="text-[10px] font-medium text-alora-muted">Potong</div>
-                      <div className={`mt-0.5 font-mono tabular-nums ${countTone(row.cutPcs, 'font-bold text-alora-navy', 'font-medium text-[#526071]')}`}>
+                      <div className="text-xs font-medium text-alora-muted">Potong</div>
+                      <div className={`mt-0.5 tabular-nums ${countTone(row.cutPcs, 'font-bold text-alora-navy', 'font-medium text-[#526071]')}`}>
                         {row.cutPcs}
                       </div>
                     </div>
                     <div className="px-1">
-                      <div className="text-[10px] font-medium text-alora-muted">Jahit</div>
-                      <div className={`mt-0.5 font-mono tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}`}>
+                      <div className="text-xs font-medium text-alora-muted">Jahit</div>
+                      <div className={`mt-0.5 tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}`}>
                         {row.sewnPcs}
                       </div>
                     </div>
                     <div className="px-1">
-                      <div className="text-[10px] font-medium text-alora-muted">QC A/B</div>
-                      <div className="mt-0.5 font-mono tabular-nums">
+                      <div className="text-xs font-medium text-alora-muted">QC A/B</div>
+                      <div className="mt-0.5 tabular-nums">
                         <span className={countTone(row.qcGradeA, 'font-semibold text-alora-success-ink', 'font-medium text-[#526071]')}>{row.qcGradeA}</span>
                         <span className="text-[#526071]">/</span>
                         <span className={countTone(row.qcGradeB, 'font-semibold text-alora-warning-ink', 'font-medium text-[#526071]')}>{row.qcGradeB}</span>
                       </div>
                     </div>
                     <div className="px-1">
-                      <div className="text-[10px] font-medium text-alora-muted">Siap/Kirim</div>
-                      <div className="mt-0.5 font-mono tabular-nums">
+                      <div className="text-xs font-medium text-alora-muted">Siap/Kirim</div>
+                      <div className="mt-0.5 tabular-nums">
                         <span className={countTone(row.fgReady, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}>{row.fgReady}</span>
                         <span className="text-[#526071]">/</span>
                         <span className={countTone(row.shipped, 'font-semibold text-[#14171A]', 'font-medium text-[#526071]')}>{row.shipped}</span>
@@ -204,7 +204,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                   <table className="w-full table-fixed border-collapse text-left text-xs">
                     <SpkPipelineColGroup />
                     <thead>
-                      <tr className="border-b border-alora-gold/40 text-[11px] font-semibold uppercase tracking-wider text-white">
+                      <tr className="border-b border-alora-gold/40 text-xs font-semibold tracking-[0.01em] text-white">
                         <th className="px-3.5 py-2.5">Kode SPK &amp; Model</th>
                         <th className="px-2.5 py-2.5 text-right">Motif / Roll</th>
                         <th className="px-2.5 py-2.5 text-right">Potong</th>
@@ -224,7 +224,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                       data-spk-card={row.spk.spkCode}
                       className={`overflow-hidden rounded-xl border border-alora-border-strong border-l-4 ${SPK_STATUS_ACCENT[row.spk.status]} bg-white shadow-sm`}
                     >
-                      <table className="w-full table-fixed border-collapse text-left text-xs">
+                      <table className="alora-type-table w-full table-fixed border-collapse text-left">
                         <SpkPipelineColGroup />
                         <tbody>
                           <tr className="transition-colors duration-150 hover:bg-alora-linen/70">
@@ -237,28 +237,28 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                                   size="sm"
                                 />
                                 <div className="min-w-0">
-                                  <div className="font-mono font-bold tabular-nums text-alora-navy">{row.spk.spkCode}</div>
-                                  <div className="text-[11px] text-[#334155]">{row.modelName}</div>
+                                  <div className="font-mono text-xs font-bold text-alora-navy">{row.spk.spkCode}</div>
+                                  <div className="text-xs text-[#334155]">{row.modelName}</div>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-2.5 py-3 text-right font-mono tabular-nums">
+                            <td className="px-2.5 py-3 text-right tabular-nums">
                               <span className={countTone(row.motifCount, 'text-[#334155]')}>{row.motifCount} mtf</span>
                               <span className="text-[#526071]"> / </span>
                               <span className={countTone(row.rollsOut, 'text-[#334155]')}>{row.rollsOut} roll</span>
                             </td>
-                            <td className={`px-2.5 py-3 text-right font-mono tabular-nums ${countTone(row.cutPcs, 'font-semibold text-[#14171A]')}`}>
+                            <td className={`px-2.5 py-3 text-right tabular-nums ${countTone(row.cutPcs, 'font-semibold text-[#14171A]')}`}>
                               {formatQty(row.cutPcs, 'pcs')}
                             </td>
-                            <td className={`px-2.5 py-3 text-right font-mono tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]')}`}>
+                            <td className={`px-2.5 py-3 text-right tabular-nums ${countTone(row.sewnPcs, 'font-semibold text-[#14171A]')}`}>
                               {formatQty(row.sewnPcs, 'pcs')}
                             </td>
-                            <td className="px-2.5 py-3 text-right font-mono tabular-nums">
+                            <td className="px-2.5 py-3 text-right tabular-nums">
                               <span className={countTone(row.qcGradeA, 'font-semibold text-alora-success-ink')}>{row.qcGradeA}</span>
                               <span className="text-[#526071]"> / </span>
                               <span className={countTone(row.qcGradeB, 'font-semibold text-alora-warning-ink')}>{row.qcGradeB}</span>
                             </td>
-                            <td className="px-2.5 py-3 text-right font-mono tabular-nums">
+                            <td className="px-2.5 py-3 text-right tabular-nums">
                               <span className={countTone(row.fgReady, 'font-semibold text-[#14171A]')}>{row.fgReady}</span>
                               <span className="text-[#526071]"> / </span>
                               <span className={countTone(row.shipped, 'font-semibold text-[#14171A]')}>{row.shipped}</span>
@@ -289,7 +289,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
               <p className="alora-type-caption mt-0.5">Catatan waktu Indonesia Barat (WIB).</p>
             </div>
           </div>
-          <StatusBadge label={`${auditLogs.length} Catatan`} tone="neutral" mono />
+          <StatusBadge label={`${auditLogs.length} Catatan`} tone="neutral" />
         </div>
 
         {recentLogs.length === 0 ? (
@@ -310,10 +310,9 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                     <StatusBadge
                       label={ROLE_PERMISSIONS[log.actorRole]?.shortBadge ?? log.actorRole}
                       tone="neutral"
-                      mono
                     />
                   </div>
-                  <span className="font-mono text-[11px] tabular-nums text-[#334155]">
+                  <span className="text-xs tabular-nums text-[#334155]">
                     {formatDateWib(log.createdAt, true)}
                   </span>
                 </div>

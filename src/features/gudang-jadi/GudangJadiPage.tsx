@@ -276,7 +276,7 @@ export const GudangJadiPage: React.FC = () => {
             >
               <span>{tab.label}</span>
               {'badge' in tab && tab.badge ? (
-                <StatusBadge label={tab.badge} tone="warning" mono />
+                <StatusBadge label={tab.badge} tone="warning" />
               ) : null}
             </button>
           );

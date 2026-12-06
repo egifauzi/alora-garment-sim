@@ -94,7 +94,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               value={activeSpk?.id ?? ''}
               onChange={(e) => setSelectedSpkId(e.target.value)}
               disabled={spks.length === 0}
-              className="min-w-0 w-full font-mono font-bold sm:w-auto sm:min-w-64"
+              className="min-w-0 w-full font-semibold tabular-nums sm:w-auto sm:min-w-64"
             >
               {spks.length === 0 ? (
                 <option value="">— Belum ada SPK aktif —</option>
@@ -114,7 +114,6 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               <StatusBadge
                 label={activeSpk.titikKancing > 0 ? `${activeModel?.modelCode ?? ''} • ${activeSpk.titikKancing} Titik` : `${activeModel?.modelCode ?? ''} • Tanpa Kancing`}
                 tone="navy"
-                mono
               />
             )}
           </div>
@@ -157,12 +156,12 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono font-bold text-[#14171A]">{r.qrCode}</span>
-                          <span className="font-mono text-[11px] text-[#334155]">#R{r.rollNumber}</span>
+                          <span className="text-xs tabular-nums text-[#334155]">#R{r.rollNumber}</span>
                         </div>
                         <div className="mt-0.5 font-medium text-[#14171A]">
                           {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : r.motifId}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-[#334155]">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs tabular-nums text-[#334155]">
                           <span>Pakai: <strong className="text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</strong></span>
                           {r.yardReturned > 0 && <span className="font-bold text-alora-danger">Retur: {formatQty(r.yardReturned, 'yd')}</span>}
                         </div>
@@ -178,7 +177,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedRejectRoll(r)}
-                          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-[11px] font-semibold text-alora-danger"
+                          className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger"
                         >
                           Retur Cacat
                         </button>
@@ -190,9 +189,9 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-left alora-type-table">
                 <thead>
-                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                  <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                     <th className="px-4 py-2.5">QR Roll</th>
                     <th className="px-4 py-2.5">Motif Kain</th>
                     <th className="px-4 py-2.5 text-right">Awal</th>
@@ -209,8 +208,8 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                     const isRetur = r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur';
                     return (
                       <tr key={r.id} className="hover:bg-alora-linen">
-                        <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">
-                          {r.qrCode} <span className="text-[#526071]">#R{r.rollNumber}</span>
+                        <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
+                          <span className="font-mono text-xs font-semibold">{r.qrCode}</span> <span className="text-xs text-[#526071]">#R{r.rollNumber}</span>
                         </td>
                         <td className="px-4 py-2.5 text-[#14171A]">
                           <div className="flex items-center gap-2.5">
@@ -223,16 +222,16 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                             <span>{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : r.motifId}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">{formatQty(r.yardInitial, 'yd')}</td>
-                        <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">{formatQty(r.yardInitial, 'yd')}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#14171A]">{formatQty(r.yardUsedInSpk, 'yd')}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
                           {r.yardReturned > 0 ? <span className="font-bold text-alora-danger">{formatQty(r.yardReturned, 'yd')}</span> : <span className="text-[#526071]">0 yd</span>}
                         </td>
                         <td className="px-4 py-2.5">
                           {isRetur ? (
                             <div>
                               <StatusBadge label="Karantina Retur" tone="danger" />
-                              {r.defectReason && <div className="mt-0.5 text-[10px] text-alora-danger">{r.defectReason}</div>}
+                              {r.defectReason && <div className="mt-0.5 text-xs text-alora-danger">{r.defectReason}</div>}
                             </div>
                           ) : r.status === 'issued_to_cutting' ? (
                             <StatusBadge label="Kain Oke (Meja Gelar)" tone="warning" />
@@ -246,12 +245,12 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRejectRoll(r)}
-                                className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-danger hover:bg-alora-danger-soft"
+                                className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft"
                               >
                                 Retur Cacat
                               </button>
                             ) : (
-                              <span className="text-[11px] text-[#526071]">Terkunci</span>
+                              <span className="text-xs text-[#526071]">Terkunci</span>
                             )}
                           </td>
                         )}

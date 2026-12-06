@@ -66,8 +66,8 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           <div className="truncate font-display text-sm font-bold text-[#14171A]">
             {item.name}
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#334155]">
-            <span>{item.skuCode}</span>
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-[#334155]">
+            <span className="font-mono">{item.skuCode}</span>
             <span>
               Stok Sistem:{' '}
               <strong className="text-[#14171A]">
@@ -175,10 +175,10 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
         ) : null}
 
         {txType === 'opname' ? (
-          <div className="flex flex-col justify-end rounded-xl border border-alora-border bg-alora-linen px-3 py-2 font-mono">
-            <span className="text-[11px] text-[#334155]">Selisih Hitung:</span>
+          <div className="flex flex-col justify-end rounded-xl border border-alora-border bg-alora-linen px-3 py-2 tabular-nums">
+            <span className="text-xs text-[#334155]">Selisih Hitung:</span>
             <span
-              className={`text-sm font-extrabold tabular-nums ${
+              className={`text-sm font-bold tabular-nums ${
                 opnameDelta < 0
                   ? 'text-alora-danger'
                   : opnameDelta > 0

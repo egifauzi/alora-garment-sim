@@ -116,7 +116,7 @@ const MiniMotifSwatch: React.FC<{ item: EntitySecondarySwatch; frameClassName: s
     <span
       aria-label={item.alt}
       style={{ backgroundColor: swatch.bg, color: swatch.fg }}
-      className={`${frameClassName} inline-flex select-none items-center justify-center font-mono text-[7px] font-bold leading-none tracking-tight`}
+      className={`${frameClassName} inline-flex select-none items-center justify-center text-[0.5625rem] font-bold leading-none tracking-tight`}
     >
       {initials}
     </span>
@@ -174,7 +174,7 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
         <span
           aria-label={alt}
           title={alt}
-          className={`${sizeClass} inline-flex shrink-0 select-none items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen px-0.5 font-mono text-[9px] font-bold leading-none tracking-tight text-[#334155]`}
+          className={`${sizeClass} inline-flex shrink-0 select-none items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen px-0.5 text-[0.5625rem] font-bold leading-none tracking-tight text-[#334155]`}
         >
           {fallbackLabel}
         </span>
@@ -219,7 +219,7 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
             }`}
           />
           {stackCount >= 4 ? (
-            <span className="absolute z-30 -right-[15px] bottom-2 rounded-full bg-alora-navy px-1 py-0.5 font-mono text-[9px] font-bold leading-none tabular-nums text-alora-gold-light ring-[1.5px] ring-white shadow-xs">
+            <span className="absolute z-30 -right-[15px] bottom-2 rounded-full bg-alora-navy px-1 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums text-alora-gold-light ring-[1.5px] ring-white shadow-xs">
               +{stackCount - 2}
             </span>
           ) : null}

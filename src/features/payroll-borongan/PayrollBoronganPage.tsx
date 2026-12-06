@@ -209,7 +209,7 @@ export const PayrollBoronganPage: React.FC = () => {
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
                 />
               </div>
               <div className="min-w-0">
@@ -219,7 +219,7 @@ export const PayrollBoronganPage: React.FC = () => {
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 font-mono text-xs tabular-nums sm:px-3"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
                 />
               </div>
             </div>

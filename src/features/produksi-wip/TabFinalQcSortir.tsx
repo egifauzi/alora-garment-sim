@@ -212,15 +212,15 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               <div>
                 <h2 className="alora-type-subheading">Sortir Grade A / B &amp; Permak</h2>
                 {activeSpk && (
-                  <p className="alora-type-caption">{activeSpk.spkCode} • {activeWorker?.fullName} • {activeMotif?.motifName}</p>
+                  <p className="alora-type-caption"><span className="font-mono font-semibold text-alora-navy">{activeSpk.spkCode}</span> • {activeWorker?.fullName} • {activeMotif?.motifName}</p>
                 )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-alora-navy px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+              <span className="rounded-full bg-alora-navy px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
                 Belum Diperiksa QC: {uninspectedCap} Pcs
               </span>
-              <StatusBadge label={`Permak: ${formatQty(permakBalanceMeters, 'm')}`} tone={permakBalanceMeters > 0 ? 'gold' : 'danger'} mono />
+              <StatusBadge label={`Permak: ${formatQty(permakBalanceMeters, 'm')}`} tone={permakBalanceMeters > 0 ? 'gold' : 'danger'} />
             </div>
           </div>
 
@@ -264,7 +264,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label className="block text-xs font-bold text-alora-success-ink">Lolos Grade A (Pcs)</label>
                   {canWrite && uninspectedCap > 0 && (
-                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-[11px] font-semibold text-alora-success-ink hover:bg-alora-success-soft">
+                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft">
                       Isi Sisa ({uninspectedCap})
                     </button>
                   )}
@@ -280,15 +280,15 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-alora-warning-ink">Rework Ganti Panel (&gt;0m)</span>
-                <span className="font-mono text-[11px] font-semibold tabular-nums text-alora-warning-ink">Saldo: {formatQty(permakBalanceMeters, 'm')}</span>
+                <span className="text-xs font-semibold tabular-nums text-alora-warning-ink">Saldo: {formatQty(permakBalanceMeters, 'm')}</span>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#334155]">Baju Ganti Panel (Pcs)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#334155]">Baju Ganti Panel (Pcs)</label>
                   <NumericInput value={reworkPanelPcs} onChange={(v) => patchDraft({ reworkPanelPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Baju Ganti Panel (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#334155]">Meter Kain Permak (m)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#334155]">Meter Kain Permak (m)</label>
                   <NumericInput value={reworkPanelPcs > 0 ? permakMetersUsed : 0} onChange={(v) => patchDraft({ permakMetersUsed: v })} min={0} max={permakBalanceMeters} allowDecimal step={0.1} maxDecimals={2} showStepper disabled={!canWrite || reworkPanelPcs <= 0} ariaLabel="Meter Kain Permak (m)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
                 </div>
               </div>
@@ -306,10 +306,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                     </span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => routePanelReworkToGradeB('kain')} className="min-h-11 sm:min-h-10 rounded-lg bg-alora-danger px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-alora-danger-hover">
+                    <button type="button" onClick={() => routePanelReworkToGradeB('kain')} className="min-h-11 sm:min-h-10 rounded-lg bg-alora-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover">
                       Ke Grade B (Cacat Kain)
                     </button>
-                    <button type="button" onClick={() => routePanelReworkToGradeB('jahit')} className="min-h-11 sm:min-h-10 rounded-lg border border-alora-danger-border bg-white px-3 py-1.5 text-[11px] font-semibold text-alora-danger-ink">
+                    <button type="button" onClick={() => routePanelReworkToGradeB('jahit')} className="min-h-11 sm:min-h-10 rounded-lg border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger-ink">
                       Ke Grade B (Cacat Jahit)
                     </button>
                   </div>
@@ -341,13 +341,13 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-alora-border pt-3">
-              <div className="font-mono text-xs tabular-nums">
+              <div className="text-xs tabular-nums">
                 Total Input:{' '}
                 <strong className={totalActioned > uninspectedCap ? 'text-alora-danger' : 'text-[#14171A]'}>
                   {totalActioned} / {uninspectedCap} Pcs
                 </strong>
                 {liveValidation && !liveValidation.ok && totalActioned > 0 && (
-                  <div className="mt-0.5 font-sans text-[11px] font-medium text-alora-danger">{liveValidation.message}</div>
+                  <div className="mt-0.5 text-xs font-medium text-alora-danger">{liveValidation.message}</div>
                 )}
               </div>
               {canWrite && (

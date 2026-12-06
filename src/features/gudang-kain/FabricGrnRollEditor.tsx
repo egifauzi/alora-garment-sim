@@ -151,7 +151,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
             Rincian Yard per Roll <span className="text-alora-danger">*</span> (
             {rollYards.length} Roll)
           </span>
-          <span className="ml-2 font-mono text-xs font-semibold tabular-nums text-alora-navy">
+          <span className="ml-2 text-xs font-semibold tabular-nums text-alora-navy">
             Total {formatQty(totalYards, 'Yard')}
           </span>
         </div>
@@ -174,7 +174,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
               className="rounded-xl border border-alora-border bg-white p-2.5"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-mono text-[10px] font-bold text-[#334155]">
+                <span className="text-xs font-bold tabular-nums text-[#334155]">
                   {padRollNum(rollNo)}
                 </span>
                 {rollYards.length > 1 ? (

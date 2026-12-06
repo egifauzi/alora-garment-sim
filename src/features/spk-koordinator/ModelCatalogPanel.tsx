@@ -64,14 +64,14 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                   size="lg"
                 />
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-bold text-alora-navy">{m.modelCode}</div>
+                  <div className="font-mono text-xs font-bold text-alora-navy">{m.modelCode}</div>
                   <div className="truncate text-xs font-semibold text-[#14171A]">{m.modelName}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <StatusBadge
                       label={CLOSURE_LABEL[m.closureType]}
                       tone={m.closureType === 'button' ? 'navy' : 'neutral'}
                     />
-                    <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" mono />
+                    <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" />
                   </div>
                 </div>
               </div>
@@ -89,9 +89,9 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left alora-type-table">
             <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="px-5 py-3">Kode</th>
                 <th className="px-5 py-3">Nama Model</th>
                 <th className="px-5 py-3">Kategori</th>
@@ -103,7 +103,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
             <tbody className="divide-y divide-alora-border bg-white">
               {models.map((m) => (
                 <tr key={m.id} className="hover:bg-alora-linen">
-                  <td className="px-5 py-3 font-mono font-bold tabular-nums text-alora-navy">{m.modelCode}</td>
+                  <td className="px-5 py-3 font-mono text-xs font-bold tabular-nums text-alora-navy">{m.modelCode}</td>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2.5">
                       <EntityThumbnail
@@ -122,7 +122,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                       tone={m.closureType === 'button' ? 'navy' : 'neutral'}
                     />
                   </td>
-                  <td className="px-5 py-3 text-right font-mono font-bold tabular-nums text-[#14171A]">
+                  <td className="px-5 py-3 text-right font-bold tabular-nums text-[#14171A]">
                     {m.titikKancing} Titik
                   </td>
                   {canWrite && (

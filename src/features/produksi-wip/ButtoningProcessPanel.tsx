@@ -173,8 +173,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
           </div>
           {currentBtnSpk && (
             <div className="flex items-center gap-1.5">
-              <StatusBadge label={`${currentBtnSpk.titikKancing} Titik`} tone="gold" mono />
-              <span className="rounded-full bg-alora-navy px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+              <StatusBadge label={`${currentBtnSpk.titikKancing} Titik`} tone="gold" />
+              <span className="rounded-full bg-alora-navy px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
                 Siap: {availableForButtoning} Pcs
               </span>
             </div>
@@ -229,8 +229,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                     <div className="truncate font-bold text-[#14171A]">
                       {currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? '-'}
                     </div>
-                    <div className="truncate text-[11px] text-[#334155]">
-                      {currentBtnSpk?.spkCode} •{' '}
+                    <div className="truncate text-xs text-[#334155]">
+                      <span className="font-mono">{currentBtnSpk?.spkCode}</span> •{' '}
                       {currentBtnMotifObj
                         ? `${currentBtnMotifObj.motifName} (${currentBtnMotifObj.colorVariant})`
                         : currentBtnMotif.motifId}
@@ -321,7 +321,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
               </div>
-              <div className="flex min-h-11 items-center justify-between rounded-xl border border-alora-gold/40 bg-alora-gold-muted px-3.5 py-2 font-mono text-xs tabular-nums text-alora-gold-ink">
+              <div className="flex min-h-11 items-center justify-between rounded-xl border border-alora-gold/40 bg-alora-gold-muted px-3.5 py-2 text-xs tabular-nums text-alora-gold-ink">
                 <span>Total:</span>
                 <strong className="text-sm">{totalTitikPreview} Titik</strong>
               </div>

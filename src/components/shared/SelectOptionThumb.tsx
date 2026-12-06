@@ -29,9 +29,9 @@ const SIZE_BOX_CLASSES: Record<SelectOptionThumbSize, string> = {
 };
 
 const SIZE_FONT_CLASSES: Record<SelectOptionThumbSize, string> = {
-  sm: 'text-[9px]',
-  md: 'text-[10px]',
-  lg: 'text-[10px]',
+  sm: 'text-[0.5625rem]',
+  md: 'text-[0.625rem]',
+  lg: 'text-[0.625rem]',
 };
 
 export function resolveSwatchVisual(
@@ -78,7 +78,7 @@ export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
       aria-hidden="true"
       data-swatch-fallback="true"
       style={{ backgroundColor: visual.bg, color: visual.fg }}
-      className={`inline-flex ${boxClass} shrink-0 select-none items-center justify-center border border-black/15 font-mono ${SIZE_FONT_CLASSES[size]} font-bold leading-none tracking-tight${extraClass}`}
+      className={`inline-flex ${boxClass} shrink-0 select-none items-center justify-center border border-black/15 ${SIZE_FONT_CLASSES[size]} font-bold leading-none tracking-tight${extraClass}`}
     >
       {visual.initials}
     </span>

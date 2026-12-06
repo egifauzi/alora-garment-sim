@@ -57,10 +57,10 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-alora-navy">
+                      <span className="font-bold tabular-nums text-alora-navy">
                         #{index + 1} • {row.modelName}
                       </span>
-                      <span className="shrink-0 font-mono font-bold tabular-nums text-[#14171A]">
+                      <span className="shrink-0 font-bold tabular-nums text-[#14171A]">
                         {formatQty(row.shippedPcs, 'pcs')}
                       </span>
                     </div>
@@ -70,17 +70,17 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-alora-border bg-alora-linen p-2.5 font-mono text-[11px] tabular-nums sm:grid-cols-3 sm:gap-2">
+                <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums sm:grid-cols-3 sm:gap-2">
                   <div className="flex items-center justify-between gap-2 sm:block">
-                    <div className="font-sans text-[10px] text-[#334155]">Omzet</div>
+                    <div className="text-xs text-[#334155]">Omzet</div>
                     <div>{formatRp(row.estRevenueRp, currentUser)}</div>
                   </div>
                   <div className="flex items-center justify-between gap-2 sm:block">
-                    <div className="font-sans text-[10px] text-[#334155]">HPP</div>
+                    <div className="text-xs text-[#334155]">HPP</div>
                     <div>{formatRp(row.estCogsRp, currentUser)}</div>
                   </div>
                   <div className="flex items-center justify-between gap-2 sm:block">
-                    <div className="font-sans text-[10px] text-[#334155]">Laba Kotor</div>
+                    <div className="text-xs text-[#334155]">Laba Kotor</div>
                     <div className="font-bold text-alora-success-ink">
                       {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}
                     </div>
@@ -91,9 +91,9 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
           </div>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Urutan</th>
                   <th className="px-4 py-2.5">Model Pakaian</th>
                   <th className="px-4 py-2.5">Kode &amp; Motif Kain</th>
@@ -106,7 +106,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
               <tbody className="divide-y divide-alora-border">
                 {motifRanking.map((row, index) => (
                   <tr key={row.key} className="hover:bg-alora-linen">
-                    <td className="px-4 py-2.5 font-mono font-bold tabular-nums text-alora-navy">
+                    <td className="px-4 py-2.5 font-bold tabular-nums text-alora-navy">
                       #{index + 1}
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-[#14171A]">
@@ -134,16 +134,16 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[#14171A]">
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
                       {formatQty(row.shippedPcs, 'pcs')}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#14171A]">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-[#14171A]">
                       {formatRp(row.estRevenueRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                       {formatRp(row.estCogsRp, currentUser)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-success-ink">
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success-ink">
                       {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}
                     </td>
                   </tr>

@@ -64,7 +64,6 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
               <StatusBadge
                 label={alerts.length > 0 ? `${alerts.length} Perlu Belanja` : 'Stok Aman'}
                 tone={alerts.length > 0 ? 'warning' : 'success'}
-                mono
               />
             </div>
             <p className="alora-type-caption mt-0.5">
@@ -73,7 +72,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </div>
         </div>
 
-        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-white p-1 text-xs">
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-white p-1 text-xs tabular-nums">
           <button
             type="button"
             onClick={() => setFilter('all')}
@@ -154,20 +153,20 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                   </div>
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
                     <div>
-                      <div className="text-[10px] text-[#334155]">Tersedia</div>
-                      <div className="font-mono font-bold tabular-nums text-alora-danger">
+                      <div className="text-xs text-[#334155]">Tersedia</div>
+                      <div className="font-bold tabular-nums text-alora-danger">
                         {formatQty(alert.currentQty, alert.unit)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#334155]">Minimum</div>
-                      <div className="font-mono font-semibold tabular-nums text-[#14171A]">
+                      <div className="text-xs text-[#334155]">Minimum</div>
+                      <div className="font-semibold tabular-nums text-[#14171A]">
                         {formatQty(alert.minQty, alert.unit)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[#334155]">Kurang</div>
-                      <div className="font-mono font-bold tabular-nums text-alora-danger-ink">
+                      <div className="text-xs text-[#334155]">Kurang</div>
+                      <div className="font-bold tabular-nums text-alora-danger-ink">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </div>
                     </div>
@@ -189,9 +188,9 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
 
           {/* Desktop Table */}
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="alora-type-table w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Kategori</th>
                   <th className="px-4 py-2.5">Kode</th>
                   <th className="px-4 py-2.5">Nama Bahan</th>
@@ -215,7 +214,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                       <td className="px-4 py-2.5">
                         <StatusBadge label={badge.label} tone={badge.tone} />
                       </td>
-                      <td className="px-4 py-2.5 font-mono font-semibold tabular-nums text-[#14171A]">
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold text-[#14171A]">
                         {alert.code}
                       </td>
                       <td className="px-4 py-2.5 font-medium text-[#14171A]">
@@ -234,13 +233,13 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                           <span className="min-w-0">{alert.name}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-danger">
+                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-alora-danger">
                         {formatQty(alert.currentQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                         {formatQty(alert.minQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-danger-ink">
+                      <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-danger-ink">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </td>
                       <td className="px-4 py-2.5 text-right">
@@ -254,7 +253,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#334155]">Info Gudang</span>
+                          <span className="text-xs text-[#334155]">Info Gudang</span>
                         )}
                       </td>
                     </tr>

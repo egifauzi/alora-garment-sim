@@ -95,7 +95,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
         <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <ArrowRightLeft className="h-4 w-4 shrink-0 text-alora-gold" />
-            <h3 className="font-display text-[15px] sm:text-base font-bold leading-snug tracking-[-0.015em] text-white">Oper Sisa Garapan</h3>
+            <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Oper Sisa Garapan</h3>
           </div>
           <button
             type="button"
@@ -125,10 +125,10 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
               />
               <div className="min-w-0">
                 <div className="truncate font-semibold text-[#14171A]">{srcWorker?.fullName ?? sourceAssignment.workerId}</div>
-                <div className="truncate text-[#334155]">{spk?.spkCode} — {motif?.motifName ?? sm?.motifId}</div>
+                <div className="truncate text-[#334155]"><span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span> — {motif?.motifName ?? sm?.motifId}</div>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
+            <span className="shrink-0 rounded-full bg-alora-navy px-2.5 py-1 text-xs font-bold tabular-nums text-white">
               Maks {maxTransferable} Pcs
             </span>
           </div>

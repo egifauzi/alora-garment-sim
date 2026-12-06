@@ -126,9 +126,9 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                         <span className="text-xs font-bold text-[#14171A]">
                           {model?.modelName ?? spk.modelId}
                         </span>
-                        <StatusBadge label={`${motifs.length} Motif`} tone="navy" mono />
+                        <StatusBadge label={`${motifs.length} Motif`} tone="navy" />
                       </div>
-                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                      <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                         Hasil Potong: {formatQty(spkCut, 'pcs')} • Harga Jual:{' '}
                         {formatRp(model?.sellingPriceEstimateRp ?? 0, currentUser)}/pcs
                       </div>
@@ -137,20 +137,20 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
 
                   <div className="grid grid-cols-1 gap-2 rounded-xl border border-alora-border bg-white px-3 py-2.5 text-xs sm:grid-cols-3 sm:gap-3 sm:border-none sm:bg-transparent sm:p-0 sm:text-right">
                     <div className="flex items-center justify-between gap-2 sm:block">
-                      <div className="text-[10px] uppercase text-[#334155]">Bahan &amp; Acc</div>
-                      <div className="font-mono font-semibold tabular-nums text-[#14171A]">
+                      <div className="text-xs text-[#334155]">Bahan &amp; Acc</div>
+                      <div className="font-semibold tabular-nums text-[#14171A]">
                         {formatRp(spkMatPool, currentUser)}
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:block">
-                      <div className="text-[10px] uppercase text-[#334155]">Upah QC</div>
-                      <div className="font-mono font-semibold tabular-nums text-[#14171A]">
+                      <div className="text-xs text-[#334155]">Upah QC</div>
+                      <div className="font-semibold tabular-nums text-[#14171A]">
                         {formatRp(spkLabor, currentUser)}
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:block">
-                      <div className="text-[10px] uppercase text-[#334155]">HPP Terkirim</div>
-                      <div className="font-mono font-semibold tabular-nums text-alora-success-ink">
+                      <div className="text-xs text-[#334155]">HPP Terkirim</div>
+                      <div className="font-semibold tabular-nums text-alora-success-ink">
                         {formatRp(spkShippedCogs, currentUser)}
                       </div>
                     </div>
@@ -181,7 +181,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                 />
                                 <div>
                                   <div className="font-bold text-[#14171A]">{mb.motifName}</div>
-                                  <div className="font-mono text-[11px] text-[#334155]">
+                                  <div className="text-xs tabular-nums text-[#334155]">
                                     {formatQty(mb.netFabricYards, 'yd')} bersih • {mb.cutPcs} potong
                                   </div>
                                 </div>
@@ -193,27 +193,26 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                     : 'Menunggu QC'
                                 }
                                 tone="gold"
-                                mono
                               />
                             </div>
-                            <div className="grid grid-cols-2 gap-2 border-t border-alora-border pt-2 font-mono text-[11px] tabular-nums">
+                            <div className="grid grid-cols-2 gap-2 border-t border-alora-border pt-2 text-xs tabular-nums">
                               <div>
-                                <span className="font-sans text-[#334155]">Kain Bersih: </span>
+                                <span className="text-[#334155]">Kain Bersih: </span>
                                 {formatRp(mb.netFabricUsedRp, currentUser)}
                               </div>
                               <div>
-                                <span className="font-sans text-[#334155]">Aksesoris: </span>
+                                <span className="text-[#334155]">Aksesoris: </span>
                                 {formatRp(mb.allocatedAccessoriesRp, currentUser)}
                               </div>
                               <div>
-                                <span className="font-sans text-[#334155]">Upah QC: </span>
+                                <span className="text-[#334155]">Upah QC: </span>
                                 {formatRp(
                                   mb.earnedLaborGradeARp + mb.earnedLaborGradeBRp,
                                   currentUser
                                 )}
                               </div>
                               <div className="font-semibold text-alora-success-ink">
-                                <span className="font-sans text-[#334155]">Margin A: </span>
+                                <span className="text-[#334155]">Margin A: </span>
                                 {mb.unitHppGradeAExact > 0
                                   ? `${formatRp(marginRp, currentUser)}/pcs`
                                   : '-'}
@@ -226,9 +225,9 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
 
                     {/* Desktop Motif Table */}
                     <div className="hidden overflow-x-auto rounded-xl border border-alora-border bg-white md:block">
-                      <table className="w-full border-collapse text-left text-xs">
+                      <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                         <thead>
-                          <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                          <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                             <th className="px-3.5 py-2.5">Motif Kain</th>
                             <th className="px-3.5 py-2.5 text-right">Kain Bersih</th>
                             <th className="px-3.5 py-2.5 text-right">Aksesoris</th>
@@ -257,7 +256,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                     />
                                     <div>
                                       <div className="font-semibold text-[#14171A]">{mb.motifName}</div>
-                                      <div className="font-mono text-[11px] tabular-nums text-[#334155]">
+                                      <div className="text-xs tabular-nums text-[#334155]">
                                         {formatQty(mb.netFabricYards, 'yd')} bersih
                                         {mb.quarantineReturnRp > 0
                                           ? ` (Retur ${formatRp(mb.quarantineReturnRp, currentUser)})`
@@ -266,30 +265,30 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                     </div>
                                   </div>
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <td className="px-3.5 py-2.5 text-right tabular-nums text-[#334155]">
                                   {formatRp(mb.netFabricUsedRp, currentUser)}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <td className="px-3.5 py-2.5 text-right tabular-nums text-[#334155]">
                                   {formatRp(mb.allocatedAccessoriesRp, currentUser)}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <td className="px-3.5 py-2.5 text-right tabular-nums text-[#334155]">
                                   {formatRp(
                                     mb.earnedLaborGradeARp + mb.earnedLaborGradeBRp,
                                     currentUser
                                   )}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#14171A]">
+                                <td className="px-3.5 py-2.5 text-right tabular-nums text-[#14171A]">
                                   {mb.cutPcs} / {mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs} pcs
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[#334155]">
+                                <td className="px-3.5 py-2.5 text-right tabular-nums text-[#334155]">
                                   {formatRp(mb.unitMaterialCostExact, currentUser)}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono font-bold tabular-nums text-alora-navy">
+                                <td className="px-3.5 py-2.5 text-right font-bold tabular-nums text-alora-navy">
                                   {mb.unitHppGradeAExact > 0
                                     ? formatRp(mb.unitHppGradeAExact, currentUser)
                                     : 'Menunggu QC'}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-alora-success-ink">
+                                <td className="px-3.5 py-2.5 text-right font-semibold tabular-nums text-alora-success-ink">
                                   {mb.unitHppGradeAExact > 0
                                     ? `${formatRp(marginRp, currentUser)}/pcs`
                                     : '-'}

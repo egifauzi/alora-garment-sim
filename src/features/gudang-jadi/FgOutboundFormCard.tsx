@@ -189,20 +189,20 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   <div className="truncate text-xs font-bold text-[#14171A]">
                     {selectedModel?.modelName ?? selectedBatch.spkId}
                   </div>
-                  <div className="truncate text-[11px] text-[#334155]">
+                  <div className="truncate text-xs text-[#334155]">
                     {selectedMotif
                       ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})`
                       : selectedBatch.spkMotifId}{' '}
-                    • Rak {selectedBatch.rackLocation}
+                    • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+              <div className="flex items-center gap-2 text-xs tabular-nums">
                 <StatusBadge
                   label={`Grade ${selectedBatch.grade}`}
                   tone={selectedBatch.grade === 'A' ? 'navy' : 'warning'}
                 />
-                <span className="font-extrabold text-alora-navy">
+                <span className="font-bold text-alora-navy">
                   {selectedBatch.inStockPcs} Pcs
                 </span>
               </div>
@@ -234,7 +234,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                     inputClassName="rounded-xl px-2 text-xs font-bold text-[#14171A]"
                   />
                 </div>
-                <span className="pb-2 font-mono text-xs tabular-nums text-[#334155]">
+                <span className="pb-2 text-xs tabular-nums text-[#334155]">
                   Sisa di rak:{' '}
                   <strong className="text-[#14171A]">
                     {Math.max(0, selectedBatch.inStockPcs - batchQty)} Pcs
@@ -255,7 +255,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-[#334155]">
                   Tersedia{' '}
-                  <strong className="font-mono tabular-nums text-[#14171A]">
+                  <strong className="font-semibold tabular-nums text-[#14171A]">
                     {inStockUnitsForSelected.length} polybag satuan
                   </strong>{' '}
                   di batch ini. Scan fisik polybag atau kirim seluruh sisa batch.
@@ -286,9 +286,9 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                 {inStockUnitsForSelected.map((u) => (
                   <span
                     key={u.id}
-                    className="rounded-lg border border-alora-border bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#14171A]"
+                    className="rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-medium text-[#14171A]"
                   >
-                    {u.unitQr} ({u.sizeLabel})
+                    <span className="font-mono">{u.unitQr}</span> ({u.sizeLabel})
                   </span>
                 ))}
               </div>

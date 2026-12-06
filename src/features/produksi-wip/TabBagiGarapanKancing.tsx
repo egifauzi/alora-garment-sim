@@ -174,7 +174,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             </div>
             {currentSpkMotif && (
               <span
-                className={`rounded-full px-3 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                className={`rounded-full px-3 py-0.5 text-xs font-bold tabular-nums ${
                   remainingSewingQuota > 0 ? 'bg-alora-navy text-white' : 'bg-alora-danger-soft text-alora-danger'
                 }`}
               >
@@ -227,8 +227,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       <div className="truncate font-bold text-[#14171A]">
                         {currentModel?.modelName ?? currentSpk?.spkCode ?? '-'}
                       </div>
-                      <div className="truncate text-[11px] text-[#334155]">
-                        {currentSpk?.spkCode} •{' '}
+                      <div className="truncate text-xs text-[#334155]">
+                        <span className="font-mono">{currentSpk?.spkCode}</span> •{' '}
                         {currentMotif
                           ? `${currentMotif.motifName} (${currentMotif.colorVariant})`
                           : currentSpkMotif.motifId}
@@ -264,7 +264,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       <button
                         type="button"
                         onClick={() => setSewQtyPcs(remainingSewingQuota)}
-                        className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 font-mono text-[11px] font-bold text-alora-navy hover:bg-white"
+                        className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
                       >
                         Maks ({remainingSewingQuota})
                       </button>

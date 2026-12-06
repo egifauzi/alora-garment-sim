@@ -80,11 +80,11 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="truncate font-mono font-bold text-alora-navy">
-                        {spk?.spkCode} — {mtf?.motifName}
+                      <div className="truncate font-semibold text-[#14171A]">
+                        <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span> — {mtf?.motifName}
                       </div>
                       {mdl ? (
-                        <div className="truncate text-[11px] font-medium text-[#14171A]">{mdl.modelName}</div>
+                        <div className="truncate text-xs font-medium text-[#14171A]">{mdl.modelName}</div>
                       ) : null}
                     </div>
                   </div>
@@ -98,7 +98,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                     ? opLubang?.fullName
                     : `Lubang: ${opLubang?.fullName} • Pasang: ${opPasang?.fullName}`}
                 </div>
-                <div className="font-mono font-bold tabular-nums text-[#14171A]">
+                <div className="font-bold tabular-nums text-[#14171A]">
                   {ba.qtyPcs} Pcs • {ba.qtyPcs * ba.titikKancing} Titik
                 </div>
               </div>
@@ -107,9 +107,9 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left alora-type-table">
             <thead>
-              <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+              <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="px-4 py-2.5">SPK &amp; Motif</th>
                 <th className="px-4 py-2.5">Mode</th>
                 <th className="px-4 py-2.5">Operator</th>
@@ -154,11 +154,11 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                         />
                         <div className="min-w-0">
                           <div>
-                            <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>{' '}
+                            <span className="font-mono text-xs font-bold text-alora-navy">{spk?.spkCode}</span>{' '}
                             <span className="text-[#14171A]">{mtf?.motifName}</span>
                           </div>
                           {mdl ? (
-                            <div className="text-[11px] text-[#334155]">{mdl.modelName}</div>
+                            <div className="text-xs text-[#334155]">{mdl.modelName}</div>
                           ) : null}
                         </div>
                       </div>
@@ -174,10 +174,10 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                         ? opLubang?.fullName ?? ba.lubangWorkerId
                         : `Lubang: ${opLubang?.fullName ?? '-'} • Pasang: ${opPasang?.fullName ?? '-'}`}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[#14171A]">
+                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#14171A]">
                       {ba.qtyPcs} Pcs
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-alora-navy">
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-navy">
                       {ba.qtyPcs * ba.titikKancing} Titik
                     </td>
                     <td className="px-4 py-2.5">

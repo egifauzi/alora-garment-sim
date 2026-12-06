@@ -86,7 +86,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
   const renderUserIdentity = (u: UserProfile) => (
     <div className="min-w-0">
       <div className="font-semibold text-[#14171A]">{u.fullName}</div>
-      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#334155]">
+      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#334155]">
         {u.username && (
           <span className="rounded-md border border-alora-border-strong bg-alora-linen px-1.5 py-0.5 font-semibold text-alora-navy">
             @{u.username}
@@ -143,7 +143,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       <button
         type="button"
         onClick={() => setModalRequest({ mode: 'edit_identity', user: u })}
-        className={`inline-flex items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-alora-navy hover:bg-alora-linen ${
+        className={`inline-flex items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen ${
           mobile ? 'min-h-10' : 'min-h-9'
         }`}
       >
@@ -153,7 +153,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       <button
         type="button"
         onClick={() => setModalRequest({ mode: 'reset_pin', user: u })}
-        className={`inline-flex items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-[#334155] hover:bg-alora-linen hover:text-alora-navy ${
+        className={`inline-flex items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:bg-alora-linen hover:text-alora-navy ${
           mobile ? 'min-h-10' : 'min-h-9'
         }`}
       >
@@ -202,7 +202,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge label={`${users.length} Akun`} tone="neutral" mono />
+          <StatusBadge label={`${users.length} Akun`} tone="neutral" />
           <button
             type="button"
             onClick={() => setModalRequest({ mode: 'create' })}
@@ -238,13 +238,13 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                   </div>
                   {renderAccountActions(u, true)}
                   <div>
-                    <label htmlFor={`role-mobile-${u.id}`} className="mb-1 block text-[11px] font-semibold text-[#334155]">
+                    <label htmlFor={`role-mobile-${u.id}`} className="mb-1 block text-xs font-semibold tabular-nums text-[#334155]">
                       Jabatan Utama ({effectiveCount} modul terbuka)
                     </label>
                     {renderRoleSelect(u, isSelfOwner, `role-mobile-${u.id}`, true)}
                   </div>
                   <div>
-                    <div className="mb-1.5 text-[11px] font-semibold text-[#334155]">
+                    <div className="mb-1.5 text-xs font-semibold text-[#334155]">
                       Wewenang Tambahan Lintas Gudang
                     </div>
                     {renderCapabilityButtons(u)}
@@ -255,9 +255,9 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
           </div>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="alora-type-table w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-3">Nama Staf &amp; Identitas</th>
                   <th className="px-4 py-3">Jabatan Utama</th>
                   <th className="px-4 py-3">Wewenang Tambahan</th>
@@ -277,10 +277,10 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                       <td className="px-4 py-3 align-top">{renderRoleSelect(u, isSelfOwner)}</td>
                       <td className="px-4 py-3 align-top">{renderCapabilityButtons(u)}</td>
                       <td className="px-4 py-3 align-top">
-                        <span className="font-mono text-xs font-semibold tabular-nums text-[#14171A]">
+                        <span className="font-semibold tabular-nums text-[#14171A]">
                           {effectiveTabs.length} Menu
                         </span>
-                        <div className="mt-0.5 text-[11px] text-[#334155]">
+                        <div className="mt-0.5 text-xs text-[#334155]">
                           {ROLE_PERMISSIONS[u.role].canViewFinancials ? 'Akses Finansial' : 'Fisik Operasional'}
                         </div>
                       </td>

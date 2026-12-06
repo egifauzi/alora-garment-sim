@@ -155,12 +155,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         <div className="font-semibold text-xs text-[#14171A]">
                           {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}
                         </div>
-                        <div className="font-mono text-[11px] text-[#334155]">
-                          {mtf?.motifCode} • Permak {formatQty(currentPermak, 'm')}
+                        <div className="text-xs tabular-nums text-[#334155]">
+                          <span className="font-mono">{mtf?.motifCode}</span> • Permak {formatQty(currentPermak, 'm')}
                         </div>
                       </div>
                     </div>
-                    <span className="rounded-full bg-alora-navy px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">
+                    <span className="rounded-full bg-alora-navy px-2.5 py-1 text-xs font-bold tabular-nums text-white">
                       {totalDraftPcs} Pcs
                     </span>
                   </div>
@@ -168,7 +168,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {SIZES.map((sz) => (
                       <div key={sz} className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
-                        <label className="w-10 shrink-0 font-mono text-xs font-bold text-[#334155]">{sz}</label>
+                        <label className="w-10 shrink-0 text-xs font-bold text-[#334155]">{sz}</label>
                         <NumericInput
                           value={draft.sizes[sz] ?? 0}
                           onChange={(v) => updateSizeQty(sm.id, sz, v)}
@@ -215,11 +215,11 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
           {/* Desktop Table (md+) */}
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left alora-type-table">
               <thead>
-                <tr className="border-b border-alora-gold/40 bg-alora-navy text-[11px] font-semibold uppercase tracking-wider text-white">
+                <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Motif Kain</th>
-                  {SIZES.map((sz) => <th key={sz} className="px-2 py-2.5 text-center font-mono">{sz}</th>)}
+                  {SIZES.map((sz) => <th key={sz} className="px-2 py-2.5 text-center">{sz}</th>)}
                   <th className="px-4 py-2.5 text-right">Total Potong</th>
                   <th className="px-4 py-2.5 text-right">+ Sisa Permak (m)</th>
                   {canWrite && <th className="px-4 py-2.5 text-right">Simpan</th>}
@@ -244,8 +244,8 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                           />
                           <div>
                             <div className="font-semibold text-[#14171A]">{mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}</div>
-                            <div className="font-mono text-[11px] tabular-nums text-[#334155]">
-                              {mtf?.motifCode} • Target {sm.targetRolls} Roll • Permak {formatQty(currentPermak, 'm')}
+                            <div className="text-xs tabular-nums text-[#334155]">
+                              <span className="font-mono">{mtf?.motifCode}</span> • Target {sm.targetRolls} Roll • Permak {formatQty(currentPermak, 'm')}
                             </div>
                           </div>
                         </div>
@@ -264,7 +264,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                           />
                         </td>
                       ))}
-                      <td className="px-4 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-alora-navy">{totalDraftPcs} Pcs</td>
+                      <td className="px-4 py-2.5 text-right text-sm font-bold tabular-nums text-alora-navy">{totalDraftPcs} Pcs</td>
                       <td className="px-4 py-2.5 text-right">
                         <NumericInput
                           value={draft.permakMetersAdded}

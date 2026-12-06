@@ -65,7 +65,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
   return (
     <div className="space-y-3.5">
       {isEditMode ? (
-        <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-[11px] text-[#334155]">
+        <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs text-[#334155]">
           Edit master hanya mengubah identitas barang, stok minimum, harga acuan,
           dan foto sampel. Jumlah stok fisik tidak berubah dari form ini.
         </div>
@@ -86,7 +86,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
                   onChangeUnit(p.unit);
                   onChangeMinStock(p.min);
                 }}
-                className="inline-flex min-h-10 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-[11px] font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+                className="inline-flex min-h-10 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
               >
                 {p.name}
               </button>
@@ -148,7 +148,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
             value={unit}
             onChange={(e) => onChangeUnit(e.target.value)}
             placeholder="pcs / cones / set"
-            className={`${INPUT_CLS} font-mono`}
+            className={`${INPUT_CLS} font-sans`}
           />
         </div>
         <div>

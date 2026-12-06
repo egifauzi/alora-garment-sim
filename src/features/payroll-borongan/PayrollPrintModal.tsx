@@ -83,16 +83,16 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                   <td className="border-r border-black px-2 py-1">
                     {categoryLabel} ({worker.mandorGroup})
                   </td>
-                  <td className="border-r border-black px-2 py-1 text-right font-mono tabular-nums">
+                  <td className="border-r border-black px-2 py-1 text-right tabular-nums">
                     {formatQty(worker.totalPcs, 'pcs')}
                     {categoryLabel === 'Operator Kancing'
                       ? ` (${worker.totalPoints} ttk)`
                       : ''}
                   </td>
-                  <td className="border-r border-black px-2 py-1 text-right font-mono tabular-nums">
+                  <td className="border-r border-black px-2 py-1 text-right tabular-nums">
                     {formatRp(worker.adjustmentRp)}
                   </td>
-                  <td className="px-2 py-1 text-right font-mono font-bold tabular-nums">
+                  <td className="px-2 py-1 text-right font-bold tabular-nums">
                     {formatRp(worker.netPayRp)}
                   </td>
                 </tr>
@@ -101,7 +101,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                 <td className="border-r border-black px-2 py-1.5" colSpan={5}>
                   GRAND TOTAL PEMBAYARAN BORONGAN PERIODE INI
                 </td>
-                <td className="px-2 py-1.5 text-right font-mono tabular-nums">
+                <td className="px-2 py-1.5 text-right tabular-nums">
                   {formatRp(summary.grandTotalRp)}
                 </td>
               </tr>
@@ -119,18 +119,18 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
               {allWorkers.map(({ categoryLabel, worker }) => (
                 <div
                   key={`slip-${categoryLabel}-${worker.workerId}`}
-                  className="break-inside-avoid rounded border border-dashed border-black p-3 text-[11px]"
+                  className="break-inside-avoid rounded border border-dashed border-black p-3 text-xs"
                 >
                   <div className="flex items-start justify-between border-b border-black pb-1.5">
                     <div>
                       <div className="font-bold uppercase">
                         {companySettings.companyName}
                       </div>
-                      <div className="text-[10px] text-slate-700">
+                      <div className="text-xs text-slate-700">
                         {companySettings.address}
                       </div>
                     </div>
-                    <div className="text-right font-mono text-[10px]">
+                    <div className="text-right text-xs tabular-nums">
                       <div>SLIP BORONGAN</div>
                       <div>
                         {summary.fromDate}..{summary.toDate}
@@ -140,7 +140,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
 
                   <div className="mt-1.5 flex justify-between font-semibold">
                     <span>
-                      {worker.workerCode} — {worker.workerName}
+                      <span className="font-mono">{worker.workerCode}</span> — {worker.workerName}
                     </span>
                     <span>{categoryLabel}</span>
                   </div>
@@ -150,9 +150,9 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                       const spk = spkMap.get(r.spkId);
                       const model = modelMap.get(r.modelId);
                       return (
-                        <div key={r.id} className="flex justify-between font-mono text-[10px]">
+                        <div key={r.id} className="flex justify-between text-xs tabular-nums">
                           <span className="truncate pr-2">
-                            {spk?.spkCode ?? r.spkId} ({model?.modelCode ?? '-'}) |{' '}
+                            <span className="font-mono">{spk?.spkCode ?? r.spkId} ({model?.modelCode ?? '-'})</span> |{' '}
                             {r.roleCategory === 'sewing'
                               ? `${r.qtyPcs} pcs x ${formatRp(r.unitRateRp)}`
                               : `${r.qtyPcs}x${r.titikKancing}ttk x ${formatRp(r.unitRateRp)}`}
@@ -167,12 +167,12 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
 
                   <div className="mt-2 flex items-center justify-between border-t border-black pt-1.5 font-bold">
                     <span>TOTAL DITERIMA:</span>
-                    <span className="font-mono text-xs tabular-nums">
+                    <span className="text-xs tabular-nums">
                       {formatRp(worker.netPayRp)}
                     </span>
                   </div>
 
-                  <div className="mt-4 flex justify-between text-[10px] text-slate-700">
+                  <div className="mt-4 flex justify-between text-xs text-slate-700">
                     <span>Kasir Finance</span>
                     <span>Penerima ({worker.workerName})</span>
                   </div>

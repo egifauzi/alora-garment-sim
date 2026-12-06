@@ -128,7 +128,6 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
           <StatusBadge
             label={pendingFinanceGroups.length > 0 ? `${pendingFinanceGroups.length} Kiriman Menunggu` : 'Semua Terkonfirmasi'}
             tone={pendingFinanceGroups.length > 0 ? 'warning' : 'success'}
-            mono
           />
         </div>
 
@@ -151,7 +150,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                       <EntityThumbnail src={grp.motif?.photoUrl} alt={grp.motif?.motifName ?? grp.motifLabel} fallbackCode={grp.motif?.motifCode} size="sm" />
                       <div className="min-w-0">
                         <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
-                        <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                        <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                           Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                         </div>
                       </div>
@@ -202,7 +201,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-[#14171A]">Koreksi Harga Faktur Terkonfirmasi</span>
-                <StatusBadge label={`${confirmedGroups.length} Lot Kiriman`} tone="neutral" mono />
+                <StatusBadge label={`${confirmedGroups.length} Lot Kiriman`} tone="neutral" />
               </div>
               {showConfirmedList ? <ChevronUp className="h-4 w-4 text-[#334155]" /> : <ChevronDown className="h-4 w-4 text-[#334155]" />}
             </button>
@@ -223,18 +222,18 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                         />
                         <div className="min-w-0">
                           <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
-                          <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#334155]">
+                          <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                             Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                           </div>
                           {grp.correctionNote && (
-                            <div className="mt-1 inline-flex rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-0.5 text-[11px] font-medium text-alora-warning-ink">
+                            <div className="mt-1 inline-flex rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-0.5 text-xs font-medium text-alora-warning-ink">
                               {grp.correctionNote}
                             </div>
                           )}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                        <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">
+                        <span className="text-xs font-bold tabular-nums text-alora-navy">
                           {formatRp(grp.pricePerYardRp, currentUser)} / yd
                         </span>
                         <button
@@ -302,7 +301,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
         <div className="space-y-4">
           <div className="flex items-center justify-between border border-black px-3 py-2 text-xs font-semibold">
             <span>Status Keseimbangan Buku Besar SPK:</span>
-            <span className="font-mono">
+            <span className="tabular-nums">
               {isBalanced ? 'SEIMBANG PENUH (SELISIH RP 0)' : `SELISIH: ${formatRp(report.conservationDriftExactRp)}`}
             </span>
           </div>
@@ -319,40 +318,40 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
               {assetRows.map((r) => (
                 <tr key={r.bucket} className="border-b border-slate-300">
                   <td className="border-r border-black px-2.5 py-1.5 font-medium">{r.bucket}</td>
-                  <td className="border-r border-black px-2.5 py-1.5 font-mono text-[11px]">{r.physicalNote}</td>
-                  <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">{formatRp(r.amountRp)}</td>
+                  <td className="border-r border-black px-2.5 py-1.5 text-xs tabular-nums">{r.physicalNote}</td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums">{formatRp(r.amountRp)}</td>
                 </tr>
               ))}
               <tr className="border-t-2 border-black font-bold">
                 <td className="border-r border-black px-2.5 py-2" colSpan={2}>
                   Total Nilai Persediaan Aktif di Pabrik &amp; Klaim Supplier
                 </td>
-                <td className="px-2.5 py-2 text-right font-mono tabular-nums">{formatRp(totalOnHandAndClaimRp)}</td>
+                <td className="px-2.5 py-2 text-right tabular-nums">{formatRp(totalOnHandAndClaimRp)}</td>
               </tr>
             </tbody>
           </table>
 
-          <div className="grid grid-cols-2 gap-3 text-[11px]">
+          <div className="grid grid-cols-2 gap-3 text-xs">
             <div className="border border-black p-2.5">
               <div className="font-bold uppercase">Pos Operasional Non-SPK</div>
               <div className="mt-1 flex justify-between">
                 <span>Kebutuhan Umum Lantai:</span>
-                <span className="font-mono">{formatRp(report.unallocatedFloorSuppliesRp)}</span>
+                <span className="tabular-nums">{formatRp(report.unallocatedFloorSuppliesRp)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Penjualan Waste / Majun:</span>
-                <span className="font-mono">{formatRp(report.wasteMajunSoldRevenueRp)}</span>
+                <span className="tabular-nums">{formatRp(report.wasteMajunSoldRevenueRp)}</span>
               </div>
             </div>
             <div className="border border-black p-2.5">
               <div className="font-bold uppercase">Rekap Upah Borongan</div>
               <div className="mt-1 flex justify-between">
                 <span>Upah QC Belum Dibayar:</span>
-                <span className="font-mono">{formatRp(report.unpaidPayrollLiabilityRp)}</span>
+                <span className="tabular-nums">{formatRp(report.unpaidPayrollLiabilityRp)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Upah QC Sudah Dibayar:</span>
-                <span className="font-mono">{formatRp(report.paidPayrollDisbursedRp)}</span>
+                <span className="tabular-nums">{formatRp(report.paidPayrollDisbursedRp)}</span>
               </div>
             </div>
           </div>

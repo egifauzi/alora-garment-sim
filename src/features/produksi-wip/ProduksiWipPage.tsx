@@ -229,7 +229,7 @@ export const ProduksiWipPage: React.FC = () => {
               <span>{tab.label}</span>
               {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
                 <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                  className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
                     active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
                   }`}
                 >

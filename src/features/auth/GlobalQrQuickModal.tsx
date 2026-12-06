@@ -254,7 +254,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           {scannedResult ? (
             <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-alora-gold-ink">
+                <span className="alora-type-overline">
                   {scannedResult.kindLabel}
                 </span>
                 <StatusBadge label={scannedResult.statusLabel} tone="navy" />
@@ -274,7 +274,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                     {scannedResult.code}
                   </div>
                   <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
-                  <div className="text-xs text-[#334155]">{scannedResult.subtitle}</div>
+                  <div className="text-xs tabular-nums text-[#334155]">{scannedResult.subtitle}</div>
                 </div>
               </div>
 

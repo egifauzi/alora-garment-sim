@@ -127,12 +127,12 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
 
             <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
               <div className="font-semibold text-[#14171A]">{target.label}</div>
-              <div className="mt-1 font-mono text-[11px] tabular-nums text-[#334155]">
+              <div className="mt-1 text-xs tabular-nums text-[#334155]">
                 Supplier: {target.supplierName} • Tgl Masuk: {target.arrivalDateLabel} • {target.rollIds.length} roll
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-alora-border pt-2">
                 <span className="text-alora-muted">Harga Lama / Yard</span>
-                <span className="font-mono font-bold tabular-nums text-alora-navy">
+                <span className="font-bold tabular-nums text-alora-navy">
                   {formatRp(target.currentPriceRp, currentUser)}
                 </span>
               </div>
