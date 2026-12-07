@@ -40,6 +40,8 @@ const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
   in_stock: 'Tersedia di Rak',
   issued_to_cutting: 'Di Meja Cutting',
   consumed_in_spk: 'Selesai Cutting',
+  menunggu_kembali_rak: 'Menunggu Diterima Kembali di Rak',
+  ditahan_meja_gelar: 'Ditahan di Ruang Produksi',
   karantina_retur: 'Karantina Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
@@ -111,7 +113,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         matchedRoll.status === 'dikirim_ke_supplier' ||
         matchedRoll.status === 'selesai_retur'
           ? { subTab: 'retur_supplier' }
-          : matchedRoll.status === 'pending_scan_in'
+          : matchedRoll.status === 'pending_scan_in' || matchedRoll.status === 'menunggu_kembali_rak'
             ? { subTab: 'scan_spk' }
             : { subTab: 'stok_masuk' };
       setScannedResult({

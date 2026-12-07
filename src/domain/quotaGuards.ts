@@ -74,7 +74,8 @@ export function validateSewingTransfer(params: {
   const alreadyFinalized = params.qcInspections
     .filter((q) => q.sewingAssignmentId === params.sourceAssignment.id)
     .reduce(
-      (s, q) => s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs,
+      (s, q) =>
+        s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs + (q.rejectTailorPcs ?? 0),
       0
     );
   const transferable = Math.max(0, netSource - alreadyFinalized);
@@ -149,7 +150,8 @@ export function getUninspectedAssignmentPcs(
   const finalized = qcInspections
     .filter((q) => q.sewingAssignmentId === assignment.id)
     .reduce(
-      (s, q) => s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs,
+      (s, q) =>
+        s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs + (q.rejectTailorPcs ?? 0),
       0
     );
   return Math.max(0, netAssigned - finalized);
@@ -169,6 +171,7 @@ export function validateQcInspectionInput(params: {
   permakMetersUsed: number;
   gradeBKainPcs: number;
   gradeBJahitPcs: number;
+  rejectTailorPcs?: number;
 }): ActionResult {
   const {
     passedGradeAPcs,
@@ -178,6 +181,7 @@ export function validateQcInspectionInput(params: {
     gradeBKainPcs,
     gradeBJahitPcs,
   } = params;
+  const rejectTailorPcs = params.rejectTailorPcs ?? 0;
 
   if (
     [
@@ -186,6 +190,7 @@ export function validateQcInspectionInput(params: {
       reworkPanelPcs,
       gradeBKainPcs,
       gradeBJahitPcs,
+      rejectTailorPcs,
     ].some((v) => !Number.isInteger(v) || v < 0) ||
     permakMetersUsed < 0
   ) {
@@ -197,7 +202,8 @@ export function validateQcInspectionInput(params: {
     reworkSeamPcs +
     reworkPanelPcs +
     gradeBKainPcs +
-    gradeBJahitPcs;
+    gradeBJahitPcs +
+    rejectTailorPcs;
   if (totalActioned <= 0) {
     return { ok: false, message: 'Masukkan minimal 1 Pcs hasil pemeriksaan QC.' };
   }
@@ -206,7 +212,7 @@ export function validateQcInspectionInput(params: {
     params.assignment,
     params.qcInspections
   );
-  const finalizingNow = passedGradeAPcs + gradeBKainPcs + gradeBJahitPcs;
+  const finalizingNow = passedGradeAPcs + gradeBKainPcs + gradeBJahitPcs + rejectTailorPcs;
   if (finalizingNow > uninspected || totalActioned > uninspected) {
     return {
       ok: false,

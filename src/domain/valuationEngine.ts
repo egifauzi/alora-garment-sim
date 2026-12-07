@@ -65,8 +65,10 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
   const modelMap = new Map(input.models.map((m) => [m.id, m]));
   const validSpkIds = new Set(input.spks.map((s) => s.id));
 
+  const isRawStockRoll = (st: FabricRoll['status']) =>
+    st === 'in_stock' || st === 'pending_scan_in' || st === 'menunggu_kembali_rak' || st === 'ditahan_meja_gelar';
   const rawFabricInStockRp = input.rolls
-    .filter((r) => r.status === 'in_stock' || r.status === 'pending_scan_in')
+    .filter((r) => isRawStockRoll(r.status))
     .reduce((sum, r) => sum + r.yardInitial * r.pricePerYardRp, 0);
 
   const accessoriesInStockRp = input.inventoryItems.reduce(
@@ -153,9 +155,11 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       const qcs = input.qcInspections.filter((q) => q.spkMotifId === sm.id);
       const rawQa = qcs.reduce((s, q) => s + Math.max(0, q.passedGradeAPcs), 0);
       const rawQb = qcs.reduce((s, q) => s + Math.max(0, q.gradeBKainPcs) + Math.max(0, q.gradeBJahitPcs), 0);
+      const rawQr = qcs.reduce((s, q) => s + Math.max(0, q.rejectTailorPcs ?? 0), 0);
       const qa0 = Math.min(rawQa, cutPcs);
       const qb0 = Math.min(rawQb, Math.max(0, cutPcs - qa0));
-      const preQcPcs = Math.max(0, cutPcs - qa0 - qb0);
+      const qr0 = Math.min(rawQr, Math.max(0, cutPcs - qa0 - qb0));
+      const preQcPcs = Math.max(0, cutPcs - qa0 - qb0 - qr0);
 
       const ledgerRows = input.pieceRateLedger.filter((lr) => lr.spkId === spk.id && lr.spkMotifId === sm.id);
       const laborARp = ledgerRows.filter((lr) => lr.gradeAttributed === 'A').reduce((s, lr) => s + lr.grossPayRp, 0);
@@ -164,7 +168,8 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
 
       const matARp = cutPcs > 0 ? (materialPoolRp * qa0) / cutPcs : 0;
       const matBRp = cutPcs > 0 ? (materialPoolRp * qb0) / cutPcs : 0;
-      const matPreRp = materialPoolRp - matARp - matBRp;
+      const matRejectRp = cutPcs > 0 ? (materialPoolRp * qr0) / cutPcs : 0;
+      const matPreRp = materialPoolRp - matARp - matBRp - matRejectRp;
       const poolA0 = matARp + laborARp;
       const poolB0 = matBRp + laborBRp;
 
@@ -199,7 +204,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       const transitBRp = poolB - shipBRp - readyBRp;
 
       preQcWipRp += matPreRp;
-      postQcTransitAndReturnRp += transitARp + transitBRp;
+      postQcTransitAndReturnRp += transitARp + transitBRp + matRejectRp;
       fgReadyGradeARp += readyARp;
       fgReadyGradeBRp += readyBRp;
       netShippedCogsRp += shipARp + shipBRp;
@@ -230,8 +235,9 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
         netShippedGradeAPcs: netShipA,
         netShippedGradeBPcs: netShipB,
         returnPendingQcPcs: retPendA + retPendB,
+        rejectTailorPcs: qr0,
         preQcWipRp: matPreRp,
-        postQcTransitAndReturnRp: transitARp + transitBRp,
+        postQcTransitAndReturnRp: transitARp + transitBRp + matRejectRp,
         fgReadyGradeARp: readyARp,
         fgReadyGradeBRp: readyBRp,
         shippedCogsRp: shipARp + shipBRp,

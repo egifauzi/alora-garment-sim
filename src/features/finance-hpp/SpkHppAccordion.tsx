@@ -24,6 +24,7 @@ const SPK_HPP_PAGE_STEP = 25;
 const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
   planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
+  ditunda_kain_cacat: 'border-l-alora-warning',
   in_progress: 'border-l-alora-navy',
   partial_warehouse: 'border-l-alora-info',
   completed: 'border-l-alora-success',

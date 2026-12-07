@@ -201,6 +201,39 @@ export function formatDateWib(isoString?: string, includeTime = false): string {
   }).format(d);
 }
 
+export function formatDateTimeSecondsWib(isoString?: string): string {
+  if (!isoString) return '-';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return isoString;
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: WIB_TIMEZONE,
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  const rawHour = get('hour');
+  const hour = rawHour === '24' ? '00' : rawHour.padStart(2, '0');
+  const minute = get('minute').padStart(2, '0');
+  const second = get('second').padStart(2, '0');
+  return `${get('day')} ${get('month')} ${get('year')}, ${hour}:${minute}:${second} WIB`;
+}
+
+export function formatSpkPausedDaysBadge(pausedAt?: string, nowIso?: string): string | null {
+  if (!pausedAt) return null;
+  const pausedMs = new Date(pausedAt).getTime();
+  if (Number.isNaN(pausedMs)) return null;
+  const nowMs = nowIso ? new Date(nowIso).getTime() : Date.now();
+  if (Number.isNaN(nowMs)) return null;
+  const days = Math.max(0, Math.floor((nowMs - pausedMs) / 86_400_000));
+  return `Ditunda (${days} hari)`;
+}
+
 export function normalizeQrPayload(raw: string): string {
   return raw
     .trim()
@@ -224,6 +257,8 @@ const FABRIC_ROLL_STATUS_LABELS: Record<FabricRollStatus, string> = {
   in_stock: 'Tersedia di Rak',
   issued_to_cutting: 'Di Meja Cutting',
   consumed_in_spk: 'Terpakai SPK',
+  menunggu_kembali_rak: 'Menunggu Diterima Kembali di Rak',
+  ditahan_meja_gelar: 'Ditahan di Ruang Produksi',
   karantina_retur: 'Karantina Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',

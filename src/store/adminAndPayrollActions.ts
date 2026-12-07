@@ -1,15 +1,16 @@
 import { computePieceRateGrossRp, markPayrollRangePaid } from '../domain/payrollEngine';
-import type {
-  ActionResult,
-  CompanySettings,
-  MasterModel,
-  PayrollRun,
-  UserProfile,
-  UserRole,
-  Worker,
-  WorkerType,
+import {
+  GRADE_B_REASON_LABELS,
+  type ActionResult,
+  type CompanySettings,
+  type MasterModel,
+  type PayrollRun,
+  type UserProfile,
+  type UserRole,
+  type Worker,
+  type WorkerType,
 } from '../types';
-import { hasRoleCapability } from '../utils/formatters';
+import { formatRp, hasRoleCapability } from '../utils/formatters';
 import {
   applyCorrectRollPriceOp,
   applySettleRollPriceOp,
@@ -50,6 +51,7 @@ export function applyAdminAndPayrollHelpers(
         unitRateRp?: number;
         adjustmentRp: number;
         adjustmentNote?: string;
+        linkedRejectQcId?: string;
       }
     | { kind: 'commit_payroll'; fromDate: string; toDate: string; notes?: string }
 ): ActionResult<{
@@ -243,20 +245,34 @@ export function applyAdminAndPayrollHelpers(
       unitRateRp: unitRate,
       adjustmentRp: op.adjustmentRp,
     });
+    const workerName = state.workers.find((w) => w.id === row.workerId)?.fullName ?? row.workerId;
+    const spkCode = state.spks.find((s) => s.id === row.spkId)?.spkCode ?? row.spkId;
+    const modelName = state.models.find((m) => m.id === row.modelId)?.modelName ?? row.modelId;
+    const gradeLabel =
+      row.gradeAttributed === 'B' && row.gradeBReason
+        ? `Grade B (${GRADE_B_REASON_LABELS[row.gradeBReason]})`
+        : `Grade ${row.gradeAttributed}`;
+    const auditSummary = `Penyesuaian upah borongan ${workerName} • ${spkCode} (${modelName}) • ${gradeLabel}: Tarif ${formatRp(row.unitRateRp)} -> ${formatRp(unitRate)}, Koreksi ${formatRp(row.adjustmentRp)} -> ${formatRp(op.adjustmentRp)}, Total ${formatRp(row.grossPayRp)} -> ${formatRp(gross)} | Alasan: ${cleanNote ?? 'Tanpa catatan'}`;
     const log = makeAuditLog(
       actor,
       'ADJUST_PAYROLL_LEDGER',
       'piece_rate_ledger',
       row.id,
-      `Penyesuaian upah borongan ${row.id}`
+      auditSummary
     );
     const nextManualFlag = unitRate !== row.unitRateRp ? true : row.isManualRateOverride;
+    const nextQcInspections = op.linkedRejectQcId
+      ? state.qcInspections.map((q) =>
+          q.id === op.linkedRejectQcId ? { ...q, rejectCompensatedLedgerRowId: row.id } : q
+        )
+      : state.qcInspections;
     return {
       ok: true,
       message: 'Tarif / koreksi item borongan diperbarui.',
       data: {
         next: {
           ...state,
+          qcInspections: nextQcInspections,
           pieceRateLedger: state.pieceRateLedger.map((r) =>
             r.id === row.id
               ? {

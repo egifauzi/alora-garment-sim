@@ -201,9 +201,16 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     const rowsB = store.state.pieceRateLedger.filter((r) => r.qcInspectionId === qcB.id);
     const lubangRows = rowsB.filter((r) => r.workerId === opLubang.id && r.roleCategory === 'button_lubang');
     const pasangRows = rowsB.filter((r) => r.workerId === opPasang.id && r.roleCategory === 'button_pasang');
-    expect(lubangRows.every((r) => r.grossPayRp === r.qtyPcs * (modelB.lubangRatePerTitikRp * 8))).toBe(true);
-    expect(pasangRows.every((r) => r.grossPayRp === r.qtyPcs * (modelB.pasangRatePerTitikRp * 8))).toBe(true);
-    expect([lubangRows.reduce((s, r) => s + r.grossPayRp, 0), pasangRows.reduce((s, r) => s + r.grossPayRp, 0)]).toEqual([24 * 55 * 8, 24 * 85 * 8]);
+    const expectedBtnRowPay = (r: (typeof rowsB)[number], perTitikRp: number) => {
+      const base = r.qtyPcs * perTitikRp * 8;
+      return r.gradeAttributed === 'B' ? base - Math.round((base * 10) / 100) : base;
+    };
+    expect(lubangRows.every((r) => r.grossPayRp === expectedBtnRowPay(r, modelB.lubangRatePerTitikRp))).toBe(true);
+    expect(pasangRows.every((r) => r.grossPayRp === expectedBtnRowPay(r, modelB.pasangRatePerTitikRp))).toBe(true);
+    expect([lubangRows.reduce((s, r) => s + r.grossPayRp, 0), pasangRows.reduce((s, r) => s + r.grossPayRp, 0)]).toEqual([
+      20 * 55 * 8 + (4 * 55 * 8 - Math.round((4 * 55 * 8 * 10) / 100)),
+      20 * 85 * 8 + (4 * 85 * 8 - Math.round((4 * 85 * 8 * 10) / 100)),
+    ]);
 
     // Model C (zipper, 0 titik): buttoning rejected by store guard; goes straight from sewing to Final QC with 0 buttoning rows
     const spkC = store.asRole('koordinator_produksi').createMultiMotifSpk({ modelId: modelC.id, titikKancing: 5, motifs: [{ motifId: grnC.motif.id, targetRolls: 1 }] }).data!;

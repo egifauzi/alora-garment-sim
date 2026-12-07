@@ -2,37 +2,20 @@ import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
-import type {
-  ActionResult,
-  FgTrackingMode,
-  FinishedGoodsBatch,
-  FinishedGoodsUnit,
-  GarmentSize,
-  PieceRateLedgerRow,
-  QcInspection,
-  RemnantPermakStock,
-  SteamEntry,
-  UserProfile,
+import {
+  GRADE_B_REASON_LABELS,
+  type ActionResult, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit,
+  type GarmentSize, type GradeBReasonCode, type PieceRateLedgerRow, type QcInspection,
+  type RemnantPermakStock, type SteamEntry, type UserProfile,
 } from '../types';
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
-import type { AloraDataset } from './storeTypes';
+import type { AloraDataset, RecordQcInspectionPayload } from './storeTypes';
 
 export function applyRecordQcInspection(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: {
-    sewingAssignmentId: string;
-    buttoningAssignmentId?: string;
-    passedGradeAPcs: number;
-    reworkSeamPcs: number;
-    reworkPanelPcs: number;
-    permakMetersUsed: number;
-    gradeBKainPcs: number;
-    gradeBJahitPcs: number;
-    idempotencyKey?: string;
-    notes?: string;
-  }
+  params: RecordQcInspectionPayload
 ): ActionResult<{ next: AloraDataset; qc: QcInspection }> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
     return { ok: false, message: 'Pemeriksaan Final QC hanya diizinkan untuk Admin Produksi.' };
@@ -62,6 +45,16 @@ export function applyRecordQcInspection(
   if (!check.ok) return { ok: false, message: check.message };
 
   const preferredBtnId = params.buttoningAssignmentId?.trim() || undefined;
+  const rejectPcs = params.rejectTailorPcs ?? 0;
+  const cleanRejectNote = params.rejectReasonNote?.trim() || undefined;
+  const totalGradeB = params.gradeBKainPcs + params.gradeBJahitPcs;
+  const cleanGradeBNote = params.gradeBReasonNote?.trim() || undefined;
+  const resolvedGradeBReason: GradeBReasonCode | undefined =
+    totalGradeB > 0
+      ? (params.gradeBReason ??
+        (params.gradeBJahitPcs > 0 ? 'kesalahan_penjahit' : 'cacat_kain_supplier'))
+      : undefined;
+
   const now = new Date().toISOString();
   const salt = Math.random().toString(36).slice(2, 6);
   const qc: QcInspection = {
@@ -76,6 +69,10 @@ export function applyRecordQcInspection(
     permakMetersUsed: params.permakMetersUsed,
     gradeBKainPcs: params.gradeBKainPcs,
     gradeBJahitPcs: params.gradeBJahitPcs,
+    ...(rejectPcs > 0 ? { rejectTailorPcs: rejectPcs } : {}),
+    ...(rejectPcs > 0 && cleanRejectNote ? { rejectReasonNote: cleanRejectNote } : {}),
+    ...(resolvedGradeBReason ? { gradeBReason: resolvedGradeBReason } : {}),
+    ...(resolvedGradeBReason && cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
     ...(cleanKey ? { idempotencyKey: cleanKey } : {}),
     notes: params.notes,
     inspectedAt: now,
@@ -110,34 +107,59 @@ export function applyRecordQcInspection(
       ? model.cmtRateRp
       : model.sewingRateRp;
 
-  const pushSewRow = (grade: 'A' | 'B', qty: number, suffix: string) => {
-    if (qty <= 0) return;
+  if (params.passedGradeAPcs > 0) {
     newLedgerRows.push({
-      id: `prl-${Date.now()}-${salt}-${suffix}`,
+      id: `prl-${Date.now()}-${salt}-sewA`, qcInspectionId: qc.id, spkId: spk.id, spkMotifId: sm.id,
+      modelId: model.id, workerId: sa.workerId, roleCategory: 'sewing', gradeAttributed: 'A',
+      qtyPcs: params.passedGradeAPcs, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
+      grossPayRp: computePieceRateGrossRp({
+        roleCategory: 'sewing', qtyPcs: params.passedGradeAPcs, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
+      }),
+      status: 'unpaid', earnedAt: now,
+    });
+  }
+
+  if (totalGradeB > 0 && resolvedGradeBReason) {
+    const baseSewB = totalGradeB * sewRate;
+    const isTailorFault = resolvedGradeBReason === 'kesalahan_penjahit';
+    const sewPct = isTailorFault
+      ? (state.companySettings.gradeBTailorFaultReductionPct ?? 20)
+      : (state.companySettings.gradeBNonFaultReductionPct ?? 0);
+    const sewAdj = sewPct > 0 ? -Math.round((baseSewB * sewPct) / 100) : 0;
+    const reasonLabel = GRADE_B_REASON_LABELS[resolvedGradeBReason];
+    const sewAdjNote = isTailorFault
+      ? `Ada penyesuaian karena ada hasil jahitan Grade B (Kesalahan penjahit${cleanGradeBNote ? ` — ${cleanGradeBNote}` : ''})`
+      : sewPct > 0
+        ? `Ada penyesuaian karena hasil Grade B (${reasonLabel})`
+        : `Grade B — ${reasonLabel} (bukan kesalahan penjahit)`;
+    newLedgerRows.push({
+      id: `prl-${Date.now()}-${salt}-sewB`,
       qcInspectionId: qc.id,
       spkId: spk.id,
       spkMotifId: sm.id,
       modelId: model.id,
       workerId: sa.workerId,
       roleCategory: 'sewing',
-      gradeAttributed: grade,
-      qtyPcs: qty,
+      gradeAttributed: 'B',
+      qtyPcs: totalGradeB,
       titikKancing: spk.titikKancing,
       unitRateRp: sewRate,
-      adjustmentRp: 0,
+      adjustmentRp: sewAdj,
+      adjustmentNote: sewAdjNote,
+      gradeBReason: resolvedGradeBReason,
+      ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
+      needsTailorFaultAdjustment: isTailorFault,
       grossPayRp: computePieceRateGrossRp({
         roleCategory: 'sewing',
-        qtyPcs: qty,
+        qtyPcs: totalGradeB,
         titikKancing: spk.titikKancing,
         unitRateRp: sewRate,
-        adjustmentRp: 0,
+        adjustmentRp: sewAdj,
       }),
       status: 'unpaid',
       earnedAt: now,
     });
-  };
-  pushSewRow('A', params.passedGradeAPcs, 'sewA');
-  pushSewRow('B', params.gradeBKainPcs, 'sewB');
+  }
 
   if (spk.titikKancing > 0) {
     const btnSlices = allocateButtoningQcSlices({
@@ -147,8 +169,11 @@ export function applyRecordQcInspection(
       spkMotifId: sm.id,
       preferredButtoningAssignmentId: preferredBtnId,
       passedGradeAPcs: params.passedGradeAPcs,
-      gradeBTotalPcs: params.gradeBKainPcs + params.gradeBJahitPcs,
+      gradeBTotalPcs: totalGradeB,
     });
+    const btnReason = resolvedGradeBReason ?? 'cacat_kain_supplier';
+    const btnLabel = GRADE_B_REASON_LABELS[btnReason];
+    const btnPct = state.companySettings.gradeBButtonReductionPct ?? 10;
     btnSlices.forEach((slice, sliceIdx) => {
       if (slice.qtyPcs <= 0) return;
       const ba = slice.assignment;
@@ -158,6 +183,9 @@ export function applyRecordQcInspection(
         unitRateRp: number,
         tag: string
       ) => {
+        const isGradeB = slice.grade === 'B';
+        const baseBtn = slice.qtyPcs * spk.titikKancing * unitRateRp;
+        const btnAdj = isGradeB ? -Math.round((baseBtn * btnPct) / 100) : 0;
         newLedgerRows.push({
           id: `prl-${Date.now()}-${salt}-${tag}-${slice.grade}-${sliceIdx}`,
           qcInspectionId: qc.id,
@@ -171,13 +199,21 @@ export function applyRecordQcInspection(
           qtyPcs: slice.qtyPcs,
           titikKancing: spk.titikKancing,
           unitRateRp,
-          adjustmentRp: 0,
+          adjustmentRp: btnAdj,
+          ...(isGradeB
+            ? {
+                adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${btnLabel})`,
+                gradeBReason: btnReason,
+                ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
+                needsTailorFaultAdjustment: false,
+              }
+            : {}),
           grossPayRp: computePieceRateGrossRp({
             roleCategory,
             qtyPcs: slice.qtyPcs,
             titikKancing: spk.titikKancing,
             unitRateRp,
-            adjustmentRp: 0,
+            adjustmentRp: btnAdj,
           }),
           status: 'unpaid',
           earnedAt: now,
@@ -198,7 +234,6 @@ export function applyRecordQcInspection(
   }
 
   let nextFgBatches = state.fgBatches;
-  const totalGradeB = params.gradeBKainPcs + params.gradeBJahitPcs;
   if (totalGradeB > 0) {
     const bSeq = nextFgBatches.length + 101;
     nextFgBatches = [
@@ -221,7 +256,17 @@ export function applyRecordQcInspection(
     ];
   }
 
-  const log = makeAuditLog(actor, 'QC_INSPECTION', 'qc_inspections', qc.id, `QC ${spk.spkCode}: Lolos A=${params.passedGradeAPcs}, B=${totalGradeB}`);
+  const rejectAuditTail =
+    rejectPcs > 0
+      ? `, Reject ${rejectPcs} Pcs (Tanggung Jawab Penjahit — pengingat potongan Finance)`
+      : '';
+  const log = makeAuditLog(
+    actor,
+    'QC_INSPECTION',
+    'qc_inspections',
+    qc.id,
+    `QC ${spk.spkCode}: Lolos A=${params.passedGradeAPcs}, B=${totalGradeB}${rejectAuditTail}`
+  );
   return {
     ok: true,
     message: 'Hasil pemeriksaan Final QC berhasil disimpan.',

@@ -58,7 +58,11 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   const display = getReconciledAssetDisplayBuckets(report);
 
   const readyRolls = fabricRolls.filter(
-    (r) => r.status === 'in_stock' || r.status === 'pending_scan_in'
+    (r) =>
+      r.status === 'in_stock' ||
+      r.status === 'pending_scan_in' ||
+      r.status === 'menunggu_kembali_rak' ||
+      r.status === 'ditahan_meja_gelar'
   );
   const readyYards = readyRolls.reduce((s, r) => s + r.yardInitial, 0);
   const claimRolls = fabricRolls.filter((r) => r.yardReturned > 0);

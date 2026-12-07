@@ -18,12 +18,9 @@ import type {
   UserProfile,
   WasteLog,
 } from '../types';
-import {
-  formatFabricRollStatus,
-  hasRoleCapability,
-  normalizeQrPayload,
-} from '../utils/formatters';
+import { hasRoleCapability } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
+import { applyFlagDefectiveRollWithPause } from './gelarDefectActions';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
 
 export function applyCreateMultiMotifSpk(
@@ -86,42 +83,7 @@ export function applyFlagDefectiveRollAtCutting(
   actor: UserProfile | null,
   params: { qrCode: string; yardReturned: number; defectReason: string }
 ): ActionResult<{ next: AloraDataset; roll: FabricRoll }> {
-  if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
-    return { ok: false, message: 'Penandaan roll cacat di meja gelar hanya diizinkan untuk Admin Produksi.' };
-  }
-  const qr = normalizeQrPayload(params.qrCode);
-  const roll = state.fabricRolls.find((r) => r.qrCode === qr);
-  if (!roll) return { ok: false, message: `QR roll ${qr} tidak ditemukan.` };
-  if (roll.status !== 'issued_to_cutting' && roll.status !== 'consumed_in_spk') {
-    return {
-      ok: false,
-      message: `Roll ${qr} tidak berada di meja gelar/SPK (status: ${formatFabricRollStatus(roll.status)}).`,
-    };
-  }
-  if (params.yardReturned <= 0 || params.yardReturned > roll.yardInitial) {
-    return { ok: false, message: `Yard retur harus antara 0.1 s/d ${roll.yardInitial} yard.` };
-  }
-
-  const now = new Date().toISOString();
-  const updatedRoll: FabricRoll = {
-    ...roll,
-    yardReturned: params.yardReturned,
-    yardUsedInSpk: Math.max(0, roll.yardInitial - params.yardReturned),
-    status: 'karantina_retur',
-    rackLocation: 'KARANTINA-RETUR',
-    defectReason: params.defectReason.trim() || 'Cacat pabrik / belang',
-    returnedAt: now,
-  };
-
-  const log = makeAuditLog(actor, 'KARANTINA_RETUR_CUTTING', 'fabric_rolls', roll.id, `Reject ${roll.qrCode}: ${params.yardReturned} yd masuk Karantina Retur`);
-  return {
-    ok: true,
-    message: `Roll ${roll.qrCode} (${params.yardReturned} yd) dipindahkan ke Karantina Retur & pemakaian SPK dikurangi.`,
-    data: {
-      roll: updatedRoll,
-      next: { ...state, fabricRolls: state.fabricRolls.map((r) => (r.id === roll.id ? updatedRoll : r)), auditLogs: [log, ...state.auditLogs] },
-    },
-  };
+  return applyFlagDefectiveRollWithPause(state, actor, params);
 }
 
 export function applySaveCuttingBreakdown(
@@ -150,7 +112,7 @@ export function applySaveCuttingBreakdown(
       : item
   );
   const nextRolls = state.fabricRolls.map((r) =>
-    r.spkId === sm.spkId && r.motifId === sm.motifId && r.status === 'issued_to_cutting'
+    totalCut > 0 && r.spkId === sm.spkId && r.motifId === sm.motifId && r.status === 'issued_to_cutting'
       ? { ...r, status: 'consumed_in_spk' as const }
       : r
   );

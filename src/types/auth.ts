@@ -47,6 +47,9 @@ export interface CompanySettings {
   address: string;
   phone: string;
   enablePayrollModule: boolean;
+  gradeBTailorFaultReductionPct?: number;
+  gradeBNonFaultReductionPct?: number;
+  gradeBButtonReductionPct?: number;
   updatedAt: string;
 }
 

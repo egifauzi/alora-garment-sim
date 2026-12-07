@@ -24,6 +24,14 @@ import {
 } from './inventoryActions';
 import { applyRecordQcInProcessLog } from './qcInProcessActions';
 import { applyRecordQcInspection, applyRecordSteamHandover } from './qcAndSteamActions';
+import { applySubmitGelarBatchInspection } from './gelarDefectActions';
+import {
+  applyAddMotifToSpk,
+  applyCancelSpk,
+  applyRemoveMotifFromSpk,
+  applyResumePausedSpk,
+  applyUpdateSpkMotifTargetRolls,
+} from './spkMotifEditActions';
 import {
   applyAssignButtoning,
   applyAssignSewingWork,
@@ -40,32 +48,15 @@ import {
 } from './userManagementActions';
 import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
 
-type BoundMethods = Omit<
-  AloraStoreContextValue,
-  | keyof AloraDataset
-  | 'currentUser'
-  | 'isDevSession'
-  | 'splashReplayCount'
-  | 'activeTab'
-  | 'tabTransitionMode'
-  | 'navIntent'
-  | 'setActiveTab'
-  | 'navigateToTab'
-  | 'clearNavIntent'
-  | 'loginWithCredentials'
-  | 'loginAsRole'
-  | 'devSwitchRole'
-  | 'resetSimulationData'
-  | 'clearAllOperationalData'
-  | 'replaySplashScreen'
-  | 'logout'
-  | 'minStockAlerts'
-  | 'storageQuota'
-  | 'storageQuotaExceeded'
-  | 'valuationReport'
-  | 'getValuationByPeriod'
-  | 'getPayrollSummary'
->;
+type NonBoundStoreKeys =
+  | keyof AloraDataset | 'currentUser' | 'isDevSession' | 'splashReplayCount'
+  | 'activeTab' | 'tabTransitionMode' | 'navIntent' | 'setActiveTab' | 'navigateToTab'
+  | 'clearNavIntent' | 'loginWithCredentials' | 'loginAsRole' | 'devSwitchRole'
+  | 'resetSimulationData' | 'clearAllOperationalData' | 'replaySplashScreen' | 'logout'
+  | 'minStockAlerts' | 'storageQuota' | 'storageQuotaExceeded' | 'valuationReport'
+  | 'getValuationByPeriod' | 'getPayrollSummary';
+
+type BoundMethods = Omit<AloraStoreContextValue, NonBoundStoreKeys>;
 
 export function bindStoreActions(
   dataset: AloraDataset,
@@ -102,8 +93,8 @@ export function bindStoreActions(
       }
       return { ok: false, message: res.message };
     },
-    scanInFabricRolls: (qrCodes, rackLocation) => {
-      const res = applyScanInFabricRolls(dataset, currentUser, qrCodes, rackLocation);
+    scanInFabricRolls: (qrCodes, rackLocation, options) => {
+      const res = applyScanInFabricRolls(dataset, currentUser, qrCodes, rackLocation, options);
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: { count: res.data.count } };
@@ -146,6 +137,55 @@ export function bindStoreActions(
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: res.data.spk };
+      }
+      return { ok: false, message: res.message };
+    },
+    addMotifToSpk: (payload) => {
+      const res = applyAddMotifToSpk(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.spkMotif };
+      }
+      return { ok: false, message: res.message };
+    },
+    updateSpkMotifTargetRolls: (payload) => {
+      const res = applyUpdateSpkMotifTargetRolls(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.spkMotif };
+      }
+      return { ok: false, message: res.message };
+    },
+    removeMotifFromSpk: (payload) => {
+      const res = applyRemoveMotifFromSpk(dataset, currentUser, payload);
+      if (res.ok && res.data) commit(res.data);
+      return { ok: res.ok, message: res.message };
+    },
+    cancelSpk: (payload) => {
+      const res = applyCancelSpk(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.spk };
+      }
+      return { ok: false, message: res.message };
+    },
+    resumePausedSpk: (payload) => {
+      const res = applyResumePausedSpk(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.spk };
+      }
+      return { ok: false, message: res.message };
+    },
+    submitGelarBatchInspection: (payload) => {
+      const res = applySubmitGelarBatchInspection(dataset, currentUser, payload);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return {
+          ok: true,
+          message: res.message,
+          data: { processedCount: res.data.processedCount, paused: res.data.paused },
+        };
       }
       return { ok: false, message: res.message };
     },

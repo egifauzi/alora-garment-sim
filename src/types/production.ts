@@ -7,6 +7,7 @@ export type SizeCutBreakdown = Record<GarmentSize, number>;
 export type SpkStatus =
   | 'planned'
   | 'cutting'
+  | 'ditunda_kain_cacat'
   | 'in_progress'
   | 'partial_warehouse'
   | 'completed'
@@ -33,6 +34,10 @@ export interface ProductionSpk {
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
+  pausedAt?: string;
+  pauseReason?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
 }
 
 export interface RemnantPermakStock {
@@ -90,6 +95,19 @@ export interface ButtoningAssignment {
   createdAt: string;
 }
 
+export type GradeBReasonCode =
+  | 'habis_bahan'
+  | 'kesalahan_penjahit'
+  | 'cacat_kain_supplier'
+  | 'rework';
+
+export const GRADE_B_REASON_LABELS: Record<GradeBReasonCode, string> = {
+  habis_bahan: 'Habis bahan / kain permak habis',
+  kesalahan_penjahit: 'Kesalahan penjahit',
+  cacat_kain_supplier: 'Cacat kain dari supplier',
+  rework: 'Rework',
+};
+
 export interface QcInspection {
   id: string;
   spkId: string;
@@ -102,6 +120,11 @@ export interface QcInspection {
   permakMetersUsed: number;
   gradeBKainPcs: number;
   gradeBJahitPcs: number;
+  rejectTailorPcs?: number;
+  rejectReasonNote?: string;
+  rejectCompensatedLedgerRowId?: string;
+  gradeBReason?: GradeBReasonCode;
+  gradeBReasonNote?: string;
   idempotencyKey?: string;
   notes?: string;
   inspectedAt: string;

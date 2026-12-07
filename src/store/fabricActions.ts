@@ -1,5 +1,4 @@
 import { resolveRepeatOrderMotif } from '../domain/quotaGuards';
-import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
 import type {
   ActionResult,
   AuditLogEntry,
@@ -19,8 +18,13 @@ import {
   applyCreateSuratJalanReturAction,
   applyUpdateSuratJalanStatusAction,
 } from './fabricReturActions';
-import type { AloraDataset, ReceiveFabricRollsPayload } from './storeTypes';
+import type {
+  AloraDataset,
+  ReceiveFabricRollsPayload,
+  ScanInFabricRollsOptions,
+} from './storeTypes';
 import {
+  applyScanInFabricRollsAction,
   applyScanOutRollsToSpkAction,
   type ScanOutRollsOptions,
 } from './fabricScanOutAction';
@@ -211,21 +215,25 @@ export function applyReceiveFabricRolls(
   }, 0);
   const baseSeq = Math.max(state.fabricRolls.length + 1, maxQrSeq + 1);
   const uidSalt = Math.random().toString(36).slice(2, 5);
-  const newRolls: FabricRoll[] = yardList.map((yardVal, i) => ({
-    id: `roll-${Date.now()}-${uidSalt}-${i}`,
-    qrCode: normalizeQrPayload(`ALR-R-${String(baseSeq + i).padStart(6, '0')}`),
-    motifId: targetMotif.id,
-    rollNumber: res.startRollNumber + i,
-    supplierName: payload.supplierName.trim() || 'Supplier Kain',
-    rackLocation: payload.rackLocation.trim() || 'RAK-A1',
-    yardInitial: yardVal,
-    yardUsedInSpk: 0,
-    yardReturned: 0,
-    pricePerYardRp: Math.max(0, payload.pricePerYardRp),
-    priceStatus: payload.priceStatus ?? 'confirmed',
-    status: 'pending_scan_in',
-    receivedAt: now,
-  }));
+  const newRolls: FabricRoll[] = yardList.map((yardVal, i) => {
+    const rackLoc = payload.rackLocation.trim() || 'RAK-A1';
+    return {
+      id: `roll-${Date.now()}-${uidSalt}-${i}`,
+      qrCode: normalizeQrPayload(`ALR-R-${String(baseSeq + i).padStart(6, '0')}`),
+      motifId: targetMotif.id,
+      rollNumber: res.startRollNumber + i,
+      supplierName: payload.supplierName.trim() || 'Supplier Kain',
+      rackLocation: rackLoc,
+      yardInitial: yardVal,
+      yardUsedInSpk: 0,
+      yardReturned: 0,
+      pricePerYardRp: Math.max(0, payload.pricePerYardRp),
+      priceStatus: payload.priceStatus ?? 'confirmed',
+      status: 'pending_scan_in',
+      receivedAt: now,
+      rollHistory: [{ at: now, actorName: actor.fullName, action: 'grn', receivingLocation: rackLoc }],
+    };
+  });
 
   const log = makeAuditLog(
     actor,
@@ -255,38 +263,10 @@ export function applyScanInFabricRolls(
   state: AloraDataset,
   actor: UserProfile | null,
   qrCodes: string[],
-  rackLocation?: string
+  rackLocation?: string,
+  options?: ScanInFabricRollsOptions
 ): ActionResult<{ next: AloraDataset; count: number }> {
-  if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
-    return { ok: false, message: 'Scan masuk roll kain hanya diizinkan untuk Admin Gudang.' };
-  }
-  const normalized = Array.from(new Set(qrCodes.map(normalizeQrPayload).filter(Boolean)));
-  if (normalized.length === 0) return { ok: false, message: 'Tidak ada QR roll yang di-scan.' };
-  const qrSet = new Set(normalized);
-  const matching = state.fabricRolls.filter((r) => qrSet.has(r.qrCode));
-  if (matching.length !== normalized.length) {
-    return { ok: false, message: 'Sebagian kode QR roll tidak terdaftar di sistem.' };
-  }
-  const invalid = matching.find((r) => r.status !== 'pending_scan_in');
-  if (invalid) {
-    return {
-      ok: false,
-      message: describeFabricRollState(invalid, state.spks, state.suratJalanReturs),
-    };
-  }
-
-  const now = new Date().toISOString();
-  const nextRolls = state.fabricRolls.map((r) =>
-    qrSet.has(r.qrCode)
-      ? { ...r, status: 'in_stock' as const, rackLocation: rackLocation?.trim() || r.rackLocation, scannedInAt: now }
-      : r
-  );
-  const log = makeAuditLog(actor, 'SCAN_IN_FABRIC', 'fabric_rolls', normalized[0], `Scan-In ${normalized.length} roll kain`);
-  return {
-    ok: true,
-    message: `${normalized.length} roll kain berhasil Scan-In ke stok gudang.`,
-    data: { count: normalized.length, next: { ...state, fabricRolls: nextRolls, auditLogs: [log, ...state.auditLogs] } },
-  };
+  return applyScanInFabricRollsAction(state, actor, qrCodes, rackLocation, makeAuditLog, options);
 }
 
 export function applyScanOutRollsToSpk(

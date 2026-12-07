@@ -42,6 +42,9 @@ export function deriveSpkStatus(
   if (allMotifsCut && totalCutPcs > 0 && scannedOrShippedPcs >= totalCutPcs) {
     return 'completed';
   }
+  if (spk.status === 'ditunda_kain_cacat') {
+    return 'ditunda_kain_cacat';
+  }
   if (totalCutPcs > 0 && reachedFgPcs > 0) {
     return 'partial_warehouse';
   }
@@ -67,7 +70,8 @@ export function syncSpkStatuses(state: AloraDataset, nowIso?: string): AloraData
     );
     const nextCompletedAt =
       nextStatus === 'completed' ? (spk.completedAt ?? now) : undefined;
-    if (nextStatus === spk.status && nextCompletedAt === spk.completedAt) {
+    const clearPause = nextStatus !== 'ditunda_kain_cacat' && Boolean(spk.pausedAt || spk.pauseReason);
+    if (nextStatus === spk.status && nextCompletedAt === spk.completedAt && !clearPause) {
       return spk;
     }
     changed = true;
@@ -79,6 +83,10 @@ export function syncSpkStatuses(state: AloraDataset, nowIso?: string): AloraData
     };
     if (!nextCompletedAt) {
       delete updated.completedAt;
+    }
+    if (clearPause) {
+      delete updated.pausedAt;
+      delete updated.pauseReason;
     }
     return updated;
   });

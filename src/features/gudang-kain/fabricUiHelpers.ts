@@ -21,6 +21,8 @@ export const FABRIC_STATUS_META: Record<
   in_stock: { label: 'Tersedia di Rak', tone: 'success' },
   issued_to_cutting: { label: 'Di Meja Cutting', tone: 'navy' },
   consumed_in_spk: { label: 'Terpakai SPK', tone: 'neutral' },
+  menunggu_kembali_rak: { label: 'Menunggu Diterima Kembali di Rak', tone: 'warning' },
+  ditahan_meja_gelar: { label: 'Ditahan di Ruang Produksi', tone: 'gold' },
   karantina_retur: { label: 'Karantina Retur', tone: 'danger' },
   dikirim_ke_supplier: { label: 'Dikirim ke Supplier', tone: 'gold' },
   selesai_retur: { label: 'Selesai Retur', tone: 'neutral' },
@@ -102,6 +104,10 @@ export function describeFabricRollState(
       return `Roll ${roll.qrCode} sedang di Meja Cutting untuk ${spkCode ?? 'SPK'}.`;
     case 'consumed_in_spk':
       return `Roll ${roll.qrCode} sudah terpakai produksi pada ${spkCode ?? 'SPK'}.`;
+    case 'menunggu_kembali_rak':
+      return `Roll ${roll.qrCode} sedang menunggu Scan-In diterima kembali di rak Gudang Kain.`;
+    case 'ditahan_meja_gelar':
+      return `Roll ${roll.qrCode} sedang ditahan utuh di Ruang Produksi.`;
     case 'karantina_retur':
       return `Roll ${roll.qrCode} berada di Karantina Retur${spkCode ? ` (${spkCode})` : ''}${sjNumber ? ` — ${sjNumber}` : ''}.`;
     case 'dikirim_ke_supplier':

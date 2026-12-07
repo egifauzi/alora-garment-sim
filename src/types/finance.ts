@@ -1,3 +1,4 @@
+import type { GradeBReasonCode } from './production';
 import type { GarmentGrade } from './warehouse';
 
 export type PieceRateRoleCategory =
@@ -24,6 +25,9 @@ export interface PieceRateLedgerRow {
   isManualRateOverride?: boolean;
   adjustmentRp: number;
   adjustmentNote?: string;
+  gradeBReason?: GradeBReasonCode;
+  gradeBReasonNote?: string;
+  needsTailorFaultAdjustment?: boolean;
   grossPayRp: number;
   status: LedgerPayStatus;
   payrollRunId?: string;
@@ -100,6 +104,7 @@ export interface SpkMotifValuation {
   netShippedGradeAPcs: number;
   netShippedGradeBPcs: number;
   returnPendingQcPcs: number;
+  rejectTailorPcs?: number;
   preQcWipRp: number;
   postQcTransitAndReturnRp: number;
   fgReadyGradeARp: number;

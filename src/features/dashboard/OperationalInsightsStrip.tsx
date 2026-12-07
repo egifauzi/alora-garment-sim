@@ -22,6 +22,11 @@ const SEVERITY_META: Record<
     badgeTone: 'danger',
     Icon: AlertTriangle,
   },
+  warning: {
+    borderClass: 'border-l-4 border-l-alora-warning',
+    badgeTone: 'warning',
+    Icon: AlertTriangle,
+  },
   attention: {
     borderClass: 'border-l-4 border-l-alora-gold',
     badgeTone: 'gold',

@@ -11,7 +11,8 @@ export const SPK_MONITORING_STATUS_BADGE: Record<
   { label: string; tone: BadgeTone }
 > = {
   planned: { label: 'Rencana', tone: 'neutral' },
-  cutting: { label: 'Meja Gelar', tone: 'warning' },
+  cutting: { label: 'Proses Cutting', tone: 'warning' },
+  ditunda_kain_cacat: { label: 'Ditunda (Kain Cacat)', tone: 'warning' },
   in_progress: { label: 'Berjalan', tone: 'navy' },
   partial_warehouse: { label: 'Sebagian Gudang', tone: 'info' },
   completed: { label: 'Selesai', tone: 'success' },
@@ -21,6 +22,7 @@ export const SPK_MONITORING_STATUS_BADGE: Record<
 export const SPK_MONITORING_STATUS_BORDER: Record<SpkStatus, string> = {
   planned: 'border-l-alora-planned',
   cutting: 'border-l-alora-gold',
+  ditunda_kain_cacat: 'border-l-alora-warning',
   in_progress: 'border-l-alora-navy',
   partial_warehouse: 'border-l-alora-info',
   completed: 'border-l-alora-success',

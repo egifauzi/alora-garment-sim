@@ -22,7 +22,7 @@ import {
 } from '../utils/formatters';
 import { getRemainingSewingQuota } from './quotaGuards';
 
-export type InsightSeverity = 'critical' | 'attention' | 'healthy';
+export type InsightSeverity = 'critical' | 'warning' | 'attention' | 'healthy';
 
 export interface OperationalInsightCard {
   id: string;
@@ -57,7 +57,12 @@ export interface BuildOperationalInsightsParams {
 
 export type OperationalInsightsInput = BuildOperationalInsightsParams;
 
-const SEVERITY_RANK: Record<InsightSeverity, number> = { critical: 0, attention: 1, healthy: 2 };
+const SEVERITY_RANK: Record<InsightSeverity, number> = {
+  critical: 0,
+  warning: 1,
+  attention: 1,
+  healthy: 2,
+};
 
 export function buildOperationalInsights(params: BuildOperationalInsightsParams): OperationalInsightCard[] {
   const allowed = new Set(params.allowedTabs);
@@ -235,7 +240,51 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
     }
   }
 
+  const canSeePausedSpk =
+    hasRoleCapability(params.viewer, 'koordinator_produksi') ||
+    hasRoleCapability(params.viewer, 'admin_gudang') ||
+    hasRoleCapability(params.viewer, 'admin_produksi') ||
+    hasRoleCapability(params.viewer, 'owner');
+  if (canSeePausedSpk) {
+    const pausedSpks = params.spks.filter((s) => s.status === 'ditunda_kain_cacat');
+    if (pausedSpks.length > 0) {
+      const useSpkTab = allowed.has('perencanaan_spk');
+      push({
+        id: 'ins-spk-ditunda-cacat',
+        severity: 'warning',
+        category: 'Kendala Kain',
+        title: 'SPK Ditunda Akibat Kain Cacat',
+        metricBadge: `${pausedSpks.length} SPK`,
+        detail: 'Terdapat SPK yang ditunda sementara karena temuan roll kain cacat di meja gelar.',
+        actionLabel: useSpkTab ? 'Tinjau SPK Ditunda' : 'Scan-Out Roll Pengganti',
+        targetTab: useSpkTab ? 'perencanaan_spk' : 'gudang_kain',
+        ...(useSpkTab ? {} : { targetIntent: { subTab: 'scan_spk' } }),
+        isFinancial: false,
+      });
+    }
+  }
+
   if (canViewFinancials(params.viewer)) {
+    const uncompensatedRejectQcs = params.qcInspections.filter(
+      (q) => (q.rejectTailorPcs ?? 0) > 0 && !q.rejectCompensatedLedgerRowId
+    );
+    if (uncompensatedRejectQcs.length > 0 && params.enablePayrollModule) {
+      const rejectPcsTotal = uncompensatedRejectQcs.reduce(
+        (sum, q) => sum + Math.max(0, q.rejectTailorPcs ?? 0),
+        0
+      );
+      push({
+        id: 'ins-potongan-reject-penjahit',
+        severity: 'warning',
+        category: 'Pengingat Potongan',
+        title: 'Reject Jahit Belum Dikompensasi',
+        metricBadge: `${rejectPcsTotal} Pcs`,
+        detail: `${uncompensatedRejectQcs.length} hasil QC mencatat reject tanggung jawab penjahit yang menunggu penyesuaian Finance.`,
+        actionLabel: 'Catat Penyesuaian Payroll',
+        targetTab: 'payroll_borongan',
+        isFinancial: true,
+      });
+    }
     const pendingFinanceRolls = params.fabricRolls.filter((r) => r.priceStatus === 'pending_finance').length;
     if (pendingFinanceRolls > 0) {
       push({

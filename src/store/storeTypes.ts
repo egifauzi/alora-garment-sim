@@ -1,6 +1,17 @@
 import type { TransitionMode } from '../features/auth/moduleTransition';
 import type { StorageQuotaSnapshot } from '../utils/storageQuota';
 import type {
+  AddMotifToSpkPayload,
+  AdjustPieceRateLedgerRowPayload,
+  CancelSpkPayload,
+  RecordQcInspectionPayload,
+  RemoveMotifFromSpkPayload,
+  ResumePausedSpkPayload,
+  ScanInFabricRollsOptions,
+  SubmitGelarBatchInspectionPayload,
+  UpdateSpkMotifTargetRollsPayload,
+} from './storeActionPayloads';
+import type {
   ActionResult,
   ActiveNavIntent,
   AuditLogEntry,
@@ -85,6 +96,7 @@ export type AloraState = AloraDataset;
 export type SimulationPresetId = 'ringkas' | 'kaya';
 export type SimulationPreset = SimulationPresetId | null;
 export type { RecordQcInProcessParams };
+export * from './storeActionPayloads';
 
 export interface ReceiveFabricRollsPayload {
   fabricTypeId: string;
@@ -159,7 +171,11 @@ export interface AloraStoreContextValue extends AloraDataset {
   deleteFabricType: (fabricTypeId: string) => ActionResult;
   setFabricTypeActive: (fabricTypeId: string, isActive: boolean) => ActionResult;
   receiveFabricRolls: (payload: ReceiveFabricRollsPayload) => ActionResult<{ motif: FabricMotif; rolls: FabricRoll[] }>;
-  scanInFabricRolls: (qrCodes: string[], rackLocation?: string) => ActionResult<{ count: number }>;
+  scanInFabricRolls: (
+    qrCodes: string[],
+    rackLocation?: string,
+    options?: ScanInFabricRollsOptions
+  ) => ActionResult<{ count: number }>;
   scanOutRollsToSpk: (
     spkId: string,
     qrCodes: string[],
@@ -185,6 +201,14 @@ export interface AloraStoreContextValue extends AloraDataset {
 
   // 2. Perencanaan SPK & Cutting / Meja Gelar
   createMultiMotifSpk: (payload: CreateSpkPayload) => ActionResult<ProductionSpk>;
+  addMotifToSpk: (payload: AddMotifToSpkPayload) => ActionResult<SpkMotifItem>;
+  updateSpkMotifTargetRolls: (payload: UpdateSpkMotifTargetRollsPayload) => ActionResult<SpkMotifItem>;
+  removeMotifFromSpk: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  cancelSpk: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
+  resumePausedSpk: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
+  submitGelarBatchInspection: (
+    payload: SubmitGelarBatchInspectionPayload
+  ) => ActionResult<{ processedCount: number; paused: boolean }>;
   flagDefectiveRollAtCutting: (params: {
     qrCode: string;
     yardReturned: number;
@@ -231,18 +255,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     qtyPcs: number;
   }) => ActionResult<ButtoningAssignment>;
   recordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
-  recordQcInspection: (params: {
-    sewingAssignmentId: string;
-    buttoningAssignmentId?: string;
-    passedGradeAPcs: number;
-    reworkSeamPcs: number;
-    reworkPanelPcs: number;
-    permakMetersUsed: number;
-    gradeBKainPcs: number;
-    gradeBJahitPcs: number;
-    idempotencyKey?: string;
-    notes?: string;
-  }) => ActionResult<QcInspection>;
+  recordQcInspection: (params: RecordQcInspectionPayload) => ActionResult<QcInspection>;
   recordSteamHandover: (params: {
     spkMotifId: string;
     steamedPcs: number;
@@ -335,12 +348,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     identifier: string;
   }) => ActionResult<UserProfile>;
   resetUserPin: (params: { userId: string; newPinCode: string }) => ActionResult;
-  adjustPieceRateLedgerRow: (params: {
-    rowId: string;
-    unitRateRp?: number;
-    adjustmentRp: number;
-    adjustmentNote?: string;
-  }) => ActionResult;
+  adjustPieceRateLedgerRow: (params: AdjustPieceRateLedgerRowPayload) => ActionResult;
   commitPayrollRun: (params: {
     fromDate: string;
     toDate: string;

@@ -3,9 +3,39 @@ export type FabricRollStatus =
   | 'in_stock'
   | 'issued_to_cutting'
   | 'consumed_in_spk'
+  | 'menunggu_kembali_rak'
+  | 'ditahan_meja_gelar'
   | 'karantina_retur'
   | 'dikirim_ke_supplier'
   | 'selesai_retur';
+
+export type GelarRollDisposition =
+  | 'defective_return_supplier'
+  | 'return_to_rack'
+  | 'redirect_to_spk'
+  | 'hold_on_floor';
+
+export type FabricRollHistoryAction =
+  | 'grn'
+  | 'scan_in_supplier'
+  | 'scan_out_spk'
+  | 'gelar_defective'
+  | 'gelar_return_to_rack'
+  | 'gelar_redirect_spk'
+  | 'gelar_hold'
+  | 'scan_in_from_gelar';
+
+export interface FabricRollHistoryEntry {
+  at: string;
+  actorName: string;
+  action: FabricRollHistoryAction;
+  spkId?: string;
+  spkCode?: string;
+  targetSpkId?: string;
+  targetSpkCode?: string;
+  receivingLocation?: string;
+  reason?: string;
+}
 
 export type SupplierReturnStatus =
   | 'karantina_retur'
@@ -62,6 +92,11 @@ export interface FabricRoll {
   scannedInAt?: string;
   issuedAt?: string;
   returnedAt?: string;
+  everIssuedSpkIds?: string[];
+  previousSpkIdBeforeReturn?: string;
+  returnToRackReason?: string;
+  lastReceivingLocation?: string;
+  rollHistory?: FabricRollHistoryEntry[];
 }
 
 export interface SuratJalanRetur {
