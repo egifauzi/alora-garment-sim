@@ -243,7 +243,7 @@ export const GudangKainPage: React.FC = () => {
               }}
               className="alora-subtab-btn"
             >
-              <span>{tab.label}</span>
+              <span className="alora-subtab-label">{tab.label}</span>
               {'badge' in tab && tab.badge ? (
                 <StatusBadge
                   label={tab.badge}

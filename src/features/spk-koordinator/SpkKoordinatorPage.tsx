@@ -244,44 +244,38 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
       </div>
 
       {/* Single-Language Segmented Sub-Tab Track */}
-      <div className="relative">
-        <div role="tablist" aria-label="Sub-menu SPK & Master Model" className="alora-subtab-track no-scrollbar">
-          {navItems.map((item) => {
-            const active = subTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                data-active={active}
-                onClick={() => {
-                  setSubTab(item.id);
-                  setFeedback(null);
-                  if (item.id === 'buat_spk') setCreateSpkRevealSeq((s) => s + 1);
-                  else setSubTabRevealSeq((s) => s + 1);
-                }}
-                className="alora-subtab-btn shrink-0"
-              >
-                {item.icon}
-                <span>{item.label}</span>
-                {typeof item.badge === 'number' && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                      active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-xl bg-gradient-to-l from-alora-linen to-transparent md:hidden"
-        />
+      <div role="tablist" aria-label="Sub-menu SPK & Master Model" className="alora-subtab-track no-scrollbar">
+        {navItems.map((item) => {
+          const active = subTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-active={active}
+              onClick={() => {
+                setSubTab(item.id);
+                setFeedback(null);
+                if (item.id === 'buat_spk') setCreateSpkRevealSeq((s) => s + 1);
+                else setSubTabRevealSeq((s) => s + 1);
+              }}
+              className="alora-subtab-btn"
+            >
+              {item.icon}
+              <span className="alora-subtab-label">{item.label}</span>
+              {typeof item.badge === 'number' && (
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                    active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />

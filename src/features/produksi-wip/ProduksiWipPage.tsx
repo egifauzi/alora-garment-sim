@@ -245,13 +245,13 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
                 setFeedback(null);
                 setSubTabRevealSeq((seq) => seq + 1);
               }}
-              className="alora-subtab-btn shrink-0"
+              className="alora-subtab-btn"
             >
               {tab.icon}
-              <span>{tab.label}</span>
+              <span className="alora-subtab-label">{tab.label}</span>
               {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
                     active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
                   }`}
                 >

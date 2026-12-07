@@ -249,7 +249,7 @@ export const GudangJadiPage: React.FC = () => {
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
-      {/* Horizontally Scrollable 4 Sub-Tabs */}
+      {/* Responsive Segmented Sub-Tabs */}
       <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Gudang Barang Jadi">
         {(
           [
@@ -287,7 +287,7 @@ export const GudangJadiPage: React.FC = () => {
               }}
               className="alora-subtab-btn"
             >
-              <span>{tab.label}</span>
+              <span className="alora-subtab-label">{tab.label}</span>
               {'badge' in tab && tab.badge ? (
                 <StatusBadge label={tab.badge} tone="warning" />
               ) : null}

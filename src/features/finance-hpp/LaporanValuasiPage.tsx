@@ -194,11 +194,11 @@ export const LaporanValuasiPage: React.FC = () => {
               className="alora-subtab-btn"
             >
               <Icon
-                className={`h-3.5 w-3.5 ${
+                className={`h-3.5 w-3.5 shrink-0 ${
                   active ? 'text-alora-navy' : 'text-alora-passive'
                 }`}
               />
-              <span>{t.label}</span>
+              <span className="alora-subtab-label">{t.label}</span>
             </button>
           );
         })}
