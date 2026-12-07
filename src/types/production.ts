@@ -101,6 +101,8 @@ export type GradeBReasonCode =
   | 'cacat_kain_supplier'
   | 'rework';
 
+export type GradeBReasonBreakdown = Partial<Record<GradeBReasonCode, number>>;
+
 export const GRADE_B_REASON_LABELS: Record<GradeBReasonCode, string> = {
   habis_bahan: 'Habis bahan / kain permak habis',
   kesalahan_penjahit: 'Kesalahan penjahit',
@@ -124,6 +126,7 @@ export interface QcInspection {
   rejectReasonNote?: string;
   rejectCompensatedLedgerRowId?: string;
   gradeBReason?: GradeBReasonCode;
+  gradeBReasonBreakdown?: GradeBReasonBreakdown;
   gradeBReasonNote?: string;
   idempotencyKey?: string;
   notes?: string;

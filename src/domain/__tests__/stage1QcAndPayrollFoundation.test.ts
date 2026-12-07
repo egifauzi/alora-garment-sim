@@ -275,7 +275,7 @@ describe('Stage 1 — Packages 3 & 4 Foundation (Grade B Auto % Reductions, Reje
       )
     );
     for (const reason of ['habis_bahan', 'kesalahan_penjahit', 'cacat_kain_supplier', 'rework'] as GradeBReasonCode[]) {
-      const row = state.pieceRateLedger.find((r) => r.gradeBReason === reason)!;
+      const row = state.pieceRateLedger.find((r) => toWibDateKey(r.earnedAt) === today && r.gradeBReason === reason)!;
       expect(isTailorFaultGradeBRow(row)).toBe(reason === 'kesalahan_penjahit');
       expect(histHtml).toContain(GRADE_B_REASON_LABELS[reason]);
       expect(slipHtml).toContain(`Alasan Grade B: ${GRADE_B_REASON_LABELS[reason]}`);
@@ -286,7 +286,7 @@ describe('Stage 1 — Packages 3 & 4 Foundation (Grade B Auto % Reductions, Reje
     );
 
     // Lock payroll period -> Grade B row becomes immutable ('paid')
-    const targetGradeBRow = state.pieceRateLedger.find((r) => r.gradeBReason === 'kesalahan_penjahit')!;
+    const targetGradeBRow = state.pieceRateLedger.find((r) => toWibDateKey(r.earnedAt) === today && r.gradeBReason === 'kesalahan_penjahit')!;
     const commitRes = applyAdminAndPayrollHelpers(state, finance, {
       kind: 'commit_payroll', fromDate: today, toDate: today, notes: 'Kunci periode uji',
     });

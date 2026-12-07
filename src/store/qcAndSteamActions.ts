@@ -1,11 +1,17 @@
 import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
+import {
+  buildQcGradeBSewingRows,
+  resolveQcGradeBBuckets,
+  splitButtoningGradeBSliceByReasons,
+  type GradeBBucketCursor,
+} from '../domain/qcGradeBHelper';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import {
   GRADE_B_REASON_LABELS,
   type ActionResult, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit,
-  type GarmentSize, type GradeBReasonCode, type PieceRateLedgerRow, type QcInspection,
+  type GarmentSize, type PieceRateLedgerRow, type QcInspection,
   type RemnantPermakStock, type SteamEntry, type UserProfile,
 } from '../types';
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
@@ -32,6 +38,17 @@ export function applyRecordQcInspection(
   const model = spk ? state.models.find((m) => m.id === spk.modelId) : undefined;
   if (!sm || !spk || !model) return { ok: false, message: 'Data SPK/Model tidak ditemukan.' };
 
+  const resolvedGradeB = resolveQcGradeBBuckets({
+    gradeBKainPcs: params.gradeBKainPcs,
+    gradeBJahitPcs: params.gradeBJahitPcs,
+    gradeBReason: params.gradeBReason,
+    gradeBReasonBreakdown: params.gradeBReasonBreakdown,
+  });
+  if (!resolvedGradeB.ok) {
+    return { ok: false, message: resolvedGradeB.errorMessage ?? 'Rincian Grade B tidak valid.' };
+  }
+  const { gradeBKainPcs, gradeBJahitPcs, totalGradeB, buckets: gradeBBuckets } = resolvedGradeB;
+
   const check = validateQcInspectionInput({
     assignment: sa,
     motifId: sm.motifId,
@@ -41,24 +58,22 @@ export function applyRecordQcInspection(
     pieceRateLedger: state.pieceRateLedger,
     remnantStocks: state.remnantPermakStocks,
     ...params,
+    gradeBKainPcs,
+    gradeBJahitPcs,
   });
   if (!check.ok) return { ok: false, message: check.message };
 
   const preferredBtnId = params.buttoningAssignmentId?.trim() || undefined;
   const rejectPcs = params.rejectTailorPcs ?? 0;
   const cleanRejectNote = params.rejectReasonNote?.trim() || undefined;
-  const totalGradeB = params.gradeBKainPcs + params.gradeBJahitPcs;
   const cleanGradeBNote = params.gradeBReasonNote?.trim() || undefined;
-  const resolvedGradeBReason: GradeBReasonCode | undefined =
-    totalGradeB > 0
-      ? (params.gradeBReason ??
-        (params.gradeBJahitPcs > 0 ? 'kesalahan_penjahit' : 'cacat_kain_supplier'))
-      : undefined;
+  const resolvedGradeBReason = totalGradeB > 0 ? resolvedGradeB.primaryReason : undefined;
 
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
   const salt = Math.random().toString(36).slice(2, 6);
   const qc: QcInspection = {
-    id: `qc-${Date.now()}-${salt}`,
+    id: `qc-${nowMs}-${salt}`,
     spkId: spk.id,
     spkMotifId: sm.id,
     sewingAssignmentId: sa.id,
@@ -67,11 +82,12 @@ export function applyRecordQcInspection(
     reworkSeamPcs: params.reworkSeamPcs,
     reworkPanelPcs: params.reworkPanelPcs,
     permakMetersUsed: params.permakMetersUsed,
-    gradeBKainPcs: params.gradeBKainPcs,
-    gradeBJahitPcs: params.gradeBJahitPcs,
+    gradeBKainPcs,
+    gradeBJahitPcs,
     ...(rejectPcs > 0 ? { rejectTailorPcs: rejectPcs } : {}),
     ...(rejectPcs > 0 && cleanRejectNote ? { rejectReasonNote: cleanRejectNote } : {}),
     ...(resolvedGradeBReason ? { gradeBReason: resolvedGradeBReason } : {}),
+    ...(resolvedGradeB.normalizedBreakdown ? { gradeBReasonBreakdown: resolvedGradeB.normalizedBreakdown } : {}),
     ...(resolvedGradeBReason && cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
     ...(cleanKey ? { idempotencyKey: cleanKey } : {}),
     notes: params.notes,
@@ -119,46 +135,24 @@ export function applyRecordQcInspection(
     });
   }
 
-  if (totalGradeB > 0 && resolvedGradeBReason) {
-    const baseSewB = totalGradeB * sewRate;
-    const isTailorFault = resolvedGradeBReason === 'kesalahan_penjahit';
-    const sewPct = isTailorFault
-      ? (state.companySettings.gradeBTailorFaultReductionPct ?? 20)
-      : (state.companySettings.gradeBNonFaultReductionPct ?? 0);
-    const sewAdj = sewPct > 0 ? -Math.round((baseSewB * sewPct) / 100) : 0;
-    const reasonLabel = GRADE_B_REASON_LABELS[resolvedGradeBReason];
-    const sewAdjNote = isTailorFault
-      ? `Ada penyesuaian karena ada hasil jahitan Grade B (Kesalahan penjahit${cleanGradeBNote ? ` — ${cleanGradeBNote}` : ''})`
-      : sewPct > 0
-        ? `Ada penyesuaian karena hasil Grade B (${reasonLabel})`
-        : `Grade B — ${reasonLabel} (bukan kesalahan penjahit)`;
-    newLedgerRows.push({
-      id: `prl-${Date.now()}-${salt}-sewB`,
-      qcInspectionId: qc.id,
-      spkId: spk.id,
-      spkMotifId: sm.id,
-      modelId: model.id,
-      workerId: sa.workerId,
-      roleCategory: 'sewing',
-      gradeAttributed: 'B',
-      qtyPcs: totalGradeB,
-      titikKancing: spk.titikKancing,
-      unitRateRp: sewRate,
-      adjustmentRp: sewAdj,
-      adjustmentNote: sewAdjNote,
-      gradeBReason: resolvedGradeBReason,
-      ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
-      needsTailorFaultAdjustment: isTailorFault,
-      grossPayRp: computePieceRateGrossRp({
-        roleCategory: 'sewing',
-        qtyPcs: totalGradeB,
+  if (gradeBBuckets.length > 0) {
+    newLedgerRows.push(
+      ...buildQcGradeBSewingRows({
+        buckets: gradeBBuckets,
+        qcId: qc.id,
+        spkId: spk.id,
+        spkMotifId: sm.id,
+        modelId: model.id,
+        workerId: sa.workerId,
         titikKancing: spk.titikKancing,
-        unitRateRp: sewRate,
-        adjustmentRp: sewAdj,
-      }),
-      status: 'unpaid',
-      earnedAt: now,
-    });
+        sewRate,
+        cleanGradeBNote,
+        settings: state.companySettings,
+        timestampMs: nowMs,
+        salt,
+        nowIso: now,
+      })
+    );
   }
 
   if (spk.titikKancing > 0) {
@@ -171,65 +165,52 @@ export function applyRecordQcInspection(
       passedGradeAPcs: params.passedGradeAPcs,
       gradeBTotalPcs: totalGradeB,
     });
-    const btnReason = resolvedGradeBReason ?? 'cacat_kain_supplier';
-    const btnLabel = GRADE_B_REASON_LABELS[btnReason];
     const btnPct = state.companySettings.gradeBButtonReductionPct ?? 10;
+    const btnCursor: GradeBBucketCursor = { bucketIdx: 0, usedInBucketPcs: 0 };
     btnSlices.forEach((slice, sliceIdx) => {
       if (slice.qtyPcs <= 0) return;
       const ba = slice.assignment;
-      const pushBtnRow = (
-        workerId: string,
-        roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang',
-        unitRateRp: number,
-        tag: string
-      ) => {
-        const isGradeB = slice.grade === 'B';
-        const baseBtn = slice.qtyPcs * spk.titikKancing * unitRateRp;
-        const btnAdj = isGradeB ? -Math.round((baseBtn * btnPct) / 100) : 0;
-        newLedgerRows.push({
-          id: `prl-${Date.now()}-${salt}-${tag}-${slice.grade}-${sliceIdx}`,
-          qcInspectionId: qc.id,
-          buttoningAssignmentId: ba.id,
-          spkId: spk.id,
-          spkMotifId: sm.id,
-          modelId: model.id,
-          workerId,
-          roleCategory,
-          gradeAttributed: slice.grade,
-          qtyPcs: slice.qtyPcs,
-          titikKancing: spk.titikKancing,
-          unitRateRp,
-          adjustmentRp: btnAdj,
-          ...(isGradeB
-            ? {
-                adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${btnLabel})`,
-                gradeBReason: btnReason,
-                ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
-                needsTailorFaultAdjustment: false,
-              }
-            : {}),
-          grossPayRp: computePieceRateGrossRp({
-            roleCategory,
-            qtyPcs: slice.qtyPcs,
-            titikKancing: spk.titikKancing,
-            unitRateRp,
-            adjustmentRp: btnAdj,
-          }),
-          status: 'unpaid',
-          earnedAt: now,
-        });
-      };
-      if (ba.mode === 'combined' || ba.lubangWorkerId === ba.pasangWorkerId) {
-        pushBtnRow(
-          ba.lubangWorkerId,
-          'button_combined',
-          model.lubangRatePerTitikRp + model.pasangRatePerTitikRp,
-          'btnC'
-        );
-      } else {
-        pushBtnRow(ba.lubangWorkerId, 'button_lubang', model.lubangRatePerTitikRp, 'btnL');
-        pushBtnRow(ba.pasangWorkerId, 'button_pasang', model.pasangRatePerTitikRp, 'btnP');
-      }
+      const subParts =
+        slice.grade === 'B'
+          ? splitButtoningGradeBSliceByReasons(slice.qtyPcs, gradeBBuckets, btnCursor)
+          : [{ reason: undefined, qtyPcs: slice.qtyPcs }];
+      subParts.forEach((part, partIdx) => {
+        const pushBtnRow = (
+          workerId: string,
+          roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang',
+          unitRateRp: number,
+          tag: string
+        ) => {
+          const isGradeB = slice.grade === 'B';
+          const btnReason = part.reason ?? 'cacat_kain_supplier';
+          const baseBtn = part.qtyPcs * spk.titikKancing * unitRateRp;
+          const btnAdj = isGradeB ? -Math.round((baseBtn * btnPct) / 100) : 0;
+          newLedgerRows.push({
+            id: `prl-${nowMs}-${salt}-${tag}-${slice.grade}-${sliceIdx}-${partIdx}`,
+            qcInspectionId: qc.id, buttoningAssignmentId: ba.id, spkId: spk.id, spkMotifId: sm.id,
+            modelId: model.id, workerId, roleCategory, gradeAttributed: slice.grade,
+            qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: btnAdj,
+            ...(isGradeB
+              ? {
+                  adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${GRADE_B_REASON_LABELS[btnReason]})`,
+                  gradeBReason: btnReason,
+                  ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
+                  needsTailorFaultAdjustment: false,
+                }
+              : {}),
+            grossPayRp: computePieceRateGrossRp({
+              roleCategory, qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: btnAdj,
+            }),
+            status: 'unpaid', earnedAt: now,
+          });
+        };
+        if (ba.mode === 'combined' || ba.lubangWorkerId === ba.pasangWorkerId) {
+          pushBtnRow(ba.lubangWorkerId, 'button_combined', model.lubangRatePerTitikRp + model.pasangRatePerTitikRp, 'btnC');
+        } else {
+          pushBtnRow(ba.lubangWorkerId, 'button_lubang', model.lubangRatePerTitikRp, 'btnL');
+          pushBtnRow(ba.pasangWorkerId, 'button_pasang', model.pasangRatePerTitikRp, 'btnP');
+        }
+      });
     });
   }
 

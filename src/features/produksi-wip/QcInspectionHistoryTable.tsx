@@ -16,6 +16,7 @@ import {
   ListSearchBar,
   StatusBadge,
 } from '../../components/shared';
+import { formatQcGradeBBreakdownLabel } from '../../domain/qcGradeBHelper';
 import { formatDateTimeSecondsWib, formatQty } from '../../utils/formatters';
 import {
   PRODUKSI_LIST_PAGE_STEP,
@@ -72,6 +73,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
             mtf?.colorVariant,
             wrk?.workerCode,
             wrk?.fullName,
+            formatQcGradeBBreakdownLabel(q) ?? undefined,
             q.gradeBReason ? GRADE_B_REASON_LABELS[q.gradeBReason] : undefined,
             q.gradeBReasonNote,
             q.rejectReasonNote,
@@ -137,6 +139,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
                 const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
                 const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+                const gradeBLabel = formatQcGradeBBreakdownLabel(q);
                 return (
                   <div key={q.id} className="space-y-1.5 p-4 text-xs">
                     <div className="flex items-start justify-between gap-2">
@@ -177,9 +180,9 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                         <StatusBadge label={`Reject: ${q.rejectTailorPcs} Pcs`} tone="danger" size="sm" />
                       )}
                     </div>
-                    {q.gradeBReason && (
+                    {gradeBLabel && (
                       <div className="text-xs text-[#334155]">
-                        Alasan Grade B: <strong className="text-[#14171A]">{GRADE_B_REASON_LABELS[q.gradeBReason]}</strong>
+                        Alasan Grade B: <strong className="text-[#14171A]">{gradeBLabel}</strong>
                         {q.gradeBReasonNote ? ` — ${q.gradeBReasonNote}` : ''}
                       </div>
                     )}
@@ -215,6 +218,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                     const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
                     const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
                     const rejectPcs = q.rejectTailorPcs ?? 0;
+                    const gradeBLabel = formatQcGradeBBreakdownLabel(q);
 
                     return (
                       <tr key={q.id} className="hover:bg-alora-linen">
@@ -249,9 +253,9 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                           <div className="font-semibold text-alora-danger">
                             {q.gradeBKainPcs} / {q.gradeBJahitPcs}
                           </div>
-                          {q.gradeBReason && (
+                          {gradeBLabel && (
                             <div className="mt-0.5 text-xs font-medium text-[#334155]">
-                              {GRADE_B_REASON_LABELS[q.gradeBReason]}
+                              {gradeBLabel}
                               {q.gradeBReasonNote ? ` — ${q.gradeBReasonNote}` : ''}
                             </div>
                           )}

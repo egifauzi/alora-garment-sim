@@ -16,8 +16,13 @@ import {
   formatDateWib,
   formatQty,
   formatRp,
+  hasRoleCapability,
 } from '../../utils/formatters';
-import { InventoryTxMobileCards, TX_BADGE } from './InventoryMobileCards';
+import {
+  InventoryTxMobileCards,
+  resolveOpnameDeltaBadge,
+  TX_BADGE,
+} from './InventoryMobileCards';
 
 const TX_LOG_PAGE_STEP = 25;
 
@@ -39,6 +44,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
   const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, TX_LOG_PAGE_STEP);
 
   const showFinancials = canViewFinancials(currentUser);
+  const canWrite = hasRoleCapability(currentUser, 'admin_inventory');
 
   const itemMap = useMemo(
     () => new Map(inventoryItems.map((i) => [i.id, i])),
@@ -72,12 +78,15 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
       const item = itemMap.get(tx.itemId);
       const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
       const actorName = txActorMap.get(tx.id) ?? '';
+      const badgeLabel = onlyOpname
+        ? resolveOpnameDeltaBadge(tx.qty, item?.unit).label
+        : TX_BADGE[tx.txType].label;
       return Boolean(
         item?.skuCode.toLowerCase().includes(q) ||
           item?.name.toLowerCase().includes(q) ||
           spk?.spkCode.toLowerCase().includes(q) ||
           actorName.toLowerCase().includes(q) ||
-          TX_BADGE[tx.txType].label.toLowerCase().includes(q) ||
+          badgeLabel.toLowerCase().includes(q) ||
           tx.notes?.toLowerCase().includes(q)
       );
     });
@@ -101,8 +110,16 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
       <ListSearchBar
         value={search}
         onChange={setSearch}
-        placeholder="Cari SKU, nama barang, kode SPK, pencatat, atau keterangan..."
-        ariaLabel="Cari riwayat mutasi aksesoris"
+        placeholder={
+          onlyOpname
+            ? 'Cari SKU, nama barang, pencatat, atau catatan opname...'
+            : 'Cari SKU, nama barang, kode SPK, pencatat, atau keterangan...'
+        }
+        ariaLabel={
+          onlyOpname
+            ? 'Cari riwayat stock opname aksesoris'
+            : 'Cari riwayat mutasi aksesoris'
+        }
         shownCount={filteredTxs.length}
         totalCount={baseTxs.length}
         unitLabel="catatan"
@@ -131,6 +148,9 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
           spkMap={spkMap}
           showFinancials={showFinancials}
           currentUser={currentUser}
+          onlyOpname={onlyOpname}
+          canWrite={canWrite}
+          hasAnyTransactions={baseTxs.length > 0}
         />
 
         <div className="hidden md:block">
@@ -139,7 +159,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
               <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="py-3 px-4">Waktu</th>
                 <th className="py-3 px-4">Nama &amp; Kode Barang</th>
-                <th className="py-3 px-4">Jenis Mutasi</th>
+                <th className="py-3 px-4">{onlyOpname ? 'Selisih (+/-)' : 'Jenis Mutasi'}</th>
                 <th className="py-3 px-4">Alokasi</th>
                 <th className="py-3 px-4 text-right">Jumlah</th>
                 {showFinancials ? (
@@ -152,17 +172,37 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
               {visibleTxs.length === 0 ? (
                 <tr>
                   <td colSpan={showFinancials ? 7 : 6} className="p-4">
-                    <EmptyState
-                      title="Belum ada catatan riwayat mutasi sesuai filter."
-                      description="Ubah kata kunci pencarian, filter jenis mutasi, atau catat transaksi baru."
-                    />
+                    {onlyOpname ? (
+                      baseTxs.length > 0 ? (
+                        <EmptyState
+                          title="Tidak ada hasil stock opname yang cocok."
+                          description="Ubah atau bersihkan kata kunci pencarian untuk melihat semua catatan stock opname."
+                        />
+                      ) : (
+                        <EmptyState
+                          title="Belum ada catatan hasil stock opname."
+                          description={
+                            canWrite
+                              ? 'Klik Hitung Opname pada daftar barang di atas untuk mencatat hasil hitung fisik pertama.'
+                              : 'Hasil hitung fisik barang aksesoris dan sparepart akan tampil di sini setelah dicatat oleh Admin Inventory.'
+                          }
+                        />
+                      )
+                    ) : (
+                      <EmptyState
+                        title="Belum ada catatan riwayat mutasi sesuai filter."
+                        description="Ubah kata kunci pencarian, filter jenis mutasi, atau catat transaksi baru."
+                      />
+                    )}
                   </td>
                 </tr>
               ) : (
                 visibleTxs.map((tx) => {
                   const item = itemMap.get(tx.itemId);
                   const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
-                  const badge = TX_BADGE[tx.txType];
+                  const badge = onlyOpname
+                    ? resolveOpnameDeltaBadge(tx.qty, item?.unit)
+                    : TX_BADGE[tx.txType];
                   const signedPrefix =
                     tx.txType === 'in' || tx.txType === 'return_from_spk'
                       ? '+'

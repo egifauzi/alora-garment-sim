@@ -1,4 +1,4 @@
-import type { GelarRollDisposition, GradeBReasonCode } from '../types';
+import type { GelarRollDisposition, GradeBReasonBreakdown, GradeBReasonCode } from '../types';
 
 export interface ScanInFabricRollsOptions {
   entryType?: 'supplier_receipt' | 'return_from_gelar';
@@ -64,6 +64,7 @@ export interface RecordQcInspectionPayload {
   rejectTailorPcs?: number;
   rejectReasonNote?: string;
   gradeBReason?: GradeBReasonCode;
+  gradeBReasonBreakdown?: GradeBReasonBreakdown;
   gradeBReasonNote?: string;
   idempotencyKey?: string;
   notes?: string;

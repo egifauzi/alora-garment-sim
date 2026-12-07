@@ -335,7 +335,7 @@ export const PayrollBoronganPage: React.FC = () => {
       <PayrollWorkerTables
         tailors={visibleSummary.tailors} buttoners={visibleSummary.buttoners}
         spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
-        currentUser={currentUser} pendingEditDraft={pendingEditDraft}
+        currentUser={currentUser} companySettings={companySettings} pendingEditDraft={pendingEditDraft}
         onConsumePendingEditDraft={() => setPendingEditDraft(null)}
         onAdjustRow={adjustPieceRateLedgerRow} onFeedback={setFeedback}
       />

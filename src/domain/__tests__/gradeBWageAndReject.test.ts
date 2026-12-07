@@ -213,10 +213,10 @@ describe('Package 3 & 4.5 — Grade B Reason, Payroll Highlight, Reject Reminder
     }).data!.next;
 
     const faultRow = afterHabis.pieceRateLedger.find(
-      (r) => r.roleCategory === 'sewing' && r.gradeBReason === 'kesalahan_penjahit'
+      (r) => r.spkId === spk.id && r.roleCategory === 'sewing' && r.gradeBReason === 'kesalahan_penjahit'
     )!;
     const habisRow = afterHabis.pieceRateLedger.find(
-      (r) => r.roleCategory === 'sewing' && r.gradeBReason === 'habis_bahan'
+      (r) => r.spkId === spk.id && r.roleCategory === 'sewing' && r.gradeBReason === 'habis_bahan'
     )!;
     expect(isTailorFaultGradeBRow(faultRow)).toBe(true);
     expect(isTailorFaultGradeBRow(habisRow)).toBe(false);

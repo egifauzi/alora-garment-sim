@@ -2,9 +2,14 @@ import React, { useEffect, useRef } from 'react';
 import { Check, Edit3, Lock } from 'lucide-react';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
 import { computePieceRateBaseRp, computePieceRateGrossRp } from '../../domain/payrollEngine';
+import {
+  buildPayrollGradeBBenchmarkHint,
+  buildPayrollZeroAdjustmentCaption,
+} from '../../domain/qcGradeBHelper';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import {
   GRADE_B_REASON_LABELS,
+  type CompanySettings,
   type FabricMotif,
   type MasterModel,
   type PieceRateLedgerRow,
@@ -67,7 +72,7 @@ export function applyPayrollPresetChip(
   };
 }
 
-interface WorkerMobileLedgerCardsProps {
+export interface WorkerMobileLedgerCardsProps {
   rows: PieceRateLedgerRow[];
   isButtonSection: boolean;
   draft: PayrollRowDraft | null;
@@ -76,6 +81,7 @@ interface WorkerMobileLedgerCardsProps {
   modelMap: Map<string, MasterModel>;
   motifMap: Map<string, FabricMotif>;
   currentUser: UserProfile;
+  companySettings?: CompanySettings;
   onBeginEdit: (row: PieceRateLedgerRow) => void;
   onChangeDraft: (next: PayrollRowDraft | null) => void;
   onSaveEdit: () => void;
@@ -83,7 +89,7 @@ interface WorkerMobileLedgerCardsProps {
 
 export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = ({
   rows, isButtonSection, draft, spkMap, spkMotifMap, modelMap, motifMap,
-  currentUser, onBeginEdit, onChangeDraft, onSaveEdit,
+  currentUser, companySettings, onBeginEdit, onChangeDraft, onSaveEdit,
 }) => {
   const cardsWrapRef = useRef<HTMLDivElement | null>(null);
   const editingRowId = draft && rows.some((r) => r.id === draft.rowId) ? draft.rowId : null;
@@ -113,6 +119,8 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
           row.gradeAttributed === 'B' && row.gradeBReason
             ? GRADE_B_REASON_LABELS[row.gradeBReason]
             : null;
+        const benchmarkHint = isEditing ? buildPayrollGradeBBenchmarkHint(row, companySettings) : null;
+        const zeroAdjCaption = !isEditing ? buildPayrollZeroAdjustmentCaption(row) : null;
         const previewGross = isEditing
           ? computePieceRateGrossRp({
               roleCategory: row.roleCategory,
@@ -160,11 +168,20 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                       >
                         Perlu penyesuaian — kesalahan penjahit
                       </span>
+                      {row.gradeBReasonNote && (
+                        <div className="mt-0.5 text-xs text-alora-danger-ink">
+                          {row.gradeBReasonNote}
+                        </div>
+                      )}
                     </div>
                   ) : gradeBReasonLabel ? (
                     <div className="mt-0.5 text-xs text-[#334155]">
                       Alasan Grade B: {gradeBReasonLabel}
                       {row.gradeBReasonNote ? ` — ${row.gradeBReasonNote}` : ''}
+                    </div>
+                  ) : row.gradeAttributed === 'B' ? (
+                    <div className="mt-0.5 text-xs text-[#526071]">
+                      Alasan belum tercatat
                     </div>
                   ) : null}
                 </div>
@@ -199,6 +216,11 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     />
                   </div>
                 </div>
+                {benchmarkHint && (
+                  <div className="rounded-lg border border-alora-border bg-white px-2.5 py-1.5 text-xs font-medium text-[#334155]">
+                    {benchmarkHint}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-1.5">
                   {PAYROLL_PRESET_CHIPS.map((chip) => (
                     <button
@@ -238,6 +260,11 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
               </div>
             ) : (
               <div className="space-y-1.5 border-t border-alora-border pt-2">
+                {zeroAdjCaption && (
+                  <div className="text-xs font-medium text-[#526071]">
+                    {zeroAdjCaption}
+                  </div>
+                )}
                 {row.adjustmentRp !== 0 && (
                   <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs">
                     <span

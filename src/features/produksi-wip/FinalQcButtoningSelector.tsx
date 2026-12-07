@@ -141,7 +141,7 @@ export interface QcPanelReworkSectionProps {
   panelReworkBlocked: boolean;
   onChangeReworkPanelPcs: (val: number) => void;
   onChangePermakMetersUsed: (val: number) => void;
-  onRouteToGradeB: (kind: 'kain' | 'jahit') => void;
+  onRouteToGradeB: (kind: 'habis_bahan' | 'kesalahan_penjahit') => void;
 }
 
 export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
@@ -209,17 +209,17 @@ export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => onRouteToGradeB('kain')}
+            onClick={() => onRouteToGradeB('habis_bahan')}
             className="min-h-11 sm:min-h-10 rounded-lg bg-alora-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover"
           >
-            Ke Grade B (Cacat Kain)
+            Ke Grade B (Habis Bahan / Permak Habis)
           </button>
           <button
             type="button"
-            onClick={() => onRouteToGradeB('jahit')}
+            onClick={() => onRouteToGradeB('kesalahan_penjahit')}
             className="min-h-11 sm:min-h-10 rounded-lg border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger-ink"
           >
-            Ke Grade B (Cacat Jahit)
+            Ke Grade B (Kesalahan Penjahit)
           </button>
         </div>
       </div>

@@ -224,9 +224,9 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
       sewingAssignmentId: sewC.id, passedGradeAPcs: 22, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 2, gradeBJahitPcs: 1,
     }).data!;
     expect(store.state.pieceRateLedger.filter((r) => r.spkId === spkC.id && r.roleCategory !== 'sewing')).toHaveLength(0);
-    expect(store.state.pieceRateLedger.filter((r) => r.qcInspectionId === qcC.id && r.roleCategory === 'sewing')).toHaveLength(2);
+    expect(store.state.pieceRateLedger.filter((r) => r.qcInspectionId === qcC.id && r.roleCategory === 'sewing')).toHaveLength(3);
 
-    // Apply bonus + standard negative deduction + clamped negative deduction (Rp 1.760 base + -Rp 5.000 -> Rp 0)
+    // Apply bonus + standard negative deduction + clamped negative deduction (Rp 880 base + -Rp 5.000 -> Rp 0)
     const elisRow = store.state.pieceRateLedger.find((r) => r.qcInspectionId === qcB.id && r.workerId === 'wrk-elis' && r.gradeAttributed === 'A')!;
     const ujangRow = store.state.pieceRateLedger.find((r) => r.qcInspectionId === qcC.id && r.workerId === 'wrk-ujang' && r.gradeAttributed === 'A')!;
     const lubangSmallRow = lubangRows.find((r) => r.gradeAttributed === 'B')!;
@@ -234,7 +234,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     expect(store.asRole('admin_finance').adjustPieceRateLedgerRow({ rowId: elisRow.id, adjustmentRp: -5_000, adjustmentNote: 'Potongan jarum patah' }).ok).toBe(true);
     expect(store.asRole('admin_finance').adjustPieceRateLedgerRow({ rowId: lubangSmallRow.id, adjustmentRp: -5_000, adjustmentNote: 'Potongan kasbon kancing' }).ok).toBe(true);
     const updatedClampedRow = store.state.pieceRateLedger.find((r) => r.id === lubangSmallRow.id)!;
-    expect([updatedClampedRow.grossPayRp, computeEffectiveRowAdjustmentRp(updatedClampedRow)]).toEqual([0, -1_760]);
+    expect([updatedClampedRow.grossPayRp, computeEffectiveRowAdjustmentRp(updatedClampedRow)]).toEqual([0, -880]);
 
     // Verify '7 Hari' preset (2026-12-01..2026-12-07) stability across ledger updates
     const [sevenDayFrom, sevenDayTo] = [toWibDateKey(new Date(Date.now() - 6 * 86_400_000)), toWibDateKey(new Date())];
@@ -252,7 +252,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     }
     const lubangSummary = unpaid7d.buttoners.find((b) => b.workerId === opLubang.id)!;
     expect({ base: lubangSummary.basePayRp, rawAdj: lubangSummary.adjustmentRp, effAdj: resolveWorkerEffectiveAdjustmentRp(lubangSummary), net: lubangSummary.netPayRp })
-      .toEqual({ base: 10_560, rawAdj: -5_000, effAdj: -1_760, net: 8_800 });
+      .toEqual({ base: 10_560, rawAdj: -5_088, effAdj: -968, net: 9_592 });
 
     const activeFinanceUser = store.state.users.find((u) => u.id === finId)!;
     const unpaidSlipHtml = renderPayrollSlipHtml(store.state, activeFinanceUser, unpaid7d, 'Pratinjau Belum Dibayar');

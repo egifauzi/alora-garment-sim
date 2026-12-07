@@ -31,6 +31,12 @@ export const TX_BADGE: Record<InventoryTxType, { label: string; tone: BadgeTone 
   opname: { label: 'Stock Opname', tone: 'warning' },
 };
 
+export function resolveOpnameDeltaBadge(qty: number, unit?: InventoryItem['unit']): { label: string; tone: BadgeTone } {
+  if (qty > 0) return { label: `Selisih +${formatQty(qty, unit)}`, tone: 'success' };
+  if (qty < 0) return { label: `Selisih ${formatQty(qty, unit)}`, tone: 'danger' };
+  return { label: 'Sesuai (0)', tone: 'neutral' };
+}
+
 interface InventoryItemsMobileCardsProps {
   items: InventoryItem[];
   canWrite: boolean;
@@ -200,6 +206,9 @@ interface InventoryTxMobileCardsProps {
   spkMap: Map<string, ProductionSpk>;
   showFinancials: boolean;
   currentUser: UserProfile | null;
+  onlyOpname?: boolean;
+  canWrite?: boolean;
+  hasAnyTransactions?: boolean;
 }
 
 export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
@@ -208,14 +217,35 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
   spkMap,
   showFinancials,
   currentUser,
+  onlyOpname = false,
+  canWrite = false,
+  hasAnyTransactions = false,
 }) => {
   if (transactions.length === 0) {
     return (
       <div className="p-4 md:hidden">
-        <EmptyState
-          title="Belum ada catatan riwayat mutasi."
-          description="Catat mutasi masuk, keluar produksi, retur SPK, atau stock opname untuk melihat riwayat."
-        />
+        {onlyOpname ? (
+          hasAnyTransactions ? (
+            <EmptyState
+              title="Tidak ada hasil stock opname yang cocok."
+              description="Ubah atau bersihkan kata kunci pencarian untuk melihat semua catatan stock opname."
+            />
+          ) : (
+            <EmptyState
+              title="Belum ada catatan hasil stock opname."
+              description={
+                canWrite
+                  ? 'Klik Hitung Opname pada daftar barang di atas untuk mencatat hasil hitung fisik pertama.'
+                  : 'Hasil hitung fisik barang aksesoris dan sparepart akan tampil di sini setelah dicatat oleh Admin Inventory.'
+              }
+            />
+          )
+        ) : (
+          <EmptyState
+            title="Belum ada catatan riwayat mutasi."
+            description="Catat mutasi masuk, keluar produksi, retur SPK, atau stock opname untuk melihat riwayat."
+          />
+        )}
       </div>
     );
   }
@@ -225,7 +255,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
       {transactions.map((tx) => {
         const item = itemMap.get(tx.itemId);
         const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
-        const badge = TX_BADGE[tx.txType];
+        const badge = onlyOpname ? resolveOpnameDeltaBadge(tx.qty, item?.unit) : TX_BADGE[tx.txType];
         const signedPrefix =
           tx.txType === 'in' || tx.txType === 'return_from_spk'
             ? '+'

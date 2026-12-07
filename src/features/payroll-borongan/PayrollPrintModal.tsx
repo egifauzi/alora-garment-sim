@@ -137,8 +137,8 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                 const gradeBReasons = Array.from(
                   new Set(
                     worker.rows
-                      .filter((r) => r.gradeAttributed === 'B' && r.gradeBReason)
-                      .map((r) => GRADE_B_REASON_LABELS[r.gradeBReason!])
+                      .filter((r) => r.gradeAttributed === 'B')
+                      .map((r) => (r.gradeBReason ? GRADE_B_REASON_LABELS[r.gradeBReason] : 'Alasan belum tercatat'))
                   )
                 );
 
@@ -275,9 +275,12 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                         const rowBaseRp = computePieceRateBaseRp(r);
                         const effectiveRowAdjRp = computeEffectiveRowAdjustmentRp(r);
                         const adjPrefix = r.adjustmentRp > 0 ? '+ Koreksi' : '- Potongan';
-                        const gradeBReasonLabel = r.gradeBReason
-                          ? GRADE_B_REASON_LABELS[r.gradeBReason]
-                          : null;
+                        const gradeBReasonLabel =
+                          r.gradeAttributed === 'B'
+                            ? r.gradeBReason
+                              ? GRADE_B_REASON_LABELS[r.gradeBReason]
+                              : 'Alasan belum tercatat'
+                            : null;
 
                         return (
                           <div key={r.id} className="space-y-0.5">

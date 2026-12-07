@@ -2,9 +2,14 @@ import React, { useEffect, useRef } from 'react';
 import { Check, Edit3, Lock, X } from 'lucide-react';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
+import {
+  buildPayrollGradeBBenchmarkHint,
+  buildPayrollZeroAdjustmentCaption,
+} from '../../domain/qcGradeBHelper';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import {
   GRADE_B_REASON_LABELS,
+  type CompanySettings,
   type FabricMotif,
   type MasterModel,
   type PieceRateLedgerRow,
@@ -37,6 +42,7 @@ export interface PayrollWorkerDesktopTableProps {
   modelMap: Map<string, MasterModel>;
   motifMap: Map<string, FabricMotif>;
   currentUser: UserProfile;
+  companySettings?: CompanySettings;
   onBeginEdit: (row: PieceRateLedgerRow) => void;
   onChangeDraft: (next: PayrollRowDraft | null) => void;
   onSaveEdit: () => void;
@@ -51,6 +57,7 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
   modelMap,
   motifMap,
   currentUser,
+  companySettings,
   onBeginEdit,
   onChangeDraft,
   onSaveEdit,
@@ -101,6 +108,8 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
             row.gradeAttributed === 'B' && row.gradeBReason
               ? GRADE_B_REASON_LABELS[row.gradeBReason]
               : null;
+          const benchmarkHint = isEditing ? buildPayrollGradeBBenchmarkHint(row, companySettings) : null;
+          const zeroAdjCaption = !isEditing ? buildPayrollZeroAdjustmentCaption(row) : null;
           const previewGross = isEditing
             ? computePieceRateGrossRp({
                 roleCategory: row.roleCategory,
@@ -175,6 +184,10 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                     Alasan Grade B: {gradeBReasonLabel}
                     {row.gradeBReasonNote ? ` — ${row.gradeBReasonNote}` : ''}
                   </div>
+                ) : row.gradeAttributed === 'B' ? (
+                  <div className="mt-0.5 text-xs text-[#526071]">
+                    Alasan belum tercatat
+                  </div>
                 ) : null}
               </td>
               <td className="px-3.5 py-2.5 align-top text-right tabular-nums text-[#14171A]">
@@ -229,6 +242,11 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                       className="w-28"
                       inputClassName="min-h-9 rounded-lg px-2 py-1 text-xs"
                     />
+                    {benchmarkHint && (
+                      <div className="max-w-52 text-right text-xs font-medium text-[#334155]">
+                        {benchmarkHint}
+                      </div>
+                    )}
                     <div className="flex flex-wrap justify-end gap-1">
                       {PAYROLL_PRESET_CHIPS.map((chip) => (
                         <button
@@ -267,6 +285,11 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                         ? 'Rp 0'
                         : `${row.adjustmentRp > 0 ? '+' : ''}${formatRp(row.adjustmentRp, currentUser)}`}
                     </div>
+                    {zeroAdjCaption && (
+                      <div className="mt-0.5 text-xs text-[#526071]">
+                        {zeroAdjCaption}
+                      </div>
+                    )}
                     {row.adjustmentRp !== 0 && row.adjustmentNote && (
                       <div className="text-xs text-[#334155]">
                         {row.adjustmentNote}

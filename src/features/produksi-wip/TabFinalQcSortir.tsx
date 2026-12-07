@@ -14,8 +14,8 @@ import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector, QcPanelReworkSection } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
 import {
-  buildFinalQcConfirmDetails, buildFinalQcSavedSummary, EMPTY_FINAL_QC_DRAFT,
-  QcGradeBAndRejectSection, resolveAutoGradeBReason, type FinalQcDraft,
+  buildFinalQcConfirmDetails, buildFinalQcSavedSummary, buildGradeBDraftPatch, EMPTY_FINAL_QC_DRAFT,
+  QcGradeBAndRejectSection, resolveEffectiveGradeBDraftCounts, type FinalQcDraft,
 } from './QcGradeBAndRejectSection';
 import { QcInspectionHistoryTable, QcQueueSidebar, sortQcQueueRows } from './QcQueueSidebar';
 
@@ -46,7 +46,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   );
   const [selectedBtnAssignmentId, setSelectedBtnAssignmentId] = useState<string>('');
   const [draft, setDraft] = useState<FinalQcDraft>(EMPTY_FINAL_QC_DRAFT);
-  const { passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs, gradeBReason, gradeBReasonTouched, gradeBReasonNote, rejectTailorPcs, rejectReasonNote, notes } = draft;
+  const { passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBReasonNote, rejectTailorPcs, rejectReasonNote, notes } = draft;
+  const effGradeB = useMemo(() => resolveEffectiveGradeBDraftCounts(draft), [draft]);
+  const { gradeBKainPcs, gradeBJahitPcs, totalGradeB } = effGradeB;
   const [confirmQcOpen, setConfirmQcOpen] = useState(false);
   const [draftSeq, setDraftSeq] = useState<number>(1);
   const [inlineSavedSummary, setInlineSavedSummary] = useState<string | null>(null);
@@ -108,7 +110,6 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     return match.id;
   }, [activeSa, selectedBtnAssignmentId, buttoningAssignments, qcInspections, pieceRateLedger]);
 
-  const totalGradeB = gradeBKainPcs + gradeBJahitPcs;
   const totalActioned = passedGradeAPcs + reworkSeamPcs + reworkPanelPcs + totalGradeB + rejectTailorPcs;
   const panelReworkBlocked = reworkPanelPcs > 0 && (permakBalanceMeters <= 0 || permakMetersUsed <= 0 || permakMetersUsed > permakBalanceMeters + 1e-6);
 
@@ -121,14 +122,14 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     });
   }, [activeSa, activeSm, activeSpk, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks, passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBKainPcs, gradeBJahitPcs, rejectTailorPcs]);
 
-  const routePanelReworkToGradeB = (kind: 'kain' | 'jahit') => {
-    const nextKain = kind === 'kain' ? gradeBKainPcs + reworkPanelPcs : gradeBKainPcs;
-    const nextJahit = kind === 'jahit' ? gradeBJahitPcs + reworkPanelPcs : gradeBJahitPcs;
-    patchDraft({
-      reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: nextKain, gradeBJahitPcs: nextJahit,
-      gradeBReason: resolveAutoGradeBReason({ currentReason: gradeBReason, reasonManuallyPicked: gradeBReasonTouched, gradeBKainPcs: nextKain, gradeBJahitPcs: nextJahit, routedFromPanelRework: true }),
-      gradeBReasonTouched: true,
-    });
+  const routePanelReworkToGradeB = (kind: 'habis_bahan' | 'kesalahan_penjahit') => {
+    const gradeBPatch = buildGradeBDraftPatch(
+      draft,
+      kind === 'habis_bahan'
+        ? { habisBahanPcs: effGradeB.habisBahanPcs + reworkPanelPcs }
+        : { kesalahanPenjahitPcs: effGradeB.kesalahanPenjahitPcs + reworkPanelPcs },
+    );
+    patchDraft({ reworkPanelPcs: 0, permakMetersUsed: 0, ...gradeBPatch });
   };
 
   const handleConfirmQc = () => {
@@ -138,7 +139,13 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
       sewingAssignmentId: activeSa.id, buttoningAssignmentId: resolvedPreferredBtnId,
       passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed: reworkPanelPcs > 0 ? permakMetersUsed : 0,
       gradeBKainPcs, gradeBJahitPcs,
-      ...(totalGradeB > 0 ? { gradeBReason, gradeBReasonNote: gradeBReasonNote.trim() || undefined } : {}),
+      ...(totalGradeB > 0
+        ? {
+            gradeBReason: effGradeB.primaryReason,
+            gradeBReasonBreakdown: effGradeB.breakdown,
+            gradeBReasonNote: gradeBReasonNote.trim() || undefined,
+          }
+        : {}),
       ...(rejectTailorPcs > 0 ? { rejectTailorPcs, rejectReasonNote: rejectReasonNote.trim() || undefined } : {}),
       idempotencyKey: `qc-draft-${activeSa.id}-${draftSeq}`,
       notes: notes.trim() || undefined,

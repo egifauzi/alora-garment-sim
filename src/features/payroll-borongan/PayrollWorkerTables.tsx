@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import { EmptyState, ListLoadMoreBar, ListSearchBar, StatusBadge } from '../../components/shared';
 import type {
   ActionResult,
+  CompanySettings,
   FabricMotif,
   MasterModel,
   PieceRateLedgerRow,
@@ -76,6 +77,7 @@ interface PayrollWorkerSectionProps {
   modelMap: Map<string, MasterModel>;
   motifMap: Map<string, FabricMotif>;
   currentUser: UserProfile;
+  companySettings?: CompanySettings;
   initialSearch?: string;
   onBeginEdit: (row: PieceRateLedgerRow) => void;
   onChangeDraft: (next: PayrollRowDraft | null) => void;
@@ -84,7 +86,7 @@ interface PayrollWorkerSectionProps {
 
 const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
   title, subtitle, groups, isButtonSection, draft, spkMap, spkMotifMap,
-  modelMap, motifMap, currentUser, initialSearch = '', onBeginEdit, onChangeDraft, onSaveEdit,
+  modelMap, motifMap, currentUser, companySettings, initialSearch = '', onBeginEdit, onChangeDraft, onSaveEdit,
 }) => {
   const [pageState, dispatchPage] = useReducer(reducePayrollListPageState, {
     query: initialSearch,
@@ -193,13 +195,15 @@ const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
                       <WorkerMobileLedgerCards
                         rows={worker.rows} isButtonSection={isButtonSection} draft={draft}
                         spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
-                        currentUser={currentUser} onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
+                        currentUser={currentUser} companySettings={companySettings}
+                        onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
                       />
 
                       <PayrollWorkerDesktopTable
                         rows={worker.rows} isButtonSection={isButtonSection} draft={draft}
                         spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
-                        currentUser={currentUser} onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
+                        currentUser={currentUser} companySettings={companySettings}
+                        onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
                       />
                     </div>
                   ))}
@@ -227,6 +231,7 @@ interface PayrollWorkerTablesProps {
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
   currentUser: UserProfile;
+  companySettings?: CompanySettings;
   initialSearch?: string;
   pendingEditDraft?: PayrollRowDraft | null;
   onConsumePendingEditDraft?: () => void;
@@ -235,7 +240,7 @@ interface PayrollWorkerTablesProps {
 }
 
 export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
-  tailors, buttoners, spks, spkMotifs, models, fabricMotifs, currentUser, initialSearch = '',
+  tailors, buttoners, spks, spkMotifs, models, fabricMotifs, currentUser, companySettings, initialSearch = '',
   pendingEditDraft, onConsumePendingEditDraft, onAdjustRow, onFeedback,
 }) => {
   const [draft, setDraft] = useState<PayrollRowDraft | null>(null);
@@ -298,7 +303,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
     if (res.ok) setDraft(null);
   };
 
-  const shared = { draft, spkMap, spkMotifMap, modelMap, motifMap, currentUser, initialSearch, onBeginEdit: beginEdit, onChangeDraft: setDraft, onSaveEdit: saveEdit };
+  const shared = { draft, spkMap, spkMotifMap, modelMap, motifMap, currentUser, companySettings, initialSearch, onBeginEdit: beginEdit, onChangeDraft: setDraft, onSaveEdit: saveEdit };
 
   return (
     <div className="space-y-6">
