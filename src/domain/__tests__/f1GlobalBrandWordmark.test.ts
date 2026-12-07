@@ -52,12 +52,15 @@ describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & A
     });
   });
 
-  it('1. renders Cinzel wordmark, md emblem with mobile scale, gold hairline divider & strict guards in TopNavHeader', async () => {
+  it('1. renders tightened Cinzel lockup, 36px/32px emblem, navy handoff anchor, gold hairline & strict guards in TopNavHeader', async () => {
     const { fs, path, srcRoot } = await resolveSrcRoot();
     const topNavSrc = fs.readFileSync(path.join(srcRoot, 'features/auth/TopNavHeader.tsx'), 'utf8');
 
     expect(topNavSrc).toContain('BRAND_WORDMARK_FONT_FAMILY');
     expect(topNavSrc).toContain('alora-brand-wordmark');
+    expect(topNavSrc).toContain('data-alora-topbar-navy="true"');
+    expect(topNavSrc).toContain('data-testid="topbar-brand-emblem"');
+    expect(topNavSrc).toContain('data-testid="topbar-brand-text-stack"');
     expect(topNavSrc).toContain('Inventory &amp; Production System');
     expect(topNavSrc).not.toContain('font-editorial');
     expect(topNavSrc).not.toMatch(/text-\[[^\]]*px\]/);
@@ -79,21 +82,29 @@ describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & A
       }),
     );
 
+    expect(navHtml).toContain('data-alora-topbar-navy="true"');
+    expect(navHtml).toContain('data-testid="topbar-brand-emblem"');
+    expect(navHtml).toContain('data-testid="topbar-brand-text-stack"');
+    expect(navHtml).toContain('h-8 w-8 shrink-0 items-center justify-center sm:h-9 sm:w-9');
+    expect(navHtml).toContain('h-full w-full [&amp;&gt;svg]:h-full [&amp;&gt;svg]:w-full');
     expect(navHtml).toContain('alora-brand-wordmark');
     expect(navHtml).toContain('--font-brand-wordmark');
     expect(navHtml).toContain('Cinzel');
     expect(navHtml).toContain('width="38"');
     expect(navHtml).toContain('height="38"');
-    expect(navHtml).toContain('scale-[0.92] sm:scale-100');
-    expect(navHtml).toContain('bg-alora-gold/35');
+    expect(navHtml).toContain('hidden h-8 w-px shrink-0 bg-alora-gold/35 sm:block');
     expect(navHtml).toContain('whitespace-nowrap');
     expect(navHtml).toContain('text-[0.875rem]');
-    expect(navHtml).toContain('sm:text-[1.125rem]');
+    expect(navHtml).toContain('sm:text-[1.25rem]');
+    expect(navHtml).toContain('leading-[0.85]');
+    expect(navHtml).toContain('text-[0.6875rem]');
+    expect(navHtml).toContain('leading-none');
     expect(navHtml).toContain('Inventory &amp; Production System');
     expect(navHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
     expect(navHtml).toContain('hidden shrink-0 items-center gap-1.5 xl:flex');
     expect(navHtml).toContain('Scan QR');
     expect(navHtml).not.toContain('font-editorial');
+    expect(navHtml).not.toContain('scale-[0.92]');
   });
 
   it('2. renders Cinzel wordmark on LoginPage brand heading while preserving font-editorial guard', async () => {

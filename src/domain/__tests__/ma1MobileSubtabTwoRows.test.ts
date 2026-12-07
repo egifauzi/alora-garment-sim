@@ -1,6 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
+import { computeCenteredScrollLeft, computeSubTabScrollFlags } from '../../components/shared/AloraSubTabBar';
+import { MetricCard } from '../../components/shared/MetricCard';
 import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
 import { AksesorisPage } from '../../features/aksesoris/AksesorisPage';
 import { LaporanValuasiPage } from '../../features/finance-hpp/LaporanValuasiPage';
@@ -17,32 +19,37 @@ interface NodeFs { readFileSync(filePath: string, encoding: 'utf8'): string; }
 interface NodePath { dirname(p: string): string; join(...s: string[]): string; resolve(...s: string[]): string; }
 interface NodeUrl { fileURLToPath(url: string): string; }
 interface CssBlock { header: string; body: string; }
-interface ParsedSubtab { label: string; badge: string | null; badgeChromePx: number; hasIcon: boolean; iconPx: number; }
+interface ParsedSubtab { tabId: string; label: string; badge: string | null; badgeHasBorder: boolean; }
 interface ModuleCase {
   name: string;
   role: UserRole;
   element: () => React.ReactElement;
   expectedTabCount: number;
-  expectedRowsAt375: number;
   expectedLabels: readonly string[];
+  expectedPeekTabLabel: string | null;
   expectedBadgesRingkas: readonly string[];
   expectedBadgesKaya: readonly string[];
 }
 
-const MODULE_PAGE_FILES = [
-  'features/produksi-wip/ProduksiWipPage.tsx',
-  'features/gudang-jadi/GudangJadiPage.tsx',
-  'features/gudang-kain/GudangKainPage.tsx',
-  'features/spk-koordinator/SpkKoordinatorPage.tsx',
-  'features/aksesoris/AksesorisPage.tsx',
-  'features/finance-hpp/LaporanValuasiPage.tsx',
-] as const;
+const FILE_LINE_CAPS: ReadonlyArray<{ relPath: string; maxLines: number; isPage?: boolean; minKpiClicks?: number }> = [
+  { relPath: 'components/shared/AloraSubTabBar.tsx', maxLines: 195 },
+  { relPath: 'components/shared/MetricCard.tsx', maxLines: 85 },
+  { relPath: 'features/produksi-wip/ProduksiWipPage.tsx', maxLines: 385, isPage: true, minKpiClicks: 5 },
+  { relPath: 'features/gudang-jadi/GudangJadiPage.tsx', maxLines: 370, isPage: true, minKpiClicks: 4 },
+  { relPath: 'features/gudang-kain/GudangKainPage.tsx', maxLines: 320, isPage: true, minKpiClicks: 3 },
+  { relPath: 'features/spk-koordinator/SpkKoordinatorPage.tsx', maxLines: 360, isPage: true, minKpiClicks: 1 },
+  { relPath: 'features/aksesoris/AksesorisPage.tsx', maxLines: 365, isPage: true, minKpiClicks: 3 },
+  { relPath: 'features/finance-hpp/LaporanValuasiPage.tsx', maxLines: 270, isPage: true, minKpiClicks: 1 },
+];
 
 const VIEWPORT_375_TRACK_INNER_PX = 375 - 24 - 2 - 8; // 341px
-const VIEWPORT_375_COL_WIDTH_PX = (VIEWPORT_375_TRACK_INNER_PX - 4) / 2; // 168.5px
-const BUTTON_BORDER_AND_PAD_PX = 18; // 2px border + 16px pad (0.5rem * 2)
-const MOBILE_BTN_GAP_PX = 6; // 0.375rem
-const CONSERVATIVE_CHAR_PX = 7.2; // 12px Inter 600
+const TRACK_GAP_PX = 4;
+const MOBILE_BTN_CHROME_PX = 20; // 2px border + 18px pad (0.5625rem * 2)
+const MOBILE_BTN_GAP_PX = 5; // 0.3125rem
+const INTER_12PX_600_CHAR_PX = 5.8;
+const INTER_11PX_BADGE_CHAR_PX = 5.6;
+const MAX_FIRST_TWO_TABS_PX = 315;
+const MIN_TAB3_PEEK_PX = 26;
 
 async function importNodeBuiltin<T>(specifier: string): Promise<T> {
   const mod: unknown = await import(/* @vite-ignore */ specifier);
@@ -107,40 +114,30 @@ function extractTablistHtml(html: string): string {
 }
 
 function parseSubtabs(tablistHtml: string): ParsedSubtab[] {
-  const buttons = [...tablistHtml.matchAll(/<button\b[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/gi)];
-  return buttons.map((btnMatch) => {
-    const inner = btnMatch[1] ?? '';
-    const hasIcon = /<svg\b/i.test(inner);
-    const iconPx = !hasIcon ? 0 : /\bw-3\.5\b/.test(inner) ? 14 : 16;
-    const labelMatch = inner.match(
-      /<span\b[^>]*class="[^"]*\balora-subtab-label\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i
-    );
+  return [...tablistHtml.matchAll(/<button\b([^>]*)role="tab"([^>]*)>([\s\S]*?)<\/button>/gi)].map((btnMatch) => {
+    const attrs = `${btnMatch[1] ?? ''} ${btnMatch[2] ?? ''}`;
+    const inner = btnMatch[3] ?? '';
+    const tabId = attrs.match(/data-tab-id="([^"]+)"/)?.[1] ?? '';
+    const labelMatch = inner.match(/<span\b[^>]*class="[^"]*\balora-subtab-label\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
     const label = decodeHtml((labelMatch?.[1] ?? '').replace(/<[^>]+>/g, '')).trim();
-    const allSpans = [...inner.matchAll(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi)];
-    const badgeSpan = allSpans.find((s) => !/\balora-subtab-label\b/.test(s[1] ?? ''));
-    const badgeAttrs = badgeSpan?.[1] ?? '';
+    const badgeSpan = [...inner.matchAll(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi)].find((s) => !/\balora-subtab-label\b/.test(s[1] ?? ''));
     const badge = badgeSpan ? decodeHtml(badgeSpan[2].replace(/<[^>]+>/g, '')).trim() : null;
-    const badgeChromePx = !badge ? 0 : /\bpx-2\.5\b/.test(badgeAttrs) ? 22 : /\bborder\b/.test(badgeAttrs) ? 18 : 16;
-    return { label, badge, badgeChromePx, hasIcon, iconPx };
+    return { tabId, label, badge, badgeHasBorder: /\bborder\b/.test(badgeSpan?.[1] ?? '') };
   });
 }
 
-function computeIrreducibleTabWidthPx(tab: ParsedSubtab): number {
-  const itemCount = 1 + (tab.hasIcon ? 1 : 0) + (tab.badge ? 1 : 0);
-  const gapsPx = Math.max(0, itemCount - 1) * MOBILE_BTN_GAP_PX;
-  const badgeUnbreakablePx = tab.badge ? tab.badgeChromePx + tab.badge.length * CONSERVATIVE_CHAR_PX : 0;
-  const longestWordChars = tab.label
-    .split(/\s+/)
-    .filter(Boolean)
-    .reduce((max, w) => Math.max(max, w.length), 0);
-  return BUTTON_BORDER_AND_PAD_PX + tab.iconPx + gapsPx + badgeUnbreakablePx + longestWordChars * CONSERVATIVE_CHAR_PX;
+function estimateMobileTabWidthPx(tab: ParsedSubtab): number {
+  const labelPx = tab.label.length * INTER_12PX_600_CHAR_PX;
+  const badgeChromePx = tab.badge ? (tab.badgeHasBorder ? 14 : 12) : 0;
+  const badgePx = tab.badge ? MOBILE_BTN_GAP_PX + badgeChromePx + tab.badge.length * INTER_11PX_BADGE_CHAR_PX : 0;
+  return MOBILE_BTN_CHROME_PX + labelPx + badgePx;
 }
 
 function renderModuleWithSession(
   dataset: AloraDataset,
   preset: 'ringkas' | 'kaya',
   role: UserRole,
-  element: React.ReactElement
+  element: React.ReactElement,
 ): string {
   const user = dataset.users.find((u) => u.role === role);
   if (!user) throw new Error(`Missing seed user for role ${role}`);
@@ -163,221 +160,187 @@ function renderModuleWithSession(
 
 const MODULE_CASES: readonly ModuleCase[] = [
   {
-    name: 'ProduksiWipPage (owner)',
-    role: 'owner',
-    element: () => React.createElement(ProduksiWipPage),
-    expectedTabCount: 4,
-    expectedRowsAt375: 2,
-    expectedLabels: ['Meja Gelar & Cutting', 'Jahit & Kancing', 'Final QC', 'Uap & Serah Terima'],
-    expectedBadgesRingkas: ['45', '42', '26'],
-    expectedBadgesKaya: ['7', '40', '131', '45'],
+    name: 'ProduksiWipPage (owner)', role: 'owner', element: () => React.createElement(ProduksiWipPage),
+    expectedTabCount: 4, expectedLabels: ['Meja Gelar & Cutting', 'Jahit & Kancing', 'Final QC', 'Uap & Serah Terima'],
+    expectedPeekTabLabel: 'Final QC', expectedBadgesRingkas: ['45', '42', '26'], expectedBadgesKaya: ['7', '40', '131', '45'],
   },
   {
-    name: 'GudangJadiPage (owner)',
-    role: 'owner',
-    element: () => React.createElement(GudangJadiPage),
-    expectedTabCount: 4,
-    expectedRowsAt375: 2,
-    expectedLabels: ['Stok Siap Jual', 'Scan Masuk (Uap)', 'Pengiriman', 'Retur Pelanggan'],
-    expectedBadgesRingkas: [],
-    expectedBadgesKaya: ['18 Pcs'],
+    name: 'GudangJadiPage (owner)', role: 'owner', element: () => React.createElement(GudangJadiPage),
+    expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Scan Masuk (Uap)', 'Pengiriman', 'Retur Pelanggan'],
+    expectedPeekTabLabel: 'Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
   },
   {
-    name: 'GudangKainPage (owner)',
-    role: 'owner',
-    element: () => React.createElement(GudangKainPage),
-    expectedTabCount: 3,
-    expectedRowsAt375: 2,
-    expectedLabels: ['Stok & Kain Masuk', 'Scan ke Cutting (SPK)', 'Retur Supplier'],
-    expectedBadgesRingkas: ['1', '1'],
-    expectedBadgesKaya: ['5', '3'],
+    name: 'GudangKainPage (owner)', role: 'owner', element: () => React.createElement(GudangKainPage),
+    expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Scan ke Cutting (SPK)', 'Retur Supplier'],
+    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['5', '3'],
   },
   {
-    name: 'SpkKoordinatorPage (koordinator_produksi)',
-    role: 'koordinator_produksi',
-    element: () => React.createElement(SpkKoordinatorPage),
-    expectedTabCount: 3,
-    expectedRowsAt375: 2,
-    expectedLabels: ['Daftar SPK Aktif', 'Buat SPK Baru', 'Katalog Model'],
-    expectedBadgesRingkas: ['2', '3'],
-    expectedBadgesKaya: ['7', '7'],
+    name: 'SpkKoordinatorPage (koordinator_produksi)', role: 'koordinator_produksi', element: () => React.createElement(SpkKoordinatorPage),
+    expectedTabCount: 3, expectedLabels: ['Daftar SPK Aktif', 'Buat SPK Baru', 'Katalog Model'],
+    expectedPeekTabLabel: 'Katalog Model', expectedBadgesRingkas: ['2', '3'], expectedBadgesKaya: ['7', '7'],
   },
   {
-    name: 'SpkKoordinatorPage (owner)',
-    role: 'owner',
-    element: () => React.createElement(SpkKoordinatorPage),
-    expectedTabCount: 2,
-    expectedRowsAt375: 1,
-    expectedLabels: ['Daftar SPK Aktif', 'Katalog Model'],
-    expectedBadgesRingkas: ['2', '3'],
-    expectedBadgesKaya: ['7', '7'],
+    name: 'SpkKoordinatorPage (owner)', role: 'owner', element: () => React.createElement(SpkKoordinatorPage),
+    expectedTabCount: 2, expectedLabels: ['Daftar SPK Aktif', 'Katalog Model'],
+    expectedPeekTabLabel: null, expectedBadgesRingkas: ['2', '3'], expectedBadgesKaya: ['7', '7'],
   },
   {
-    name: 'AksesorisPage (owner)',
-    role: 'owner',
-    element: () => React.createElement(AksesorisPage),
-    expectedTabCount: 3,
-    expectedRowsAt375: 2,
-    expectedLabels: ['Daftar Barang', 'Mutasi Masuk/Keluar', 'Stock Opname'],
-    expectedBadgesRingkas: ['2 Menipis'],
-    expectedBadgesKaya: ['3 Menipis'],
+    name: 'AksesorisPage (owner)', role: 'owner', element: () => React.createElement(AksesorisPage),
+    expectedTabCount: 3, expectedLabels: ['Daftar Barang', 'Mutasi Masuk/Keluar', 'Stock Opname'],
+    expectedPeekTabLabel: 'Stock Opname', expectedBadgesRingkas: ['2 Menipis'], expectedBadgesKaya: ['3 Menipis'],
   },
   {
-    name: 'LaporanValuasiPage (owner)',
-    role: 'owner',
-    element: () => React.createElement(LaporanValuasiPage),
-    expectedTabCount: 3,
-    expectedRowsAt375: 2,
-    expectedLabels: ['Valuasi Persediaan', 'HPP SPK & Tarif Model', 'Tren & Produk Terlaris'],
-    expectedBadgesRingkas: [],
-    expectedBadgesKaya: [],
+    name: 'LaporanValuasiPage (owner)', role: 'owner', element: () => React.createElement(LaporanValuasiPage),
+    expectedTabCount: 3, expectedLabels: ['Valuasi Persediaan', 'HPP SPK & Tarif Model', 'Tren & Produk Terlaris'],
+    expectedPeekTabLabel: 'Tren & Produk Terlaris', expectedBadgesRingkas: [], expectedBadgesKaya: [],
   },
 ];
 
-describe('M-A1 (Option B) — 375px Two-Row Sub-Tab Bar Regression Suite', () => {
+describe('Workstream 4 — Uniform 1-Row Mobile Sub-Tab Slider, Natural Peek, Fade/Chevron, Auto-Center & KPI Tap', () => {
   const originalWindow = globalThis.window;
 
   afterEach(() => {
     Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true, writable: true });
   });
 
-  it('1. enforces mobile (< 640px) 2-column grid CSS contract, desktop (>= 640px) 1-row flex contract, and single reduced-motion block', async () => {
+  it('1. enforces uniform 1-row flex slider CSS, calibrated mobile peek tokens, fade/chevron rules, gold active bar & single reduced-motion block', async () => {
     const { fs, path, srcRoot } = await resolveSrcRoot();
     const css = fs.readFileSync(path.join(srcRoot, 'index.css'), 'utf8');
     const topBlocks = extractCssBlocks(css);
 
     const baseTrack = topBlocks.find((b) => b.header === '.alora-subtab-track');
-    expect(baseTrack, 'missing base .alora-subtab-track').toBeDefined();
-    expect(baseTrack!.body).toMatch(/display:\s*grid\b/);
-    expect(baseTrack!.body).toMatch(/grid-template-columns:\s*repeat\(\s*2\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)/);
-    expect(baseTrack!.body).toMatch(/overflow-x:\s*visible\b/);
-    expect(baseTrack!.body).not.toMatch(/overflow-x:\s*auto\b/);
+    expect(baseTrack).toBeDefined();
+    expect(baseTrack!.body).toMatch(/display:\s*flex\b/);
+    expect(baseTrack!.body).toMatch(/align-items:\s*center\b/);
+    expect(baseTrack!.body).toMatch(/overflow-x:\s*auto\b/);
+    expect(baseTrack!.body).not.toMatch(/display:\s*grid\b/);
 
     const baseBtn = topBlocks.find((b) => b.header === '.alora-subtab-btn');
-    expect(baseBtn, 'missing base .alora-subtab-btn').toBeDefined();
-    expect(baseBtn!.body).toMatch(/min-width:\s*0\b/);
-    expect(baseBtn!.body).toMatch(/min-height:\s*2\.75rem\b/);
-    expect(baseBtn!.body).toMatch(/white-space:\s*normal\b/);
-    expect(baseBtn!.body).not.toMatch(/white-space:\s*nowrap\b/);
-
-    const baseBtnSvg = topBlocks.find((b) => b.header === '.alora-subtab-btn > svg');
-    expect(baseBtnSvg, 'missing .alora-subtab-btn > svg').toBeDefined();
-    expect(baseBtnSvg!.body).toMatch(/flex-shrink:\s*0\b/);
-
-    const baseLabel = topBlocks.find((b) => b.header === '.alora-subtab-label');
-    expect(baseLabel, 'missing .alora-subtab-label').toBeDefined();
-    expect(baseLabel!.body).toMatch(/min-width:\s*0\b/);
-    expect(baseLabel!.body).toMatch(/overflow-wrap:\s*break-word\b/);
+    expect(baseBtn).toBeDefined();
+    expect(baseBtn!.body).toMatch(/display:\s*inline-flex\b/);
+    expect(baseBtn!.body).toMatch(/flex-shrink:\s*0\b/);
+    expect(baseBtn!.body).toMatch(/white-space:\s*nowrap\b/);
+    expect(baseBtn!.body).toMatch(/min-height:\s*2\.5rem\b/);
+    expect(baseBtn!.body).toMatch(/gap:\s*0\.3125rem\b/);
+    expect(baseBtn!.body).toMatch(/padding:\s*0\.4rem\s+0\.5625rem\b/);
+    expect(baseBtn!.body).toMatch(/font-size:\s*0\.75rem\b/);
 
     const desktopMedia = topBlocks.find(
-      (b) =>
-        /^@media\s*\(\s*min-width:\s*640px\s*\)$/.test(b.header) &&
-        b.body.includes('.alora-subtab-track') &&
-        b.body.includes('.alora-subtab-btn')
+      (b) => /^@media\s*\(\s*min-width:\s*640px\s*\)$/.test(b.header) && b.body.includes('.alora-subtab-btn'),
     );
-    expect(desktopMedia, 'missing @media (min-width: 640px) block for subtabs').toBeDefined();
-
-    const desktopBlocks = extractCssBlocks(desktopMedia!.body);
-    const desktopTrack = desktopBlocks.find((b) => b.header === '.alora-subtab-track');
-    expect(desktopTrack, 'missing desktop .alora-subtab-track').toBeDefined();
-    expect(desktopTrack!.body).toMatch(/display:\s*flex\b/);
-    expect(desktopTrack!.body).toMatch(/align-items:\s*center\b/);
-    expect(desktopTrack!.body).toMatch(/overflow-x:\s*auto\b/);
-
-    const desktopBtn = desktopBlocks.find((b) => b.header === '.alora-subtab-btn');
-    expect(desktopBtn, 'missing desktop .alora-subtab-btn').toBeDefined();
-    expect(desktopBtn!.body).toMatch(/display:\s*inline-flex\b/);
-    expect(desktopBtn!.body).toMatch(/flex-shrink:\s*0\b/);
-    expect(desktopBtn!.body).toMatch(/white-space:\s*nowrap\b/);
-    expect(desktopBtn!.body).toMatch(/min-height:\s*2\.5rem\b/);
-    expect(desktopBtn!.body).toMatch(/padding:\s*0\.45rem\s+0\.875rem\b/);
+    expect(desktopMedia).toBeDefined();
+    const desktopBtn = extractCssBlocks(desktopMedia!.body).find((b) => b.header === '.alora-subtab-btn');
     expect(desktopBtn!.body).toMatch(/gap:\s*0\.5rem\b/);
+    expect(desktopBtn!.body).toMatch(/padding:\s*0\.45rem\s+0\.875rem\b/);
 
-    const reducedMotionBlocks = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)/g) ?? [];
-    expect(reducedMotionBlocks).toHaveLength(1);
+    for (const sel of [
+      ".alora-subtab-btn[data-active='true']::before",
+      '.alora-subtab-shell',
+      '.alora-subtab-fade-left',
+      '.alora-subtab-fade-right',
+      '.alora-subtab-chevron',
+    ]) {
+      expect(css).toContain(sel);
+    }
+
+    expect(css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)/g) ?? []).toHaveLength(1);
+    const reducedBlock = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(reducedBlock).toContain('.alora-subtab-btn');
+    expect(reducedBlock).toContain('.alora-subtab-chevron');
   });
 
-  it('2. verifies source hygiene across all 6 module pages (<= 400 lines, clean sub-tab markup, zero text-[...px])', async () => {
+  it('2. verifies <AloraSubTabBar /> adoption, KPI shortcuts, line caps, and anti-slop typography hygiene across all owned files', async () => {
     const { fs, path, srcRoot } = await resolveSrcRoot();
-    for (const relPath of MODULE_PAGE_FILES) {
-      const content = fs.readFileSync(path.join(srcRoot, relPath), 'utf8');
-      expect(content.split('\n').length, `${relPath} must stay <= 400 lines`).toBeLessThanOrEqual(400);
-      expect(content, `${relPath} missing role="tablist"`).toContain('role="tablist"');
-      expect(content, `${relPath} missing alora-subtab-track`).toContain('alora-subtab-track');
-      expect(content, `${relPath} missing alora-subtab-btn`).toContain('alora-subtab-btn');
-      expect(content, `${relPath} missing alora-subtab-label`).toContain('alora-subtab-label');
-      expect(content, `${relPath} must not have alora-subtab-btn shrink-0`).not.toContain('alora-subtab-btn shrink-0');
-      expect(content, `${relPath} must not have from-alora-linen overlay`).not.toContain('from-alora-linen');
-      expect(content, `${relPath} must have zero text-[...px]`).not.toMatch(/text-\[[^\]]*px\]/);
+    for (const entry of FILE_LINE_CAPS) {
+      const content = fs.readFileSync(path.join(srcRoot, entry.relPath), 'utf8');
+      expect(content.split('\n').length, `${entry.relPath} line cap`).toBeLessThanOrEqual(entry.maxLines);
+      expect(content).not.toMatch(/text-\[[^\]]*px\]/);
+      expect(content).not.toMatch(/\bfont-extrabold\b/);
+      expect(content).not.toMatch(/\bfont-editorial\b/);
+      if (entry.isPage) {
+        expect(content).toContain('<AloraSubTabBar');
+        expect(content).not.toContain('role="tablist"');
+        const kpiCards = content.match(/<MetricCard\b[\s\S]*?\n\s*\/>/g) ?? [];
+        expect(kpiCards.filter((tag) => tag.includes('onClick=')).length).toBeGreaterThanOrEqual(entry.minKpiClicks ?? 1);
+      }
+    }
 
-      const tablistStart = content.indexOf('alora-subtab-track');
-      const tablistSlice = content.slice(tablistStart, tablistStart + 1800);
-      expect(tablistSlice, `${relPath} must not put <select inside sub-tab track`).not.toMatch(/<select\b/i);
+    const barSrc = fs.readFileSync(path.join(srcRoot, 'components/shared/AloraSubTabBar.tsx'), 'utf8');
+    for (const token of ['subtab-chevron-left', 'subtab-chevron-right', 'Geser sub-menu ke kiri', 'Geser sub-menu ke kanan', 'ResizeObserver', 'ArrowRight', 'ArrowLeft']) {
+      expect(barSrc).toContain(token);
     }
   });
 
-  it('3. SSR-renders all 6 modules in Ringkas & Kaya with exact 375px 2-row counts, labels/badges, and <= 168.5px column fit', () => {
+  it('3. SSR-renders all 6 modules in Ringkas & Kaya with exact labels/badges and guaranteed 375px Natural Peek (>= 26px)', () => {
     const datasets: Array<{ preset: 'ringkas' | 'kaya'; state: AloraDataset }> = [
       { preset: 'ringkas', state: createInitialAloraState() },
       { preset: 'kaya', state: createRichDemoAloraState() },
     ];
     expect(VIEWPORT_375_TRACK_INNER_PX).toBe(341);
-    expect(VIEWPORT_375_COL_WIDTH_PX).toBe(168.5);
 
     for (const { preset, state } of datasets) {
       for (const mod of MODULE_CASES) {
         const html = renderModuleWithSession(state, preset, mod.role, mod.element());
-        const tablistHtml = extractTablistHtml(html);
-        expect(tablistHtml.length, `${mod.name} (${preset}) missing role="tablist"`).toBeGreaterThan(0);
-        expect(tablistHtml).not.toMatch(/<select\b/i);
-
-        const tabs = parseSubtabs(tablistHtml);
-        expect(tabs.length, `${mod.name} (${preset}) unexpected tab count`).toBe(mod.expectedTabCount);
-        expect(Math.ceil(tabs.length / 2), `${mod.name} (${preset}) unexpected 375px row count`).toBe(
-          mod.expectedRowsAt375
-        );
+        expect(html).toContain('alora-subtab-shell');
+        const tabs = parseSubtabs(extractTablistHtml(html));
+        expect(tabs.length).toBe(mod.expectedTabCount);
         expect(tabs.map((t) => t.label)).toEqual([...mod.expectedLabels]);
+        expect(tabs.every((t) => t.tabId.length > 0)).toBe(true);
 
         const expectedBadges = preset === 'ringkas' ? mod.expectedBadgesRingkas : mod.expectedBadgesKaya;
-        const renderedBadges = tabs.map((t) => t.badge).filter((b): b is string => b !== null);
-        expect(renderedBadges, `${mod.name} (${preset}) unexpected sub-tab badges`).toEqual([...expectedBadges]);
+        expect(tabs.map((t) => t.badge).filter((b): b is string => b !== null)).toEqual([...expectedBadges]);
 
-        for (const tab of tabs) {
-          const irreduciblePx = computeIrreducibleTabWidthPx(tab);
-          expect(
-            irreduciblePx,
-            `${mod.name} (${preset}) tab "${tab.label}" (${tab.badge ?? 'no badge'}) width ${irreduciblePx.toFixed(1)}px > ${VIEWPORT_375_COL_WIDTH_PX}px`
-          ).toBeLessThanOrEqual(VIEWPORT_375_COL_WIDTH_PX);
+        const firstTwoPx = estimateMobileTabWidthPx(tabs[0]) + TRACK_GAP_PX + estimateMobileTabWidthPx(tabs[1]);
+        if (mod.expectedPeekTabLabel) {
+          expect(tabs[2]?.label).toBe(mod.expectedPeekTabLabel);
+          expect(firstTwoPx).toBeLessThanOrEqual(MAX_FIRST_TWO_TABS_PX);
+          expect(VIEWPORT_375_TRACK_INNER_PX - firstTwoPx).toBeGreaterThanOrEqual(MIN_TAB3_PEEK_PX);
+        } else {
+          expect(firstTwoPx).toBeLessThanOrEqual(VIEWPORT_375_TRACK_INNER_PX);
         }
       }
     }
   });
 
-  it('4. preserves canonical Ringkas and Kaya Zero-Leak valuation & unit baselines intact', () => {
+  it('4. verifies dynamic edge-fade flags, active-tab auto-center clamping, and zero-risk optional MetricCard onClick', () => {
+    expect(computeSubTabScrollFlags(0, 680, 520)).toEqual({ canScrollLeft: false, canScrollRight: false });
+    expect(computeSubTabScrollFlags(0, 341, 520)).toEqual({ canScrollLeft: false, canScrollRight: true });
+    expect(computeSubTabScrollFlags(80, 341, 520)).toEqual({ canScrollLeft: true, canScrollRight: true });
+    expect(computeSubTabScrollFlags(179, 341, 520)).toEqual({ canScrollLeft: true, canScrollRight: false });
+
+    expect(computeCenteredScrollLeft(4, 150, 341, 520)).toBe(0);
+    expect(computeCenteredScrollLeft(300, 100, 341, 520)).toBe(179);
+    expect(computeCenteredScrollLeft(180, 110, 341, 520)).toBeCloseTo(64.5, 1);
+
+    const staticCard = renderToStaticMarkup(React.createElement(MetricCard, { label: 'Static KPI', value: '12 Pcs' }));
+    expect(staticCard).not.toContain('role="button"');
+    expect(staticCard).not.toContain('cursor-pointer');
+    expect(staticCard).not.toContain('font-mono');
+
+    const clickableCard = renderToStaticMarkup(
+      React.createElement(MetricCard, { label: 'Clickable KPI', value: '12 Pcs', onClick: () => undefined }),
+    );
+    expect(clickableCard).toContain('role="button"');
+    expect(clickableCard).toContain('tabindex="0"');
+    expect(clickableCard).toContain('cursor-pointer');
+    expect(clickableCard).toContain('focus-visible:outline-alora-gold');
+    expect(clickableCard).not.toContain('font-mono');
+  });
+
+  it('5. preserves canonical Ringkas and Kaya Zero-Leak valuation & unit baselines intact', () => {
     const checkBaseline = (state: AloraDataset, expectedAssetRp: number, expectedCutPcs: number) => {
       const report = calculateFactoryValuation({
-        models: state.models,
-        motifs: state.fabricMotifs,
-        rolls: state.fabricRolls,
-        suratJalanReturs: state.suratJalanReturs,
-        spks: state.spks,
-        spkMotifs: state.spkMotifs,
-        qcInspections: state.qcInspections,
-        fgBatches: state.fgBatches,
-        outboundLogs: state.outboundLogs,
-        customerReturns: state.customerReturns,
-        inventoryItems: state.inventoryItems,
-        inventoryTransactions: state.inventoryTransactions,
-        pieceRateLedger: state.pieceRateLedger,
-        wasteLogs: state.wasteLogs,
+        models: state.models, motifs: state.fabricMotifs, rolls: state.fabricRolls,
+        suratJalanReturs: state.suratJalanReturs, spks: state.spks, spkMotifs: state.spkMotifs,
+        qcInspections: state.qcInspections, fgBatches: state.fgBatches, outboundLogs: state.outboundLogs,
+        customerReturns: state.customerReturns, inventoryItems: state.inventoryItems,
+        inventoryTransactions: state.inventoryTransactions, pieceRateLedger: state.pieceRateLedger, wasteLogs: state.wasteLogs,
       });
       const buckets = getReconciledAssetDisplayBuckets(report);
-      const cutPcs = report.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0);
       expect(buckets.totalFactoryAssetRp).toBe(expectedAssetRp);
-      expect(cutPcs).toBe(expectedCutPcs);
+      expect(report.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(expectedCutPcs);
       expect(Math.abs(report.conservationDriftExactRp)).toBe(0);
     };
-
     checkBaseline(createInitialAloraState(), 18_074_200, 150);
     checkBaseline(createRichDemoAloraState(), 77_145_819, 445);
   });

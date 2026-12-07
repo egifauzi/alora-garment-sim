@@ -3,6 +3,8 @@ import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 
 import {
   AloraSelect,
   type AloraSelectOption,
+  AloraSubTabBar,
+  type AloraSubTabItem,
   EntityThumbnail,
   FeedbackBanner,
   getInventoryCategoryIconUri,
@@ -123,6 +125,29 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
   const showMasterTable = subTab === 'daftar_barang' || (subTab === 'opname' && canWrite);
 
+  const handleSelectSubTab = (nextTab: AksesorisSubTab) => {
+    setSubTab(nextTab);
+    setSubTabRevealSeq((seq) => seq + 1);
+  };
+
+  const subTabItems: ReadonlyArray<AloraSubTabItem<AksesorisSubTab>> = [
+    {
+      id: 'daftar_barang',
+      label: 'Daftar Barang',
+      badge:
+        criticalCount > 0 ? (
+          <StatusBadge
+            label={`${criticalCount} Menipis`}
+            tone="danger"
+            size="sm"
+            className="alora-subtab-badge"
+          />
+        ) : undefined,
+    },
+    { id: 'mutasi', label: 'Mutasi Masuk/Keluar' },
+    { id: 'opname', label: 'Stock Opname' },
+  ];
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
@@ -159,6 +184,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           sublabel="Benang, kancing, label & jarum"
           accent="navy"
           icon={<Package className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('daftar_barang')}
         />
         <MetricCard
           label="Barang Stok Menipis"
@@ -166,6 +192,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           sublabel="Perlu pengajuan pembelian"
           accent={criticalCount > 0 ? 'danger' : 'emerald'}
           icon={<AlertTriangle className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('daftar_barang')}
         />
         <MetricCard
           label="Riwayat Mutasi"
@@ -173,6 +200,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           sublabel="Masuk, keluar, retur & opname"
           accent="neutral"
           icon={<ArrowDownUp className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('mutasi')}
         />
         {showFinancials ? (
           <MetricCard
@@ -199,40 +227,12 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
-      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Aksesoris dan Sparepart">
-        {(
-          [
-            {
-              id: 'daftar_barang',
-              label: 'Daftar Barang',
-              badge: criticalCount > 0 ? `${criticalCount} Menipis` : undefined,
-            },
-            { id: 'mutasi', label: 'Mutasi Masuk/Keluar' },
-            { id: 'opname', label: 'Stock Opname' },
-          ] as const
-        ).map((tab) => {
-          const active = subTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active ? 'true' : 'false'}
-              onClick={() => {
-                setSubTab(tab.id);
-                setSubTabRevealSeq((seq) => seq + 1);
-              }}
-              className="alora-subtab-btn"
-            >
-              <span className="alora-subtab-label">{tab.label}</span>
-              {'badge' in tab && tab.badge ? (
-                <StatusBadge label={tab.badge} tone="danger" />
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+      <AloraSubTabBar
+        items={subTabItems}
+        activeId={subTab}
+        onSelect={handleSelectSubTab}
+        ariaLabel="Sub-menu Aksesoris dan Sparepart"
+      />
 
       <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 space-y-5">
         {subTab === 'mutasi' && canWrite ? (

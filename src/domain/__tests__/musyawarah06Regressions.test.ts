@@ -140,9 +140,9 @@ describe('Suite A — F-QA8-SPLASH JSON Layer & Geometry Invariants', () => {
     expect(evenOddFill).toBeDefined();
   });
 
-  it('threads both GoldThreadLoop and ThreadThroughEye within < 1.0px of eye center [113.0, -98.0]', async () => {
+  it('threads both GoldThreadLoop and ThreadThroughEye within < 1.0px of eye center [123.0, -115.9]', async () => {
     const { json } = await loadSplashLottie();
-    const eyeCenter: [number, number] = [113.0, -98.0];
+    const eyeCenter: [number, number] = [123.0, -115.9];
     const goldLoop = json.layers.find((l) => l.nm === 'GoldThreadLoop');
     const threadEye = json.layers.find((l) => l.nm === 'ThreadThroughEye');
 

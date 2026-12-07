@@ -107,36 +107,45 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
   return (
     <header ref={headerRef} className="alora-vt-header no-print sticky top-0 z-30">
       {/* Row 1: Deep Navy Atelier Brand & Actions */}
-      <div className="border-b border-alora-gold/30 bg-alora-navy text-white">
+      <div
+        data-alora-topbar-navy="true"
+        className="border-b border-alora-gold/30 bg-alora-navy text-white"
+      >
         <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
           <button
             type="button"
             onClick={() => onSelectTab('dashboard')}
             className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
           >
-            <span className="inline-flex h-[2.1875rem] w-[2.1875rem] shrink-0 items-center justify-center sm:h-[2.375rem] sm:w-[2.375rem]">
+            <span
+              data-testid="topbar-brand-emblem"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center sm:h-9 sm:w-9"
+            >
               <AloraLogo
                 variant="navy"
                 size="md"
                 showWordmark={false}
-                className="scale-[0.92] sm:scale-100"
+                className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
               />
             </span>
             <span
               aria-hidden="true"
-              className="hidden h-7 w-px shrink-0 bg-alora-gold/35 sm:block"
+              className="hidden h-8 w-px shrink-0 bg-alora-gold/35 sm:block"
             />
-            <div className="min-w-0">
+            <div
+              data-testid="topbar-brand-text-stack"
+              className="flex min-h-8 min-w-0 flex-col justify-center sm:min-h-9"
+            >
               <div
-                className="alora-brand-wordmark whitespace-nowrap text-[0.875rem] font-semibold uppercase leading-none tracking-[0.09em] text-white sm:text-[1.125rem] sm:tracking-[0.15em]"
+                className="alora-brand-wordmark whitespace-nowrap text-[0.875rem] font-semibold uppercase leading-[0.85] tracking-[0.08em] text-white sm:text-[1.25rem] sm:tracking-[0.14em]"
                 style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
               >
                 {companySettings.companyName}
               </div>
-              <div className="mt-1 truncate text-xs font-medium tracking-[0.01em] text-alora-gold-light md:hidden">
+              <div className="truncate pb-[0.0625rem] text-[0.6875rem] font-medium leading-none tracking-[0.045em] text-alora-gold-light md:hidden">
                 {roleSpec.shortBadge}
               </div>
-              <div className="mt-1 hidden truncate text-xs font-medium tracking-[0.02em] text-alora-gold-light md:block">
+              <div className="hidden truncate pb-[0.0625rem] text-[0.6875rem] font-medium leading-none tracking-[0.06em] text-alora-gold-light md:block">
                 Inventory &amp; Production System
               </div>
             </div>

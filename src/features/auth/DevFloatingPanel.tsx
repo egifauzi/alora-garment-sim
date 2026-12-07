@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
-import { Play, RotateCcw, Terminal, Trash2, Users, X } from 'lucide-react';
+import { Play, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
+import {
+  SPLASH_TRANSITION_OPTIONS,
+  setSplashTransitionEffect,
+  useSplashTransitionEffect,
+} from '../../components/splash/splashTransitionConfig';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
@@ -35,6 +40,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
 
   const [open, setOpen] = useState(defaultOpen);
   const [confirmAction, setConfirmAction] = useState<DevConfirmAction>(null);
+  const activeSplashEffect = useSplashTransitionEffect();
 
   if (!isDevSession) return null;
 
@@ -164,7 +170,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-white/12 pt-3">
+              <div className="space-y-3 border-t border-white/12 pt-3">
                 <button
                   type="button"
                   onClick={() => setConfirmAction('clear')}
@@ -173,6 +179,46 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                   <Trash2 className="h-3.5 w-3.5" />
                   Kosongkan Semua Data (Mulai dari 0)
                 </button>
+
+                <div
+                  data-testid="dev-splash-effect-selector"
+                  data-active-effect={activeSplashEffect}
+                  className="border-t border-white/12 pt-3"
+                >
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Efek Transisi Splash</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {SPLASH_TRANSITION_OPTIONS.map((option) => {
+                      const isSelected = activeSplashEffect === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          data-effect-option={option.id}
+                          onClick={() => setSplashTransitionEffect(option.id)}
+                          className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                            isSelected
+                              ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
+                              : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                          }`}
+                        >
+                          <span className="truncate">
+                            {option.label}
+                            {option.isDefault ? ' (Default)' : ''}
+                          </span>
+                          {isSelected && (
+                            <span className="shrink-0 rounded-full bg-alora-navy/20 px-2 py-0.5 text-[0.6875rem] font-semibold">
+                              Dipilih
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <button
                   type="button"

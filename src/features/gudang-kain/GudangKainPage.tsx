@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, Clock, Coins, Layers, QrCode, RotateCcw } from 'lucide-react';
 import {
+  AloraSubTabBar,
+  type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
   ReadOnlyTag,
@@ -116,6 +118,43 @@ export const GudangKainPage: React.FC = () => {
     };
   }, [fabricRolls, minStockAlerts]);
 
+  const handleSelectSubTab = (nextTab: GudangKainSubTab) => {
+    setScanInTriggerSeq(0);
+    setSubTab(nextTab);
+    setSubTabRevealSeq((seq) => seq + 1);
+  };
+
+  const pendingScanSpkCount = stats.pendingCount + stats.returnFromGelarCount;
+  const subTabItems: ReadonlyArray<AloraSubTabItem<GudangKainSubTab>> = [
+    { id: 'stok_masuk', label: 'Stok & Kain Masuk' },
+    {
+      id: 'scan_spk',
+      label: 'Scan ke Cutting (SPK)',
+      badge:
+        pendingScanSpkCount > 0 ? (
+          <StatusBadge
+            label={String(pendingScanSpkCount)}
+            tone="warning"
+            size="sm"
+            className="alora-subtab-badge"
+          />
+        ) : undefined,
+    },
+    {
+      id: 'retur_supplier',
+      label: 'Retur Supplier',
+      badge:
+        stats.karantinaCount > 0 ? (
+          <StatusBadge
+            label={String(stats.karantinaCount)}
+            tone="danger"
+            size="sm"
+            className="alora-subtab-badge"
+          />
+        ) : undefined,
+    },
+  ];
+
   return (
     <div className="space-y-5">
       {/* Header Banner */}
@@ -171,6 +210,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.inStockYards, 'Yard')} siap pakai`}
           accent="navy"
           icon={<Layers className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('stok_masuk')}
         />
         <MetricCard
           label="Menunggu Scan Masuk"
@@ -178,6 +218,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.pendingYards, 'Yard')} baru tiba`}
           accent={stats.pendingCount > 0 ? 'gold' : 'neutral'}
           icon={<Clock className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('scan_spk')}
         />
         <MetricCard
           label="Karantina Retur"
@@ -185,6 +226,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.karantinaYards, 'Yard')} klaim supplier`}
           accent={stats.karantinaCount > 0 ? 'danger' : 'emerald'}
           icon={<RotateCcw className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('retur_supplier')}
         />
         {showFinancials ? (
           <MetricCard
@@ -209,52 +251,12 @@ export const GudangKainPage: React.FC = () => {
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
       {/* Single-Language Segmented Sub-Tabs */}
-      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Gudang Kain">
-        {(
-          [
-            { id: 'stok_masuk', label: 'Stok & Kain Masuk' },
-            {
-              id: 'scan_spk',
-              label: 'Scan ke Cutting (SPK)',
-              badge:
-                stats.pendingCount + stats.returnFromGelarCount > 0
-                  ? String(stats.pendingCount + stats.returnFromGelarCount)
-                  : undefined,
-            },
-            {
-              id: 'retur_supplier',
-              label: 'Retur Supplier',
-              badge: stats.karantinaCount > 0 ? String(stats.karantinaCount) : undefined,
-            },
-          ] as const
-        ).map((tab) => {
-          const active = subTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active}
-              onClick={() => {
-                setScanInTriggerSeq(0);
-                setSubTab(tab.id);
-                setSubTabRevealSeq((seq) => seq + 1);
-              }}
-              className="alora-subtab-btn"
-            >
-              <span className="alora-subtab-label">{tab.label}</span>
-              {'badge' in tab && tab.badge ? (
-                <StatusBadge
-                  label={tab.badge}
-                  tone={tab.id === 'retur_supplier' ? 'danger' : 'warning'}
-                  size="sm"
-                />
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+      <AloraSubTabBar
+        items={subTabItems}
+        activeId={subTab}
+        onSelect={handleSelectSubTab}
+        ariaLabel="Sub-menu Gudang Kain"
+      />
 
       <div ref={subTabPanelRef} className="scroll-mt-28">
         {subTab === 'stok_masuk' ? (

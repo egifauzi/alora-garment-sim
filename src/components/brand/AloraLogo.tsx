@@ -1,8 +1,8 @@
 import React, { useId } from 'react';
 import {
   ALORA_EMBLEM_PALETTES,
-  ALORA_EMBLEM_PATHS,
   ALORA_EMBLEM_VIEWBOX,
+  ALORA_MASTER_LAYERS,
   type AloraGradientStop,
 } from './aloraEmblemPaths';
 import { BRAND_WORDMARK_FONT_FAMILY } from './AloraPrintBrandLockup';
@@ -23,6 +23,33 @@ const SIZE_MAP = {
   xl: { icon: 192, title: 'text-4xl tracking-[0.24em]', sub: 'text-sm tracking-[0.36em]' },
 } as const;
 
+const MASTER_SOLID_LAYER_KEYS = [
+  'ivoryMonogram',
+  'ivorySilk',
+  'champagneMonogram',
+  'champagneSilk',
+  'silkShadow',
+  'bronzeGold',
+  'brightGold',
+  'antiqueGold',
+] as const;
+
+type MasterSolidLayerKey = (typeof MASTER_SOLID_LAYER_KEYS)[number];
+
+const GRADIENT_COORDS: Record<
+  MasterSolidLayerKey,
+  { readonly x1: string; readonly y1: string; readonly x2: string; readonly y2: string }
+> = {
+  ivoryMonogram: { x1: '56', y1: '12', x2: '86', y2: '62' },
+  ivorySilk: { x1: '10', y1: '20', x2: '110', y2: '108' },
+  champagneMonogram: { x1: '52', y1: '10', x2: '94', y2: '52' },
+  champagneSilk: { x1: '14', y1: '14', x2: '104', y2: '112' },
+  silkShadow: { x1: '28', y1: '96', x2: '98', y2: '18' },
+  bronzeGold: { x1: '20', y1: '112', x2: '108', y2: '10' },
+  brightGold: { x1: '40', y1: '96', x2: '102', y2: '16' },
+  antiqueGold: { x1: '28', y1: '96', x2: '98', y2: '18' },
+};
+
 const renderStops = (stops: readonly AloraGradientStop[]) =>
   stops.map((stop) => (
     <stop key={`${stop.offset}-${stop.color}`} offset={stop.offset} stopColor={stop.color} />
@@ -42,16 +69,30 @@ export const AloraLogo: React.FC<AloraLogoProps> = ({
   const isNavy = variant === 'navy';
   const palette = isMono ? null : ALORA_EMBLEM_PALETTES[variant];
 
-  const gradIds = {
-    goldDark: `${uid}-${variant}-gd`,
-    goldBright: `${uid}-${variant}-gb`,
-    thread: `${uid}-${variant}-th`,
-    silkUpper: `${uid}-${variant}-su`,
-    silkLower: `${uid}-${variant}-sl`,
-    needle: `${uid}-${variant}-nd`,
+  const gradIds: Record<MasterSolidLayerKey, string> = {
+    ivoryMonogram: `${uid}-${variant}-im`,
+    ivorySilk: `${uid}-${variant}-is`,
+    champagneMonogram: `${uid}-${variant}-cm`,
+    champagneSilk: `${uid}-${variant}-cs`,
+    silkShadow: `${uid}-${variant}-ss`,
+    bronzeGold: `${uid}-${variant}-bg`,
+    brightGold: `${uid}-${variant}-gd`,
+    antiqueGold: `${uid}-${variant}-ag`,
   };
 
-  const knockout = isMono ? '#FFFFFF' : palette!.knockout;
+  const paletteStops: Record<MasterSolidLayerKey, readonly AloraGradientStop[]> | null = palette
+    ? {
+        ivoryMonogram: palette.ivoryMonogramStops,
+        ivorySilk: palette.ivorySilkStops,
+        champagneMonogram: palette.champagneMonogramStops,
+        champagneSilk: palette.champagneSilkStops,
+        silkShadow: palette.silkShadowStops,
+        bronzeGold: palette.bronzeGoldStops,
+        brightGold: palette.brightGoldStops,
+        antiqueGold: palette.antiqueGoldStops,
+      }
+    : null;
+
   const wordmarkMain = isMono
     ? 'text-black'
     : isNavy
@@ -79,97 +120,45 @@ export const AloraLogo: React.FC<AloraLogoProps> = ({
         aria-label="Alora Garment Emblem"
         className={svgClass}
       >
-        {!isMono && palette && (
+        {!isMono && paletteStops && (
           <defs>
-            <linearGradient id={gradIds.goldDark} x1="20" y1="104" x2="66" y2="16" gradientUnits="userSpaceOnUse">
-              {renderStops(palette.goldDarkStops)}
-            </linearGradient>
-            <linearGradient id={gradIds.goldBright} x1="58" y1="14" x2="78" y2="58" gradientUnits="userSpaceOnUse">
-              {renderStops(palette.goldBrightStops)}
-            </linearGradient>
-            <linearGradient id={gradIds.thread} x1="16" y1="68" x2="108" y2="24" gradientUnits="userSpaceOnUse">
-              {renderStops(palette.threadStops)}
-            </linearGradient>
-            <linearGradient id={gradIds.silkUpper} x1="14" y1="60" x2="106" y2="102" gradientUnits="userSpaceOnUse">
-              {renderStops(palette.silkUpperStops)}
-            </linearGradient>
-            <linearGradient id={gradIds.silkLower} x1="26" y1="74" x2="100" y2="104" gradientUnits="userSpaceOnUse">
-              {renderStops(palette.silkLowerStops)}
-            </linearGradient>
-            <linearGradient id={gradIds.needle} x1="102" y1="20" x2="52" y2="104" gradientUnits="userSpaceOnUse">
-              {renderStops(palette.needleStops)}
-            </linearGradient>
+            {MASTER_SOLID_LAYER_KEYS.map((key) => {
+              const coords = GRADIENT_COORDS[key];
+              return (
+                <linearGradient
+                  key={key}
+                  id={gradIds[key]}
+                  x1={coords.x1}
+                  y1={coords.y1}
+                  x2={coords.x2}
+                  y2={coords.y2}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  {renderStops(paletteStops[key])}
+                </linearGradient>
+              );
+            })}
           </defs>
         )}
 
-        {/* 1. Continuous calligraphic gold thread loop behind apex of A & through needle eye */}
-        <path
-          d={ALORA_EMBLEM_PATHS.threadLoop}
-          stroke={isMono ? '#000000' : `url(#${gradIds.thread})`}
-          strokeWidth={isMono ? 2.8 : 2.25}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
+        {MASTER_SOLID_LAYER_KEYS.map((key) => {
+          const paint = isMono ? '#000000' : `url(#${gradIds[key]})`;
+          const strokeWidth = isMono ? 0.52 : palette!.seamStrokeWidth;
+          return (
+            <path
+              key={key}
+              d={ALORA_MASTER_LAYERS[key]}
+              fill={paint}
+              stroke={paint}
+              strokeWidth={strokeWidth}
+              strokeLinejoin="round"
+            />
+          );
+        })}
 
-        {/* 2. Sculpted Serif A with concave bracketed left serif foot & two-sided 3D bevel */}
-        <path
-          d={ALORA_EMBLEM_PATHS.monogramLeftAndBevel}
-          fill={isMono ? '#000000' : `url(#${gradIds.goldDark})`}
-        />
-        <path
-          d={ALORA_EMBLEM_PATHS.monogramRightHighlight}
-          fill={isMono ? '#000000' : `url(#${gradIds.goldBright})`}
-        />
-
-        {/* 3. Parallel twin silk ribbon waves sweeping down into twin right leg tails */}
-        {isMono && (
-          <path
-            d={ALORA_EMBLEM_PATHS.silkRibbonUpper}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={2.2}
-            strokeLinejoin="round"
-          />
+        {!isMono && palette?.showSpecularHighlight && (
+          <path d={ALORA_MASTER_LAYERS.specularHighlight} fill="#FFFFFF" />
         )}
-        <path
-          d={ALORA_EMBLEM_PATHS.silkRibbonUpper}
-          fill={isMono ? '#000000' : `url(#${gradIds.silkUpper})`}
-        />
-        {isMono && (
-          <path
-            d={ALORA_EMBLEM_PATHS.silkRibbonLower}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={2.0}
-            strokeLinejoin="round"
-          />
-        )}
-        <path
-          d={ALORA_EMBLEM_PATHS.silkRibbonLower}
-          fill={isMono ? '#000000' : `url(#${gradIds.silkLower})`}
-        />
-
-        {/* 4. Surgical knockout gap where diagonal needle crosses over twin silk ribbons */}
-        <path d={ALORA_EMBLEM_PATHS.needleRibbonKnockout} fill={knockout} />
-
-        {/* 5. Sharp tapered diagonal sewing needle with true even-odd transparent eye cutout */}
-        <path
-          d={`${ALORA_EMBLEM_PATHS.needleBody} ${ALORA_EMBLEM_PATHS.needleEye}`}
-          fill={isMono ? '#000000' : `url(#${gradIds.needle})`}
-          fillRule="evenodd"
-          clipRule="evenodd"
-        />
-
-        {/* 6. Outgoing thread overpass emerging from eye center over lower-right eye wall */}
-        <path
-          d={ALORA_EMBLEM_PATHS.threadEyeOverpass}
-          stroke={isMono ? '#000000' : `url(#${gradIds.thread})`}
-          strokeWidth={isMono ? 2.8 : 2.25}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
       </svg>
 
       {showWordmark && (

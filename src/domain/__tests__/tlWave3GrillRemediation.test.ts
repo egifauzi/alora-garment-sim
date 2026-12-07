@@ -169,16 +169,18 @@ describe('Wave 3 Checkpoint 3 — Adversarial Grill & WCAG 2.2 AA Remediation (G
     expect(grnHtml).toContain('for="grn-supplier-name"');
     expect(grnHtml).toContain('for="grn-rack-location"');
 
-    const [spkPageSrc, createSpkSrc, sewSrc, qcSrc, steamSrc] = await Promise.all([
+    const [spkPageSrc, subTabBarSrc, createSpkSrc, sewSrc, qcSrc, steamSrc] = await Promise.all([
       readRepoFile('src/features/spk-koordinator/SpkKoordinatorPage.tsx'),
+      readRepoFile('src/components/shared/AloraSubTabBar.tsx'),
       readRepoFile('src/features/spk-koordinator/CreateSpkFormCard.tsx'),
       readRepoFile('src/features/produksi-wip/TabBagiGarapanKancing.tsx'),
       readRepoFile('src/features/produksi-wip/TabFinalQcSortir.tsx'),
       readRepoFile('src/features/produksi-wip/TabSteamSerahTerima.tsx'),
     ]);
-    expect(spkPageSrc).toContain('role="tablist"');
-    expect(spkPageSrc).toContain('role="tab"');
-    expect(spkPageSrc).toContain('aria-selected={active}');
+    expect(spkPageSrc).toContain('<AloraSubTabBar');
+    expect(subTabBarSrc).toContain('role="tablist"');
+    expect(subTabBarSrc).toContain('role="tab"');
+    expect(subTabBarSrc).toContain('aria-selected={active}');
     expect(createSpkSrc).toContain('htmlFor="spk-create-notes"');
     expect(sewSrc).toContain('htmlFor="sew-assign-size-notes"');
     expect(qcSrc).toContain('htmlFor="final-qc-notes"');

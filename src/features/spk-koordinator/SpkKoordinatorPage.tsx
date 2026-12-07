@@ -4,7 +4,13 @@ import type { MasterModel } from '../../types';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
-import { FeedbackBanner, MetricCard, ReadOnlyTag } from '../../components/shared';
+import {
+  AloraSubTabBar,
+  type AloraSubTabItem,
+  FeedbackBanner,
+  MetricCard,
+  ReadOnlyTag,
+} from '../../components/shared';
 import { MinStockBannerDrawer } from './MinStockBannerDrawer';
 import { ModelCatalogPanel } from './ModelCatalogPanel';
 import { PhysicalModelModal } from './PhysicalModelModal';
@@ -114,12 +120,39 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
     return { activeSpks, totalCutPcs, totalSewnNet, wipOnFloor, totalPassedA, totalGradeB, totalSteamed };
   }, [spks, spkMotifs, sewingAssignments, qcInspections, steamEntries]);
 
-  const navItems: Array<{ id: SpkSubTab; label: string; badge?: number; icon: React.ReactNode }> = [
-    { id: 'daftar_spk', label: 'Daftar SPK Aktif', badge: summary.activeSpks, icon: <ClipboardList className="h-4 w-4" /> },
+  const handleSelectSubTab = (nextTab: SpkSubTab) => {
+    setSubTab(nextTab);
+    setFeedback(null);
+    if (nextTab === 'buat_spk') setCreateSpkRevealSeq((s) => s + 1);
+    else setSubTabRevealSeq((s) => s + 1);
+  };
+
+  const renderCountBadge = (count: number, active: boolean) => (
+    <span
+      className={`alora-subtab-badge shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums sm:px-2 ${
+        active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
+      }`}
+    >
+      {count}
+    </span>
+  );
+
+  const navItems: ReadonlyArray<AloraSubTabItem<SpkSubTab>> = [
+    {
+      id: 'daftar_spk',
+      label: 'Daftar SPK Aktif',
+      badge: renderCountBadge(summary.activeSpks, subTab === 'daftar_spk'),
+      icon: <ClipboardList className="h-4 w-4" />,
+    },
     ...(canWriteSpk
       ? [{ id: 'buat_spk' as const, label: 'Buat SPK Baru', icon: <FilePlus2 className="h-4 w-4" /> }]
       : []),
-    { id: 'katalog_model', label: 'Katalog Model', badge: models.length, icon: <Layers className="h-4 w-4" /> },
+    {
+      id: 'katalog_model',
+      label: 'Katalog Model',
+      badge: renderCountBadge(models.length, subTab === 'katalog_model'),
+      icon: <Layers className="h-4 w-4" />,
+    },
   ];
 
   const openAddModel = () => {
@@ -219,6 +252,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel={`Total ${spks.length} SPK`}
           accent="navy"
           icon={<ClipboardList className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('daftar_spk')}
         />
         <MetricCard
           label="Hasil Cutting"
@@ -244,39 +278,12 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
       </div>
 
       {/* Single-Language Segmented Sub-Tab Track */}
-      <div role="tablist" aria-label="Sub-menu SPK & Master Model" className="alora-subtab-track no-scrollbar">
-        {navItems.map((item) => {
-          const active = subTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active}
-              onClick={() => {
-                setSubTab(item.id);
-                setFeedback(null);
-                if (item.id === 'buat_spk') setCreateSpkRevealSeq((s) => s + 1);
-                else setSubTabRevealSeq((s) => s + 1);
-              }}
-              className="alora-subtab-btn"
-            >
-              {item.icon}
-              <span className="alora-subtab-label">{item.label}</span>
-              {typeof item.badge === 'number' && (
-                <span
-                  className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                    active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <AloraSubTabBar
+        items={navItems}
+        activeId={subTab}
+        onSelect={handleSelectSubTab}
+        ariaLabel="Sub-menu SPK & Master Model"
+      />
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 

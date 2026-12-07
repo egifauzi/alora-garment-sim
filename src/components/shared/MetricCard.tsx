@@ -18,6 +18,7 @@ export interface MetricCardProps {
   accent?: MetricCardAccent;
   icon?: React.ReactNode;
   className?: string;
+  onClick?: () => void;
 }
 
 const ACCENT_BAR: Record<MetricCardAccent, string> = {
@@ -39,10 +40,30 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   accent = 'navy',
   icon,
   className = '',
+  onClick,
 }) => {
+  const interactiveProps = onClick
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
+
+  const interactiveClass = onClick
+    ? ' cursor-pointer hover:bg-alora-linen/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alora-gold'
+    : '';
+
   return (
     <div
-      className={`rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs transition-colors duration-150 hover:border-alora-border-strong sm:p-5 ${ACCENT_BAR[accent]} ${className}`}
+      {...interactiveProps}
+      className={`rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs transition-colors duration-150 hover:border-alora-border-strong sm:p-5 ${ACCENT_BAR[accent]}${interactiveClass} ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium tracking-[0.01em] text-alora-passive">

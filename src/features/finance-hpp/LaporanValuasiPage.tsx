@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Boxes, Coins, FileCheck2, Layers, Lock, Scale, SlidersHorizontal } from 'lucide-react';
-import { FeedbackBanner, MetricCard } from '../../components/shared';
+import {
+  AloraSubTabBar,
+  type AloraSubTabItem,
+  FeedbackBanner,
+  MetricCard,
+} from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -103,15 +108,32 @@ export const LaporanValuasiPage: React.FC = () => {
     );
   }
 
-  const tabs: Array<{
-    id: ValuationSubTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }> = [
-    { id: 'rekonsiliasi_aset', label: 'Valuasi Persediaan', icon: Scale },
-    { id: 'hpp_tarif', label: 'HPP SPK & Tarif Model', icon: SlidersHorizontal },
-    { id: 'analitik_periode', label: 'Tren & Produk Terlaris', icon: BarChart3 },
-  ];
+  const handleSelectSubTab = (nextTab: ValuationSubTab) => {
+    setSubTab(nextTab);
+    setSubTabRevealSeq((prev) => prev + 1);
+  };
+
+  const tabItems: ReadonlyArray<AloraSubTabItem<ValuationSubTab>> = (
+    [
+      { id: 'rekonsiliasi_aset', label: 'Valuasi Persediaan', icon: Scale },
+      { id: 'hpp_tarif', label: 'HPP SPK & Tarif Model', icon: SlidersHorizontal },
+      { id: 'analitik_periode', label: 'Tren & Produk Terlaris', icon: BarChart3 },
+    ] as const
+  ).map((t) => {
+    const Icon = t.icon;
+    const active = subTab === t.id;
+    return {
+      id: t.id,
+      label: t.label,
+      icon: (
+        <Icon
+          className={`h-3.5 w-3.5 shrink-0 ${
+            active ? 'text-alora-navy' : 'text-alora-passive'
+          }`}
+        />
+      ),
+    };
+  });
 
   const isBalanced = Math.abs(valuationReport.conservationDriftExactRp) < 0.01;
   const materialAndAccRp = displayBuckets.fabricAssetRp + displayBuckets.accAssetRp;
@@ -152,6 +174,7 @@ export const LaporanValuasiPage: React.FC = () => {
           sublabel="Persediaan aktif di dalam pabrik"
           accent="navy"
           icon={<Coins className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('rekonsiliasi_aset')}
         />
         <MetricCard
           label="Kain & Bahan Pembantu"
@@ -176,33 +199,12 @@ export const LaporanValuasiPage: React.FC = () => {
         />
       </div>
 
-      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Laporan Valuasi">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = subTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active ? 'true' : 'false'}
-              onClick={() => {
-                setSubTab(t.id);
-                setSubTabRevealSeq((prev) => prev + 1);
-              }}
-              className="alora-subtab-btn"
-            >
-              <Icon
-                className={`h-3.5 w-3.5 shrink-0 ${
-                  active ? 'text-alora-navy' : 'text-alora-passive'
-                }`}
-              />
-              <span className="alora-subtab-label">{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <AloraSubTabBar
+        items={tabItems}
+        activeId={subTab}
+        onSelect={handleSelectSubTab}
+        ariaLabel="Sub-menu Laporan Valuasi"
+      />
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 

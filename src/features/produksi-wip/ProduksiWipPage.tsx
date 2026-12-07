@@ -8,6 +8,8 @@ import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
 import {
+  AloraSubTabBar,
+  type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
   ReadOnlyTag,
@@ -139,34 +141,49 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     };
   }, [fabricRolls, spkMotifs, sewingAssignments, qcInspections, steamEntries, customerReturns]);
 
-  const tabItems: Array<{
-    id: FloorSubTab;
-    label: string;
-    badgeCount?: number;
-    icon: React.ReactNode;
-  }> = [
+  const handleSelectSubTab = (nextTab: FloorSubTab) => {
+    setSubTab(nextTab);
+    setFeedback(null);
+    setSubTabRevealSeq((seq) => seq + 1);
+  };
+
+  const renderCountBadge = (count: number, active: boolean) =>
+    count > 0 ? (
+      <span
+        className={`alora-subtab-badge shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums sm:px-2 ${
+          active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
+        }`}
+      >
+        {count}
+      </span>
+    ) : undefined;
+
+  const tabItems: ReadonlyArray<AloraSubTabItem<FloorSubTab>> = [
     {
       id: 'cutting',
       label: 'Meja Gelar & Cutting',
-      badgeCount: floorMetrics.rollsAtCutting,
+      badge: renderCountBadge(floorMetrics.rollsAtCutting, subTab === 'cutting'),
       icon: <Scissors className="h-4 w-4" />,
     },
     {
       id: 'sewing_button',
       label: 'Jahit & Kancing',
-      badgeCount: floorMetrics.unallocatedSewingPcs,
+      badge: renderCountBadge(floorMetrics.unallocatedSewingPcs, subTab === 'sewing_button'),
       icon: <Shirt className="h-4 w-4" />,
     },
     {
       id: 'final_qc',
       label: 'Final QC',
-      badgeCount: floorMetrics.pendingQcPcs + floorMetrics.pendingReturnQcCount,
+      badge: renderCountBadge(
+        floorMetrics.pendingQcPcs + floorMetrics.pendingReturnQcCount,
+        subTab === 'final_qc',
+      ),
       icon: <ShieldCheck className="h-4 w-4" />,
     },
     {
       id: 'steam_fg',
       label: 'Uap & Serah Terima',
-      badgeCount: floorMetrics.readyForSteamPcs,
+      badge: renderCountBadge(floorMetrics.readyForSteamPcs, subTab === 'steam_fg'),
       icon: <Flame className="h-4 w-4" />,
     },
   ];
@@ -197,6 +214,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="Siap potong"
           accent="navy"
           icon={<Scissors className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('cutting')}
         />
         <MetricCard
           label="Sisa Kuota Bagi"
@@ -204,6 +222,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="Belum dibagi jahit"
           accent="neutral"
           icon={<Shirt className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('sewing_button')}
         />
         <MetricCard
           label="Belum Diperiksa QC"
@@ -211,6 +230,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="WIP penjahit / kancing"
           accent="gold"
           icon={<ShieldCheck className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('final_qc')}
         />
         <MetricCard
           label="Siap Uap"
@@ -218,6 +238,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="Lolos QC Grade A"
           accent="emerald"
           icon={<Flame className="h-4 w-4" />}
+          onClick={() => handleSelectSubTab('steam_fg')}
         />
         <MetricCard
           label="Retur Pelanggan"
@@ -226,42 +247,17 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'neutral'}
           icon={<RotateCcw className="h-4 w-4" />}
           className="col-span-2 lg:col-span-1"
+          onClick={() => handleSelectSubTab('final_qc')}
         />
       </div>
 
       {/* Single-Language Segmented Sub-Tab Switcher */}
-      <div className="alora-subtab-track no-scrollbar" role="tablist" aria-label="Sub-menu Produksi dan QC">
-        {tabItems.map((tab) => {
-          const active = subTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active}
-              onClick={() => {
-                setSubTab(tab.id);
-                setFeedback(null);
-                setSubTabRevealSeq((seq) => seq + 1);
-              }}
-              className="alora-subtab-btn"
-            >
-              {tab.icon}
-              <span className="alora-subtab-label">{tab.label}</span>
-              {typeof tab.badgeCount === 'number' && tab.badgeCount > 0 && (
-                <span
-                  className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                    active ? 'bg-alora-navy text-white' : 'bg-[#E2DDD2] text-[#334155]'
-                  }`}
-                >
-                  {tab.badgeCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <AloraSubTabBar
+        items={tabItems}
+        activeId={subTab}
+        onSelect={handleSelectSubTab}
+        ariaLabel="Sub-menu Produksi dan QC"
+      />
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
