@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
 
 export interface EntitySecondarySwatch {
@@ -87,6 +87,43 @@ export function buildSpkMotifSwatchStack(
   return ordered.map((e) => e.swatch);
 }
 
+function isImmediatelyVisibleSrc(src: string | undefined): boolean {
+  return typeof window === 'undefined' || !src || src.trim().startsWith('data:image/');
+}
+
+const FadeThumbnailImg: React.FC<{
+  src: string;
+  alt: string;
+  className: string;
+  onError: () => void;
+}> = ({ src, alt, className, onError }) => {
+  const instant = isImmediatelyVisibleSrc(src);
+  const [loaded, setLoaded] = useState<boolean>(instant);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (instant) {
+      setLoaded(true);
+      return;
+    }
+    const node = imgRef.current;
+    setLoaded(Boolean(node && node.complete && node.naturalWidth > 0));
+  }, [src, instant]);
+
+  return (
+    <img
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onLoad={() => setLoaded(true)}
+      onError={onError}
+      className={`${className} transition-opacity duration-300 ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
+    />
+  );
+};
+
 const MiniMotifSwatch: React.FC<{ item: EntitySecondarySwatch; frameClassName: string }> = ({
   item,
   frameClassName,
@@ -98,11 +135,9 @@ const MiniMotifSwatch: React.FC<{ item: EntitySecondarySwatch; frameClassName: s
   if (src && !failed) {
     return (
       <span className={frameClassName}>
-        <img
+        <FadeThumbnailImg
           src={src}
           alt={item.alt}
-          loading="lazy"
-          decoding="async"
           onError={() => setFailed(true)}
           className="h-full w-full object-cover"
         />
@@ -152,21 +187,17 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
 
   return (
     <span className={`relative inline-flex shrink-0 align-middle ${sizeClass} ${stackMarginClass} ${className}`.trim()}>
-      {hasPrimary ? (
-        <img
+      {hasPrimary && src ? (
+        <FadeThumbnailImg
           src={src}
           alt={alt}
-          loading="lazy"
-          decoding="async"
           onError={() => setImgError(true)}
           className={`${sizeClass} shrink-0 rounded-lg border border-alora-border-strong bg-alora-linen object-cover`}
         />
-      ) : hasFallbackImg ? (
-        <img
+      ) : hasFallbackImg && fallbackSrc ? (
+        <FadeThumbnailImg
           src={fallbackSrc}
           alt={alt}
-          loading="lazy"
-          decoding="async"
           onError={() => setFallbackError(true)}
           className={`${sizeClass} shrink-0 rounded-lg border border-alora-border-strong bg-alora-linen object-cover`}
         />
@@ -180,12 +211,10 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
         </span>
       )}
 
-      {hasLegacySecondary && (
-        <img
+      {hasLegacySecondary && secondarySrc && (
+        <FadeThumbnailImg
           src={secondarySrc}
           alt={secondaryAlt ?? alt}
-          loading="lazy"
-          decoding="async"
           onError={() => setSecError(true)}
           className="absolute -right-1 -bottom-1 h-[18px] w-[18px] shrink-0 rounded-md border border-alora-border-strong bg-white object-cover ring-1 ring-white"
         />

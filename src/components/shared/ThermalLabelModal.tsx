@@ -3,7 +3,7 @@ import { Printer, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useReactToPrint } from 'react-to-print';
 import { normalizeQrPayload } from '../../utils/formatters';
-import { AloraLogo } from '../brand/AloraLogo';
+import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
 
 export type ThermalLabelPreset = '40x30' | '50x30';
 
@@ -49,6 +49,11 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
           margin: 0 !important;
           padding: 0 !important;
           background: #FFFFFF !important;
+          color: #000000 !important;
+        }
+        .alora-brand-wordmark {
+          font-family: var(--font-brand-wordmark, "Cinzel", "Cormorant Garamond", Georgia, serif) !important;
+          color: #000000 !important;
         }
       }
     `,
@@ -134,10 +139,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-black pb-0.5">
-                    <div className="flex items-center gap-1">
-                      <AloraLogo variant="monochrome" size="xs" showWordmark={false} />
-                      <span className="text-[0.5rem] font-bold tracking-wider">ALORA GARMENT</span>
-                    </div>
+                    <AloraPrintBrandLockup variant="thermal" companyName="ALORA GARMENT" />
                     {item.metaRight && (
                       <span className="font-mono text-[0.5rem] font-bold">{item.metaRight}</span>
                     )}

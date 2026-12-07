@@ -54,7 +54,8 @@ export function applyAddFabricType(
   state: AloraDataset,
   code: string,
   name: string,
-  description?: string
+  description?: string,
+  actor?: UserProfile | null
 ): ActionResult<{ next: AloraDataset; fabricType: FabricType }> {
   const cleanCode = code.trim().toUpperCase();
   const cleanName = name.trim();
@@ -87,10 +88,29 @@ export function applyAddFabricType(
     isActive: true,
     createdAt: new Date().toISOString(),
   };
+  const nextAuditLogs = actor
+    ? [
+        makeAuditLog(
+          actor,
+          'ADD_FABRIC_TYPE',
+          'fabric_types',
+          ft.id,
+          `Tambah jenis bahan ${ft.code} (${ft.name})`
+        ),
+        ...state.auditLogs,
+      ]
+    : state.auditLogs;
   return {
     ok: true,
     message: `Jenis bahan ${ft.name} ditambahkan.`,
-    data: { fabricType: ft, next: { ...state, fabricTypes: [...state.fabricTypes, ft] } },
+    data: {
+      fabricType: ft,
+      next: {
+        ...state,
+        fabricTypes: [...state.fabricTypes, ft],
+        auditLogs: nextAuditLogs,
+      },
+    },
   };
 }
 

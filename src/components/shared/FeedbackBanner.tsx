@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 export interface FeedbackBannerProps {
   feedback: { ok: boolean; text?: string; message?: string } | null;
@@ -30,24 +31,37 @@ export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({
   onDismiss,
   autoHideMs,
 }) => {
+  const store = useOptionalAloraStore();
   const displayText = (feedback?.text ?? feedback?.message ?? '').trim();
   const isOk = Boolean(feedback?.ok);
   const effectiveAutoHideMs = resolveFeedbackAutoHideMs(isOk, autoHideMs);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
 
-  useEffect(
-    () =>
-      scheduleFeedbackAutoDismiss({
-        feedback,
-        displayText,
-        effectiveAutoHideMs,
-        getOnDismiss: () => onDismissRef.current,
-      }),
-    [feedback, displayText, effectiveAutoHideMs],
-  );
+  const isAuditSyncActive = Boolean(store?.isAuditSyncActive);
+  const isAuditSyncInFlight = isAuditSyncActive && (store?.auditSyncPendingCount ?? 0) > 0;
+  const hasAuditSyncFailure =
+    isAuditSyncActive &&
+    (store?.auditSyncLastError !== null || (store?.auditSyncFailedCount ?? 0) > 0);
+  const shouldSuppressGreenToast = isOk && (isAuditSyncInFlight || hasAuditSyncFailure);
 
-  if (!feedback || !displayText) return null;
+  useEffect(() => {
+    if (isOk && hasAuditSyncFailure && feedback && displayText) {
+      onDismissRef.current();
+      return undefined;
+    }
+    if (shouldSuppressGreenToast) {
+      return undefined;
+    }
+    return scheduleFeedbackAutoDismiss({
+      feedback,
+      displayText,
+      effectiveAutoHideMs,
+      getOnDismiss: () => onDismissRef.current,
+    });
+  }, [feedback, displayText, effectiveAutoHideMs, isOk, hasAuditSyncFailure, shouldSuppressGreenToast]);
+
+  if (!feedback || !displayText || shouldSuppressGreenToast) return null;
 
   const toneClasses = isOk
     ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'

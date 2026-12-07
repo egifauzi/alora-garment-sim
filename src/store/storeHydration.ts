@@ -1,0 +1,87 @@
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
+import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import type { AloraDataset, SimulationPreset, SimulationPresetId } from './storeTypes';
+
+export const STORAGE_KEY = 'alora_garment_sim_v1';
+export const SESSION_USER_KEY = 'alora_garment_user_v1';
+export const DEV_SESSION_KEY = 'alora_garment_dev_v1';
+export const PRESET_STORAGE_KEY = 'alora_garment_preset_v1';
+
+export interface DatasetSwapState {
+  dataset: AloraDataset;
+  simulationPreset: SimulationPreset;
+  datasetEpoch: number;
+}
+
+export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {
+  if (!rawJson) return syncSpkStatuses(createInitialAloraState());
+  try {
+    const parsed = JSON.parse(rawJson) as Partial<AloraDataset> | null;
+    if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
+      return syncSpkStatuses(createInitialAloraState());
+    }
+    return syncSpkStatuses({ ...createInitialAloraState(), ...parsed });
+  } catch {
+    return syncSpkStatuses(createInitialAloraState());
+  }
+}
+
+export function resolveSimulationDataset(preset: SimulationPresetId): AloraDataset {
+  return preset === 'kaya' ? createRichDemoAloraState() : hydrateAloraState(null);
+}
+
+export function applyDatasetSwapTransition(
+  prev: DatasetSwapState,
+  action: { kind: 'preset'; preset: SimulationPresetId } | { kind: 'clear' }
+): DatasetSwapState {
+  if (action.kind === 'clear') {
+    return {
+      dataset: createBlankAloraState(prev.dataset.companySettings, prev.dataset.users),
+      simulationPreset: null,
+      datasetEpoch: prev.datasetEpoch + 1,
+    };
+  }
+  return {
+    dataset: resolveSimulationDataset(action.preset),
+    simulationPreset: action.preset,
+    datasetEpoch: prev.datasetEpoch + 1,
+  };
+}
+
+export function loadPersistedState(): AloraDataset {
+  if (typeof window === 'undefined') return hydrateAloraState(null);
+  try {
+    return hydrateAloraState(window.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return hydrateAloraState(null);
+  }
+}
+
+export function loadPersistedPreset(): SimulationPreset {
+  if (typeof window === 'undefined') return 'ringkas';
+  try {
+    const raw = window.localStorage.getItem(PRESET_STORAGE_KEY);
+    if (raw === 'none') return null;
+    return raw === 'kaya' ? 'kaya' : 'ringkas';
+  } catch {
+    return 'ringkas';
+  }
+}
+
+export function loadPersistedUserId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(SESSION_USER_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadPersistedDevSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(DEV_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}

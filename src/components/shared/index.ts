@@ -15,3 +15,4 @@ export * from './NumericInput';
 export * from './AloraSelect';
 export * from './ListSearchBar';
 export * from './ListLoadMoreBar';
+export * from './AuditSyncAlertBanner';

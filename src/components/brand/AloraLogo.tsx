@@ -173,10 +173,22 @@ export const AloraLogo: React.FC<AloraLogoProps> = ({
 
       {showWordmark && (
         <div className={`flex flex-col leading-none ${layout === 'stacked' ? 'items-center' : ''}`}>
-          <span className={`font-editorial font-semibold uppercase ${dim.title} ${wordmarkMain}`}>
+          <span
+            className={`font-editorial alora-brand-wordmark font-semibold uppercase ${dim.title} ${
+              layout === 'stacked' ? 'pl-[0.20em]' : ''
+            } ${wordmarkMain}`}
+            style={{
+              fontFamily:
+                'var(--font-brand-wordmark, "Cinzel", "Cormorant Garamond", Georgia, serif)',
+            }}
+          >
             ALORA
           </span>
-          <span className={`font-display mt-1 font-bold uppercase ${dim.sub} ${wordmarkSub}`}>
+          <span
+            className={`font-display mt-1 font-bold uppercase ${dim.sub} ${
+              layout === 'stacked' ? 'pl-[0.28em]' : ''
+            } ${wordmarkSub}`}
+          >
             GARMENT
           </span>
         </div>

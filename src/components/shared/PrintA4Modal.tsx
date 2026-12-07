@@ -3,7 +3,7 @@ import { Printer, X } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib } from '../../utils/formatters';
-import { AloraLogo } from '../brand/AloraLogo';
+import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
 
 export interface SignatureColumn {
   roleTitle: string;
@@ -48,6 +48,12 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
         body {
           background: #FFFFFF !important;
           color: #000000 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .alora-brand-wordmark {
+          font-family: var(--font-brand-wordmark, "Cinzel", "Cormorant Garamond", Georgia, serif) !important;
+          color: #000000 !important;
         }
       }
     `,
@@ -91,18 +97,14 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             className="mx-auto min-w-[640px] max-w-[210mm] rounded-xl border border-alora-border bg-white p-6 text-black shadow-2xs sm:min-w-0 sm:p-8 print:min-w-0 print:border-none print:p-0 print:shadow-none"
           >
             {/* Official Alora Garment Letterhead */}
-            <div className="flex items-start justify-between border-b-2 border-black pb-4">
-              <div className="flex items-center gap-3">
-                <AloraLogo variant="monochrome" size="md" showWordmark={false} />
-                <div>
-                  <h1 className="text-lg font-bold tracking-wider uppercase">
-                    {companySettings.companyName}
-                  </h1>
-                  <p className="text-xs text-[#334155] print:text-black">{companySettings.address}</p>
-                  <p className="text-xs tabular-nums text-[#334155] print:text-black">Telp: {companySettings.phone}</p>
-                </div>
-              </div>
-              <div className="text-right">
+            <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-4">
+              <AloraPrintBrandLockup
+                variant="a4-header"
+                companyName={companySettings.companyName}
+                address={companySettings.address}
+                phone={companySettings.phone}
+              />
+              <div className="shrink-0 text-right">
                 <div className="text-sm font-bold uppercase">{documentTitle}</div>
                 {documentCode && (
                   <div className="mt-0.5 font-mono text-xs font-semibold">{documentCode}</div>

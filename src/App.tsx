@@ -13,18 +13,9 @@ const AuthenticatedRouter: React.FC = () => {
   const { currentUser, activeTab, datasetEpoch, companySettings, splashReplayCount } =
     useAloraStore();
 
-  const willShowSplash =
-    (typeof window !== 'undefined' &&
-      window.sessionStorage.getItem('alora_splash_seen_v1') !== '1') ||
-    splashReplayCount > 0;
-
   const splashOverlay = (
-    <Suspense
-      fallback={
-        willShowSplash ? <div className="fixed inset-0 z-[100] bg-alora-navy" /> : null
-      }
-    >
-      <AloraSplashScreen oncePerSession replayTrigger={splashReplayCount} />
+    <Suspense fallback={<div className="fixed inset-0 z-[100] bg-alora-navy" />}>
+      <AloraSplashScreen oncePerSession={false} replayTrigger={splashReplayCount} />
     </Suspense>
   );
 

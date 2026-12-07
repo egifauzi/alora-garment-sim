@@ -1,115 +1,58 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
-import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
 import { runModuleTransition, type TransitionMode } from '../features/auth/moduleTransition';
-import { supabase } from '../services/supabaseClient';
+import { useAuditLogSyncController, type AuditRpcTransport } from '../services/auditLogSync';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
 import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
 import { matchHybridUserLogin } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
-import type {
-  AloraDataset,
-  AloraStoreContextValue,
-  SimulationPreset,
-  SimulationPresetId,
-} from './storeTypes';
+import {
+  applyDatasetSwapTransition,
+  DEV_SESSION_KEY,
+  hydrateAloraState,
+  loadPersistedDevSession,
+  loadPersistedPreset,
+  loadPersistedState,
+  loadPersistedUserId,
+  PRESET_STORAGE_KEY,
+  resolveSimulationDataset,
+  SESSION_USER_KEY,
+  STORAGE_KEY,
+  type DatasetSwapState,
+} from './storeHydration';
+import type { AloraDataset, AloraStoreContextValue, SimulationPreset, SimulationPresetId } from './storeTypes';
 
-const STORAGE_KEY = 'alora_garment_sim_v1';
-const SESSION_USER_KEY = 'alora_garment_user_v1';
-const DEV_SESSION_KEY = 'alora_garment_dev_v1';
-const PRESET_STORAGE_KEY = 'alora_garment_preset_v1';
+export { applyDatasetSwapTransition, hydrateAloraState, resolveSimulationDataset };
+export type { DatasetSwapState };
 
 export interface AloraStoreLiveValue extends AloraStoreContextValue {
   simulationPreset: SimulationPreset;
   datasetEpoch: number;
   loadSimulationDataset: (preset: SimulationPresetId) => void;
+  resumePendingAuditSync: () => Promise<void>;
 }
 
-export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {
-  if (!rawJson) return syncSpkStatuses(createInitialAloraState());
-  try {
-    const parsed = JSON.parse(rawJson) as Partial<AloraDataset> | null;
-    if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
-      return syncSpkStatuses(createInitialAloraState());
-    }
-    return syncSpkStatuses({ ...createInitialAloraState(), ...parsed });
-  } catch {
-    return syncSpkStatuses(createInitialAloraState());
-  }
-}
-
-export function resolveSimulationDataset(preset: SimulationPresetId): AloraDataset {
-  return preset === 'kaya' ? createRichDemoAloraState() : hydrateAloraState(null);
-}
-
-export interface DatasetSwapState {
-  dataset: AloraDataset;
-  simulationPreset: SimulationPreset;
-  datasetEpoch: number;
-}
-
-export function applyDatasetSwapTransition(
-  prev: DatasetSwapState,
-  action: { kind: 'preset'; preset: SimulationPresetId } | { kind: 'clear' }
-): DatasetSwapState {
-  if (action.kind === 'clear') {
-    return {
-      dataset: createBlankAloraState(prev.dataset.companySettings, prev.dataset.users),
-      simulationPreset: null,
-      datasetEpoch: prev.datasetEpoch + 1,
-    };
-  }
-  return {
-    dataset: resolveSimulationDataset(action.preset),
-    simulationPreset: action.preset,
-    datasetEpoch: prev.datasetEpoch + 1,
-  };
-}
-
-function loadPersistedState(): AloraDataset {
-  if (typeof window === 'undefined') return hydrateAloraState(null);
-  try {
-    return hydrateAloraState(window.localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return hydrateAloraState(null);
-  }
-}
-
-function loadPersistedPreset(): SimulationPreset {
-  if (typeof window === 'undefined') return 'ringkas';
-  try {
-    const raw = window.localStorage.getItem(PRESET_STORAGE_KEY);
-    if (raw === 'none') return null;
-    return raw === 'kaya' ? 'kaya' : 'ringkas';
-  } catch {
-    return 'ringkas';
-  }
+export interface AloraStoreProviderProps {
+  children: React.ReactNode;
+  auditRpcTransport?: AuditRpcTransport | null;
 }
 
 const AloraStoreContext = createContext<AloraStoreLiveValue | null>(null);
 
-export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
+export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   children,
+  auditRpcTransport,
 }) => {
   const [dataset, setDataset] = useState<AloraDataset>(loadPersistedState);
   const [simulationPreset, setSimulationPreset] = useState<SimulationPreset>(loadPersistedPreset);
   const [datasetEpoch, setDatasetEpoch] = useState<number>(0);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return window.localStorage.getItem(SESSION_USER_KEY) || null;
-  });
-  const [isDevSession, setIsDevSession] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem(DEV_SESSION_KEY) === '1';
-  });
+  const [currentUserId, setCurrentUserId] = useState<string | null>(loadPersistedUserId);
+  const [isDevSession, setIsDevSession] = useState<boolean>(loadPersistedDevSession);
   const [splashReplayCount, setSplashReplayCount] = useState<number>(0);
-  const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() =>
-    measureLocalStorageQuota()
-  );
+  const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() => measureLocalStorageQuota());
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
   const [activeTab, setActiveTabState] = useState<NavTabId>('dashboard');
   const [tabTransitionMode, setTabTransitionMode] = useState<TransitionMode>('none');
@@ -117,6 +60,14 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const intentSeqRef = useRef<number>(0);
   const activeTabRef = useRef<NavTabId>(activeTab);
   activeTabRef.current = activeTab;
+  const datasetRef = useRef<AloraDataset>(dataset);
+  datasetRef.current = dataset;
+
+  const {
+    isAuditSyncActive, auditSyncQueue, auditSyncPendingCount, auditSyncFailedCount,
+    auditSyncLastError, enqueueAuditLogs, retryFailedAuditSync, resumePendingAuditSync,
+    dismissAuditSyncError, clearAuditSyncQueue,
+  } = useAuditLogSyncController(auditRpcTransport);
 
   const clearNavIntent = useCallback(() => setNavIntent(null), []);
 
@@ -126,12 +77,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     setActiveTabState(tab);
   }, []);
 
-  const setActiveTab = useCallback(
-    (tab: NavTabId) => {
-      commitTab(tab, 'none');
-    },
-    [commitTab]
-  );
+  const setActiveTab = useCallback((tab: NavTabId) => commitTab(tab, 'none'), [commitTab]);
 
   const currentUser: UserProfile | null = useMemo(
     () => dataset.users.find((u) => u.id === currentUserId) ?? null,
@@ -140,28 +86,21 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const effectiveAllowedTabs = useMemo(() => {
     if (!currentUser) return [] as NavTabId[];
-    return getEffectiveAllowedTabs(
-      currentUser,
-      dataset.companySettings.enablePayrollModule
-    ).filter((tab) => (tab === 'pengaturan' ? currentUser.role === 'owner' : true));
+    return getEffectiveAllowedTabs(currentUser, dataset.companySettings.enablePayrollModule).filter(
+      (tab) => (tab === 'pengaturan' ? currentUser.role === 'owner' : true)
+    );
   }, [currentUser, dataset.companySettings.enablePayrollModule]);
 
   const navigateToTab = useCallback(
     (nextTab: NavTabId, intent?: NavIntent) => {
-      if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) {
-        return;
-      }
+      if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) return;
       if (intent) {
         intentSeqRef.current += 1;
         setNavIntent({ tab: nextTab, seq: intentSeqRef.current, ...intent });
       } else {
         setNavIntent(null);
       }
-      void runModuleTransition({
-        nextTab,
-        getCurrentTab: () => activeTabRef.current,
-        commitTab,
-      });
+      void runModuleTransition({ nextTab, getCurrentTab: () => activeTabRef.current, commitTab });
     },
     [effectiveAllowedTabs, commitTab]
   );
@@ -180,20 +119,14 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (currentUserId) {
-      window.localStorage.setItem(SESSION_USER_KEY, currentUserId);
-    } else {
-      window.localStorage.removeItem(SESSION_USER_KEY);
-    }
+    if (currentUserId) window.localStorage.setItem(SESSION_USER_KEY, currentUserId);
+    else window.localStorage.removeItem(SESSION_USER_KEY);
   }, [currentUserId]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (isDevSession) {
-      window.localStorage.setItem(DEV_SESSION_KEY, '1');
-    } else {
-      window.localStorage.removeItem(DEV_SESSION_KEY);
-    }
+    if (isDevSession) window.localStorage.setItem(DEV_SESSION_KEY, '1');
+    else window.localStorage.removeItem(DEV_SESSION_KEY);
   }, [isDevSession]);
 
   useEffect(() => {
@@ -203,32 +136,21 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [currentUser, effectiveAllowedTabs, activeTab, commitTab]);
 
-  const commit = useCallback((next: AloraDataset) => {
-    setDataset((prev) => {
-      if (supabase && next.auditLogs.length > prev.auditLogs.length) {
-        const newest = next.auditLogs[0];
-        void supabase
-          .from('audit_logs')
-          .insert({
-            actor_name: newest.actorName,
-            actor_role: newest.actorRole,
-            action_code: newest.actionCode,
-            entity_type: newest.entityType,
-            entity_id: newest.entityId,
-            summary: newest.summary,
-          })
-          .then(() => undefined);
-      }
-      return next;
-    });
-  }, []);
+  const commit = useCallback(
+    (next: AloraDataset) => {
+      const prevIds = new Set(datasetRef.current.auditLogs.map((entry) => entry.id));
+      const newlyAdded = next.auditLogs.filter((entry) => !prevIds.has(entry.id));
+      datasetRef.current = next;
+      setDataset(next);
+      if (newlyAdded.length > 0) enqueueAuditLogs([...newlyAdded].reverse());
+    },
+    [enqueueAuditLogs]
+  );
 
   const loginWithCredentials = useCallback(
     (identifier: string, pinOrPassword: string): ActionResult<UserProfile> => {
       const matched = matchHybridUserLogin(dataset.users, identifier, pinOrPassword);
-      if (matched.kind === 'error') {
-        return { ok: false, message: matched.message };
-      }
+      if (matched.kind === 'error') return { ok: false, message: matched.message };
       if (matched.kind === 'dev') {
         setIsDevSession(true);
         setCurrentUserId(matched.ownerUser.id);
@@ -239,10 +161,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsDevSession(false);
       setCurrentUserId(matched.user.id);
       setNavIntent(null);
-      const allowed = getEffectiveAllowedTabs(
-        matched.user,
-        dataset.companySettings.enablePayrollModule
-      );
+      const allowed = getEffectiveAllowedTabs(matched.user, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${matched.user.fullName}`, data: matched.user };
     },
@@ -259,10 +178,7 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       setCurrentUserId(target.id);
       setNavIntent(null);
-      const allowed = getEffectiveAllowedTabs(
-        target,
-        dataset.companySettings.enablePayrollModule
-      );
+      const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${target.fullName}`, data: target };
     },
@@ -273,44 +189,48 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     (role: UserRole): ActionResult<UserProfile> => {
       const target = dataset.users.find((u) => u.role === role && u.isActive);
       if (!target) {
-        return {
-          ok: false,
-          message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.`,
-        };
+        return { ok: false, message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.` };
       }
       setIsDevSession(true);
       setCurrentUserId(target.id);
       setNavIntent(null);
-      const allowed = getEffectiveAllowedTabs(
-        target,
-        dataset.companySettings.enablePayrollModule
-      );
+      const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `DEV switch ke ${target.fullName}`, data: target };
     },
     [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
-  const loadSimulationDataset = useCallback((preset: SimulationPresetId) => {
-    setDataset((prev) => applyDatasetSwapTransition({ dataset: prev, simulationPreset: preset, datasetEpoch: 0 }, { kind: 'preset', preset }).dataset);
-    setSimulationPreset(preset);
-    setDatasetEpoch((e) => e + 1);
-  }, []);
+  const loadSimulationDataset = useCallback(
+    (preset: SimulationPresetId) => {
+      clearAuditSyncQueue();
+      const next = applyDatasetSwapTransition(
+        { dataset: datasetRef.current, simulationPreset: preset, datasetEpoch: 0 },
+        { kind: 'preset', preset }
+      ).dataset;
+      datasetRef.current = next;
+      setDataset(next);
+      setSimulationPreset(preset);
+      setDatasetEpoch((e) => e + 1);
+    },
+    [clearAuditSyncQueue]
+  );
 
-  const resetSimulationData = useCallback(() => {
-    loadSimulationDataset('ringkas');
-  }, [loadSimulationDataset]);
+  const resetSimulationData = useCallback(() => loadSimulationDataset('ringkas'), [loadSimulationDataset]);
 
   const clearAllOperationalData = useCallback(() => {
-    setDataset((prev) => applyDatasetSwapTransition({ dataset: prev, simulationPreset: null, datasetEpoch: 0 }, { kind: 'clear' }).dataset);
+    clearAuditSyncQueue();
+    const next = applyDatasetSwapTransition(
+      { dataset: datasetRef.current, simulationPreset: null, datasetEpoch: 0 },
+      { kind: 'clear' }
+    ).dataset;
+    datasetRef.current = next;
+    setDataset(next);
     setSimulationPreset(null);
     setDatasetEpoch((e) => e + 1);
-  }, []);
+  }, [clearAuditSyncQueue]);
 
-  const replaySplashScreen = useCallback(() => {
-    setSplashReplayCount((c) => c + 1);
-  }, []);
-
+  const replaySplashScreen = useCallback(() => setSplashReplayCount((c) => c + 1), []);
   const logout = useCallback(() => {
     setCurrentUserId(null);
     setIsDevSession(false);
@@ -339,19 +259,12 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const getPayrollSummary = useCallback(
     (fromDate: string, toDate: string, includePaid = false) =>
       buildPayrollRangeSummary({
-        ledger: dataset.pieceRateLedger,
-        workers: dataset.workers,
-        fromDate,
-        toDate,
-        includePaid,
+        ledger: dataset.pieceRateLedger, workers: dataset.workers, fromDate, toDate, includePaid,
       }),
     [dataset.pieceRateLedger, dataset.workers]
   );
 
-  const bound = useMemo(
-    () => bindStoreActions(dataset, currentUser, commit),
-    [dataset, currentUser, commit]
-  );
+  const bound = useMemo(() => bindStoreActions(dataset, currentUser, commit), [dataset, currentUser, commit]);
 
   const value: AloraStoreLiveValue = useMemo(
     () => ({
@@ -360,30 +273,33 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       clearNavIntent, loginWithCredentials, loginAsRole, devSwitchRole,
       simulationPreset, datasetEpoch, loadSimulationDataset, resetSimulationData,
       clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
-      storageQuota, storageQuotaExceeded, valuationReport, getValuationByPeriod, getPayrollSummary,
+      storageQuota, storageQuotaExceeded, isAuditSyncActive, auditSyncQueue,
+      auditSyncPendingCount, auditSyncFailedCount, auditSyncLastError,
+      retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
+      valuationReport, getValuationByPeriod, getPayrollSummary,
     }),
     [
       dataset, bound, currentUser, isDevSession, splashReplayCount, activeTab,
       tabTransitionMode, navIntent, setActiveTab, navigateToTab, clearNavIntent,
       loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset, datasetEpoch,
       loadSimulationDataset, resetSimulationData, clearAllOperationalData,
-      replaySplashScreen, logout, minStockAlerts, storageQuota,
-      storageQuotaExceeded, valuationReport, getValuationByPeriod, getPayrollSummary,
+      replaySplashScreen, logout, minStockAlerts, storageQuota, storageQuotaExceeded,
+      isAuditSyncActive, auditSyncQueue, auditSyncPendingCount, auditSyncFailedCount,
+      auditSyncLastError, retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
+      valuationReport, getValuationByPeriod, getPayrollSummary,
     ]
   );
 
-  return (
-    <AloraStoreContext.Provider value={value}>
-      {children}
-    </AloraStoreContext.Provider>
-  );
+  return <AloraStoreContext.Provider value={value}>{children}</AloraStoreContext.Provider>;
 };
+
+export function useOptionalAloraStore(): AloraStoreLiveValue | null {
+  return useContext(AloraStoreContext);
+}
 
 export function useAloraStore(): AloraStoreLiveValue {
   const ctx = useContext(AloraStoreContext);
-  if (!ctx) {
-    throw new Error('useAloraStore harus digunakan di dalam <AloraStoreProvider>.');
-  }
+  if (!ctx) throw new Error('useAloraStore harus digunakan di dalam <AloraStoreProvider>.');
   return ctx;
 }
 

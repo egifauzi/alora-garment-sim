@@ -1,4 +1,5 @@
 import React from 'react';
+import { AloraPrintBrandLockup } from '../../components/brand/AloraPrintBrandLockup';
 import { PrintA4Modal } from '../../components/shared';
 import {
   computeEffectiveRowAdjustmentRp,
@@ -250,13 +251,14 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                     key={`slip-${categoryLabel}-${worker.workerId}`}
                     className="break-inside-avoid rounded border border-dashed border-black p-3 text-xs"
                   >
-                    <div className="flex items-start justify-between border-b border-black pb-1.5">
-                      <div>
-                        <div className="font-bold uppercase">{companySettings.companyName}</div>
-                        <div className="text-xs text-slate-700">{companySettings.address}</div>
-                      </div>
-                      <div className="text-right text-xs tabular-nums">
-                        <div>SLIP BORONGAN</div>
+                    <div className="flex items-center justify-between gap-2 border-b border-black pb-1.5">
+                      <AloraPrintBrandLockup
+                        variant="a4-slip"
+                        companyName={companySettings.companyName}
+                        address={companySettings.address}
+                      />
+                      <div className="shrink-0 text-right text-xs tabular-nums">
+                        <div className="font-semibold">SLIP BORONGAN</div>
                         <div>{summary.fromDate}..{summary.toDate}</div>
                       </div>
                     </div>

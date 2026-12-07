@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AuditSyncAlertBanner } from '../../components/shared';
+import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
@@ -20,12 +22,36 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     companySettings,
     activeTab,
     tabTransitionMode,
+    datasetEpoch,
     navigateToTab,
     logout,
     minStockAlerts,
   } = useAloraStore();
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
+  const [shimmerSeq, setShimmerSeq] = useState(0);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const prevDatasetEpochRef = useRef<number>(datasetEpoch);
+
+  useAtelierChoreography({
+    activeTab,
+    datasetEpoch,
+    headerRef,
+    mainRef,
+  });
+
+  useEffect(() => {
+    if (prevDatasetEpochRef.current === datasetEpoch) return;
+    prevDatasetEpochRef.current = datasetEpoch;
+    setShimmerSeq((seq) => seq + 1);
+  }, [datasetEpoch]);
+
+  useEffect(() => {
+    if (shimmerSeq <= 0 || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => setShimmerSeq(0), 600);
+    return () => window.clearTimeout(timer);
+  }, [shimmerSeq]);
 
   const effectiveTabs = useMemo(() => {
     const raw = getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule);
@@ -60,16 +86,30 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         companySettings={companySettings}
         activeTab={activeTab}
         minStockAlerts={minStockAlerts}
+        headerRef={headerRef}
         onSelectTab={navigateToTab}
         onPrefetchTab={handlePrefetchTab}
         onOpenQuickQr={() => setQuickQrOpen(true)}
         onLogout={logout}
       />
 
+      <div className="no-print mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 empty:hidden">
+        <AuditSyncAlertBanner />
+      </div>
+
       <main
         id="alora-main-content"
-        className="mx-auto w-full max-w-7xl flex-1 px-3 pt-4 sm:px-6 sm:pt-6 pb-4 sm:pb-6"
+        ref={mainRef}
+        className="relative mx-auto w-full max-w-7xl flex-1 px-3 pt-4 sm:px-6 sm:pt-6 pb-4 sm:pb-6"
       >
+        {shimmerSeq > 0 ? (
+          <div
+            key={shimmerSeq}
+            aria-hidden="true"
+            data-alora-data-load-bar="true"
+            className="alora-data-load-bar no-print"
+          />
+        ) : null}
         <PageTransitionStage
           transitionKey={activeTab}
           transitionMode={tabTransitionMode}

@@ -53,7 +53,10 @@ type NonBoundStoreKeys =
   | 'activeTab' | 'tabTransitionMode' | 'navIntent' | 'setActiveTab' | 'navigateToTab'
   | 'clearNavIntent' | 'loginWithCredentials' | 'loginAsRole' | 'devSwitchRole'
   | 'resetSimulationData' | 'clearAllOperationalData' | 'replaySplashScreen' | 'logout'
-  | 'minStockAlerts' | 'storageQuota' | 'storageQuotaExceeded' | 'valuationReport'
+  | 'minStockAlerts' | 'storageQuota' | 'storageQuotaExceeded'
+  | 'isAuditSyncActive' | 'auditSyncQueue' | 'auditSyncPendingCount'
+  | 'auditSyncFailedCount' | 'auditSyncLastError' | 'retryFailedAuditSync'
+  | 'dismissAuditSyncError' | 'valuationReport'
   | 'getValuationByPeriod' | 'getPayrollSummary';
 
 type BoundMethods = Omit<AloraStoreContextValue, NonBoundStoreKeys>;
@@ -68,7 +71,7 @@ export function bindStoreActions(
       if (!currentUser || !hasRoleCapability(currentUser, 'admin_gudang')) {
         return { ok: false, message: 'Penambahan jenis bahan hanya diizinkan untuk Admin Gudang.' };
       }
-      const res = applyAddFabricType(dataset, code, name, description);
+      const res = applyAddFabricType(dataset, code, name, description, currentUser);
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: res.data.fabricType };
@@ -298,7 +301,7 @@ export function bindStoreActions(
       if (!currentUser || !hasRoleCapability(currentUser, 'admin_inventory')) {
         return { ok: false, message: 'Penambahan barang inventory hanya diizinkan untuk Admin Inventory.' };
       }
-      const res = applyAddInventoryItem(dataset, params);
+      const res = applyAddInventoryItem(dataset, params, currentUser);
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: res.data.item };

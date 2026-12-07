@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useReducer } from 'react';
+import React, { useCallback, useEffect, useReducer, useState } from 'react';
 
 export interface FilterScopedLimitState {
   key: string;
@@ -70,6 +70,19 @@ export const ListLoadMoreBar: React.FC<ListLoadMoreBarProps> = ({
   alwaysShowSummary = false,
   className = '',
 }) => {
+  const [pulsing, setPulsing] = useState(false);
+
+  useEffect(() => {
+    if (!pulsing || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => setPulsing(false), 240);
+    return () => window.clearTimeout(timer);
+  }, [pulsing]);
+
+  const handleLoadMore = useCallback(() => {
+    setPulsing(true);
+    onLoadMore();
+  }, [onLoadMore]);
+
   if (totalCount <= 0 || (shownCount >= totalCount && !alwaysShowSummary)) {
     return null;
   }
@@ -94,15 +107,20 @@ export const ListLoadMoreBar: React.FC<ListLoadMoreBarProps> = ({
         className ? ` ${className}` : ''
       }`}
     >
-      <span className="text-xs tabular-nums text-alora-muted">{summaryText}</span>
+      <span
+        key={clampedShown}
+        className="alora-loadmore-summary text-xs tabular-nums text-alora-muted"
+      >
+        {summaryText}
+      </span>
       {hasMore ? (
         <button
           type="button"
           onMouseDown={(e) => {
             if (compact) e.preventDefault();
           }}
-          onClick={onLoadMore}
-          className={buttonCls}
+          onClick={handleLoadMore}
+          className={`${buttonCls}${pulsing ? ' alora-loadmore-btn-pulse' : ''}`}
         >
           {`Muat lebih banyak (+${step})`}
         </button>

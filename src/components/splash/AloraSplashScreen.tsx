@@ -1,88 +1,21 @@
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lottie, type LottieHandle } from 'lottie-react';
 import { AloraLogo } from '../brand/AloraLogo';
+import { BRAND_WORDMARK_FONT_FAMILY } from '../brand/AloraPrintBrandLockup';
 import aloraLogoRevealLottie from './aloraLogoRevealLottie.json';
+import { SPLASH_CHOREOGRAPHY_STYLES } from './splashStyles';
 
 const SPLASH_SESSION_KEY = 'alora_splash_seen_v1';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 export const SETTLED_FRAME = 122;
+export const DEFAULT_SPLASH_DURATION_MS = 3800;
+export const REDUCED_MOTION_SPLASH_DURATION_MS = 1800;
+export const SPLASH_EXIT_DURATION_MS = 550;
+export const REDUCED_MOTION_EXIT_DURATION_MS = 220;
+
 const isValidLottie =
   Array.isArray(aloraLogoRevealLottie?.layers) && aloraLogoRevealLottie.layers.length > 0;
-
-const SPLASH_V3_STYLES = `
-@keyframes aloraSplashWordmarkReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-    letter-spacing: 0.32em;
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    letter-spacing: 0.24em;
-  }
-}
-@keyframes aloraSplashWordmarkShimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0% 0;
-  }
-}
-@keyframes aloraSplashSubtitleReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 4px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.alora-splash-wordmark {
-  letter-spacing: 0.24em;
-  color: #F5EFE6;
-  animation: aloraSplashWordmarkReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 780ms both;
-}
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .alora-splash-wordmark {
-    background-image: linear-gradient(
-      112deg,
-      #F5EFE6 0%,
-      #F5EFE6 36%,
-      #FFF2D1 48%,
-      #D4AF7A 54%,
-      #F5EFE6 64%,
-      #F5EFE6 100%
-    );
-    background-size: 260% 100%;
-    background-position: 100% 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation:
-      aloraSplashWordmarkReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 780ms both,
-      aloraSplashWordmarkShimmer 460ms cubic-bezier(0.42, 0, 0.58, 1) 1580ms 1 forwards;
-  }
-}
-.alora-splash-subtitle {
-  animation: aloraSplashSubtitleReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .alora-splash-wordmark,
-  .alora-splash-subtitle {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .alora-splash-wordmark {
-    letter-spacing: 0.24em !important;
-    background-image: none !important;
-    color: #F5EFE6 !important;
-  }
-}
-`;
 
 export interface AloraSplashScreenProps {
   subtitle?: string;
@@ -117,8 +50,8 @@ function stopAtSettledFrame(handle: LottieHandle | null): void {
 
 export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   subtitle = 'Atelier & Manufacturing System',
-  durationMs = 2350,
-  oncePerSession = true,
+  durationMs = DEFAULT_SPLASH_DURATION_MS,
+  oncePerSession = false,
   replayTrigger = 0,
   onComplete,
 }) => {
@@ -214,14 +147,17 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   useEffect(() => {
     if (!visible || skipTimerRef.current !== null || completedRef.current) return;
-    const exitDelay = reducedMotion ? 200 : 520;
+    const effectiveDurationMs = reducedMotion
+      ? Math.min(durationMs, REDUCED_MOTION_SPLASH_DURATION_MS)
+      : durationMs;
+    const exitDelay = reducedMotion ? REDUCED_MOTION_EXIT_DURATION_MS : SPLASH_EXIT_DURATION_MS;
 
     if (reducedMotion) {
       setProgress(100);
     } else {
       const start = performance.now();
       const tick = (now: number) => {
-        const pct = Math.min(100, ((now - start) / durationMs) * 100);
+        const pct = Math.min(100, ((now - start) / effectiveDurationMs) * 100);
         setProgress(pct);
         if (pct < 100) {
           rafRef.current = window.requestAnimationFrame(tick);
@@ -235,11 +171,11 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     exitTimerRef.current = window.setTimeout(() => {
       exitTimerRef.current = null;
       setExiting(true);
-    }, durationMs);
+    }, effectiveDurationMs);
     hideTimerRef.current = window.setTimeout(() => {
       hideTimerRef.current = null;
       finishSplash();
-    }, durationMs + exitDelay);
+    }, effectiveDurationMs + exitDelay);
 
     return () => {
       clearAutoTimers();
@@ -266,7 +202,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     skipTimerRef.current = window.setTimeout(() => {
       skipTimerRef.current = null;
       finishSplash();
-    }, reducedMotion ? 200 : 360);
+    }, reducedMotion ? REDUCED_MOTION_EXIT_DURATION_MS : 360);
   }, [exiting, reducedMotion, clearAutoTimers, finishSplash]);
 
   useEffect(() => {
@@ -295,8 +231,8 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   );
 
   const exitClass = reducedMotion
-    ? `transition-opacity duration-200 ease-out ${exiting ? 'opacity-0' : 'opacity-100'}`
-    : `transition-[transform,opacity] duration-500 ease-out ${
+    ? `alora-splash-exit-reduced ${exiting ? 'opacity-0' : 'opacity-100'}`
+    : `alora-splash-exit-curtain ${
         exiting ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
       }`;
 
@@ -306,7 +242,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
       aria-label="Layar Pembuka Alora Garment"
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-alora-navy text-white ${exitClass}`}
     >
-      <style>{SPLASH_V3_STYLES}</style>
+      <style>{SPLASH_CHOREOGRAPHY_STYLES}</style>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(181,137,90,0.16),rgba(11,29,58,0)_60%)]"
@@ -346,14 +282,25 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
           className="alora-glass-dark flex flex-col items-center rounded-2xl px-6 py-4 text-center"
         >
           <h1
-            className={`font-editorial text-[2rem] font-semibold tracking-[0.24em] text-[#F5EFE6] sm:text-4xl ${
+            className={`font-editorial alora-brand-wordmark text-[1.875rem] font-semibold tracking-[0.22em] pl-[0.22em] text-[#F5EFE6] sm:text-[2.25rem] ${
               reducedMotion ? '' : 'alora-splash-wordmark'
             }`}
+            style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
           >
             ALORA GARMENT
           </h1>
+          <div
+            aria-hidden="true"
+            className={`mt-2.5 flex w-full max-w-[180px] items-center justify-center gap-2 ${
+              reducedMotion ? '' : 'alora-splash-divider'
+            }`}
+          >
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#D4AF7A]/70" />
+            <span className="h-1.5 w-1.5 rotate-45 bg-[#D4AF7A]" />
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#D4AF7A]/70" />
+          </div>
           <p
-            className={`mt-1.5 font-sans text-xs font-medium tracking-[0.04em] text-[#E6DEC8] ${
+            className={`mt-2 font-sans text-xs font-medium tracking-[0.14em] pl-[0.14em] uppercase text-[#E6DEC8] ${
               reducedMotion ? '' : 'alora-splash-subtitle'
             }`}
           >

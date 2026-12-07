@@ -1,4 +1,5 @@
 import type { TransitionMode } from '../features/auth/moduleTransition';
+import type { AuditSyncQueueItem } from '../services/auditLogSync';
 import type { StorageQuotaSnapshot } from '../utils/storageQuota';
 import type {
   AddMotifToSpkPayload,
@@ -162,6 +163,13 @@ export interface AloraStoreContextValue extends AloraDataset {
   minStockAlerts: MinStockAlert[];
   storageQuota: StorageQuotaSnapshot;
   storageQuotaExceeded: boolean;
+  isAuditSyncActive: boolean;
+  auditSyncQueue: AuditSyncQueueItem[];
+  auditSyncPendingCount: number;
+  auditSyncFailedCount: number;
+  auditSyncLastError: string | null;
+  retryFailedAuditSync: () => Promise<void>;
+  dismissAuditSyncError: () => void;
   valuationReport: FactoryValuationReport;
   getValuationByPeriod: (fromDate?: string, toDate?: string) => FactoryValuationReport;
   getPayrollSummary: (fromDate: string, toDate: string, includePaid?: boolean) => PayrollRangeSummary;

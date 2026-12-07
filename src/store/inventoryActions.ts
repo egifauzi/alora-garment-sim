@@ -69,7 +69,8 @@ export function applyAddInventoryItem(
     minStock: number;
     unitPriceRp: number;
     photoUrl?: string;
-  }
+  },
+  actor?: UserProfile | null
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
   const normalizedSku = params.skuCode.trim().toUpperCase();
   const trimmedName = params.name.trim();
@@ -104,10 +105,29 @@ export function applyAddInventoryItem(
     ...(cleanedPhoto ? { photoUrl: cleanedPhoto } : {}),
     updatedAt: new Date().toISOString(),
   };
+  const nextAuditLogs = actor
+    ? [
+        makeAuditLog(
+          actor,
+          'ADD_INVENTORY_ITEM',
+          'inventory_items',
+          item.id,
+          `Tambah barang baru ${item.skuCode} — ${item.name}`
+        ),
+        ...state.auditLogs,
+      ]
+    : state.auditLogs;
   return {
     ok: true,
     message: `Item ${item.name} berhasil ditambahkan.`,
-    data: { item, next: { ...state, inventoryItems: [...state.inventoryItems, item] } },
+    data: {
+      item,
+      next: {
+        ...state,
+        inventoryItems: [...state.inventoryItems, item],
+        auditLogs: nextAuditLogs,
+      },
+    },
   };
 }
 

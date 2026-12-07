@@ -55,6 +55,7 @@
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
   --font-editorial: "Cormorant Garamond", Georgia, serif;
+  --font-brand-wordmark: "Cinzel", "Cormorant Garamond", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   /* 7-Role Typography Scale Tokens (Design Round 2 — Unified rem Scale) */
   --text-alora-display: 2.25rem;
@@ -88,6 +89,10 @@
   --ease-out-atelier: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-atelier: cubic-bezier(0.4, 0, 1, 1);
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-atelier-glide: 380ms;
+  --duration-atelier-scroll: 460ms;
+  --duration-atelier-shimmer: 540ms;
+  --ease-couture: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-expo: var(--ease-out-atelier);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -284,24 +289,58 @@ input[type="number"] {
 }
 
 .alora-glass-linen {
+  position: relative;
   background: rgba(245, 243, 236, 0.88);
   backdrop-filter: blur(12px) saturate(150%);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.78),
     0 4px 16px rgba(11, 29, 58, 0.05);
+  transition:
+    box-shadow var(--duration-enter) var(--ease-couture),
+    background-color var(--duration-enter) var(--ease-couture);
+}
+
+.alora-vt-header[data-scrolled="true"] .alora-glass-linen {
+  background: rgba(245, 243, 236, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 8px 24px rgba(11, 29, 58, 0.11);
+}
+
+.alora-scroll-filament {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(var(--alora-scroll-progress, 0));
+  background: linear-gradient(
+    90deg,
+    var(--color-alora-gold) 0%,
+    var(--color-alora-gold-light) 100%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-enter) var(--ease-couture);
+  will-change: transform;
+}
+
+.alora-vt-header[data-scrolled="true"] .alora-scroll-filament {
+  opacity: 1;
 }
 
 .alora-scrim-frost {
   background: rgba(6, 16, 34, 0.54);
   backdrop-filter: blur(6px) saturate(125%);
   -webkit-backdrop-filter: blur(6px) saturate(125%);
+  animation: aloraFadeOnly 200ms ease-out;
 }
 
 @keyframes aloraModalEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.985);
+    transform: translate3d(0, 14px, 0) scale(0.984);
   }
   to {
     opacity: 1;
@@ -323,7 +362,7 @@ input[type="number"] {
 @keyframes aloraSurfaceEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -340,8 +379,48 @@ input[type="number"] {
   }
 }
 
+@keyframes aloraDataShimmer {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0) scaleX(0.35);
+  }
+  20% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.9;
+    transform: translate3d(25%, 0, 0) scaleX(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0) scaleX(0.4);
+  }
+}
+
+@keyframes aloraLoadMoreArrive {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aloraLoadMorePulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .alora-modal-enter {
-  animation: aloraModalEnter var(--duration-modal) var(--ease-out-atelier) backwards;
+  animation: aloraModalEnter 320ms var(--ease-out-atelier) backwards;
 }
 
 .alora-toast-enter {
@@ -349,7 +428,55 @@ input[type="number"] {
 }
 
 .alora-surface-enter {
-  animation: aloraSurfaceEnter var(--duration-enter) var(--ease-out-atelier) backwards;
+  animation: aloraSurfaceEnter 360ms var(--ease-couture) backwards;
+}
+
+.alora-data-load-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.alora-data-load-bar::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-alora-gold) 35%,
+    var(--color-alora-gold-light) 65%,
+    transparent 100%
+  );
+  animation: aloraDataShimmer var(--duration-atelier-shimmer) var(--ease-couture) both;
+}
+
+.alora-loadmore-summary {
+  animation: aloraLoadMoreArrive var(--duration-enter) var(--ease-couture) both;
+}
+
+.alora-loadmore-btn-pulse {
+  animation: aloraLoadMorePulse var(--duration-enter) var(--ease-couture) both;
+}
+
+[data-alora-scroll-reveal="pending"] {
+  opacity: 0.01;
+  transform: translate3d(0, 16px, 0);
+  will-change: opacity, transform;
+}
+
+[data-alora-scroll-reveal="visible"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--duration-atelier-scroll) var(--ease-couture),
+    transform var(--duration-atelier-scroll) var(--ease-couture);
 }
 
 @keyframes aloraRevealArrive {
@@ -407,17 +534,17 @@ input[type="number"] {
 }
 
 .alora-stagger > * {
-  animation: aloraSurfaceEnter var(--duration-enter) var(--ease-out-atelier) backwards;
+  animation: aloraSurfaceEnter 360ms var(--ease-couture) backwards;
 }
 
 .alora-stagger > :nth-child(1) { animation-delay: 0ms; }
-.alora-stagger > :nth-child(2) { animation-delay: 24ms; }
-.alora-stagger > :nth-child(3) { animation-delay: 48ms; }
-.alora-stagger > :nth-child(4) { animation-delay: 72ms; }
-.alora-stagger > :nth-child(5) { animation-delay: 96ms; }
-.alora-stagger > :nth-child(6) { animation-delay: 120ms; }
-.alora-stagger > :nth-child(7) { animation-delay: 144ms; }
-.alora-stagger > :nth-child(8) { animation-delay: 168ms; }
+.alora-stagger > :nth-child(2) { animation-delay: 40ms; }
+.alora-stagger > :nth-child(3) { animation-delay: 80ms; }
+.alora-stagger > :nth-child(4) { animation-delay: 120ms; }
+.alora-stagger > :nth-child(5) { animation-delay: 160ms; }
+.alora-stagger > :nth-child(6) { animation-delay: 200ms; }
+.alora-stagger > :nth-child(7) { animation-delay: 240ms; }
+.alora-stagger > :nth-child(8) { animation-delay: 280ms; }
 .alora-stagger > :nth-child(n + 9) { animation-delay: 0ms; }
 
 .alora-chevron {
@@ -543,6 +670,7 @@ input[type="number"] {
 }
 
 .alora-subtab-btn {
+  position: relative;
   display: inline-flex;
   min-height: 2.5rem;
   align-items: center;
@@ -555,6 +683,7 @@ input[type="number"] {
   font-weight: 600;
   color: var(--color-alora-muted);
   transition:
+    transform var(--duration-micro) var(--ease-out-atelier),
     background-color var(--duration-micro) var(--ease-standard),
     color var(--duration-micro) var(--ease-standard),
     border-color var(--duration-micro) var(--ease-standard),
@@ -566,11 +695,34 @@ input[type="number"] {
   color: #14171A;
 }
 
+.alora-subtab-btn:not(:disabled):active {
+  transform: scale(0.985);
+}
+
 .alora-subtab-btn[data-active='true'] {
   background: #FFFFFF;
   color: var(--color-alora-navy);
   border-color: rgba(146, 138, 122, 0.55);
-  box-shadow: 0 1px 2px rgba(11, 29, 58, 0.06);
+  box-shadow:
+    0 1px 3px rgba(11, 29, 58, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.alora-subtab-btn[data-active='true']::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(181, 137, 90, 0.72) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .alora-select-popover {
@@ -581,6 +733,12 @@ input[type="number"] {
   font-family: var(--font-editorial);
   font-size-adjust: from-font;
   letter-spacing: -0.01em;
+}
+
+.alora-brand-wordmark {
+  font-family: var(--font-brand-wordmark);
+  font-feature-settings: "kern" 1, "liga" 1;
+  font-synthesis: none;
 }
 
 .font-display {
@@ -661,16 +819,38 @@ input[type="number"] {
   .alora-modal-enter,
   .alora-toast-enter,
   .alora-select-popover,
+  .alora-scrim-frost,
+  .alora-loadmore-summary,
+  .alora-loadmore-btn-pulse,
   [data-alora-revealed="true"] {
     animation: aloraFadeOnly 120ms ease-out backwards !important;
     animation-delay: 0ms !important;
     transform: none !important;
   }
 
+  .alora-data-load-bar::after {
+    animation: none !important;
+    opacity: 0 !important;
+    transform: none !important;
+  }
+
+  [data-alora-scroll-reveal="pending"],
+  [data-alora-scroll-reveal="visible"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .alora-scroll-filament {
+    transition: none !important;
+  }
+
   .alora-card-interactive,
   .alora-card-interactive:hover,
   .alora-card-interactive:active,
   .alora-glass-dark-interactive:hover,
+  .alora-subtab-btn,
+  .alora-subtab-btn:not(:disabled):active,
   button:not(:disabled):active {
     transform: none !important;
   }
@@ -700,11 +880,25 @@ input[type="number"] {
   .alora-select-popover,
   .alora-card-interactive,
   .alora-chevron,
-  [data-alora-revealed="true"] {
+  .alora-loadmore-summary,
+  .alora-loadmore-btn-pulse,
+  [data-alora-revealed="true"],
+  [data-alora-scroll-reveal="pending"],
+  [data-alora-scroll-reveal="visible"] {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+    opacity: 1 !important;
     outline: none !important;
+  }
+
+  .alora-scroll-filament,
+  .alora-data-load-bar,
+  .alora-data-load-bar::after {
+    display: none !important;
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 
   .alora-glass-dark,
