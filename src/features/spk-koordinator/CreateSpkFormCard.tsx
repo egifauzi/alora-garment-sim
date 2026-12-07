@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FilePlus2, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FilePlus2, Plus, RotateCcw } from 'lucide-react';
 import type {
   ActionResult,
   FabricMotif,
@@ -17,6 +17,12 @@ import {
   type MotifDraftRow,
   type MotifStockStat,
 } from './SpkMotifRowsEditor';
+import {
+  clearSpkCreateDraft,
+  resolveInitialSpkCreateState,
+  resolveSpkTitikFloor,
+  writeSpkCreateDraft,
+} from './spkDraftCache';
 
 export interface CreateSpkFormCardProps {
   canWrite: boolean;
@@ -24,6 +30,7 @@ export interface CreateSpkFormCardProps {
   fabricTypes: FabricType[];
   fabricMotifs: FabricMotif[];
   fabricRolls: FabricRoll[];
+  datasetEpoch?: number;
   selectedModelIdExternal?: string | null;
   onOpenNewModelModal: () => void;
   onCancel?: () => void;
@@ -32,18 +39,13 @@ export interface CreateSpkFormCardProps {
   onCreatedSuccess?: () => void;
 }
 
-function resolveSpkTitikFloor(model: MasterModel | undefined, candidate?: number): number {
-  if (!model || model.closureType !== 'button') return 0;
-  const raw = candidate !== undefined ? candidate : model.titikKancing;
-  return Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : 1;
-}
-
 export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   canWrite,
   models,
   fabricTypes,
   fabricMotifs,
   fabricRolls,
+  datasetEpoch = 0,
   selectedModelIdExternal,
   onOpenNewModelModal,
   onCancel,
@@ -53,14 +55,45 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
 }) => {
   const activeModels = useMemo(() => models.filter((m) => m.isActive), [models]);
   const activeMotifs = useMemo(() => fabricMotifs.filter((m) => m.isActive), [fabricMotifs]);
-
-  const [modelId, setModelId] = useState<string>(activeModels[0]?.id ?? '');
-  const [titikKancing, setTitikKancing] = useState<number>(() => resolveSpkTitikFloor(activeModels[0]));
-  const [notes, setNotes] = useState('');
-  const [motifRows, setMotifRows] = useState<MotifDraftRow[]>(() =>
-    activeMotifs[0] ? [{ rowKey: 'row-1', motifId: activeMotifs[0].id, targetRolls: 1 }] : []
+  const initialState = useMemo(
+    () => resolveInitialSpkCreateState(datasetEpoch, activeModels, activeMotifs),
+    [datasetEpoch, activeModels, activeMotifs]
   );
+
+  const [modelId, setModelId] = useState<string>(initialState.modelId);
+  const [titikKancing, setTitikKancing] = useState<number>(initialState.titikKancing);
+  const [notes, setNotes] = useState(initialState.notes);
+  const [motifRows, setMotifRows] = useState<MotifDraftRow[]>(initialState.motifRows);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const prevEpochRef = useRef(datasetEpoch);
+  const skipNextPersistRef = useRef(false);
+
+  const resetFormToDefaults = () => {
+    clearSpkCreateDraft();
+    skipNextPersistRef.current = true;
+    const firstModel = activeModels[0];
+    setModelId(firstModel?.id ?? '');
+    setTitikKancing(resolveSpkTitikFloor(firstModel));
+    setNotes('');
+    setMotifRows(
+      activeMotifs[0] ? [{ rowKey: `row-${Date.now()}`, motifId: activeMotifs[0].id, targetRolls: 1 }] : []
+    );
+  };
+
+  useEffect(() => {
+    if (prevEpochRef.current === datasetEpoch) return;
+    prevEpochRef.current = datasetEpoch;
+    resetFormToDefaults();
+  }, [datasetEpoch, activeModels, activeMotifs]);
+
+  useEffect(() => {
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
+    if (!modelId && motifRows.length === 0 && !notes) return;
+    writeSpkCreateDraft({ datasetEpoch, modelId, titikKancing, notes, motifRows });
+  }, [datasetEpoch, modelId, titikKancing, notes, motifRows]);
 
   useEffect(() => {
     if (!activeModels.some((m) => m.id === modelId)) {
@@ -174,8 +207,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setNotes('');
-      setMotifRows(activeMotifs[0] ? [{ rowKey: `row-${Date.now()}`, motifId: activeMotifs[0].id, targetRolls: 1 }] : []);
+      resetFormToDefaults();
       if (onCreatedSuccess) onCreatedSuccess();
     }
   };
@@ -239,7 +271,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           />
         </div>
       ) : (
-        <form onSubmit={handleSubmitForm} className="space-y-5 p-4 sm:p-5">
+        <form onSubmit={handleSubmitForm} autoComplete="off" className="space-y-5 p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="md:col-span-5">
               <label className="mb-1 block text-xs font-semibold text-[#14171A]">Model Pakaian</label>
@@ -284,6 +316,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               <input
                 id="spk-create-notes"
                 type="text"
+                autoComplete="off"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Prioritas seri ukuran / PO..."
@@ -315,7 +348,15 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             }
           />
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={resetFormToDefaults}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Isian
+            </button>
             <button
               type="submit"
               className="min-h-11 w-full rounded-xl bg-alora-navy px-6 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light sm:w-auto"

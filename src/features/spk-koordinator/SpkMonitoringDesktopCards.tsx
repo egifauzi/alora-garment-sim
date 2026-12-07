@@ -1,10 +1,20 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
-import type { SpkStatus } from '../../types';
-import { formatQty } from '../../utils/formatters';
+import type { SpkCancelEligibilityDataset } from '../../domain/spkMotifEditGuards';
+import type {
+  AddMotifToSpkPayload,
+  CancelSpkPayload,
+  RemoveMotifFromSpkPayload,
+  ResumePausedSpkPayload,
+  UpdateSpkMotifTargetRollsPayload,
+} from '../../store/storeTypes';
+import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem, SpkStatus } from '../../types';
+import { formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type { SpkAggregateRow } from './spkMetricsHelper';
+import { SpkMotifEditControls } from './SpkMotifEditControls';
+import { SpkPausedBanner } from './SpkPausedBanner';
 
 export const SPK_MONITORING_STATUS_BADGE: Record<
   SpkStatus,
@@ -36,6 +46,17 @@ interface SpkMonitoringDesktopCardsProps {
   rows: SpkAggregateRow[];
   expandedSpkIds: Record<string, boolean>;
   onToggleSpk: (spkId: string) => void;
+  canWriteSpk?: boolean;
+  fabricMotifs?: FabricMotif[];
+  guardDataset?: SpkCancelEligibilityDataset;
+  onAddMotifToSpk?: (payload: AddMotifToSpkPayload) => ActionResult<SpkMotifItem>;
+  onUpdateSpkMotifTargetRolls?: (
+    payload: UpdateSpkMotifTargetRollsPayload
+  ) => ActionResult<SpkMotifItem>;
+  onRemoveMotifFromSpk?: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
+  onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
+  onFeedback?: (fb: { ok: boolean; text: string }) => void;
 }
 
 const SpkDesktopColGroup: React.FC = () => (
@@ -55,6 +76,15 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
   rows,
   expandedSpkIds,
   onToggleSpk,
+  canWriteSpk = false,
+  fabricMotifs,
+  guardDataset,
+  onAddMotifToSpk,
+  onUpdateSpkMotifTargetRolls,
+  onRemoveMotifFromSpk,
+  onCancelSpk,
+  onResumePausedSpk,
+  onFeedback,
 }) => (
   <div className="hidden overflow-x-auto bg-alora-stone/85 p-4 md:block">
     <div className="min-w-[860px] space-y-3.5">
@@ -79,6 +109,8 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
       {rows.map(({ spk, model, motifs, totals }) => {
         const isOpen = expandedSpkIds[spk.id] ?? true;
         const badge = SPK_MONITORING_STATUS_BADGE[spk.status];
+        const pausedBadge =
+          spk.status === 'ditunda_kain_cacat' ? formatSpkPausedDaysBadge(spk.pausedAt) : null;
         const pct =
           totals.cutPcs > 0
             ? Math.min(100, Math.round(((totals.steamedPcs + totals.gradeBTotal) / totals.cutPcs) * 100))
@@ -129,6 +161,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">{spk.spkCode}</span>
                           <StatusBadge label={badge.label} tone={badge.tone} />
+                          {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
                           {spk.titikKancing > 0 && (
                             <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" />
                           )}
@@ -250,6 +283,40 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                   })}
               </tbody>
             </table>
+
+            {spk.status === 'ditunda_kain_cacat' && (
+              <div className="border-t border-alora-border bg-white p-3">
+                <SpkPausedBanner
+                  spk={spk}
+                  canWriteSpk={canWriteSpk}
+                  onResumePausedSpk={onResumePausedSpk}
+                  onFeedback={onFeedback}
+                />
+              </div>
+            )}
+
+            {spk.status === 'cancelled' && spk.cancelReason && (
+              <div className="border-t border-alora-danger-border bg-alora-danger-soft px-4 py-2 text-xs text-alora-danger-ink">
+                <strong className="font-semibold">Alasan Batal:</strong> {spk.cancelReason}
+              </div>
+            )}
+
+            {isOpen && canWriteSpk && guardDataset && fabricMotifs && spk.status !== 'completed' && spk.status !== 'cancelled' && (
+              <div className="border-t border-alora-border bg-white p-3">
+                <SpkMotifEditControls
+                  spk={spk}
+                  motifs={motifs}
+                  fabricMotifs={fabricMotifs}
+                  guardDataset={guardDataset}
+                  canWriteSpk={canWriteSpk}
+                  onAddMotifToSpk={onAddMotifToSpk}
+                  onUpdateSpkMotifTargetRolls={onUpdateSpkMotifTargetRolls}
+                  onRemoveMotifFromSpk={onRemoveMotifFromSpk}
+                  onCancelSpk={onCancelSpk}
+                  onFeedback={onFeedback}
+                />
+              </div>
+            )}
           </div>
         );
       })}

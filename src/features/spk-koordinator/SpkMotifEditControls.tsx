@@ -1,0 +1,365 @@
+import React, { useMemo, useRef, useState } from 'react';
+import { Lock, Plus, XCircle } from 'lucide-react';
+import {
+  evaluateSpkCancelEligibility,
+  evaluateSpkMotifEditLock,
+  type SpkCancelEligibilityDataset,
+} from '../../domain/spkMotifEditGuards';
+import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import type {
+  AddMotifToSpkPayload,
+  CancelSpkPayload,
+  RemoveMotifFromSpkPayload,
+  UpdateSpkMotifTargetRollsPayload,
+} from '../../store/storeTypes';
+import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem } from '../../types';
+import { formatQty } from '../../utils/formatters';
+import {
+  AloraSelect,
+  ConfirmDialog,
+  NumericInput,
+  type AloraSelectOption,
+} from '../../components/shared';
+import type { MotifMetrics } from './spkMetricsHelper';
+import { SpkMotifTargetRowControl, validateSpkMotifTargetInput } from './SpkMotifTargetRowControl';
+
+export { validateSpkMotifTargetInput };
+
+export interface SpkMotifEditHandlers {
+  onAddMotifToSpk?: (payload: AddMotifToSpkPayload) => ActionResult<SpkMotifItem>;
+  onUpdateSpkMotifTargetRolls?: (
+    payload: UpdateSpkMotifTargetRollsPayload
+  ) => ActionResult<SpkMotifItem>;
+  onRemoveMotifFromSpk?: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
+  onFeedback?: (fb: { ok: boolean; text: string }) => void;
+}
+
+export interface SpkMotifEditControlsProps extends SpkMotifEditHandlers {
+  spk: ProductionSpk;
+  motifs: MotifMetrics[];
+  fabricMotifs: FabricMotif[];
+  guardDataset: SpkCancelEligibilityDataset;
+  canWriteSpk: boolean;
+  initialAddFormOpen?: boolean;
+  initialEditingMotifId?: string | null;
+  initialCancelFormOpen?: boolean;
+}
+
+export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
+  spk,
+  motifs,
+  fabricMotifs,
+  guardDataset,
+  canWriteSpk,
+  onAddMotifToSpk,
+  onUpdateSpkMotifTargetRolls,
+  onRemoveMotifFromSpk,
+  onCancelSpk,
+  onFeedback,
+  initialAddFormOpen = false,
+  initialEditingMotifId = null,
+  initialCancelFormOpen = false,
+}) => {
+  const [addFormOpen, setAddFormOpen] = useState(initialAddFormOpen);
+  const [addFormSeq, setAddFormSeq] = useState(0);
+  const addFormRef = useRef<HTMLDivElement | null>(null);
+  const [selectedAddMotifId, setSelectedAddMotifId] = useState('');
+  const [addTargetRolls, setAddTargetRolls] = useState(1);
+
+  const [removeTarget, setRemoveTarget] = useState<MotifMetrics | null>(null);
+  const [cancelFormOpen, setCancelFormOpen] = useState(initialCancelFormOpen);
+  const [cancelSeq, setCancelSeq] = useState(0);
+  const cancelFormRef = useRef<HTMLDivElement | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+
+  useFormRevealAndFocus({ targetRef: addFormRef, revealSeq: addFormSeq });
+  useFormRevealAndFocus({ targetRef: cancelFormRef, revealSeq: cancelSeq });
+
+  const availableMotifOptions = useMemo<AloraSelectOption[]>(() => {
+    const usedMotifIds = new Set(motifs.map((m) => m.spkMotif.motifId));
+    return fabricMotifs
+      .filter((m) => m.isActive && !usedMotifIds.has(m.id))
+      .map((m) => {
+        const inStock = guardDataset.fabricRolls.filter(
+          (r) => r.motifId === m.id && r.status === 'in_stock'
+        );
+        const totalYards = inStock.reduce((sum, r) => sum + r.yardInitial, 0);
+        return {
+          value: m.id,
+          label: `${m.motifCode} — ${m.motifName} (${m.colorVariant})`,
+          sublabel: `Stok Rak: ${inStock.length} Roll (${formatQty(totalYards, 'Yd')})`,
+          thumbnailSrc: m.photoUrl,
+          thumbnailAlt: m.motifName,
+          thumbnailColorHint: m.colorVariant,
+          thumbnailInitials: m.motifCode,
+          showThumbnail: true,
+        };
+      });
+  }, [fabricMotifs, guardDataset.fabricRolls, motifs]);
+
+  const cancelElig = useMemo(
+    () => evaluateSpkCancelEligibility(guardDataset, spk.id),
+    [guardDataset, spk.id]
+  );
+
+  if (!canWriteSpk || spk.status === 'completed' || spk.status === 'cancelled') {
+    return null;
+  }
+
+  const effectiveAddMotifId = availableMotifOptions.some((o) => o.value === selectedAddMotifId)
+    ? selectedAddMotifId
+    : availableMotifOptions[0]?.value ?? '';
+
+  const handleOpenAddForm = () => {
+    setSelectedAddMotifId(availableMotifOptions[0]?.value ?? '');
+    setAddTargetRolls(1);
+    setAddFormOpen(true);
+    setAddFormSeq((s) => s + 1);
+  };
+
+  const handleSubmitAddMotif = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onAddMotifToSpk || !effectiveAddMotifId) return;
+    const res = onAddMotifToSpk({
+      spkId: spk.id,
+      motifId: effectiveAddMotifId,
+      targetRolls: Math.max(1, Math.floor(addTargetRolls)),
+    });
+    onFeedback?.({ ok: res.ok, text: res.message });
+    if (res.ok) setAddFormOpen(false);
+  };
+
+  const handleConfirmRemove = () => {
+    const target = removeTarget;
+    setRemoveTarget(null);
+    if (!target || !onRemoveMotifFromSpk) return;
+    const res = onRemoveMotifFromSpk({ spkId: spk.id, spkMotifId: target.spkMotif.id });
+    onFeedback?.({ ok: res.ok, text: res.message });
+  };
+
+  const handleRequestCancelConfirm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelReason.trim()) {
+      setCancelError('Alasan pembatalan SPK wajib diisi.');
+      return;
+    }
+    setCancelError(null);
+    setCancelConfirmOpen(true);
+  };
+
+  const handleConfirmCancelSpk = () => {
+    setCancelConfirmOpen(false);
+    if (!onCancelSpk) return;
+    const res = onCancelSpk({ spkId: spk.id, cancelReason: cancelReason.trim() });
+    onFeedback?.({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setCancelFormOpen(false);
+      setCancelReason('');
+      setCancelError(null);
+    }
+  };
+
+  return (
+    <div
+      data-spk-edit-panel={spk.spkCode}
+      className="space-y-3 rounded-xl border border-alora-border bg-alora-linen/80 p-3.5 text-xs"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-display text-xs font-semibold text-alora-navy">
+          Kelola Motif &amp; Target SPK
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={availableMotifOptions.length === 0 || !onAddMotifToSpk}
+            onClick={handleOpenAddForm}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Tambah Motif
+          </button>
+          <button
+            type="button"
+            disabled={!cancelElig.canCancel || !onCancelSpk}
+            onClick={() => {
+              setCancelError(null);
+              setCancelFormOpen((prev) => !prev);
+              setCancelSeq((s) => s + 1);
+            }}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            Batalkan SPK
+          </button>
+        </div>
+      </div>
+
+      {motifs.length <= 1 && (
+        <p className="rounded-lg border border-alora-border bg-white px-3 py-2 text-xs text-[#334155]">
+          Jika motif terakhir dihapus, SPK menjadi kosong — gunakan tombol Batalkan SPK.
+        </p>
+      )}
+
+      {!cancelElig.canCancel && cancelElig.reason && (
+        <div className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border bg-white px-2.5 py-1.5 text-xs text-[#334155]">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-alora-muted" aria-hidden="true" />
+          <span>Pembatalan dikunci: {cancelElig.reason}</span>
+        </div>
+      )}
+
+      {addFormOpen && availableMotifOptions.length > 0 && (
+        <div ref={addFormRef} className="rounded-xl border border-alora-border-strong bg-white p-3">
+          <form
+            onSubmit={handleSubmitAddMotif}
+            autoComplete="off"
+            className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
+          >
+            <div className="md:col-span-6">
+              <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                Pilih Motif Tambahan
+              </label>
+              <AloraSelect
+                aria-label="Pilih Motif Tambahan"
+                value={effectiveAddMotifId}
+                onChange={(e) => setSelectedAddMotifId(e.target.value)}
+                options={availableMotifOptions}
+                showSelectedThumbnail
+                className="w-full min-w-0 font-semibold"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Target Roll</label>
+              <NumericInput
+                showStepper
+                min={1}
+                max={99}
+                ariaLabel="Target Roll Motif Tambahan"
+                value={addTargetRolls}
+                onChange={setAddTargetRolls}
+                inputClassName="rounded-xl bg-white font-bold text-[#14171A]"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 md:col-span-3">
+              <button
+                type="button"
+                onClick={() => setAddFormOpen(false)}
+                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                Simpan Motif
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {cancelFormOpen && cancelElig.canCancel && (
+        <div ref={cancelFormRef} className="rounded-xl border border-alora-danger-border bg-white p-3">
+          <form onSubmit={handleRequestCancelConfirm} autoComplete="off" className="space-y-2.5">
+            <div>
+              <label
+                htmlFor={`cancel-spk-${spk.id}`}
+                className="mb-1 block text-xs font-semibold text-alora-danger-ink"
+              >
+                Alasan Pembatalan SPK
+              </label>
+              <input
+                id={`cancel-spk-${spk.id}`}
+                type="text"
+                autoComplete="off"
+                value={cancelReason}
+                onChange={(e) => {
+                  setCancelReason(e.target.value);
+                  setCancelError(null);
+                }}
+                placeholder="Contoh: Revisi seri model / pembatalan PO..."
+                className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-danger focus:outline-none"
+              />
+              {cancelError && (
+                <p role="alert" className="mt-1 text-xs font-medium text-alora-danger">
+                  {cancelError}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelFormOpen(false);
+                  setCancelError(null);
+                }}
+                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="min-h-10 rounded-xl bg-alora-danger px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover"
+              >
+                Lanjut Batalkan SPK
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {motifs.map((m) => (
+          <SpkMotifTargetRowControl
+            key={m.spkMotif.id}
+            spkId={spk.id}
+            motif={m}
+            lock={evaluateSpkMotifEditLock(guardDataset, spk.id, m.spkMotif.id)}
+            canRemoveAction={Boolean(onRemoveMotifFromSpk)}
+            initialEditing={initialEditingMotifId === m.spkMotif.id}
+            onUpdateSpkMotifTargetRolls={onUpdateSpkMotifTargetRolls}
+            onRequestRemove={setRemoveTarget}
+            onFeedback={onFeedback}
+          />
+        ))}
+      </div>
+
+      <ConfirmDialog
+        open={removeTarget !== null}
+        variant="danger"
+        title="Hapus Motif dari SPK?"
+        description="Motif akan dihapus dari daftar target SPK ini. Tindakan ini dicatat di log audit."
+        confirmLabel="Hapus Motif"
+        details={
+          removeTarget
+            ? [
+                { label: 'Kode SPK', value: spk.spkCode },
+                { label: 'Motif Kain', value: `${removeTarget.motifCode} — ${removeTarget.motifLabel}` },
+                { label: 'Target Roll', value: `${removeTarget.targetRolls} Roll` },
+              ]
+            : undefined
+        }
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setRemoveTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={cancelConfirmOpen}
+        variant="danger"
+        title={`Batalkan ${spk.spkCode}?`}
+        description="SPK yang dibatalkan tidak lagi muncul sebagai SPK aktif dan tidak dapat menerima scan-out kain."
+        confirmLabel="Batalkan SPK"
+        details={[
+          { label: 'Kode SPK', value: spk.spkCode },
+          { label: 'Jumlah Motif', value: `${motifs.length} Motif` },
+          { label: 'Alasan Pembatalan', value: cancelReason.trim() || '-' },
+        ]}
+        onConfirm={handleConfirmCancelSpk}
+        onCancel={() => setCancelConfirmOpen(false)}
+      />
+    </div>
+  );
+};

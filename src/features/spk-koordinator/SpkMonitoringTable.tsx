@@ -1,19 +1,35 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import type { SpkCancelEligibilityDataset } from '../../domain/spkMotifEditGuards';
 import type {
+  AddMotifToSpkPayload,
+  CancelSpkPayload,
+  RemoveMotifFromSpkPayload,
+  ResumePausedSpkPayload,
+  UpdateSpkMotifTargetRollsPayload,
+} from '../../store/storeTypes';
+import type {
+  ActionResult,
   ButtoningAssignment,
+  CustomerReturn,
   FabricMotif,
   FabricRoll,
   FinishedGoodsBatch,
+  InventoryTransaction,
   MasterModel,
+  OutboundLog,
+  PieceRateLedgerRow,
   ProductionSpk,
+  QcInProcessLog,
   QcInspection,
+  RemnantPermakTx,
   SewingAssignment,
   SpkMotifItem,
   SpkStatus,
   SteamEntry,
+  WasteLog,
 } from '../../types';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatDateWib, formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import {
   AloraSelect,
   EmptyState,
@@ -30,6 +46,8 @@ import {
   SpkMonitoringDesktopCards,
   spkActiveNumClass,
 } from './SpkMonitoringDesktopCards';
+import { SpkMotifEditControls } from './SpkMotifEditControls';
+import { SpkPausedBanner } from './SpkPausedBanner';
 
 const SPK_PAGE_STEP = 25;
 
@@ -44,6 +62,22 @@ export interface SpkMonitoringTableProps {
   qcInspections: QcInspection[];
   steamEntries: SteamEntry[];
   fgBatches: FinishedGoodsBatch[];
+  qcInProcessLogs?: QcInProcessLog[];
+  outboundLogs?: OutboundLog[];
+  customerReturns?: CustomerReturn[];
+  pieceRateLedger?: PieceRateLedgerRow[];
+  remnantPermakTxs?: RemnantPermakTx[];
+  inventoryTransactions?: InventoryTransaction[];
+  wasteLogs?: WasteLog[];
+  canWriteSpk?: boolean;
+  onAddMotifToSpk?: (payload: AddMotifToSpkPayload) => ActionResult<SpkMotifItem>;
+  onUpdateSpkMotifTargetRolls?: (
+    payload: UpdateSpkMotifTargetRollsPayload
+  ) => ActionResult<SpkMotifItem>;
+  onRemoveMotifFromSpk?: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
+  onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
+  onFeedback?: (fb: { ok: boolean; text: string }) => void;
   initialSearch?: string;
 }
 
@@ -61,6 +95,27 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
   const [mobileExpandedSpkIds, setMobileExpandedSpkIds] = useState<Record<string, boolean>>({});
 
   const allRows = useMemo(() => buildSpkMonitoringRows(props), [props]);
+
+  const guardDataset = useMemo<SpkCancelEligibilityDataset>(
+    () => ({
+      spks: props.spks,
+      spkMotifs: props.spkMotifs,
+      fabricRolls: props.fabricRolls,
+      sewingAssignments: props.sewingAssignments,
+      buttoningAssignments: props.buttoningAssignments,
+      qcInspections: props.qcInspections,
+      qcInProcessLogs: props.qcInProcessLogs ?? [],
+      steamEntries: props.steamEntries,
+      fgBatches: props.fgBatches,
+      outboundLogs: props.outboundLogs ?? [],
+      customerReturns: props.customerReturns ?? [],
+      pieceRateLedger: props.pieceRateLedger ?? [],
+      remnantPermakTxs: props.remnantPermakTxs ?? [],
+      inventoryTransactions: props.inventoryTransactions ?? [],
+      wasteLogs: props.wasteLogs ?? [],
+    }),
+    [props]
+  );
 
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -110,10 +165,12 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
           >
             <option value="all">Semua Status</option>
             <option value="planned">Rencana</option>
-            <option value="cutting">Meja Gelar</option>
+            <option value="cutting">Proses Cutting</option>
+            <option value="ditunda_kain_cacat">Ditunda (Kain Cacat)</option>
             <option value="in_progress">Berjalan</option>
             <option value="partial_warehouse">Sebagian Gudang</option>
             <option value="completed">Selesai</option>
+            <option value="cancelled">Batal</option>
           </AloraSelect>
         }
       />
@@ -133,6 +190,8 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
               {visibleRows.map(({ spk, model, motifs, totals }, rowIdx) => {
                 const isOpen = mobileExpandedSpkIds[spk.id] ?? rowIdx === 0;
                 const badge = SPK_MONITORING_STATUS_BADGE[spk.status];
+                const pausedBadge =
+                  spk.status === 'ditunda_kain_cacat' ? formatSpkPausedDaysBadge(spk.pausedAt) : null;
                 const pct =
                   totals.cutPcs > 0
                     ? Math.min(100, Math.round(((totals.steamedPcs + totals.gradeBTotal) / totals.cutPcs) * 100))
@@ -167,6 +226,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
                             <StatusBadge label={badge.label} tone={badge.tone} />
+                            {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
                             {spk.titikKancing > 0 && (
                               <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" />
                             )}
@@ -225,6 +285,19 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                       </span>
                     </div>
 
+                    <SpkPausedBanner
+                      spk={spk}
+                      canWriteSpk={Boolean(props.canWriteSpk)}
+                      onResumePausedSpk={props.onResumePausedSpk}
+                      onFeedback={props.onFeedback}
+                    />
+
+                    {spk.status === 'cancelled' && spk.cancelReason && (
+                      <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs text-alora-danger-ink">
+                        <strong className="font-semibold">Alasan Batal:</strong> {spk.cancelReason}
+                      </div>
+                    )}
+
                     {isOpen && (
                       <div className="space-y-2 border-l-2 border-alora-gold/80 pl-2.5">
                         {motifs.map((m) => (
@@ -254,6 +327,20 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                             </div>
                           </div>
                         ))}
+                        {props.canWriteSpk && spk.status !== 'completed' && spk.status !== 'cancelled' && (
+                          <SpkMotifEditControls
+                            spk={spk}
+                            motifs={motifs}
+                            fabricMotifs={props.fabricMotifs}
+                            guardDataset={guardDataset}
+                            canWriteSpk={Boolean(props.canWriteSpk)}
+                            onAddMotifToSpk={props.onAddMotifToSpk}
+                            onUpdateSpkMotifTargetRolls={props.onUpdateSpkMotifTargetRolls}
+                            onRemoveMotifFromSpk={props.onRemoveMotifFromSpk}
+                            onCancelSpk={props.onCancelSpk}
+                            onFeedback={props.onFeedback}
+                          />
+                        )}
                       </div>
                     )}
                   </div>
@@ -265,6 +352,15 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
               rows={visibleRows}
               expandedSpkIds={expandedSpkIds}
               onToggleSpk={handleToggleDesktopSpk}
+              canWriteSpk={Boolean(props.canWriteSpk)}
+              fabricMotifs={props.fabricMotifs}
+              guardDataset={guardDataset}
+              onAddMotifToSpk={props.onAddMotifToSpk}
+              onUpdateSpkMotifTargetRolls={props.onUpdateSpkMotifTargetRolls}
+              onRemoveMotifFromSpk={props.onRemoveMotifFromSpk}
+              onCancelSpk={props.onCancelSpk}
+              onResumePausedSpk={props.onResumePausedSpk}
+              onFeedback={props.onFeedback}
             />
           </div>
 

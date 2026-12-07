@@ -190,7 +190,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleRequestSubmit} className="space-y-3.5 overflow-y-auto p-5">
+        <form onSubmit={handleRequestSubmit} autoComplete="off" className="space-y-3.5 overflow-y-auto p-5">
           {feedback && (
             <div
               role={feedback.ok ? 'status' : 'alert'}
@@ -207,6 +207,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 id="modelCode"
                 ref={codeInputRef}
                 type="text"
+                autoComplete="off"
                 aria-required="true"
                 disabled={!canWrite}
                 value={modelCode}
@@ -223,6 +224,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               <input
                 id="physical-model-category"
                 type="text"
+                autoComplete="off"
                 disabled={!canWrite}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -238,6 +240,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               id="modelName"
               ref={nameInputRef}
               type="text"
+              autoComplete="off"
               aria-required="true"
               disabled={!canWrite}
               value={modelName}

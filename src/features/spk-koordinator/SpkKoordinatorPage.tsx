@@ -28,14 +28,27 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
     spkMotifs,
     sewingAssignments,
     buttoningAssignments,
+    qcInProcessLogs,
     qcInspections,
     steamEntries,
     fgBatches,
+    outboundLogs,
+    customerReturns,
+    pieceRateLedger,
+    remnantPermakTxs,
+    inventoryTransactions,
+    wasteLogs,
     minStockAlerts,
+    datasetEpoch,
     navIntent,
     clearNavIntent,
     upsertMasterModel,
     createMultiMotifSpk,
+    addMotifToSpk,
+    updateSpkMotifTargetRolls,
+    removeMotifFromSpk,
+    cancelSpk,
+    resumePausedSpk,
   } = useAloraStore();
 
   const canWriteSpk = hasRoleCapability(currentUser, 'koordinator_produksi');
@@ -81,6 +94,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
       (s) =>
         s.status === 'planned' ||
         s.status === 'cutting' ||
+        s.status === 'ditunda_kain_cacat' ||
         s.status === 'in_progress' ||
         s.status === 'partial_warehouse'
     ).length;
@@ -182,12 +196,9 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
             fabricTypes={fabricTypes}
             fabricMotifs={fabricMotifs}
             fabricRolls={fabricRolls}
+            datasetEpoch={datasetEpoch ?? 0}
             selectedModelIdExternal={newlySavedModelId}
             onOpenNewModelModal={openAddModel}
-            onCancel={() => {
-              setSubTab('daftar_spk');
-              setSubTabRevealSeq((s) => s + 1);
-            }}
             onCreateSpk={createMultiMotifSpk}
             onFeedback={setFeedback}
             onCreatedSuccess={() => {
@@ -286,9 +297,23 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
               fabricRolls={fabricRolls}
               sewingAssignments={sewingAssignments}
               buttoningAssignments={buttoningAssignments}
+              qcInProcessLogs={qcInProcessLogs}
               qcInspections={qcInspections}
               steamEntries={steamEntries}
               fgBatches={fgBatches}
+              outboundLogs={outboundLogs}
+              customerReturns={customerReturns}
+              pieceRateLedger={pieceRateLedger}
+              remnantPermakTxs={remnantPermakTxs}
+              inventoryTransactions={inventoryTransactions}
+              wasteLogs={wasteLogs}
+              canWriteSpk={canWriteSpk}
+              onAddMotifToSpk={addMotifToSpk}
+              onUpdateSpkMotifTargetRolls={updateSpkMotifTargetRolls}
+              onRemoveMotifFromSpk={removeMotifFromSpk}
+              onCancelSpk={cancelSpk}
+              onResumePausedSpk={resumePausedSpk}
+              onFeedback={setFeedback}
             />
           )}
 
