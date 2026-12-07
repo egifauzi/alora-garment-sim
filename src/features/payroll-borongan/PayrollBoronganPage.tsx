@@ -7,9 +7,11 @@ import { canActorManagePayroll } from '../../store/adminAndPayrollHelpers';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, PayrollRangeSummary, PayrollRun } from '../../types';
 import { formatDateWib, formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
+import { PayrollGradeBAndRejectBanner, type RejectDeductionLaunchPayload } from './PayrollGradeBAndRejectBanner';
 import { PayrollRunsHistoryTable, QuickAddWorkerForm } from './PayrollHistoryAndWorkerForm';
 import { PayrollPrintModal } from './PayrollPrintModal';
 import { PayrollWorkerTables, resolvePayrollIncludePaidFromDate } from './PayrollWorkerTables';
+import type { PayrollRowDraft } from './WorkerMobileLedgerCards';
 import {
   PRE_ACTIVATION_ARCHIVE_NOTE,
   PayrollCommitConfirmModal,
@@ -18,14 +20,15 @@ import {
 import {
   computeInitialPayrollDates,
   inspectZeroRatePayrollRows,
+  resolveRejectDeductionDraft,
   syncPayrollDateRangeOnLedgerChange,
 } from './payrollPageHelpers';
 
 export const PayrollBoronganPage: React.FC = () => {
   const {
     currentUser, users, companySettings, workers, spks, spkMotifs, models, fabricMotifs,
-    pieceRateLedger, payrollRuns, getPayrollSummary, adjustPieceRateLedgerRow,
-    commitPayrollRun, upsertWorker, navigateToTab,
+    sewingAssignments, qcInspections, pieceRateLedger, payrollRuns, getPayrollSummary,
+    adjustPieceRateLedgerRow, commitPayrollRun, upsertWorker, updateCompanySettings, navigateToTab,
   } = useAloraStore();
 
   const initialDates = useMemo(() => computeInitialPayrollDates(pieceRateLedger), [pieceRateLedger]);
@@ -39,6 +42,7 @@ export const PayrollBoronganPage: React.FC = () => {
   const [showAddWorker, setShowAddWorker] = useState(false);
   const [addWorkerRevealSeq, setAddWorkerRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
+  const [pendingEditDraft, setPendingEditDraft] = useState<PayrollRowDraft | null>(null);
   const addWorkerFormRef = useRef<HTMLFormElement | null>(null);
 
   useFormRevealAndFocus({
@@ -144,6 +148,21 @@ export const PayrollBoronganPage: React.FC = () => {
     setFeedback(res);
     setConfirmCommitOpen(false);
     if (res.ok) setRunNotes('');
+  };
+
+  const handleStartRejectDeduction = (payload: RejectDeductionLaunchPayload) => {
+    const resolved = resolveRejectDeductionDraft({
+      pieceRateLedger, workerId: payload.workerId, qcId: payload.qc.id,
+      spkId: payload.qc.spkId, spkMotifId: payload.qc.spkMotifId,
+      suggestedDeductionRp: payload.suggestedDeductionRp, suggestedNote: payload.suggestedNote,
+    });
+    if (!resolved) {
+      setFeedback({ ok: false, message: `Belum ada baris upah belum lunas untuk ${payload.workerName}. Potongan ganti rugi dapat dicatat saat upah berikutnya masuk.` });
+      return;
+    }
+    if (resolved.rowWibDay < fromDate) { setFromDate(resolved.rowWibDay); setFromDateEdited(true); setDateRangeCustomized(true); }
+    if (resolved.rowWibDay > toDate) { setToDate(resolved.rowWibDay); setDateRangeCustomized(true); }
+    setPendingEditDraft(resolved.draft);
   };
 
   const handleOpenHistoricalPrint = (run: PayrollRun) => {
@@ -306,16 +325,19 @@ export const PayrollBoronganPage: React.FC = () => {
         <MetricCard label="Upah Belum Dibayar" value={formatRp(unpaidSummary.grandTotalRp, currentUser)} sublabel={`${unpaidSummary.rowIds.length} baris siap dikunci lunas`} accent="gold" icon={<Wallet className="h-4 w-4" />} />
       </div>
 
+      <PayrollGradeBAndRejectBanner
+        companySettings={companySettings} qcInspections={qcInspections} sewingAssignments={sewingAssignments}
+        workers={workers} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+        pieceRateLedger={pieceRateLedger} canEditGradeBRules={canManage}
+        onSaveGradeBRules={updateCompanySettings} onStartRejectDeduction={handleStartRejectDeduction} onFeedback={setFeedback}
+      />
+
       <PayrollWorkerTables
-        tailors={visibleSummary.tailors}
-        buttoners={visibleSummary.buttoners}
-        spks={spks}
-        spkMotifs={spkMotifs}
-        models={models}
-        fabricMotifs={fabricMotifs}
-        currentUser={currentUser}
-        onAdjustRow={adjustPieceRateLedgerRow}
-        onFeedback={setFeedback}
+        tailors={visibleSummary.tailors} buttoners={visibleSummary.buttoners}
+        spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+        currentUser={currentUser} pendingEditDraft={pendingEditDraft}
+        onConsumePendingEditDraft={() => setPendingEditDraft(null)}
+        onAdjustRow={adjustPieceRateLedgerRow} onFeedback={setFeedback}
       />
 
       <PayrollRunsHistoryTable payrollRuns={payrollRuns} currentUser={currentUser} onPrintRun={handleOpenHistoricalPrint} />

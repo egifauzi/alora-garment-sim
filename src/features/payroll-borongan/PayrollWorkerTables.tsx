@@ -11,6 +11,7 @@ import type {
   UserProfile,
   WorkerPayrollSummary,
 } from '../../types';
+import type { AdjustPieceRateLedgerRowPayload } from '../../store/storeTypes';
 import { formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
 import { PayrollWorkerDesktopTable } from './PayrollWorkerDesktopTable';
 import { WorkerMobileLedgerCards, type PayrollRowDraft } from './WorkerMobileLedgerCards';
@@ -227,14 +228,23 @@ interface PayrollWorkerTablesProps {
   fabricMotifs: FabricMotif[];
   currentUser: UserProfile;
   initialSearch?: string;
-  onAdjustRow: (params: { rowId: string; unitRateRp?: number; adjustmentRp: number; adjustmentNote?: string }) => ActionResult;
+  pendingEditDraft?: PayrollRowDraft | null;
+  onConsumePendingEditDraft?: () => void;
+  onAdjustRow: (params: AdjustPieceRateLedgerRowPayload) => ActionResult;
   onFeedback: (res: ActionResult<unknown>) => void;
 }
 
 export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
-  tailors, buttoners, spks, spkMotifs, models, fabricMotifs, currentUser, initialSearch = '', onAdjustRow, onFeedback,
+  tailors, buttoners, spks, spkMotifs, models, fabricMotifs, currentUser, initialSearch = '',
+  pendingEditDraft, onConsumePendingEditDraft, onAdjustRow, onFeedback,
 }) => {
   const [draft, setDraft] = useState<PayrollRowDraft | null>(null);
+
+  useEffect(() => {
+    if (!pendingEditDraft) return;
+    setDraft(pendingEditDraft);
+    onConsumePendingEditDraft?.();
+  }, [pendingEditDraft, onConsumePendingEditDraft]);
 
   useEffect(() => {
     if (!draft) return;
@@ -282,6 +292,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
       unitRateRp: parsedRate,
       adjustmentRp: parsedAdj,
       adjustmentNote: cleanNote.length > 0 ? cleanNote : undefined,
+      linkedRejectQcId: draft.linkedRejectQcId,
     });
     onFeedback(res);
     if (res.ok) setDraft(null);

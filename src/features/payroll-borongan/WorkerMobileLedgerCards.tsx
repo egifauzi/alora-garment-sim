@@ -1,15 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { Check, Edit3, Lock } from 'lucide-react';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
-import { computePieceRateGrossRp } from '../../domain/payrollEngine';
+import { computePieceRateBaseRp, computePieceRateGrossRp } from '../../domain/payrollEngine';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
-import type {
-  FabricMotif,
-  MasterModel,
-  PieceRateLedgerRow,
-  ProductionSpk,
-  SpkMotifItem,
-  UserProfile,
+import {
+  GRADE_B_REASON_LABELS,
+  type FabricMotif,
+  type MasterModel,
+  type PieceRateLedgerRow,
+  type ProductionSpk,
+  type SpkMotifItem,
+  type UserProfile,
 } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
 
@@ -18,6 +19,52 @@ export interface PayrollRowDraft {
   unitRateRp: string;
   adjustmentRp: string;
   adjustmentNote: string;
+  linkedRejectQcId?: string;
+}
+
+export type PayrollPresetChipId = '-10%' | '-20%' | '-30%' | '+lembur';
+
+export const PAYROLL_PRESET_CHIPS: ReadonlyArray<{ id: PayrollPresetChipId; label: string }> = [
+  { id: '-10%', label: '-10%' },
+  { id: '-20%', label: '-20%' },
+  { id: '-30%', label: '-30%' },
+  { id: '+lembur', label: '+ Lembur' },
+];
+
+export function isTailorFaultGradeBRow(row: PieceRateLedgerRow): boolean {
+  if (row.gradeAttributed !== 'B') return false;
+  if (row.needsTailorFaultAdjustment === true) return true;
+  if (row.needsTailorFaultAdjustment === false) return false;
+  return row.roleCategory === 'sewing' && row.gradeBReason === 'kesalahan_penjahit';
+}
+
+export function applyPayrollPresetChip(
+  row: PieceRateLedgerRow,
+  draft: PayrollRowDraft,
+  preset: PayrollPresetChipId
+): PayrollRowDraft {
+  const unitRateRp = Math.max(0, Number(draft.unitRateRp) || 0);
+  const baseRp = computePieceRateBaseRp({
+    roleCategory: row.roleCategory,
+    qtyPcs: row.qtyPcs,
+    titikKancing: row.titikKancing,
+    unitRateRp,
+  });
+  if (preset === '+lembur') {
+    const bonus = Math.max(10_000, Math.round(baseRp * 0.1));
+    return {
+      ...draft,
+      adjustmentRp: String(bonus),
+      adjustmentNote: draft.adjustmentNote.trim() || 'Tambahan lembur',
+    };
+  }
+  const pct = preset === '-10%' ? 10 : preset === '-20%' ? 20 : 30;
+  const deduction = -Math.round((baseRp * pct) / 100);
+  return {
+    ...draft,
+    adjustmentRp: String(deduction),
+    adjustmentNote: draft.adjustmentNote.trim() || `Penyesuaian potongan -${pct}%`,
+  };
 }
 
 interface WorkerMobileLedgerCardsProps {
@@ -35,17 +82,8 @@ interface WorkerMobileLedgerCardsProps {
 }
 
 export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = ({
-  rows,
-  isButtonSection,
-  draft,
-  spkMap,
-  spkMotifMap,
-  modelMap,
-  motifMap,
-  currentUser,
-  onBeginEdit,
-  onChangeDraft,
-  onSaveEdit,
+  rows, isButtonSection, draft, spkMap, spkMotifMap, modelMap, motifMap,
+  currentUser, onBeginEdit, onChangeDraft, onSaveEdit,
 }) => {
   const cardsWrapRef = useRef<HTMLDivElement | null>(null);
   const editingRowId = draft && rows.some((r) => r.id === draft.rowId) ? draft.rowId : null;
@@ -70,6 +108,11 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
         const motif = sm ? motifMap.get(sm.motifId) : undefined;
         const isEditing = draft?.rowId === row.id;
         const isPaid = row.status === 'paid';
+        const tailorFault = isTailorFaultGradeBRow(row);
+        const gradeBReasonLabel =
+          row.gradeAttributed === 'B' && row.gradeBReason
+            ? GRADE_B_REASON_LABELS[row.gradeBReason]
+            : null;
         const previewGross = isEditing
           ? computePieceRateGrossRp({
               roleCategory: row.roleCategory,
@@ -83,7 +126,12 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
         return (
           <div
             key={row.id}
-            className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs"
+            data-tailor-fault-highlight={tailorFault ? 'true' : undefined}
+            className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${
+              tailorFault
+                ? 'border-alora-warning-border border-l-4 border-l-alora-danger bg-alora-warning-soft/80'
+                : 'border-alora-border bg-alora-linen'
+            }`}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2.5">
@@ -104,6 +152,21 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     {model?.modelName ?? '-'} ({motif?.motifName ?? '-'}) •{' '}
                     {formatDateWib(row.earnedAt)}
                   </div>
+                  {tailorFault ? (
+                    <div className="mt-1">
+                      <span
+                        data-tailor-fault-highlight="true"
+                        className="inline-flex items-center rounded-md border border-alora-danger-border bg-alora-danger-badge px-2 py-0.5 text-xs font-semibold text-alora-danger-ink"
+                      >
+                        Perlu penyesuaian — kesalahan penjahit
+                      </span>
+                    </div>
+                  ) : gradeBReasonLabel ? (
+                    <div className="mt-0.5 text-xs text-[#334155]">
+                      Alasan Grade B: {gradeBReasonLabel}
+                      {row.gradeBReasonNote ? ` — ${row.gradeBReasonNote}` : ''}
+                    </div>
+                  ) : null}
                 </div>
               </div>
               <span className="shrink-0 font-bold tabular-nums text-alora-navy">
@@ -136,13 +199,23 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     />
                   </div>
                 </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAYROLL_PRESET_CHIPS.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => onChangeDraft(applyPayrollPresetChip(row, draft, chip.id))}
+                      className="min-h-8 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-alora-navy hover:bg-alora-stone"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="text"
                   aria-label="Catatan penyesuaian"
                   value={draft.adjustmentNote}
-                  onChange={(e) =>
-                    onChangeDraft({ ...draft, adjustmentNote: e.target.value })
-                  }
+                  onChange={(e) => onChangeDraft({ ...draft, adjustmentNote: e.target.value })}
                   placeholder="Catatan penyesuaian singkat"
                   className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs"
                 />
@@ -175,9 +248,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                       Penyesuaian: {row.adjustmentRp > 0 ? '+' : ''}
                       {formatRp(row.adjustmentRp, currentUser)}
                     </span>
-                    {row.adjustmentNote && (
-                      <span className="text-[#334155]">{row.adjustmentNote}</span>
-                    )}
+                    {row.adjustmentNote && <span className="text-[#334155]">{row.adjustmentNote}</span>}
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2">

@@ -3,17 +3,23 @@ import { Check, Edit3, Lock, X } from 'lucide-react';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
 import { computePieceRateGrossRp } from '../../domain/payrollEngine';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
-import type {
-  FabricMotif,
-  MasterModel,
-  PieceRateLedgerRow,
-  PieceRateRoleCategory,
-  ProductionSpk,
-  SpkMotifItem,
-  UserProfile,
+import {
+  GRADE_B_REASON_LABELS,
+  type FabricMotif,
+  type MasterModel,
+  type PieceRateLedgerRow,
+  type PieceRateRoleCategory,
+  type ProductionSpk,
+  type SpkMotifItem,
+  type UserProfile,
 } from '../../types';
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
-import type { PayrollRowDraft } from './WorkerMobileLedgerCards';
+import {
+  applyPayrollPresetChip,
+  isTailorFaultGradeBRow,
+  PAYROLL_PRESET_CHIPS,
+  type PayrollRowDraft,
+} from './WorkerMobileLedgerCards';
 
 const ROLE_CATEGORY_LABEL: Record<PieceRateRoleCategory, string> = {
   sewing: 'Jahit / CMT',
@@ -90,6 +96,11 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
           const motif = sm ? motifMap.get(sm.motifId) : undefined;
           const isEditing = draft?.rowId === row.id;
           const isPaid = row.status === 'paid';
+          const tailorFault = isTailorFaultGradeBRow(row);
+          const gradeBReasonLabel =
+            row.gradeAttributed === 'B' && row.gradeBReason
+              ? GRADE_B_REASON_LABELS[row.gradeBReason]
+              : null;
           const previewGross = isEditing
             ? computePieceRateGrossRp({
                 roleCategory: row.roleCategory,
@@ -101,8 +112,20 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
             : row.grossPayRp;
 
           return (
-            <tr key={row.id} className="transition-colors duration-150 hover:bg-alora-linen">
-              <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-xs tabular-nums text-[#334155]">
+            <tr
+              key={row.id}
+              data-tailor-fault-highlight={tailorFault ? 'true' : undefined}
+              className={`transition-colors duration-150 ${
+                tailorFault
+                  ? 'bg-alora-warning-soft/75 hover:bg-alora-warning-soft'
+                  : 'hover:bg-alora-linen'
+              }`}
+            >
+              <td
+                className={`whitespace-nowrap px-3.5 py-2.5 align-top text-xs tabular-nums text-[#334155] ${
+                  tailorFault ? 'border-l-4 border-l-alora-danger' : ''
+                }`}
+              >
                 {formatDateWib(row.earnedAt)}
               </td>
               <td className="px-3.5 py-2.5 align-top">
@@ -133,6 +156,26 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                 <div className="text-xs text-[#334155]">
                   Grade {row.gradeAttributed}
                 </div>
+                {tailorFault ? (
+                  <div className="mt-1">
+                    <span
+                      data-tailor-fault-highlight="true"
+                      className="inline-flex items-center rounded-md border border-alora-danger-border bg-alora-danger-badge px-2 py-0.5 text-xs font-semibold text-alora-danger-ink"
+                    >
+                      Perlu penyesuaian — kesalahan penjahit
+                    </span>
+                    {row.gradeBReasonNote && (
+                      <div className="mt-0.5 text-xs text-alora-danger-ink">
+                        {row.gradeBReasonNote}
+                      </div>
+                    )}
+                  </div>
+                ) : gradeBReasonLabel ? (
+                  <div className="mt-0.5 text-xs text-[#334155]">
+                    Alasan Grade B: {gradeBReasonLabel}
+                    {row.gradeBReasonNote ? ` — ${row.gradeBReasonNote}` : ''}
+                  </div>
+                ) : null}
               </td>
               <td className="px-3.5 py-2.5 align-top text-right tabular-nums text-[#14171A]">
                 {isButtonSection
@@ -186,6 +229,18 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                       className="w-28"
                       inputClassName="min-h-9 rounded-lg px-2 py-1 text-xs"
                     />
+                    <div className="flex flex-wrap justify-end gap-1">
+                      {PAYROLL_PRESET_CHIPS.map((chip) => (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => onChangeDraft(applyPayrollPresetChip(row, draft, chip.id))}
+                          className="rounded-md border border-alora-border-strong bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-alora-navy hover:bg-alora-stone"
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
                     <input
                       type="text"
                       aria-label="Catatan penyesuaian"

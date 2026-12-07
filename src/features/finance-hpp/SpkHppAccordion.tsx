@@ -7,6 +7,7 @@ import {
   ListSearchBar,
   StatusBadge,
   useFilterScopedLimit,
+  type BadgeTone,
 } from '../../components/shared';
 import type {
   FabricMotif,
@@ -16,7 +17,7 @@ import type {
   SpkStatus,
   UserProfile,
 } from '../../types';
-import { formatQty, formatRp } from '../../utils/formatters';
+import { formatQty, formatRp, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { SpkHppMotifBreakdown, buildSpkHppMotifSwatches } from './SpkHppMotifBreakdown';
 
 const SPK_HPP_PAGE_STEP = 25;
@@ -29,6 +30,16 @@ const SPK_STATUS_ACCENT: Record<SpkStatus, string> = {
   partial_warehouse: 'border-l-alora-info',
   completed: 'border-l-alora-success',
   cancelled: 'border-l-alora-danger',
+};
+
+const SPK_STATUS_BADGE: Record<SpkStatus, { label: string; tone: BadgeTone }> = {
+  planned: { label: 'Terjadwal', tone: 'neutral' },
+  cutting: { label: 'Proses Cutting', tone: 'gold' },
+  ditunda_kain_cacat: { label: 'Ditunda (Kain Cacat)', tone: 'warning' },
+  in_progress: { label: 'Sedang Produksi', tone: 'navy' },
+  partial_warehouse: { label: 'Sebagian Gudang', tone: 'info' },
+  completed: { label: 'Selesai', tone: 'success' },
+  cancelled: { label: 'Dibatalkan', tone: 'danger' },
 };
 
 interface SpkHppAccordionProps {
@@ -157,6 +168,11 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                       0
                     );
                     const spkShippedCogs = motifs.reduce((s, m) => s + m.shippedCogsRp, 0);
+                    const statusBadge = SPK_STATUS_BADGE[spk.status];
+                    const pausedDaysLabel =
+                      spk.status === 'ditunda_kain_cacat'
+                        ? formatSpkPausedDaysBadge(spk.pausedAt)
+                        : null;
 
                     return (
                       <div
@@ -195,6 +211,10 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                                   {model?.modelName ?? spk.modelId}
                                 </span>
                                 <StatusBadge label={`${motifs.length} Motif`} tone="navy" />
+                                <StatusBadge label={statusBadge.label} tone={statusBadge.tone} size="sm" />
+                                {pausedDaysLabel && (
+                                  <StatusBadge label={pausedDaysLabel} tone="warning" size="sm" />
+                                )}
                               </div>
                               <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                                 Hasil Potong: {formatQty(spkCut, 'pcs')} • Harga Jual:{' '}

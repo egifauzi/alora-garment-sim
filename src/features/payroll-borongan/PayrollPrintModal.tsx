@@ -5,13 +5,14 @@ import {
   computePieceRateBaseRp,
   resolveWorkerEffectiveAdjustmentRp,
 } from '../../domain/payrollEngine';
-import type {
-  CompanySettings,
-  MasterModel,
-  PayrollRangeSummary,
-  ProductionSpk,
-  UserProfile,
-  WorkerPayrollSummary,
+import {
+  GRADE_B_REASON_LABELS,
+  type CompanySettings,
+  type MasterModel,
+  type PayrollRangeSummary,
+  type ProductionSpk,
+  type UserProfile,
+  type WorkerPayrollSummary,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 import {
@@ -133,6 +134,14 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                   ? unpaidRows.reduce((s, r) => s + r.qtyPcs * r.titikKancing, 0)
                   : worker.totalPoints;
 
+                const gradeBReasons = Array.from(
+                  new Set(
+                    worker.rows
+                      .filter((r) => r.gradeAttributed === 'B' && r.gradeBReason)
+                      .map((r) => GRADE_B_REASON_LABELS[r.gradeBReason!])
+                  )
+                );
+
                 return (
                   <tr
                     key={`${categoryLabel}-${worker.workerId}`}
@@ -143,6 +152,11 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                     </td>
                     <td className="border-r border-black px-2 py-1 font-medium">
                       <div>{worker.workerName}</div>
+                      {gradeBReasons.length > 0 && (
+                        <div className="text-xs text-slate-700">
+                          Grade B: {gradeBReasons.join(', ')}
+                        </div>
+                      )}
                       {isPreviewWithPaidRows && workerPaidNetRp > 0 && (
                         <div className="text-xs tabular-nums text-slate-600">
                           {workerUnpaidNetRp === 0
@@ -261,6 +275,9 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                         const rowBaseRp = computePieceRateBaseRp(r);
                         const effectiveRowAdjRp = computeEffectiveRowAdjustmentRp(r);
                         const adjPrefix = r.adjustmentRp > 0 ? '+ Koreksi' : '- Potongan';
+                        const gradeBReasonLabel = r.gradeBReason
+                          ? GRADE_B_REASON_LABELS[r.gradeBReason]
+                          : null;
 
                         return (
                           <div key={r.id} className="space-y-0.5">
@@ -273,12 +290,19 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                                 {r.roleCategory === 'sewing'
                                   ? `${r.qtyPcs} pcs x ${formatRp(r.unitRateRp)}`
                                   : `${r.qtyPcs}x${r.titikKancing}ttk x ${formatRp(r.unitRateRp)}`}
+                                {r.gradeAttributed === 'B' ? ' [Grade B]' : ''}
                                 {isPreviewWithPaidRows && r.status === 'paid' ? ' [Sudah Lunas]' : ''}
                               </span>
                               <span className="shrink-0 tabular-nums">
                                 {formatRp(r.adjustmentRp !== 0 ? rowBaseRp : r.grossPayRp)}
                               </span>
                             </div>
+                            {gradeBReasonLabel && (
+                              <div className="pl-2 text-xs text-slate-700">
+                                Alasan Grade B: {gradeBReasonLabel}
+                                {r.gradeBReasonNote ? ` — ${r.gradeBReasonNote}` : ''}
+                              </div>
+                            )}
                             {r.adjustmentRp !== 0 && (
                               <div className="flex justify-between pl-2 text-xs tabular-nums text-slate-700">
                                 <span className="truncate pr-2">

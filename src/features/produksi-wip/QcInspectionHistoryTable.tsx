@@ -1,20 +1,22 @@
 import React, { useMemo, useReducer } from 'react';
-import type {
-  FabricMotif,
-  MasterModel,
-  ProductionSpk,
-  QcInspection,
-  SewingAssignment,
-  SpkMotifItem,
-  Worker,
+import {
+  GRADE_B_REASON_LABELS,
+  type FabricMotif,
+  type MasterModel,
+  type ProductionSpk,
+  type QcInspection,
+  type SewingAssignment,
+  type SpkMotifItem,
+  type Worker,
 } from '../../types';
 import {
   EmptyState,
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  StatusBadge,
 } from '../../components/shared';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatDateTimeSecondsWib, formatQty } from '../../utils/formatters';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -68,6 +70,9 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
           mtf?.colorVariant,
           wrk?.workerCode,
           wrk?.fullName,
+          q.gradeBReason ? GRADE_B_REASON_LABELS[q.gradeBReason] : undefined,
+          q.gradeBReasonNote,
+          q.rejectReasonNote,
           q.notes,
         ]);
       }),
@@ -144,10 +149,10 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                         </div>
                       </div>
                       <span className="shrink-0 text-xs tabular-nums text-[#334155]">
-                        {formatDateWib(q.inspectedAt)}
+                        {formatDateTimeSecondsWib(q.inspectedAt)}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2 text-xs tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                       <span className="font-bold text-alora-success">
                         Grade A: {q.passedGradeAPcs}
                       </span>
@@ -157,7 +162,21 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                       <span className="font-bold text-alora-danger">
                         • Grade B: {q.gradeBKainPcs + q.gradeBJahitPcs}
                       </span>
+                      {(q.rejectTailorPcs ?? 0) > 0 && (
+                        <StatusBadge label={`Reject: ${q.rejectTailorPcs} Pcs`} tone="danger" size="sm" />
+                      )}
                     </div>
+                    {q.gradeBReason && (
+                      <div className="text-xs text-[#334155]">
+                        Alasan Grade B: <strong className="text-[#14171A]">{GRADE_B_REASON_LABELS[q.gradeBReason]}</strong>
+                        {q.gradeBReasonNote ? ` — ${q.gradeBReasonNote}` : ''}
+                      </div>
+                    )}
+                    {(q.rejectTailorPcs ?? 0) > 0 && q.rejectReasonNote && (
+                      <div className="text-xs text-alora-danger-ink">
+                        Catatan Reject: {q.rejectReasonNote}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -173,6 +192,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                     <th className="px-4 py-2.5 text-right">Grade A</th>
                     <th className="px-4 py-2.5 text-right">Rework (0m / Panel)</th>
                     <th className="px-4 py-2.5 text-right">Grade B (Kain / Jahit)</th>
+                    <th className="px-4 py-2.5 text-right">Reject</th>
                     <th className="px-4 py-2.5">Catatan</th>
                   </tr>
                 </thead>
@@ -183,11 +203,12 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                     const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
                     const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
                     const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+                    const rejectPcs = q.rejectTailorPcs ?? 0;
 
                     return (
                       <tr key={q.id} className="hover:bg-alora-linen">
-                        <td className="px-4 py-2.5 tabular-nums text-[#334155]">
-                          {formatDateWib(q.inspectedAt, true)}
+                        <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-[#334155]">
+                          {formatDateTimeSecondsWib(q.inspectedAt)}
                         </td>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
@@ -213,8 +234,30 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                           {q.reworkSeamPcs} / {q.reworkPanelPcs}{' '}
                           {q.permakMetersUsed > 0 ? `(${formatQty(q.permakMetersUsed, 'm')})` : ''}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-alora-danger">
-                          {q.gradeBKainPcs} / {q.gradeBJahitPcs}
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          <div className="font-semibold text-alora-danger">
+                            {q.gradeBKainPcs} / {q.gradeBJahitPcs}
+                          </div>
+                          {q.gradeBReason && (
+                            <div className="mt-0.5 text-xs font-medium text-[#334155]">
+                              {GRADE_B_REASON_LABELS[q.gradeBReason]}
+                              {q.gradeBReasonNote ? ` — ${q.gradeBReasonNote}` : ''}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          {rejectPcs > 0 ? (
+                            <div className="inline-flex flex-col items-end gap-0.5">
+                              <StatusBadge label={`Reject ${rejectPcs} Pcs`} tone="danger" size="sm" />
+                              {q.rejectReasonNote && (
+                                <span className="text-xs text-alora-danger-ink">
+                                  {q.rejectReasonNote}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[#526071]">—</span>
+                          )}
                         </td>
                         <td className="px-4 py-2.5 text-[#334155]">{q.notes || '—'}</td>
                       </tr>

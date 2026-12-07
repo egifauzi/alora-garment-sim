@@ -63,10 +63,35 @@ export function applyAdminAndPayrollHelpers(
   const now = new Date().toISOString();
 
   if (op.kind === 'settings') {
-    if (!actor || !hasRoleCapability(actor, 'owner')) {
+    const GRADE_B_RULE_KEYS = new Set<string>([
+      'gradeBTailorFaultReductionPct',
+      'gradeBNonFaultReductionPct',
+      'gradeBButtonReductionPct',
+    ]);
+    const patchKeys = Object.entries(op.patch)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key);
+    const isGradeBRuleOnlyPatch =
+      patchKeys.length > 0 && patchKeys.every((key) => GRADE_B_RULE_KEYS.has(key));
+    const canApplySettings =
+      Boolean(actor) &&
+      (hasRoleCapability(actor, 'owner') ||
+        (isGradeBRuleOnlyPatch && canActorManagePayroll(actor)));
+    if (!actor || !canApplySettings) {
       return {
         ok: false,
         message: 'Pengaturan perusahaan dan wewenang pengguna hanya diizinkan untuk Owner.',
+      };
+    }
+    const pctChecks = [
+      op.patch.gradeBTailorFaultReductionPct,
+      op.patch.gradeBNonFaultReductionPct,
+      op.patch.gradeBButtonReductionPct,
+    ];
+    if (pctChecks.some((v) => v !== undefined && (!Number.isFinite(v) || v < 0 || v > 100))) {
+      return {
+        ok: false,
+        message: 'Persentase penyesuaian Grade B harus antara 0% sampai 100%.',
       };
     }
     const nextSettings: CompanySettings = {
@@ -74,16 +99,21 @@ export function applyAdminAndPayrollHelpers(
       ...op.patch,
       updatedAt: now,
     };
+    const summary = isGradeBRuleOnlyPatch
+      ? `Perbarui aturan penyesuaian Grade B (Kesalahan Penjahit ${nextSettings.gradeBTailorFaultReductionPct ?? 20}%, Non-Penjahit ${nextSettings.gradeBNonFaultReductionPct ?? 0}%, Op. Kancing ${nextSettings.gradeBButtonReductionPct ?? 10}%)`
+      : `Perbarui pengaturan perusahaan (${nextSettings.companyName})`;
     const log = makeAuditLog(
       actor,
       'UPDATE_COMPANY_SETTINGS',
       'company_settings',
       nextSettings.id,
-      `Perbarui pengaturan perusahaan (${nextSettings.companyName})`
+      summary
     );
     return {
       ok: true,
-      message: 'Pengaturan perusahaan Alora Garment berhasil diperbarui.',
+      message: isGradeBRuleOnlyPatch
+        ? 'Aturan penyesuaian otomatis Grade B berhasil disimpan.'
+        : 'Pengaturan perusahaan Alora Garment berhasil diperbarui.',
       data: {
         next: {
           ...state,

@@ -40,7 +40,14 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
   };
 
   return (
-    <div className="border-b border-alora-border bg-alora-linen p-4 sm:p-5">
+    <form
+      autoComplete="off"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleValidateSave();
+      }}
+      className="border-b border-alora-border bg-alora-linen p-4 sm:p-5"
+    >
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {!addingNew && (
@@ -79,6 +86,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <input
             id="alora-tariff-model-code"
             type="text"
+            autoComplete="off"
             aria-required="true"
             value={draft.modelCode}
             onChange={(e) => {
@@ -94,6 +102,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <input
             id="alora-tariff-model-name"
             type="text"
+            autoComplete="off"
             aria-required="true"
             value={draft.modelName}
             onChange={(e) => {
@@ -109,6 +118,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <input
             id="alora-tariff-model-category"
             type="text"
+            autoComplete="off"
             value={draft.category}
             onChange={(e) => onChangeDraft({ ...draft, category: e.target.value })}
             className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
@@ -284,6 +294,6 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </form>
   );
 };

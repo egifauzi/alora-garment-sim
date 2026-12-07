@@ -161,3 +161,41 @@ export function formatSignedAdjustmentRp(amountRp: number): string {
   if (rounded === 0) return formatRp(0);
   return rounded > 0 ? `+${formatRp(rounded)}` : `-${formatRp(Math.abs(rounded))}`;
 }
+
+export function resolveRejectDeductionDraft(params: {
+  pieceRateLedger: readonly PieceRateLedgerRow[];
+  workerId: string;
+  qcId: string;
+  spkId: string;
+  spkMotifId: string;
+  suggestedDeductionRp: number;
+  suggestedNote: string;
+}): {
+  draft: {
+    rowId: string;
+    unitRateRp: string;
+    adjustmentRp: string;
+    adjustmentNote: string;
+    linkedRejectQcId: string;
+  };
+  rowWibDay: string;
+} | null {
+  const unpaidForWorker = params.pieceRateLedger.filter(
+    (r) => r.workerId === params.workerId && r.status === 'unpaid'
+  );
+  const target =
+    unpaidForWorker.find((r) => r.spkMotifId === params.spkMotifId) ??
+    unpaidForWorker.find((r) => r.spkId === params.spkId) ??
+    unpaidForWorker[0];
+  if (!target) return null;
+  return {
+    rowWibDay: toWibDateKey(target.earnedAt),
+    draft: {
+      rowId: target.id,
+      unitRateRp: String(target.unitRateRp),
+      adjustmentRp: String(target.adjustmentRp + params.suggestedDeductionRp),
+      adjustmentNote: params.suggestedNote,
+      linkedRejectQcId: params.qcId,
+    },
+  };
+}
