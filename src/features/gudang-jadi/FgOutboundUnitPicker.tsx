@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   EmptyState,
   ListLoadMoreBar,
@@ -46,6 +46,7 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
   thumbnailColorHint,
   thumbnailInitials,
 }) => {
+  const pickerId = useId();
   const [query, setQuery] = useState(initialQuery);
   const [localSelectedQrs, setLocalSelectedQrs] = useState<string[]>([]);
   const prevBatchRef = useRef(batchId);
@@ -141,9 +142,11 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
                 thumbnailInitials,
                 showThumbnail: true,
               };
+              const unitInputId = `${pickerId}-${u.id}`;
               return (
                 <label
                   key={u.id}
+                  htmlFor={unitInputId}
                   className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
                     checked
                       ? 'border-alora-navy bg-alora-gold-muted font-semibold text-alora-navy'
@@ -151,6 +154,8 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
                   }`}
                 >
                   <input
+                    id={unitInputId}
+                    name="selectedUnitQrs"
                     type="checkbox"
                     checked={checked}
                     onChange={() => handleToggle(u.unitQr)}

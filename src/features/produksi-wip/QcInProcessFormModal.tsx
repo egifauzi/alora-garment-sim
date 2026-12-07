@@ -201,16 +201,16 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 space-y-2.5">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Diperiksa (Pcs)</label>
-                <NumericInput value={sampledPcs} onChange={handleSampledChange} min={1} showStepper ariaLabel="Qty Diperiksa Sampling (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
+                <label htmlFor="qcip-sampled-pcs" className="mb-1 block text-xs font-semibold text-[#14171A]">Diperiksa (Pcs)</label>
+                <NumericInput id="qcip-sampled-pcs" name="sampledPcs" value={sampledPcs} onChange={handleSampledChange} min={1} showStepper ariaLabel="Qty Diperiksa Sampling (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-alora-success-ink">Lolos / OK (Pcs)</label>
-                <NumericInput value={passedPcs} onChange={handlePassedChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Lolos OK (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
+                <label htmlFor="qcip-passed-pcs" className="mb-1 block text-xs font-semibold text-alora-success-ink">Lolos / OK (Pcs)</label>
+                <NumericInput id="qcip-passed-pcs" name="passedPcs" value={passedPcs} onChange={handlePassedChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Lolos OK (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-alora-danger-ink">Temuan Cacat (Pcs)</label>
-                <NumericInput value={defectPcs} onChange={handleDefectChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Temuan Cacat (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
+                <label htmlFor="qcip-defect-pcs" className="mb-1 block text-xs font-semibold text-alora-danger-ink">Temuan Cacat (Pcs)</label>
+                <NumericInput id="qcip-defect-pcs" name="defectPcs" value={defectPcs} onChange={handleDefectChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Temuan Cacat (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
               </div>
             </div>
             <p className="text-xs tabular-nums text-[#334155]">
@@ -228,12 +228,13 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
               options={ACTION_PRESET_OPTIONS}
               className="w-full min-w-0 font-medium"
             />
-            <input id="qcip-action-note" type="text" required value={actionNote} onChange={(e) => setActionNote(e.target.value)} placeholder="Tulis tindak lanjut hasil pemeriksaan..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
+            <label htmlFor="qcip-action-note" className="sr-only">Detail Tindak Lanjut Sampling</label>
+            <input id="qcip-action-note" name="qcipActionNote" type="text" autoComplete="off" required value={actionNote} onChange={(e) => setActionNote(e.target.value)} placeholder="Tulis tindak lanjut hasil pemeriksaan..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
           </div>
 
           <div>
             <label htmlFor="qcip-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Tambahan (Opsional)</label>
-            <textarea id="qcip-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Cek kerah & keliman bawah 5 pcs sampel..." className="w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
+            <textarea id="qcip-notes" name="qcipNotes" autoComplete="off" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Cek kerah & keliman bawah 5 pcs sampel..." className="w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
           </div>
 
           <div className="flex justify-end gap-2 pt-1">

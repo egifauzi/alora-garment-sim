@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import {
   AloraSelect,
   type AloraSelectOption,
@@ -59,6 +59,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
   onChangeNotes,
   opnameDelta,
 }) => {
+  const allocationLabelId = useId();
   const motifMap = useMemo(
     () => new Map((fabricMotifs ?? []).map((m) => [m.id, m])),
     [fabricMotifs]
@@ -118,10 +119,14 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
 
       {txType === 'out' ? (
         <div>
-          <label className="mb-1.5 block font-semibold text-[#14171A]">
+          <div id={allocationLabelId} className="mb-1.5 block font-semibold text-[#14171A]">
             Tujuan Pemakaian Barang
-          </label>
-          <div className="grid grid-cols-2 gap-2.5">
+          </div>
+          <div
+            role="group"
+            aria-labelledby={allocationLabelId}
+            className="grid grid-cols-2 gap-2.5"
+          >
             <button
               type="button"
               onClick={() => onChangeAllocationTarget('spk')}
@@ -168,12 +173,14 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block font-semibold text-[#14171A]">
+          <label htmlFor="inv-tx-qty" className="mb-1.5 block font-semibold text-[#14171A]">
             {txType === 'opname'
               ? `Stok Fisik Aktual (${item.unit})`
               : `Jumlah (${item.unit})`}
           </label>
           <NumericInput
+            id="inv-tx-qty"
+            name="mutationQty"
             showStepper
             min={txType === 'opname' ? 0 : 1}
             max={txType === 'out' ? item.currentStock : undefined}
@@ -186,10 +193,12 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
 
         {txType === 'in' ? (
           <div>
-            <label className="mb-1.5 block font-semibold text-[#14171A]">
+            <label htmlFor="inv-tx-unit-price" className="mb-1.5 block font-semibold text-[#14171A]">
               Harga Beli Satuan Baru Rp (Opsional)
             </label>
             <NumericInput
+              id="inv-tx-unit-price"
+              name="inUnitPriceRp"
               allowEmpty
               min={0}
               formatThousands
@@ -224,11 +233,14 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
       </div>
 
       <div>
-        <label className="mb-1.5 block font-semibold text-[#14171A]">
+        <label htmlFor="inv-tx-notes" className="mb-1.5 block font-semibold text-[#14171A]">
           Catatan Mutasi
         </label>
         <input
+          id="inv-tx-notes"
+          name="mutationNotes"
           type="text"
+          autoComplete="off"
           value={notes}
           onChange={(e) => onChangeNotes(e.target.value)}
           placeholder="Contoh: Nota beli #812 / Sisa kancing SPK / Hitung rak..."

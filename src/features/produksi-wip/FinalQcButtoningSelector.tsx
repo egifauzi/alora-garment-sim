@@ -164,8 +164,10 @@ export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
     </div>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div>
-        <label className="mb-1 block text-xs font-semibold text-[#334155]">Baju Ganti Panel (Pcs)</label>
+        <label htmlFor="final-qc-rework-panel" className="mb-1 block text-xs font-semibold text-[#334155]">Baju Ganti Panel (Pcs)</label>
         <NumericInput
+          id="final-qc-rework-panel"
+          name="reworkPanelPcs"
           value={reworkPanelPcs}
           onChange={onChangeReworkPanelPcs}
           min={0}
@@ -177,8 +179,10 @@ export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-semibold text-[#334155]">Meter Kain Permak (m)</label>
+        <label htmlFor="final-qc-permak-meters" className="mb-1 block text-xs font-semibold text-[#334155]">Meter Kain Permak (m)</label>
         <NumericInput
+          id="final-qc-permak-meters"
+          name="permakMetersUsed"
           value={reworkPanelPcs > 0 ? permakMetersUsed : 0}
           onChange={onChangePermakMetersUsed}
           min={0}

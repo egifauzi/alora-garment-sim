@@ -157,8 +157,14 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           </div>
           {canWrite ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label htmlFor="fabric-retur-sj-notes" className="sr-only">
+                Catatan Surat Jalan Retur
+              </label>
               <input
+                id="fabric-retur-sj-notes"
+                name="sjReturNotes"
                 type="text"
+                autoComplete="off"
                 aria-label="Catatan Surat Jalan Retur"
                 value={sjNotes}
                 onChange={(e) => setSjNotes(e.target.value)}

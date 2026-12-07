@@ -166,6 +166,7 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
         >
           <input
             id={ackCheckboxId}
+            name="acknowledgeZeroRateLock"
             type="checkbox"
             checked={acknowledged}
             onChange={(e) => setAcknowledged(e.target.checked)}

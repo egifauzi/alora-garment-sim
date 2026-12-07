@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { AlertTriangle, Camera, HardDrive, Trash2 } from 'lucide-react';
 import {
   EntityThumbnail,
@@ -38,6 +38,7 @@ export const InventorySamplePhotoField: React.FC<
   storageQuota,
   storageQuotaExceeded,
 }) => {
+  const photoInputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [sizeInfo, setSizeInfo] = useState<string | null>(null);
@@ -107,7 +108,12 @@ export const InventorySamplePhotoField: React.FC<
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={photoInputId} className="sr-only">
+          Unggah foto barang
+        </label>
         <input
+          id={photoInputId}
+          name="inventoryPhoto"
           ref={fileInputRef}
           type="file"
           accept="image/*"

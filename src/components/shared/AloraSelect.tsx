@@ -24,6 +24,7 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 
 export interface AloraSelectProps {
   id?: string;
+  name?: string;
   value: string;
   onChange: (event: AloraSelectChangeEvent) => void;
   options?: AloraSelectOption[];
@@ -42,12 +43,16 @@ const BASE_TRIGGER =
   'inline-flex min-h-11 sm:min-h-10 items-center justify-between gap-2 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-left text-xs text-[#14171A] transition-colors duration-150 hover:border-alora-navy/60 focus-visible:outline-2 focus-visible:outline-alora-navy disabled:cursor-not-allowed disabled:opacity-55';
 
 export const AloraSelect: React.FC<AloraSelectProps> = ({
-  id, value, onChange, options, children, disabled = false,
+  id, name, value, onChange, options, children, disabled = false,
   placeholder = 'Pilih opsi...', showSelectedThumbnail = true,
   searchable, searchPlaceholder = 'Ketik untuk menyaring opsi...',
   defaultOpen = false, 'aria-label': ariaLabel, className,
 }) => {
   const listboxId = useId();
+  const triggerId = id ?? `${listboxId}-trigger`;
+  const searchInputId = `${listboxId}-search`;
+  const searchInputName = `${name ?? id ?? listboxId}_search`;
+  const searchAriaLabel = ariaLabel ? `Cari ${ariaLabel}` : searchPlaceholder;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
@@ -212,15 +217,20 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
       {showSearch ? (
         <div className="shrink-0 border-b border-alora-border bg-alora-linen px-2.5 py-2">
           <div className="relative">
+            <label htmlFor={searchInputId} className="sr-only">
+              {searchAriaLabel}
+            </label>
             <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-alora-passive" aria-hidden="true" />
             <input
               ref={searchInputRef}
+              id={searchInputId}
+              name={searchInputName}
               type="text"
               value={menuState.query}
               onChange={(e) => handleQueryChange(e.target.value)}
               onKeyDown={onSearchKeyDown}
               placeholder={searchPlaceholder}
-              aria-label={ariaLabel ? `Cari ${ariaLabel}` : searchPlaceholder}
+              aria-label={searchAriaLabel}
               autoComplete="off"
               className="min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none"
             />
@@ -316,7 +326,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
       <button
         ref={triggerRef}
         type="button"
-        id={id}
+        id={triggerId}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"

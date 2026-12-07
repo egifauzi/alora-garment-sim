@@ -185,6 +185,7 @@ export const LoginPage: React.FC = () => {
                   <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
                   <input
                     id="alora-login-email"
+                    name="username"
                     type="text"
                     inputMode="email"
                     required
@@ -208,6 +209,7 @@ export const LoginPage: React.FC = () => {
                   <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
                   <input
                     id="alora-login-pin"
+                    name="pinCode"
                     type={showPin ? 'text' : 'password'}
                     required
                     value={pinOrPassword}

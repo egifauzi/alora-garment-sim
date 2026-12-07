@@ -351,7 +351,9 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(scanInHtml).not.toContain('Lokasi Rak Tujuan');
       expect(scanInHtml).not.toContain('Scan Masuk ke Rak');
       expect(scanInHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
-      expect(scanInHtml).not.toContain('<label');
+      expect(
+        scanInHtml.replace(/<label for="alora-search-[^"]*" class="sr-only">[^<]*<\/label>/g, '')
+      ).not.toContain('<label');
       expect(scanInHtml).toContain('Antrean Roll Menunggu Scan Masuk');
       expect(scanInHtml).toContain(pendingRolls[0].qrCode);
 

@@ -192,8 +192,9 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
           <form onSubmit={handleRequestSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
               <div className="flex flex-col gap-2 sm:flex-row">
+                <label htmlFor="gelar-batch-qr-input" className="sr-only">Pindai atau ketik kode QR roll meja gelar</label>
                 <input
-                  type="text"
+                  id="gelar-batch-qr-input" name="gelarQrInput" type="text" autoComplete="off"
                   value={qrInput}
                   onChange={(e) => setQrInput(e.target.value.toUpperCase())}
                   onKeyDown={(e) => {

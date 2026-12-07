@@ -219,8 +219,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 className="space-y-3.5 p-4 sm:p-5"
               >
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
+                  <label htmlFor="sew-spk-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
                   <AloraSelect
+                    id="sew-spk-motif"
                     aria-label="SPK dan Motif Kain"
                     value={currentSpkMotif?.id ?? ''}
                     onChange={(e) => setSelectedSpkMotifId(e.target.value)}
@@ -255,8 +256,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                   <div className="sm:col-span-7">
-                    <label className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT</label>
+                    <label htmlFor="sew-worker" className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT</label>
                     <AloraSelect
+                      id="sew-worker"
                       aria-label="Penjahit atau CMT"
                       value={effectiveSewWorkerId}
                       onChange={(e) => setSewWorkerId(e.target.value)}
@@ -274,7 +276,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   </div>
                   <div className="sm:col-span-5">
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <label className="text-xs font-semibold text-[#14171A]">Qty (Pcs)</label>
+                      <label htmlFor="sew-qty-pcs" className="text-xs font-semibold text-[#14171A]">Qty (Pcs)</label>
                       {canWrite && remainingSewingQuota > 0 && (
                         <button
                           type="button"
@@ -286,6 +288,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       )}
                     </div>
                     <NumericInput
+                      id="sew-qty-pcs" name="sewingQtyPcs"
                       value={sewQtyPcs}
                       onChange={setSewQtyPcs}
                       min={1}
@@ -300,7 +303,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
                 <div>
                   <label htmlFor="sew-assign-size-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Ukuran / Seri</label>
-                  <input id="sew-assign-size-notes" type="text" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Seri S, M, L" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
+                  <input id="sew-assign-size-notes" name="sewingSizeNotes" type="text" autoComplete="off" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Seri S, M, L" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
                 </div>
 
                 {canWrite && (

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import {
   AloraSelect,
@@ -60,6 +60,7 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
   shownCount,
   totalCount,
 }) => {
+  const searchInputId = useId();
   const countLabel =
     totalCount !== undefined
       ? shownCount !== undefined && (search.trim().length > 0 || shownCount !== totalCount)
@@ -71,11 +72,16 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
     <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
         <div className="relative">
+          <label htmlFor={searchInputId} className="sr-only">
+            Cari batch QR, SPK, atau model
+          </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#334155]"
             aria-hidden="true"
           />
           <input
+            id={searchInputId}
+            name="fgStockSearch"
             ref={searchInputRef}
             type="search"
             value={search}
@@ -128,7 +134,9 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
             </label>
             <input
               id="fg-rack-input"
+              name="fgRackLocation"
               type="text"
+              autoComplete="off"
               value={rackInput}
               onChange={(e) => onChangeRackInput(e.target.value.toUpperCase())}
               className="min-h-11 sm:min-h-10 w-28 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A]"

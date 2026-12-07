@@ -164,10 +164,15 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+              <label
+                htmlFor="fg-return-qty"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
                 Jumlah Retur (Maks {selectedBatch?.shippedPcs ?? 0} Pcs)
               </label>
               <NumericInput
+                id="fg-return-qty"
+                name="returnQtyPcs"
                 showStepper
                 min={1}
                 max={selectedBatch?.shippedPcs ?? 1}
@@ -179,12 +184,18 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+              <label
+                htmlFor="fg-return-reason"
+                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+              >
                 Alasan Retur Pelanggan
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
+                  id="fg-return-reason"
+                  name="returnReason"
                   type="text"
+                  autoComplete="off"
                   value={reason}
                   onChange={(e) => onChangeReason(e.target.value)}
                   className={INPUT_CLS}

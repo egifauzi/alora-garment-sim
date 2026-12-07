@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   commitNumericDraft, computeFormattedCaretIndex, formatNumericValue, sanitizeNumericDraft,
   shouldSyncNumericDraft, stepNumericValue, toggleNumericSign,
@@ -43,6 +43,9 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   unitSuffix, placeholder, disabled = false, readOnly = false, required = false,
   ariaLabel, ariaDescribedBy, className = '', inputClassName = '', align,
 }) => {
+  const uid = useId();
+  const resolvedId = id ?? `alora-num-${uid}`;
+  const resolvedName = name ?? id ?? `alora_num_${uid}`;
   const useThousands = Boolean(formatThousands && !allowDecimal);
   const [draft, setDraft] = useState<string>(() =>
     formatNumericValue(value, { formatThousands: useThousands }),
@@ -164,8 +167,13 @@ export const NumericInput: React.FC<NumericInputProps> = ({
           aria-label={ariaLabel ? `Kurangi ${ariaLabel}` : 'Kurangi nilai'} className={btnCls}>−</button>
       )}
       <div className="relative flex-1 min-w-0">
+        {!id && (
+          <label htmlFor={resolvedId} className="sr-only">
+            {ariaLabel ?? 'Nilai angka'}
+          </label>
+        )}
         <input
-          ref={inputRef} id={id} name={name} type="text"
+          ref={inputRef} id={resolvedId} name={resolvedName} type="text"
           inputMode={allowDecimal ? 'decimal' : 'numeric'}
           autoComplete="off" spellCheck={false} role="spinbutton"
           aria-label={ariaLabel} aria-describedby={ariaDescribedBy}

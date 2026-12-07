@@ -179,7 +179,9 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               </label>
               <input
                 id="fg-outbound-note"
+                name="outboundChannelNote"
                 type="text"
+                autoComplete="off"
                 value={channelNote}
                 onChange={(e) => onChangeChannelNote(e.target.value)}
                 placeholder="Contoh: Pasar Baru / Resi..."
@@ -239,6 +241,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   </label>
                   <NumericInput
                     id="fg-outbound-qty"
+                    name="outboundBatchQty"
                     showStepper
                     min={1}
                     max={selectedBatch.inStockPcs}

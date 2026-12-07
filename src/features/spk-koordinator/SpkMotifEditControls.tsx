@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { Lock, Plus, XCircle } from 'lucide-react';
 import {
   evaluateSpkCancelEligibility,
@@ -61,6 +61,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
   initialEditingMotifId = null,
   initialCancelFormOpen = false,
 }) => {
+  const instanceId = useId();
   const [addFormOpen, setAddFormOpen] = useState(initialAddFormOpen);
   const [addFormSeq, setAddFormSeq] = useState(0);
   const addFormRef = useRef<HTMLDivElement | null>(null);
@@ -218,10 +219,11 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
             className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
           >
             <div className="md:col-span-6">
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+              <label htmlFor={`add-motif-select-${spk.id}-${instanceId}`} className="mb-1 block text-xs font-semibold text-[#14171A]">
                 Pilih Motif Tambahan
               </label>
               <AloraSelect
+                id={`add-motif-select-${spk.id}-${instanceId}`}
                 aria-label="Pilih Motif Tambahan"
                 value={effectiveAddMotifId}
                 onChange={(e) => setSelectedAddMotifId(e.target.value)}
@@ -231,8 +233,10 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
               />
             </div>
             <div className="md:col-span-3">
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Target Roll</label>
+              <label htmlFor={`add-motif-target-${spk.id}-${instanceId}`} className="mb-1 block text-xs font-semibold text-[#14171A]">Target Roll</label>
               <NumericInput
+                id={`add-motif-target-${spk.id}-${instanceId}`}
+                name={`addMotifTargetRolls_${spk.id}`}
                 showStepper
                 min={1}
                 max={99}
@@ -266,13 +270,14 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
           <form onSubmit={handleRequestCancelConfirm} autoComplete="off" className="space-y-2.5">
             <div>
               <label
-                htmlFor={`cancel-spk-${spk.id}`}
+                htmlFor={`cancel-spk-${spk.id}-${instanceId}`}
                 className="mb-1 block text-xs font-semibold text-alora-danger-ink"
               >
                 Alasan Pembatalan SPK
               </label>
               <input
-                id={`cancel-spk-${spk.id}`}
+                id={`cancel-spk-${spk.id}-${instanceId}`}
+                name={`cancelSpkReason_${spk.id}`}
                 type="text"
                 autoComplete="off"
                 value={cancelReason}

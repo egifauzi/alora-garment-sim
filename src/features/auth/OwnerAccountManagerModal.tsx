@@ -38,6 +38,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
   request, onClose, onCreateUser, onUpdateIdentity, onResetPin, onSuccess,
 }) => {
   const titleId = useId();
+  const extraCapsLabelId = useId();
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [role, setRole] = useState<UserRole>('admin_gudang');
@@ -184,7 +185,9 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 </label>
                 <input
                   id="owner-acct-name"
+                  name="fullName"
                   type="text"
+                  autoComplete="off"
                   autoFocus
                   required
                   value={fullName}
@@ -200,8 +203,10 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 </label>
                 <input
                   id="owner-acct-identifier"
+                  name="identifier"
                   type="text"
                   inputMode="email"
+                  autoComplete="off"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
@@ -220,6 +225,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 </label>
                 <AloraSelect
                   id="owner-acct-role"
+                  name="role"
                   aria-label="Jabatan Utama"
                   value={role}
                   onChange={(e) => {
@@ -236,8 +242,8 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
               </div>
 
               <div>
-                <div className="mb-1.5 text-xs font-semibold text-[#14171A]">Wewenang Tambahan (Opsional)</div>
-                <div className="flex flex-wrap gap-1.5">
+                <div id={extraCapsLabelId} className="mb-1.5 text-xs font-semibold text-[#14171A]">Wewenang Tambahan (Opsional)</div>
+                <div role="group" aria-labelledby={extraCapsLabelId} className="flex flex-wrap gap-1.5">
                   {EXTRA_CAPABILITY_OPTIONS.filter((opt) => opt.role !== role).map((opt) => {
                     const checked = extraCaps.includes(opt.role);
                     return (
@@ -272,6 +278,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
               <div className="relative">
                 <input
                   id="owner-acct-pin"
+                  name="pinCode"
                   type={showPin ? 'text' : 'password'}
                   autoFocus={request.mode === 'reset_pin'}
                   required
@@ -279,7 +286,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value)}
                   placeholder="Minimal 4 karakter"
-                  autoComplete="new-password"
+                  autoComplete="off"
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white pl-3.5 pr-12 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
                 <button

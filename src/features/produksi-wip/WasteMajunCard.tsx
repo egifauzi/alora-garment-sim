@@ -137,14 +137,18 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           className="grid grid-cols-1 gap-2.5 border-b border-alora-border bg-alora-linen p-4 sm:grid-cols-12"
         >
           <div className="sm:col-span-3">
+            <label htmlFor="waste-weight-kg" className="sr-only">Berat waste dalam kilogram</label>
             <NumericInput
+              id="waste-weight-kg" name="wasteWeightKg"
               value={wasteWeightKg} onChange={() => undefined} onChangeNullable={setWasteWeightKg}
               allowEmpty allowDecimal step={0.1} min={0.1} required placeholder="Berat (Kg)"
               ariaLabel="Berat waste dalam kilogram" inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
             />
           </div>
           <div className="sm:col-span-3">
+            <label htmlFor="waste-spk-select" className="sr-only">Pilih SPK untuk waste</label>
             <AloraSelect
+              id="waste-spk-select"
               aria-label="Pilih SPK untuk waste"
               value={wasteSpkId}
               onChange={(e) => setWasteSpkId(e.target.value)}
@@ -154,8 +158,12 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
             />
           </div>
           <div className="sm:col-span-4">
+            <label htmlFor="waste-notes-input" className="sr-only">Keterangan karung waste</label>
             <input
+              id="waste-notes-input"
+              name="wasteNotes"
               type="text"
+              autoComplete="off"
               aria-label="Keterangan karung waste"
               value={wasteNotes}
               onChange={(e) => setWasteNotes(e.target.value)}

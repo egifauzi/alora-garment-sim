@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Camera, Check, QrCode, X } from 'lucide-react';
 import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
@@ -52,6 +52,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   onCommitBatch,
   onClose,
 }) => {
+  const scanInputId = useId();
   const [inputValue, setInputValue] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
   const [staged, setStaged] = useState<StagedEntry[]>(() =>
@@ -206,10 +207,16 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             }}
             className="flex flex-col gap-2 sm:flex-row"
           >
+            <label htmlFor={scanInputId} className="sr-only">
+              Kode QR manual atau hasil pemindaian
+            </label>
             <input
               ref={inputRef}
+              id={scanInputId}
+              name="qrCodeScan"
               data-scan-input="true"
               type="text"
+              autoComplete="off"
               aria-label="Kode QR manual atau hasil pemindaian"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value.toUpperCase())}

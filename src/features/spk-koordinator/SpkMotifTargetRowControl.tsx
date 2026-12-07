@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { SpkMotifEditLockResult } from '../../domain/spkMotifEditGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -43,6 +43,7 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
   onRequestRemove,
   onFeedback,
 }) => {
+  const fieldId = useId();
   const [editing, setEditing] = useState(initialEditing);
   const [editSeq, setEditSeq] = useState(0);
   const editFormRef = useRef<HTMLDivElement | null>(null);
@@ -141,7 +142,12 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
           className="mt-2.5 space-y-2 rounded-xl border border-alora-border bg-alora-linen/60 p-2.5"
         >
           <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={`edit-target-${fieldId}`} className="sr-only">
+              Target Roll {motif.motifCode}
+            </label>
             <NumericInput
+              id={`edit-target-${fieldId}`}
+              name={`targetRolls_${motif.spkMotif.id}`}
               showStepper
               min={1}
               max={99}

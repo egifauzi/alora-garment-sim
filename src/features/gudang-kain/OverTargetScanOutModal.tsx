@@ -120,6 +120,8 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
             </label>
             <textarea
               id={reasonId}
+              name="overTargetReason"
+              autoComplete="off"
               rows={2}
               value={reason}
               onChange={(e) => {

@@ -242,12 +242,17 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
             </div>
             {!isNoSettlement ? (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                <label
+                  htmlFor="alora-settle-retur-amount"
+                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                >
                   {settlementType === 'refund'
                     ? 'Nominal Uang Masuk Refund (Rp)'
                     : 'Nominal Catatan Memo / Nota Kredit (Rp)'}
                 </label>
                 <NumericInput
+                  id="alora-settle-retur-amount"
+                  name="settlementAmountRp"
                   value={amountRp}
                   onChange={setAmountRp}
                   min={minRequired}

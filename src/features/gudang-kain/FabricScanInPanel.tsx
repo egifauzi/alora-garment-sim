@@ -153,7 +153,9 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                   </label>
                   <input
                     id="fabric-scan-in-receiving-loc"
+                    name="receivingLocation"
                     type="text"
+                    autoComplete="off"
                     value={receivingLocation}
                     onChange={(e) => onChangeReceivingLocation(e.target.value)}
                     placeholder={
@@ -164,12 +166,18 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                 </div>
               ) : null}
               <div className={onChangeReceivingLocation ? '' : 'sm:col-span-2'}>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                <label
+                  htmlFor="fabric-scan-in-rack-target"
+                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                >
                   Lokasi Rak Tujuan
                 </label>
                 <input
+                  id="fabric-scan-in-rack-target"
+                  name="rackTarget"
                   ref={rackInputRef}
                   type="text"
+                  autoComplete="off"
                   value={rackTarget}
                   onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())}
                   placeholder="Contoh: RAK-A1"

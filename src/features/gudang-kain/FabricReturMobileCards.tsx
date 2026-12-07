@@ -91,37 +91,48 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
             lockedSupplier !== roll.supplierName &&
             !checked;
 
-          const HeaderRowTag = canWrite ? 'label' : 'div';
+          const checkboxId = `retur-mobile-chk-${roll.id}`;
+          const headerContent = (
+            <>
+              {canWrite ? (
+                <input
+                  id={checkboxId}
+                  name="selectedReturnRollIds"
+                  type="checkbox"
+                  checked={checked}
+                  disabled={disabledBySupplier}
+                  onChange={() => onToggleRoll(roll.id, roll.supplierName)}
+                  className="mt-0.5 h-5 w-5 rounded border-alora-border-strong"
+                />
+              ) : null}
+              <EntityThumbnail
+                src={motif?.photoUrl}
+                alt={motif?.motifName ?? roll.motifId}
+                fallbackCode={motif?.motifCode}
+                size="sm"
+              />
+              <div>
+                <div className="text-xs font-bold text-[#14171A]">
+                  <span className="font-mono">{roll.qrCode}</span> • <span className="tabular-nums">{padRollNum(roll.rollNumber)}</span>
+                </div>
+                <div className="text-sm font-bold text-[#14171A]">
+                  {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
+                </div>
+                <div className="text-xs text-[#334155]">{roll.supplierName}</div>
+              </div>
+            </>
+          );
 
           return (
             <div key={roll.id} className="space-y-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
-                <HeaderRowTag className="flex items-start gap-2.5">
-                  {canWrite ? (
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={disabledBySupplier}
-                      onChange={() => onToggleRoll(roll.id, roll.supplierName)}
-                      className="mt-0.5 h-5 w-5 rounded border-alora-border-strong"
-                    />
-                  ) : null}
-                  <EntityThumbnail
-                    src={motif?.photoUrl}
-                    alt={motif?.motifName ?? roll.motifId}
-                    fallbackCode={motif?.motifCode}
-                    size="sm"
-                  />
-                  <div>
-                    <div className="text-xs font-bold text-[#14171A]">
-                      <span className="font-mono">{roll.qrCode}</span> • <span className="tabular-nums">{padRollNum(roll.rollNumber)}</span>
-                    </div>
-                    <div className="text-sm font-bold text-[#14171A]">
-                      {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
-                    </div>
-                    <div className="text-xs text-[#334155]">{roll.supplierName}</div>
-                  </div>
-                </HeaderRowTag>
+                {canWrite ? (
+                  <label htmlFor={checkboxId} className="flex items-start gap-2.5">
+                    {headerContent}
+                  </label>
+                ) : (
+                  <div className="flex items-start gap-2.5">{headerContent}</div>
+                )}
                 <span className="text-sm font-bold tabular-nums text-alora-danger">
                   {formatQty(roll.yardReturned, 'Yd')}
                 </span>

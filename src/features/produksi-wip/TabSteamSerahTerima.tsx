@@ -191,7 +191,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             >
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-[#14171A]">
+                  <label htmlFor="steam-pcs" className="text-xs font-semibold text-[#14171A]">
                     Jumlah Selesai Uap (Pcs)
                   </label>
                   {canWrite && (selectedRow?.available ?? 0) > 0 && (
@@ -205,6 +205,8 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   )}
                 </div>
                 <NumericInput
+                  id="steam-pcs"
+                  name="steamedPcs"
                   value={steamedPcs}
                   onChange={setSteamedPcs}
                   min={1}
@@ -217,10 +219,10 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                <div id="steam-tracking-mode-group" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Mode QR Gudang Jadi
-                </label>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                </div>
+                <div role="group" aria-labelledby="steam-tracking-mode-group" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setTrackingMode('batch')}
@@ -262,8 +264,9 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Ukuran</label>
+                  <label htmlFor="steam-size-label" className="mb-1 block text-xs font-semibold text-[#14171A]">Ukuran</label>
                   <AloraSelect
+                    id="steam-size-label"
                     aria-label="Ukuran Barang Jadi"
                     value={sizeLabel}
                     onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')}
@@ -283,7 +286,9 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   </label>
                   <input
                     id="steam-rack-location"
+                    name="steamRackLocation"
                     type="text"
+                    autoComplete="off"
                     disabled={!canWrite}
                     value={rackLocation}
                     onChange={(e) => setRackLocation(e.target.value.toUpperCase())}

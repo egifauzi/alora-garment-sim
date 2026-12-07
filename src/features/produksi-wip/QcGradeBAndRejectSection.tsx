@@ -224,8 +224,9 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Cacat Kain Supplier (Pcs)</label>
+            <label htmlFor="final-qc-gradeb-cacat-kain" className="mb-1 block text-xs font-semibold text-[#14171A]">Cacat Kain Supplier (Pcs)</label>
             <NumericInput
+              id="final-qc-gradeb-cacat-kain" name="gradeBCacatKainPcs"
               value={eff.cacatKainPcs}
               onChange={(v) => onPatchDraft(buildGradeBDraftPatch(draft, { cacatKainPcs: v }))}
               min={0} max={uninspectedCap} showStepper disabled={disabled}
@@ -234,8 +235,9 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Habis Bahan / Permak Habis (Pcs)</label>
+            <label htmlFor="final-qc-gradeb-habis-bahan" className="mb-1 block text-xs font-semibold text-[#14171A]">Habis Bahan / Permak Habis (Pcs)</label>
             <NumericInput
+              id="final-qc-gradeb-habis-bahan" name="gradeBHabisBahanPcs"
               value={eff.habisBahanPcs}
               onChange={(v) => onPatchDraft(buildGradeBDraftPatch(draft, { habisBahanPcs: v }))}
               min={0} max={uninspectedCap} showStepper disabled={disabled}
@@ -244,8 +246,9 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Hasil Rework (Pcs)</label>
+            <label htmlFor="final-qc-gradeb-rework" className="mb-1 block text-xs font-semibold text-[#14171A]">Hasil Rework (Pcs)</label>
             <NumericInput
+              id="final-qc-gradeb-rework" name="gradeBReworkPcs"
               value={eff.reworkPcs}
               onChange={(v) => onPatchDraft(buildGradeBDraftPatch(draft, { reworkPcs: v }))}
               min={0} max={uninspectedCap} showStepper disabled={disabled}
@@ -265,8 +268,9 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-alora-danger-ink">Kesalahan Penjahit (Pcs)</label>
+            <label htmlFor="final-qc-gradeb-kesalahan-penjahit" className="mb-1 block text-xs font-semibold text-alora-danger-ink">Kesalahan Penjahit (Pcs)</label>
             <NumericInput
+              id="final-qc-gradeb-kesalahan-penjahit" name="gradeBKesalahanPenjahitPcs"
               value={eff.kesalahanPenjahitPcs}
               onChange={(v) => onPatchDraft(buildGradeBDraftPatch(draft, { kesalahanPenjahitPcs: v }))}
               min={0} max={uninspectedCap} showStepper disabled={disabled}
@@ -280,6 +284,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
             </label>
             <input
               id="final-qc-gradeb-note"
+              name="gradeBReasonNote"
               type="text"
               autoComplete="off"
               disabled={disabled}
@@ -309,8 +314,9 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Reject (Pcs)</label>
+            <label htmlFor="final-qc-reject-pcs" className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Reject (Pcs)</label>
             <NumericInput
+              id="final-qc-reject-pcs" name="rejectTailorPcs"
               value={rejectTailorPcs}
               onChange={(v) => onPatchDraft({ rejectTailorPcs: v })}
               min={0} max={uninspectedCap} showStepper disabled={disabled}
@@ -322,6 +328,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
             <label htmlFor="final-qc-reject-note" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Reject (Opsional)</label>
             <input
               id="final-qc-reject-note"
+              name="rejectReasonNote"
               type="text"
               autoComplete="off"
               disabled={disabled}

@@ -83,11 +83,14 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
                 Berat Karung: <strong>{formatQty(sellingWaste.weightKg, 'Kg')}</strong>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                <label htmlFor="waste-sold-date" className="mb-1 block text-xs font-semibold text-[#14171A]">
                   Tanggal Terjual (WIB)
                 </label>
                 <input
+                  id="waste-sold-date"
+                  name="wasteSoldDate"
                   type="date"
+                  autoComplete="off"
                   required
                   value={soldDate}
                   onChange={(e) => setSoldDate(e.target.value)}
@@ -95,10 +98,12 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                <label htmlFor="waste-sold-amount" className="mb-1 block text-xs font-semibold text-[#14171A]">
                   Setoran Tunai ke Finance (Rp)
                 </label>
                 <NumericInput
+                  id="waste-sold-amount"
+                  name="wasteSoldAmountRp"
                   value={soldAmountRp}
                   onChange={setSoldAmountRp}
                   min={0}
@@ -110,11 +115,14 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                <label htmlFor="waste-sold-buyer" className="mb-1 block text-xs font-semibold text-[#14171A]">
                   Pembeli / Pengepul
                 </label>
                 <input
+                  id="waste-sold-buyer"
+                  name="wasteBuyerNotes"
                   type="text"
+                  autoComplete="off"
                   value={soldBuyerNotes}
                   onChange={(e) => setSoldBuyerNotes(e.target.value)}
                   placeholder="Contoh: Pengepul Majun Kawalu"

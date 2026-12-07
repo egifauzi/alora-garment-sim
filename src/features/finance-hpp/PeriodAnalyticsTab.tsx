@@ -165,6 +165,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
               </label>
               <input
                 id="finance-period-from"
+                name="financePeriodFrom"
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
@@ -180,6 +181,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
               </label>
               <input
                 id="finance-period-to"
+                name="financePeriodTo"
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}

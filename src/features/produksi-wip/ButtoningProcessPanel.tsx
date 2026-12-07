@@ -201,8 +201,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
             className="space-y-3.5 p-4 sm:p-5"
           >
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif</label>
+              <label htmlFor="btn-spk-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif</label>
               <AloraSelect
+                id="btn-spk-motif"
                 aria-label="SPK dan Motif Proses Kancing"
                 value={currentBtnMotif?.id ?? ''}
                 onChange={(e) => setBtnSpkMotifId(e.target.value)}
@@ -262,8 +263,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
             {btnMode === 'combined' ? (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Operator Kancing</label>
+                <label htmlFor="btn-op-combined" className="mb-1 block text-xs font-semibold text-[#14171A]">Operator Kancing</label>
                 <AloraSelect
+                  id="btn-op-combined"
                   aria-label="Operator Kancing"
                   value={lubangWorkerId}
                   onChange={(e) => setLubangWorkerId(e.target.value)}
@@ -276,8 +278,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Lubang</label>
+                  <label htmlFor="btn-op-lubang" className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Lubang</label>
                   <AloraSelect
+                    id="btn-op-lubang"
                     aria-label="Operator Lubang Kancing"
                     value={lubangWorkerId}
                     onChange={(e) => setLubangWorkerId(e.target.value)}
@@ -288,8 +291,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   </AloraSelect>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Pasang</label>
+                  <label htmlFor="btn-op-pasang" className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Pasang</label>
                   <AloraSelect
+                    id="btn-op-pasang"
                     aria-label="Operator Pasang Kancing"
                     value={pasangWorkerId}
                     onChange={(e) => setPasangWorkerId(e.target.value)}
@@ -304,8 +308,10 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
             <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Qty Baju (Pcs)</label>
+                <label htmlFor="btn-qty-pcs" className="mb-1 block text-xs font-semibold text-[#14171A]">Qty Baju (Pcs)</label>
                 <NumericInput
+                  id="btn-qty-pcs"
+                  name="buttoningQtyPcs"
                   value={btnQtyPcs}
                   onChange={setBtnQtyPcs}
                   min={1}

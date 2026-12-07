@@ -191,7 +191,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#14171A]">Yard Diretur</label>
+                  <label htmlFor="cutting-reject-yard" className="text-xs font-semibold text-[#14171A]">Yard Diretur</label>
                   <button
                     type="button"
                     onClick={() => setYardReturned(selectedRoll.yardInitial)}
@@ -201,6 +201,8 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                   </button>
                 </div>
                 <NumericInput
+                  id="cutting-reject-yard"
+                  name="yardReturned"
                   value={yardReturned}
                   onChange={setYardReturned}
                   allowDecimal
@@ -219,8 +221,8 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Jenis Cacat</label>
-                <div className="flex flex-wrap gap-2">
+                <div id="cutting-reject-defect-group" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Jenis Cacat</div>
+                <div role="group" aria-labelledby="cutting-reject-defect-group" className="flex flex-wrap gap-2">
                   {DEFECT_PRESETS.map((preset) => (
                     <button
                       key={preset}
@@ -239,9 +241,12 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan (Opsional)</label>
+                <label htmlFor="cutting-reject-note" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan (Opsional)</label>
                 <input
+                  id="cutting-reject-note"
+                  name="defectCustomNote"
                   type="text"
+                  autoComplete="off"
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
                   placeholder="Contoh: Belang setelah gelar 20 yard"

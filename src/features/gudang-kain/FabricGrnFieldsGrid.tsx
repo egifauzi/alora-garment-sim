@@ -59,8 +59,13 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   );
 
   const forceLotCheckbox = (borderCls: string) => (
-    <label className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border ${borderCls} bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A]`}>
+    <label
+      htmlFor="grn-force-new-lot"
+      className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border ${borderCls} bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A]`}
+    >
       <input
+        id="grn-force-new-lot"
+        name="forceNewLot"
         type="checkbox"
         checked={forceNewLot}
         onChange={(e) => onChangeForceNewLot(e.target.checked)}
@@ -83,7 +88,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
-            <label className="text-xs font-semibold text-[#14171A]">
+            <label htmlFor="grn-fabric-type" className="text-xs font-semibold text-[#14171A]">
               Jenis Bahan <span className="text-alora-danger">*</span>
             </label>
             <div className="flex items-center gap-1.5">
@@ -107,6 +112,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             </div>
           </div>
           <AloraSelect
+            id="grn-fabric-type"
             aria-label="Jenis Bahan"
             value={fabricTypeId}
             onChange={(e) => onChangeFabricTypeId(e.target.value)}
@@ -125,10 +131,12 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="grn-motif-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Nama Motif <span className="text-alora-danger">*</span>
           </label>
           <MotifCombobox
+            id="grn-motif-name"
+            name="motifName"
             fabricTypes={fabricTypes}
             fabricMotifs={fabricMotifs}
             fabricRolls={fabricRolls}
@@ -153,7 +161,9 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           </label>
           <input
             id="grn-color-variant"
+            name="colorVariant"
             type="text"
+            autoComplete="off"
             value={colorVariant}
             onChange={(e) => onChangeColorVariant(e.target.value)}
             placeholder="Contoh: Deep Navy / Sage"
@@ -209,11 +219,13 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
       {/* Harga Beli / Yard */}
       <div className="rounded-xl border border-alora-border bg-white p-3.5">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <label className="text-xs font-semibold text-[#14171A]">
+          <label htmlFor="grn-price-per-yard" className="text-xs font-semibold text-[#14171A]">
             Harga Beli / Yard (Rp) <span className="text-alora-danger">*</span>
           </label>
-          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-alora-warning-ink">
+          <label htmlFor="grn-pending-finance" className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-alora-warning-ink">
             <input
+              id="grn-pending-finance"
+              name="pendingFinance"
               type="checkbox"
               checked={pendingFinance}
               onChange={(e) => onChangePendingFinance(e.target.checked)}
@@ -223,6 +235,8 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           </label>
         </div>
         <NumericInput
+          id="grn-price-per-yard"
+          name="pricePerYardRp"
           formatThousands
           min={0}
           disabled={pendingFinance}
@@ -246,8 +260,10 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             <label htmlFor="grn-supplier-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Supplier Kain (Opsional)</label>
             <input
               id="grn-supplier-name"
+              name="supplierName"
               list="alora-supplier-suggestions"
               type="text"
+              autoComplete="off"
               value={supplierName}
               onChange={(e) => onChangeSupplierName(e.target.value)}
               placeholder="cth: Nama toko / pabrik kain"
@@ -262,7 +278,9 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             <label htmlFor="grn-rack-location" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Lokasi Rak / Area Terima (Opsional)</label>
             <input
               id="grn-rack-location"
+              name="rackLocation"
               type="text"
+              autoComplete="off"
               value={rackLocation}
               onChange={(e) => onChangeRackLocation(e.target.value.toUpperCase())}
               className={`${INPUT_CLS} font-mono uppercase`}
@@ -270,8 +288,10 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Batas Stok Minimum Yard (Opsional)</label>
+            <label htmlFor="grn-min-stock-yards" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Batas Stok Minimum Yard (Opsional)</label>
             <NumericInput
+              id="grn-min-stock-yards"
+              name="minStockYards"
               allowDecimal
               min={0}
               ariaLabel="Batas Stok Minimum Yard"
@@ -282,12 +302,12 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">Foto Motif Kain (Opsional)</label>
+            <label htmlFor="grn-motif-photo" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Foto Motif Kain (Opsional)</label>
             <div className="flex items-center gap-2.5">
-              <label className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-white">
+              <label htmlFor="grn-motif-photo" className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-white">
                 <ImagePlus className="h-4 w-4 text-alora-gold-ink" />
                 <span>Upload Foto</span>
-                <input type="file" accept="image/*" onChange={onPhotoUpload} className="hidden" />
+                <input id="grn-motif-photo" name="motifPhoto" type="file" accept="image/*" onChange={onPhotoUpload} className="hidden" />
               </label>
               {photoUrl ? <img src={photoUrl} alt="Motif" className="h-10 w-12 shrink-0 rounded-lg border border-alora-border object-cover" /> : null}
               {photoMeta ? <span className="truncate text-xs tabular-nums text-[#334155]">{photoMeta}</span> : null}

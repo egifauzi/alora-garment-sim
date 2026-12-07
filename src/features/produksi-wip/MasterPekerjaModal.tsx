@@ -238,7 +238,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 </label>
                 <input
                   id="worker-code"
+                  name="workerCode"
                   type="text"
+                  autoComplete="off"
                   aria-required="true"
                   value={workerCode}
                   onChange={(e) => {
@@ -256,7 +258,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 </label>
                 <input
                   id="worker-full-name"
+                  name="workerFullName"
                   type="text"
+                  autoComplete="off"
                   aria-required="true"
                   value={fullName}
                   onChange={(e) => {
@@ -268,8 +272,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
+                <label htmlFor="worker-type" className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
                 <AloraSelect
+                  id="worker-type"
                   aria-label="Kategori Pekerja"
                   value={workerType}
                   onChange={(e) => {
@@ -289,23 +294,29 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  <label htmlFor="worker-mandor-group" className="mb-1 block text-xs font-semibold text-[#14171A]">
                     Mandor / Lini
                   </label>
                   <input
+                    id="worker-mandor-group"
+                    name="workerMandorGroup"
                     type="text"
+                    autoComplete="off"
                     value={mandorGroup}
                     onChange={(e) => setMandorGroup(e.target.value)}
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  <label htmlFor="worker-phone" className="mb-1 block text-xs font-semibold text-[#14171A]">
                     Telepon / WA
                   </label>
                   <input
+                    id="worker-phone"
+                    name="workerPhone"
                     type="tel"
                     inputMode="tel"
+                    autoComplete="off"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
@@ -313,8 +324,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 </div>
               </div>
 
-              <label className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">
+              <label htmlFor="worker-is-active" className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">
                 <input
+                  id="worker-is-active"
+                  name="workerIsActive"
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}

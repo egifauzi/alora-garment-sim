@@ -212,7 +212,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
         <div className="space-y-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft/40 p-3">
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-[#14171A]">Yard Diretur</label>
+              <label htmlFor={`gelar-yard-${roll.id}`} className="text-xs font-semibold text-[#14171A]">Yard Diretur</label>
               <button
                 type="button"
                 onClick={() => onChange({ ...entry, yardReturned: roll.yardInitial })}
@@ -222,6 +222,8 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
               </button>
             </div>
             <NumericInput
+              id={`gelar-yard-${roll.id}`}
+              name={`gelarYardReturned_${roll.id}`}
               value={entry.yardReturned}
               onChange={(v) => onChange({ ...entry, yardReturned: v })}
               allowDecimal
@@ -259,9 +261,12 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Singkat Cacat</label>
+            <label htmlFor={`gelar-defect-note-${roll.id}`} className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Singkat Cacat</label>
             <input
+              id={`gelar-defect-note-${roll.id}`}
+              name={`gelarDefectNote_${roll.id}`}
               type="text"
+              autoComplete="off"
               value={entry.reason}
               onChange={(e) => onChange({ ...entry, reason: e.target.value })}
               placeholder="Contoh: belang di meter ke-15 / warna pudar"
@@ -273,9 +278,12 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
 
       {entry.disposition === 'return_to_rack' ? (
         <div className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3">
-          <label className="block text-xs font-semibold text-[#14171A]">Alasan Dikembalikan ke Rak</label>
+          <label htmlFor={`gelar-rack-note-${roll.id}`} className="block text-xs font-semibold text-[#14171A]">Alasan Dikembalikan ke Rak</label>
           <input
+            id={`gelar-rack-note-${roll.id}`}
+            name={`gelarRackNote_${roll.id}`}
             type="text"
+            autoComplete="off"
             value={entry.reason}
             onChange={(e) => onChange({ ...entry, reason: e.target.value })}
             placeholder={DEFAULT_RETURN_TO_RACK_NOTE}
@@ -290,8 +298,9 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
       {entry.disposition === 'redirect_to_spk' ? (
         <div className="space-y-2 rounded-xl border border-alora-border bg-alora-linen p-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Pilih SPK Tujuan (Motif Sama)</label>
+            <label htmlFor={`gelar-redirect-spk-${roll.id}`} className="mb-1 block text-xs font-semibold text-[#14171A]">Pilih SPK Tujuan (Motif Sama)</label>
             <AloraSelect
+              id={`gelar-redirect-spk-${roll.id}`}
               aria-label={`SPK tujuan pengalihan ${roll.qrCode}`}
               value={entry.targetSpkId}
               onChange={(e) => onChange({ ...entry, targetSpkId: e.target.value, allowOverTarget: false })}
@@ -301,8 +310,10 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
             />
           </div>
           {redirectOverTargetSummary ? (
-            <label className="flex items-start gap-2 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-2 text-xs text-alora-warning-ink">
+            <label htmlFor={`gelar-overtarget-${roll.id}`} className="flex items-start gap-2 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-2 text-xs text-alora-warning-ink">
               <input
+                id={`gelar-overtarget-${roll.id}`}
+                name={`gelarAllowOverTarget_${roll.id}`}
                 type="checkbox"
                 checked={entry.allowOverTarget}
                 onChange={(e) => onChange({ ...entry, allowOverTarget: e.target.checked })}
@@ -312,11 +323,14 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
             </label>
           ) : null}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+            <label htmlFor={`gelar-redirect-note-${roll.id}`} className="mb-1 block text-xs font-semibold text-[#14171A]">
               Catatan Pengalihan {redirectOverTargetSummary ? '(Wajib)' : '(Opsional)'}
             </label>
             <input
+              id={`gelar-redirect-note-${roll.id}`}
+              name={`gelarRedirectNote_${roll.id}`}
               type="text"
+              autoComplete="off"
               value={entry.reason}
               onChange={(e) => onChange({ ...entry, reason: e.target.value })}
               placeholder="Contoh: Dialihkan ke SPK prioritas dengan motif sama"
@@ -328,9 +342,12 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
 
       {entry.disposition === 'hold_on_floor' ? (
         <div className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3">
-          <label className="block text-xs font-semibold text-[#14171A]">Catatan Tahan Sementara</label>
+          <label htmlFor={`gelar-hold-note-${roll.id}`} className="block text-xs font-semibold text-[#14171A]">Catatan Tahan Sementara</label>
           <input
+            id={`gelar-hold-note-${roll.id}`}
+            name={`gelarHoldNote_${roll.id}`}
             type="text"
+            autoComplete="off"
             value={entry.reason}
             onChange={(e) => onChange({ ...entry, reason: e.target.value })}
             placeholder="Contoh: Menunggu roll pengganti tiba di meja gelar"

@@ -180,7 +180,9 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                 size="sm"
               />
             )}
+            <label htmlFor="meja-gelar-spk-select" className="sr-only">Pilih SPK Meja Gelar</label>
             <AloraSelect
+              id="meja-gelar-spk-select"
               aria-label="Pilih SPK Meja Gelar"
               value={activeSpk?.id ?? ''}
               onChange={(e) => {

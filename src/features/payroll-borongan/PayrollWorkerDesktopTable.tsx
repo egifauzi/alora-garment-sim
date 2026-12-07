@@ -197,9 +197,14 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
               </td>
               <td className="px-3.5 py-2.5 align-top text-right tabular-nums">
                 {isEditing ? (
-                  <NumericInput
-                    id={`payroll-desktop-rate-${row.id}`}
-                    allowEmpty
+                  <>
+                    <label htmlFor={`payroll-desktop-rate-${row.id}`} className="sr-only">
+                      Tarif satuan Rp
+                    </label>
+                    <NumericInput
+                      id={`payroll-desktop-rate-${row.id}`}
+                      name="unitRateRp"
+                      allowEmpty
                     formatThousands
                     min={0}
                     align="right"
@@ -213,9 +218,10 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                     onChangeNullable={(next) =>
                       onChangeDraft({ ...draft, unitRateRp: next === null ? '' : String(next) })
                     }
-                    className="ml-auto w-28"
-                    inputClassName="min-h-9 rounded-lg border-alora-navy px-2 py-1 text-xs"
-                  />
+                      className="ml-auto w-28"
+                      inputClassName="min-h-9 rounded-lg border-alora-navy px-2 py-1 text-xs"
+                    />
+                  </>
                 ) : (
                   formatRp(row.unitRateRp, currentUser)
                 )}
@@ -223,7 +229,12 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
               <td className="px-3.5 py-2.5 align-top text-right">
                 {isEditing ? (
                   <div className="flex flex-col items-end gap-1">
+                    <label htmlFor={`payroll-desktop-adj-${row.id}`} className="sr-only">
+                      Penyesuaian upah Rp
+                    </label>
                     <NumericInput
+                      id={`payroll-desktop-adj-${row.id}`}
+                      name="adjustmentRp"
                       allowEmpty
                       allowNegative
                       formatThousands
@@ -259,8 +270,14 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                         </button>
                       ))}
                     </div>
+                    <label htmlFor={`payroll-desktop-note-${row.id}`} className="sr-only">
+                      Catatan penyesuaian
+                    </label>
                     <input
+                      id={`payroll-desktop-note-${row.id}`}
+                      name="adjustmentNote"
                       type="text"
+                      autoComplete="off"
                       aria-label="Catatan penyesuaian"
                       value={draft.adjustmentNote}
                       onChange={(e) =>

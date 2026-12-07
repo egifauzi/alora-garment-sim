@@ -78,11 +78,18 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
               lockedSupplier !== roll.supplierName &&
               !checked;
 
+            const checkboxId = `retur-desktop-chk-${roll.id}`;
+
             return (
               <tr key={roll.id} className="hover:bg-alora-linen">
                 {canWrite ? (
                   <td className="py-3 px-4">
+                    <label htmlFor={checkboxId} className="sr-only">
+                      Pilih roll {roll.qrCode}
+                    </label>
                     <input
+                      id={checkboxId}
+                      name="selectedReturnRollIds"
                       type="checkbox"
                       checked={checked}
                       disabled={disabledBySupplier}

@@ -274,8 +274,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
         <form onSubmit={handleSubmitForm} autoComplete="off" className="space-y-5 p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="md:col-span-5">
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Model Pakaian</label>
+              <label htmlFor="spk-create-model" className="mb-1 block text-xs font-semibold text-[#14171A]">Model Pakaian</label>
               <AloraSelect
+                id="spk-create-model"
                 aria-label="Model Pakaian"
                 value={selectedModel?.id ?? ''}
                 onChange={(e) => handleModelChange(e.target.value)}
@@ -298,8 +299,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             </div>
 
             <div className="md:col-span-3">
-              <label className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing / Pcs</label>
+              <label htmlFor="spk-create-titik-kancing" className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing / Pcs</label>
               <NumericInput
+                id="spk-create-titik-kancing" name="titikKancing"
                 showStepper
                 min={selectedModel?.closureType === 'button' ? 1 : 0}
                 max={30}
@@ -314,7 +316,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             <div className="md:col-span-4">
               <label htmlFor="spk-create-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan SPK (Opsional)</label>
               <input
-                id="spk-create-notes"
+                id="spk-create-notes" name="spkNotes"
                 type="text"
                 autoComplete="off"
                 value={notes}

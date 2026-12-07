@@ -305,8 +305,9 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
             </div>
             <form onSubmit={handleSave} className="space-y-3.5 p-4 sm:p-5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Motif Kain</label>
+                <label htmlFor="permak-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">Motif Kain</label>
                 <AloraSelect
+                  id="permak-motif"
                   aria-label="Motif Kain Cadangan Permak"
                   value={motifId}
                   onChange={(e) => setMotifId(e.target.value)}
@@ -317,10 +318,11 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  <label htmlFor="permak-meters" className="mb-1 block text-xs font-semibold text-[#14171A]">
                     Panjang (Meter)
                   </label>
                   <NumericInput
+                    id="permak-meters" name="permakMeters"
                     value={meters}
                     onChange={setMeters}
                     allowDecimal
@@ -333,10 +335,11 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+                  <label htmlFor="permak-spk" className="mb-1 block text-xs font-semibold text-[#14171A]">
                     SPK (Opsional)
                   </label>
                   <AloraSelect
+                    id="permak-spk"
                     aria-label="SPK Opsional Cadangan Permak"
                     value={spkId}
                     onChange={(e) => setSpkId(e.target.value)}
@@ -347,9 +350,9 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan</label>
+                <label htmlFor="permak-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan</label>
                 <input
-                  type="text"
+                  id="permak-notes" name="permakNotes" type="text" autoComplete="off"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Potongan sisa gelar..."

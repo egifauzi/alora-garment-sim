@@ -57,8 +57,10 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
           </label>
           <input
             id={`${idPrefix}-code`}
+            name="fabricTypeCode"
             data-alora-new-type-code="true"
             type="text"
+            autoComplete="off"
             aria-required="true"
             value={code}
             onChange={(e) => {
@@ -79,7 +81,9 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
           </label>
           <input
             id={`${idPrefix}-name`}
+            name="fabricTypeName"
             type="text"
+            autoComplete="off"
             aria-required="true"
             value={name}
             onChange={(e) => {
@@ -101,7 +105,9 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
         </label>
         <input
           id={`${idPrefix}-desc`}
+          name="fabricTypeDescription"
           type="text"
+          autoComplete="off"
           value={desc}
           onChange={(e) => {
             setFormError(null);
@@ -144,6 +150,8 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
   onChangeRollYards,
   totalYards,
 }) => {
+  const rollIdPrefix = useId();
+
   return (
     <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -169,15 +177,19 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {rollYards.map((yd, idx) => {
           const rollNo = resolution.startRollNumber + idx;
+          const rollInputId = `${rollIdPrefix}-roll-yard-${idx}`;
           return (
             <div
               key={idx}
               className="rounded-xl border border-alora-border bg-white p-2.5"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-bold tabular-nums text-[#334155]">
+                <label
+                  htmlFor={rollInputId}
+                  className="text-xs font-bold tabular-nums text-[#334155]"
+                >
                   {padRollNum(rollNo)}
-                </span>
+                </label>
                 {rollYards.length > 1 ? (
                   <button
                     type="button"
@@ -193,6 +205,8 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
               </div>
               <div className="mt-1.5">
                 <NumericInput
+                  id={rollInputId}
+                  name={`rollYard-${idx}`}
                   allowEmpty
                   allowDecimal
                   step={0.5}

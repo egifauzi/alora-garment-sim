@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { FabricMotif } from '../../types';
 import { formatQty } from '../../utils/formatters';
@@ -50,6 +50,7 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
   onChangeTargetRolls,
   onRemoveRow,
 }) => {
+  const rowId = useId();
   const stat = motifStockStats.get(row.motifId);
   const selectedMotif = activeMotifs.find((m) => m.id === row.motifId);
   const overStock = stat && row.targetRolls > stat.inStockRolls;
@@ -79,7 +80,7 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
   return (
     <div className="grid grid-cols-1 items-center gap-3 rounded-xl border border-alora-border bg-white p-3 md:grid-cols-12">
       <div className="md:col-span-5">
-        <label className="mb-1 block text-xs font-semibold text-[#334155] md:hidden">
+        <label htmlFor={`spk-row-motif-${rowId}`} className="mb-1 block text-xs font-semibold text-[#334155] md:hidden">
           Motif Kain
         </label>
         <div className="flex items-center gap-2.5">
@@ -90,6 +91,7 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
             size="md"
           />
           <AloraSelect
+            id={`spk-row-motif-${rowId}`}
             aria-label="Motif Kain"
             value={row.motifId}
             onChange={(e) => onChangeMotif(row.rowKey, e.target.value)}
@@ -123,7 +125,12 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
           Target Roll:
         </span>
         <div className="flex items-center gap-2">
+          <label htmlFor={`spk-row-target-${rowId}`} className="sr-only">
+            Target Roll untuk {selectedMotif?.motifCode ?? row.motifId}
+          </label>
           <NumericInput
+            id={`spk-row-target-${rowId}`}
+            name={`spkMotifTargetRolls_${row.rowKey}`}
             showStepper
             min={1}
             max={99}

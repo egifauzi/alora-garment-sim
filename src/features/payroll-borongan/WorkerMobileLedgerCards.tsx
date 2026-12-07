@@ -198,6 +198,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     <label htmlFor={`payroll-mobile-rate-${row.id}`} className="mb-1 block text-xs font-semibold text-[#334155]">Tarif Satuan (Rp)</label>
                     <NumericInput
                       id={`payroll-mobile-rate-${row.id}`}
+                      name="unitRateRp"
                       allowEmpty formatThousands min={0} ariaLabel="Tarif Satuan Rp"
                       value={draft.unitRateRp === '' || !Number.isFinite(Number(draft.unitRateRp)) ? null : Number(draft.unitRateRp)}
                       onChange={(next) => onChangeDraft({ ...draft, unitRateRp: String(next) })}
@@ -206,8 +207,10 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#334155]">Koreksi (+/- Rp)</label>
+                    <label htmlFor={`payroll-mobile-adj-${row.id}`} className="mb-1 block text-xs font-semibold text-[#334155]">Koreksi (+/- Rp)</label>
                     <NumericInput
+                      id={`payroll-mobile-adj-${row.id}`}
+                      name="adjustmentRp"
                       allowEmpty allowNegative formatThousands showSignToggle ariaLabel="Koreksi Upah Rp"
                       value={draft.adjustmentRp === '' || !Number.isFinite(Number(draft.adjustmentRp)) ? null : Number(draft.adjustmentRp)}
                       onChange={(next) => onChangeDraft({ ...draft, adjustmentRp: String(next) })}
@@ -233,14 +236,22 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                     </button>
                   ))}
                 </div>
-                <input
-                  type="text"
-                  aria-label="Catatan penyesuaian"
-                  value={draft.adjustmentNote}
-                  onChange={(e) => onChangeDraft({ ...draft, adjustmentNote: e.target.value })}
-                  placeholder="Catatan penyesuaian singkat"
-                  className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs"
-                />
+                <div>
+                  <label htmlFor={`payroll-mobile-note-${row.id}`} className="sr-only">
+                    Catatan penyesuaian
+                  </label>
+                  <input
+                    id={`payroll-mobile-note-${row.id}`}
+                    name="adjustmentNote"
+                    type="text"
+                    autoComplete="off"
+                    aria-label="Catatan penyesuaian"
+                    value={draft.adjustmentNote}
+                    onChange={(e) => onChangeDraft({ ...draft, adjustmentNote: e.target.value })}
+                    placeholder="Catatan penyesuaian singkat"
+                    className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs"
+                  />
+                </div>
                 <div className="flex gap-2">
                   <button
                     type="button"

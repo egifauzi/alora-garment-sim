@@ -156,6 +156,7 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
               </label>
               <NumericInput
                 id="roll-correction-price"
+                name="newPricePerYardRp"
                 formatThousands min={1} allowEmpty
                 value={newPriceRp}
                 onChange={(next) => { setErrorMsg(null); setNewPriceRp(next); }}
@@ -172,7 +173,9 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
               </label>
               <input
                 id="roll-correction-reason"
+                name="correctionReason"
                 type="text"
+                autoComplete="off"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="cth: Revisi nota supplier / salah ketik faktur awal"

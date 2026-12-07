@@ -186,16 +186,16 @@ export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBanner
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3">
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">% Pengurangan Kesalahan Penjahit</label>
-            <NumericInput value={tailorFaultPct} onChange={setTailorFaultPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Kesalahan Penjahit" inputClassName="rounded-xl text-xs font-bold" />
+            <label htmlFor="payroll-gradeb-tailor-fault" className="mb-1 block text-xs font-semibold text-[#14171A]">% Pengurangan Kesalahan Penjahit</label>
+            <NumericInput id="payroll-gradeb-tailor-fault" name="gradeBTailorFaultReductionPct" value={tailorFaultPct} onChange={setTailorFaultPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Kesalahan Penjahit" inputClassName="rounded-xl text-xs font-bold" />
           </div>
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3">
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">% Grade B Habis Bahan / Non-Penjahit</label>
-            <NumericInput value={nonFaultPct} onChange={setNonFaultPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Non-Penjahit" inputClassName="rounded-xl text-xs font-bold" />
+            <label htmlFor="payroll-gradeb-non-fault" className="mb-1 block text-xs font-semibold text-[#14171A]">% Grade B Habis Bahan / Non-Penjahit</label>
+            <NumericInput id="payroll-gradeb-non-fault" name="gradeBNonFaultReductionPct" value={nonFaultPct} onChange={setNonFaultPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Non-Penjahit" inputClassName="rounded-xl text-xs font-bold" />
           </div>
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3">
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">% Grade B Operator Kancing</label>
-            <NumericInput value={buttonPct} onChange={setButtonPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Operator Kancing" inputClassName="rounded-xl text-xs font-bold" />
+            <label htmlFor="payroll-gradeb-button" className="mb-1 block text-xs font-semibold text-[#14171A]">% Grade B Operator Kancing</label>
+            <NumericInput id="payroll-gradeb-button" name="gradeBButtonReductionPct" value={buttonPct} onChange={setButtonPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Operator Kancing" inputClassName="rounded-xl text-xs font-bold" />
           </div>
         </div>
       </form>

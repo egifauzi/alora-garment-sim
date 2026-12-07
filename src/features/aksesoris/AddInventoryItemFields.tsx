@@ -102,7 +102,9 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           </label>
           <input
             id="inv-sku-code"
+            name="skuCode"
             type="text"
+            autoComplete="off"
             value={skuCode}
             onChange={(e) => onChangeSkuCode(e.target.value.toUpperCase())}
             placeholder="ACC-BNG-01"
@@ -110,10 +112,14 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label
+            htmlFor="inv-item-category"
+            className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+          >
             Kategori
           </label>
           <AloraSelect
+            id="inv-item-category"
             value={category}
             onChange={(e) => onChangeCategory(e.target.value as InventoryCategory)}
             aria-label="Kategori Barang"
@@ -132,7 +138,9 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
         </label>
         <input
           id="inv-item-name"
+          name="inventoryItemName"
           type="text"
+          autoComplete="off"
           value={itemName}
           onChange={(e) => onChangeItemName(e.target.value)}
           placeholder="Contoh: Woven Label Alora Garment"
@@ -142,11 +150,17 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label
+            htmlFor="inv-item-unit"
+            className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+          >
             Satuan Hitung
           </label>
           <input
+            id="inv-item-unit"
+            name="inventoryUnit"
             type="text"
+            autoComplete="off"
             value={unit}
             onChange={(e) => onChangeUnit(e.target.value)}
             placeholder="pcs / cones / set"
@@ -154,10 +168,15 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label
+            htmlFor="inv-min-stock"
+            className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+          >
             Batas Stok Minimum
           </label>
           <NumericInput
+            id="inv-min-stock"
+            name="minStock"
             min={0}
             ariaLabel="Batas Stok Minimum"
             value={minStock}
@@ -166,10 +185,15 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          <label
+            htmlFor="inv-unit-price"
+            className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+          >
             Harga Beli / Satuan (Rp)
           </label>
           <NumericInput
+            id="inv-unit-price"
+            name="unitPriceRp"
             min={0}
             formatThousands
             placeholder="0"

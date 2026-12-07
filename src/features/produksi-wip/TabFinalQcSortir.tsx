@@ -238,18 +238,18 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-alora-success-border bg-alora-success-soft p-3.5">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="block text-xs font-bold text-alora-success-ink">Lolos Grade A (Pcs)</label>
+                  <label htmlFor="final-qc-grade-a" className="block text-xs font-bold text-alora-success-ink">Lolos Grade A (Pcs)</label>
                   {canWrite && uninspectedCap > 0 && (
                     <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft">
                       Isi Sisa ({uninspectedCap})
                     </button>
                   )}
                 </div>
-                <NumericInput value={passedGradeAPcs} onChange={(v) => patchDraft({ passedGradeAPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Lolos Grade A (Pcs)" inputClassName="rounded-xl border-alora-success-border font-bold text-[#14171A]" />
+                <NumericInput id="final-qc-grade-a" name="passedGradeAPcs" value={passedGradeAPcs} onChange={(v) => patchDraft({ passedGradeAPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Lolos Grade A (Pcs)" inputClassName="rounded-xl border-alora-success-border font-bold text-[#14171A]" />
               </div>
               <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5">
-                <label className="mb-1 block text-xs font-bold text-[#14171A]">Rework Jahitan (0m)</label>
-                <NumericInput value={reworkSeamPcs} onChange={(v) => patchDraft({ reworkSeamPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Rework Jahitan (Pcs)" inputClassName="rounded-xl font-bold text-[#14171A]" />
+                <label htmlFor="final-qc-rework-seam" className="mb-1 block text-xs font-bold text-[#14171A]">Rework Jahitan (0m)</label>
+                <NumericInput id="final-qc-rework-seam" name="reworkSeamPcs" value={reworkSeamPcs} onChange={(v) => patchDraft({ reworkSeamPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Rework Jahitan (Pcs)" inputClassName="rounded-xl font-bold text-[#14171A]" />
               </div>
             </div>
 
@@ -266,7 +266,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
             <div>
               <label htmlFor="final-qc-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan QC (Opsional)</label>
-              <input id="final-qc-notes" type="text" autoComplete="off" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
+              <input id="final-qc-notes" name="qcNotes" type="text" autoComplete="off" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
             </div>
 
             {inlineSavedSummary && (

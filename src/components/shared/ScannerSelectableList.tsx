@@ -1,4 +1,4 @@
-import React, { useMemo, useReducer } from 'react';
+import React, { useId, useMemo, useReducer } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { ListLoadMoreBar } from './ListLoadMoreBar';
@@ -61,6 +61,7 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
   onSelect,
   onToggle,
 }) => {
+  const searchInputId = useId();
   const [state, dispatch] = useReducer(reduceScannerListState, {
     query: initialQuery,
     visibleLimit: SCANNER_LIST_PAGE_STEP,
@@ -117,11 +118,16 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
 
       <div className="border-b border-alora-border/80 bg-white px-3 py-2">
         <div className="relative">
+          <label htmlFor={searchInputId} className="sr-only">
+            Cari dari daftar kode atau motif
+          </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-alora-passive"
             aria-hidden="true"
           />
           <input
+            id={searchInputId}
+            name="scannerListSearch"
             type="text"
             value={state.query}
             onChange={(e) => dispatch({ type: 'query', query: e.target.value })}

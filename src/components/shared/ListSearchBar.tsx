@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Search, X } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 
 export interface ListSearchBarProps {
+  id?: string;
+  name?: string;
   value: string;
   onChange: (nextValue: string) => void;
   placeholder?: string;
@@ -17,6 +19,8 @@ export interface ListSearchBarProps {
 }
 
 export const ListSearchBar: React.FC<ListSearchBarProps> = ({
+  id,
+  name,
   value,
   onChange,
   placeholder = 'Cari kode, nama, atau keterangan...',
@@ -29,6 +33,9 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
   unframed = false,
   className = '',
 }) => {
+  const uid = useId();
+  const resolvedId = id ?? `alora-search-${uid}`;
+  const resolvedName = name ?? id ?? `alora_search_${uid}`;
   const resolvedAriaLabel = ariaLabel ?? placeholder ?? 'Cari data';
   const unitSuffix = unitLabel ? ` ${unitLabel}` : '';
   const isFiltered =
@@ -51,12 +58,17 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
 
   const searchField = (
     <div className="relative min-w-0 flex-1">
+      <label htmlFor={resolvedId} className="sr-only">
+        {resolvedAriaLabel}
+      </label>
       <Search
         className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-alora-passive"
         aria-hidden="true"
       />
       <input
         type="search"
+        id={resolvedId}
+        name={resolvedName}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

@@ -148,7 +148,9 @@ export const PengaturanPage: React.FC = () => {
                 </label>
                 <input
                   id="alora-company-name"
+                  name="companyName"
                   type="text"
+                  autoComplete="organization"
                   aria-required="true"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -161,8 +163,10 @@ export const PengaturanPage: React.FC = () => {
                 </label>
                 <input
                   id="alora-company-phone"
+                  name="companyPhone"
                   type="tel"
                   inputMode="tel"
+                  autoComplete="tel"
                   aria-required="true"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -177,7 +181,9 @@ export const PengaturanPage: React.FC = () => {
               </label>
               <input
                 id="alora-company-address"
+                name="companyAddress"
                 type="text"
+                autoComplete="street-address"
                 aria-required="true"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}

@@ -134,8 +134,9 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT Tujuan</label>
+            <label htmlFor="oper-target-worker" className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT Tujuan</label>
             <AloraSelect
+              id="oper-target-worker"
               aria-label="Penjahit atau CMT Tujuan"
               value={targetWorkerId}
               onChange={(e) => setTargetWorkerId(e.target.value)}
@@ -154,8 +155,10 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Dioper (Pcs)</label>
+            <label htmlFor="oper-transfer-pcs" className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Dioper (Pcs)</label>
             <NumericInput
+              id="oper-transfer-pcs"
+              name="transferPcs"
               value={transferPcs}
               onChange={setTransferPcs}
               min={1}
@@ -169,9 +172,12 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Alasan Oper</label>
+            <label htmlFor="oper-transfer-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Alasan Oper</label>
             <input
+              id="oper-transfer-notes"
+              name="transferNotes"
               type="text"
+              autoComplete="off"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"

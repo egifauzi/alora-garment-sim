@@ -158,6 +158,10 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                       const totalYards = grp.rolls.reduce((s, r) => s + r.yardInitial, 0);
                       const arrivalDateLabel = formatDateWib(grp.rolls[0].receivedAt);
                       const rawVal = priceInputs[grp.key] ?? '';
+                      const priceInputId =
+                        idx === 0
+                          ? 'alora-first-pending-roll-price-input'
+                          : `alora-pending-roll-price-${idx}`;
                       return (
                         <div key={grp.key} className="flex flex-col gap-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex min-w-0 items-center gap-2.5">
@@ -170,8 +174,12 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                             </div>
                           </div>
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label htmlFor={priceInputId} className="sr-only">
+                              {`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
+                            </label>
                             <NumericInput
-                              id={idx === 0 ? 'alora-first-pending-roll-price-input' : undefined}
+                              id={priceInputId}
+                              name={`pendingRollPrice_${idx}`}
                               value={rawVal === '' ? null : Number(rawVal)}
                               allowEmpty formatThousands min={1} placeholder="Harga / Yard (Rp)"
                               ariaLabel={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}

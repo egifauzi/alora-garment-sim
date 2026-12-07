@@ -202,6 +202,7 @@ export const PayrollBoronganPage: React.FC = () => {
                 </label>
                 <input
                   id="payroll-from-date"
+                  name="payrollFromDate"
                   type="date"
                   value={fromDate}
                   onChange={(e) => { setFromDate(e.target.value); setFromDateEdited(true); setDateRangeCustomized(true); }}
@@ -212,6 +213,7 @@ export const PayrollBoronganPage: React.FC = () => {
                 <label htmlFor="payroll-to-date" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Sampai Tanggal (WIB)</label>
                 <input
                   id="payroll-to-date"
+                  name="payrollToDate"
                   type="date"
                   value={toDate}
                   onChange={(e) => { setToDate(e.target.value); setDateRangeCustomized(true); }}
@@ -226,8 +228,10 @@ export const PayrollBoronganPage: React.FC = () => {
               <button type="button" onClick={() => applyQuickRange('month')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">Bulan Ini</button>
             </div>
 
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">
+            <label htmlFor="payroll-include-paid" className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">
               <input
+                id="payroll-include-paid"
+                name="includePaid"
                 type="checkbox"
                 checked={includePaid}
                 onChange={(e) => {
@@ -298,8 +302,12 @@ export const PayrollBoronganPage: React.FC = () => {
         )}
 
         <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <label htmlFor="payroll-run-notes" className="sr-only">Catatan pembayaran borongan</label>
           <input
+            id="payroll-run-notes"
+            name="runNotes"
             type="text"
+            autoComplete="off"
             aria-label="Catatan pembayaran borongan"
             value={runNotes}
             onChange={(e) => setRunNotes(e.target.value)}

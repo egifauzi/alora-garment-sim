@@ -185,8 +185,9 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {SIZES.map((sz) => (
                           <div key={sz} className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
-                            <label className="w-10 shrink-0 text-xs font-bold text-[#334155]">{sz}</label>
+                            <label htmlFor={`cut-mobile-${sm.id}-${sz}`} className="w-10 shrink-0 text-xs font-bold text-[#334155]">{sz}</label>
                             <NumericInput
+                              id={`cut-mobile-${sm.id}-${sz}`} name={`cutMobile_${sm.id}_${sz}`}
                               value={draft.sizes[sz] ?? 0}
                               onChange={(v) => updateSizeQty(sm.id, sz, v)}
                               min={0}
@@ -201,8 +202,9 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
                       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
                         <div className="flex-1 space-y-1">
-                          <label className="block text-xs font-semibold text-[#14171A]">+ Sisa Permak (m)</label>
+                          <label htmlFor={`cut-mobile-permak-${sm.id}`} className="block text-xs font-semibold text-[#14171A]">+ Sisa Permak (m)</label>
                           <NumericInput
+                            id={`cut-mobile-permak-${sm.id}`} name={`cutMobilePermak_${sm.id}`}
                             value={draft.permakMetersAdded}
                             onChange={(v) => updatePermakMeters(sm.id, v)}
                             allowDecimal
@@ -280,15 +282,19 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                       {SIZES.map((sz) => (
                         <td key={sz} className={canWrite ? 'px-1.5 py-2.5 text-center' : 'px-2 py-2.5 text-center font-semibold tabular-nums text-[#14171A]'}>
                           {canWrite ? (
-                            <NumericInput
-                              value={draft.sizes[sz] ?? 0}
-                              onChange={(v) => updateSizeQty(sm.id, sz, v)}
-                              min={0}
-                              align="right"
-                              ariaLabel={`Qty potong ukuran ${sz}`}
-                              className="mx-auto w-16"
-                              inputClassName="sm:min-h-9 px-2 py-1.5 text-xs font-bold text-[#14171A]"
-                            />
+                            <>
+                              <label htmlFor={`cut-desktop-${sm.id}-${sz}`} className="sr-only">Qty potong ukuran {sz}</label>
+                              <NumericInput
+                                id={`cut-desktop-${sm.id}-${sz}`} name={`cutDesktop_${sm.id}_${sz}`}
+                                value={draft.sizes[sz] ?? 0}
+                                onChange={(v) => updateSizeQty(sm.id, sz, v)}
+                                min={0}
+                                align="right"
+                                ariaLabel={`Qty potong ukuran ${sz}`}
+                                className="mx-auto w-16"
+                                inputClassName="sm:min-h-9 px-2 py-1.5 text-xs font-bold text-[#14171A]"
+                              />
+                            </>
                           ) : (
                             sm.sizeCutBreakdown[sz] ?? 0
                           )}
@@ -301,7 +307,9 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                       )}
                       {canWrite && (
                         <td className="px-4 py-2.5 text-right">
+                          <label htmlFor={`cut-desktop-permak-${sm.id}`} className="sr-only">Sisa Permak (m)</label>
                           <NumericInput
+                            id={`cut-desktop-permak-${sm.id}`} name={`cutDesktopPermak_${sm.id}`}
                             value={draft.permakMetersAdded}
                             onChange={(v) => updatePermakMeters(sm.id, v)}
                             allowDecimal

@@ -101,6 +101,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
   const renderRoleSelect = (u: UserProfile, isSelfOwner: boolean, id?: string, bold = false) => (
     <AloraSelect
       id={id}
+      name={`role_${u.id}`}
       aria-label={`Jabatan utama ${u.fullName}`}
       disabled={isSelfOwner}
       value={u.role}

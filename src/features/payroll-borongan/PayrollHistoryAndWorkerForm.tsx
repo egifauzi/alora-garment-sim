@@ -96,7 +96,9 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           </label>
           <input
             id="alora-quick-worker-code"
+            name="workerCode"
             type="text"
+            autoComplete="off"
             required
             placeholder="JHT-004"
             value={workerCode}
@@ -113,7 +115,9 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           </label>
           <input
             id="alora-quick-worker-name"
+            name="workerName"
             type="text"
+            autoComplete="off"
             required
             placeholder="Nama penjahit atau CMT"
             value={workerName}
@@ -122,10 +126,12 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-quick-worker-type" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Kategori Pekerja
           </label>
           <AloraSelect
+            id="alora-quick-worker-type"
+            name="workerType"
             value={workerType}
             onChange={(e) => {
               const nextType = e.target.value as WorkerType;
@@ -148,7 +154,9 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           </label>
           <input
             id="alora-quick-worker-group"
+            name="mandorGroup"
             type="text"
+            autoComplete="off"
             value={mandorGroup}
             onChange={(e) => setMandorGroup(e.target.value)}
             className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"

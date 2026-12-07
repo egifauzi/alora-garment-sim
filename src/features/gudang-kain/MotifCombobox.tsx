@@ -15,6 +15,8 @@ import {
 } from './motifComboboxHelper';
 
 export interface MotifComboboxProps {
+  id?: string;
+  name?: string;
   fabricTypes: FabricType[];
   fabricMotifs: FabricMotif[];
   fabricRolls: FabricRoll[];
@@ -28,11 +30,13 @@ export interface MotifComboboxProps {
 }
 
 export const MotifCombobox: React.FC<MotifComboboxProps> = ({
+  id, name,
   fabricTypes, fabricMotifs, fabricRolls, selectedFabricTypeId,
   value, colorVariant, isContinuingActive = false, defaultOpen = false,
   onChangeValue, onSelectExisting,
 }) => {
-  const inputId = useId();
+  const autoInputId = useId();
+  const resolvedId = id ?? autoInputId;
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -263,7 +267,8 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
         ) : null}
         <input
           ref={inputRef}
-          id={inputId}
+          id={resolvedId}
+          name={name ?? resolvedId}
           type="text"
           role="combobox"
           aria-expanded={open}

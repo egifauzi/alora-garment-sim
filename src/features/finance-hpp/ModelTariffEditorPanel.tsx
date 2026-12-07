@@ -85,6 +85,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <label htmlFor="alora-tariff-model-code" className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
           <input
             id="alora-tariff-model-code"
+            name="modelCode"
             type="text"
             autoComplete="off"
             aria-required="true"
@@ -101,6 +102,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <label htmlFor="alora-tariff-model-name" className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model</label>
           <input
             id="alora-tariff-model-name"
+            name="modelName"
             type="text"
             autoComplete="off"
             aria-required="true"
@@ -117,6 +119,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <label htmlFor="alora-tariff-model-category" className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori Bahan</label>
           <input
             id="alora-tariff-model-category"
+            name="category"
             type="text"
             autoComplete="off"
             value={draft.category}
@@ -125,10 +128,12 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-closure-type" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Tipe Bukaan
           </label>
           <AloraSelect
+            id="alora-tariff-closure-type"
+            name="closureType"
             value={draft.closureType}
             onChange={(e) => {
               const nextClosure = e.target.value as ClosureType;
@@ -148,10 +153,12 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           </AloraSelect>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-titik-kancing" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Titik Kancing / Baju
           </label>
           <NumericInput
+            id="alora-tariff-titik-kancing"
+            name="titikKancing"
             showStepper
             min={draft.closureType === 'button' ? 1 : 0}
             max={30}
@@ -170,10 +177,12 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-selling-price" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Harga Jual / Pcs (Rp)
           </label>
           <NumericInput
+            id="alora-tariff-selling-price"
+            name="sellingPriceEstimateRp"
             formatThousands
             min={0}
             ariaLabel="Harga Jual per Pcs Rp"
@@ -191,6 +200,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           </label>
           <NumericInput
             id="alora-tariff-sewing-rate"
+            name="sewingRateRp"
             formatThousands
             min={0}
             ariaLabel="Jahit Internal per Pcs Rp"
@@ -200,10 +210,12 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-cmt-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
             CMT Maklon / Pcs (Rp)
           </label>
           <NumericInput
+            id="alora-tariff-cmt-rate"
+            name="cmtRateRp"
             formatThousands
             min={0}
             ariaLabel="CMT Maklon per Pcs Rp"
@@ -213,10 +225,12 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-lubang-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Lubang Kancing / Titik (Rp)
           </label>
           <NumericInput
+            id="alora-tariff-lubang-rate"
+            name="lubangRatePerTitikRp"
             formatThousands
             min={0}
             ariaLabel="Lubang Kancing per Titik Rp"
@@ -226,10 +240,12 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#14171A]">
+          <label htmlFor="alora-tariff-pasang-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Pasang Kancing / Titik (Rp)
           </label>
           <NumericInput
+            id="alora-tariff-pasang-rate"
+            name="pasangRatePerTitikRp"
             formatThousands
             min={0}
             ariaLabel="Pasang Kancing per Titik Rp"
@@ -255,6 +271,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <input
               id={cutoffInputId}
+              name="effectiveFromDate"
               type="date"
               aria-describedby={cutoffHintId}
               value={draft.effectiveFromDate ?? ''}

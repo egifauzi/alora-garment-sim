@@ -208,6 +208,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 ref={codeInputRef}
                 type="text"
                 autoComplete="off"
+                name="modelCode"
                 aria-required="true"
                 disabled={!canWrite}
                 value={modelCode}
@@ -225,6 +226,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                 id="physical-model-category"
                 type="text"
                 autoComplete="off"
+                name="modelCategory"
                 disabled={!canWrite}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -241,6 +243,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               ref={nameInputRef}
               type="text"
               autoComplete="off"
+              name="modelName"
               aria-required="true"
               disabled={!canWrite}
               value={modelName}
@@ -254,8 +257,8 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Tipe Bukaan</label>
-            <div className="grid grid-cols-3 gap-2">
+            <div id="physical-model-closure-group" className="mb-1 block text-xs font-semibold text-[#14171A]">Tipe Bukaan</div>
+            <div role="group" aria-labelledby="physical-model-closure-group" className="grid grid-cols-3 gap-2">
               {CLOSURE_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -275,9 +278,11 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing per Baju</label>
+            <label htmlFor="physical-model-titik-kancing" className="mb-1 block text-xs font-semibold text-[#14171A]">Titik Kancing per Baju</label>
             <div className="flex flex-wrap items-center gap-3">
               <NumericInput
+                id="physical-model-titik-kancing"
+                name="titikKancing"
                 showStepper
                 min={closureType === 'button' ? 1 : 0}
                 max={30}
@@ -304,10 +309,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
+                <label htmlFor="physical-model-photo" className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
                   <ImagePlus className="h-3.5 w-3.5" />
                   <span>{compressing ? 'Mengompresi...' : 'Upload Foto Sampel'}</span>
-                  <input type="file" accept="image/*" disabled={!canWrite || compressing} onChange={handlePhotoChange} className="hidden" />
+                  <input id="physical-model-photo" name="samplePhoto" type="file" accept="image/*" disabled={!canWrite || compressing} onChange={handlePhotoChange} className="hidden" />
                 </label>
                 {samplePhotoUrl && canWrite && (
                   <button

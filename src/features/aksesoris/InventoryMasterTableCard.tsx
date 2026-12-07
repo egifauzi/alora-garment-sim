@@ -107,8 +107,13 @@ export const InventoryMasterTableCard: React.FC<
               <option value="sparepart">Sparepart Mesin</option>
             </AloraSelect>
 
-            <label className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]">
+            <label
+              htmlFor="inv-filter-critical-only"
+              className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+            >
               <input
+                id="inv-filter-critical-only"
+                name="criticalOnly"
                 type="checkbox"
                 checked={criticalOnly}
                 onChange={(e) => onChangeCriticalOnly(e.target.checked)}

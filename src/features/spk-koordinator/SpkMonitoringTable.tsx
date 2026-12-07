@@ -157,21 +157,25 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
         totalCount={allRows.length}
         unitLabel="SPK"
         filterSlot={
-          <AloraSelect
-            aria-label="Filter status SPK"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | SpkStatus)}
-            className="w-full min-w-0 font-semibold sm:w-48"
-          >
-            <option value="all">Semua Status</option>
-            <option value="planned">Rencana</option>
-            <option value="cutting">Proses Cutting</option>
-            <option value="ditunda_kain_cacat">Ditunda (Kain Cacat)</option>
-            <option value="in_progress">Berjalan</option>
-            <option value="partial_warehouse">Sebagian Gudang</option>
-            <option value="completed">Selesai</option>
-            <option value="cancelled">Batal</option>
-          </AloraSelect>
+          <>
+            <label htmlFor="spk-monitoring-status-filter" className="sr-only">Filter status SPK</label>
+            <AloraSelect
+              id="spk-monitoring-status-filter"
+              aria-label="Filter status SPK"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | SpkStatus)}
+              className="w-full min-w-0 font-semibold sm:w-48"
+            >
+              <option value="all">Semua Status</option>
+              <option value="planned">Rencana</option>
+              <option value="cutting">Proses Cutting</option>
+              <option value="ditunda_kain_cacat">Ditunda (Kain Cacat)</option>
+              <option value="in_progress">Berjalan</option>
+              <option value="partial_warehouse">Sebagian Gudang</option>
+              <option value="completed">Selesai</option>
+              <option value="cancelled">Batal</option>
+            </AloraSelect>
+          </>
         }
       />
 
