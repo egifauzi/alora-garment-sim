@@ -1,5 +1,8 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { SpkKoordinatorPage } from '../../features/spk-koordinator/SpkKoordinatorPage';
 import { applyReceiveFabricRolls, applyScanInFabricRolls, applyScanOutRollsToSpk } from '../../store/fabricActions';
 import { applySubmitGelarBatchInspection } from '../../store/gelarDefectActions';
 import { applyInventoryTransaction, computeMinStockAlerts } from '../../store/inventoryActions';
@@ -16,6 +19,7 @@ import {
   applyUpdateSpkMotifTargetRolls,
 } from '../../store/spkMotifEditActions';
 import type { AloraDataset } from '../../store/storeTypes';
+import { AloraStoreProvider } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import {
   formatDateTimeSecondsWib,
@@ -233,5 +237,91 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
       spkId: spkSrc.spk.id, items: [{ rollId: grn.rolls[4].id, disposition: 'return_to_rack' }],
     }).ok).toBe(false);
     assertZeroDrift(state);
+  });
+
+  it('enforces Regressions (2), (4) canonical 3-roll flow, Owner read-only SPK UI, and (14) identical Mermaid flowchart', async () => {
+    let state = createInitialAloraState();
+    const koord = state.users.find((u) => u.role === 'koordinator_produksi')!;
+    const gudang = state.users.find((u) => u.role === 'admin_gudang')!;
+    const produksi = state.users.find((u) => u.role === 'admin_produksi')!;
+    const owner = state.users.find((u) => u.role === 'owner')!;
+
+    const grn = applyReceiveFabricRolls(state, gudang, {
+      fabricTypeId: state.fabricTypes[0].id, motifName: 'Tenun Garut', colorVariant: 'Olive',
+      supplierName: 'CV Tenun Nusantara', rackLocation: 'RAK-T1', rollCount: 4, yardPerRoll: 110, pricePerYardRp: 26_000,
+    }).data!;
+    state = applyScanInFabricRolls(grn.next, gudang, grn.rolls.map((r) => r.qrCode), 'RAK-T1').data!.next;
+
+    const created = applyCreateMultiMotifSpk(state, koord, {
+      modelId: 'mdl-melisa',
+      motifs: [{ motifId: grn.motif.id, targetRolls: 3 }, { motifId: 'mtf-polka-navy', targetRolls: 1 }],
+    }).data!;
+    state = created.next;
+    const spkId = created.spk.id;
+    const [smMain, smExtra] = state.spkMotifs.filter((m) => m.spkId === spkId);
+
+    // Non-Koordinator roles (including Owner) blocked from all SPK edit/cancel actions
+    for (const nonKoordRole of ['owner', 'admin_finance', 'admin_gudang', 'admin_produksi', 'admin_inventory'] as UserRole[]) {
+      const actor = state.users.find((u) => u.role === nonKoordRole)!;
+      expect(applyAddMotifToSpk(state, actor, { spkId, motifId: 'mtf-floral-sage', targetRolls: 1 }).ok).toBe(false);
+      expect(applyUpdateSpkMotifTargetRolls(state, actor, { spkId, spkMotifId: smMain.id, targetRolls: 4 }).ok).toBe(false);
+      expect(applyRemoveMotifFromSpk(state, actor, { spkId, spkMotifId: smExtra.id }).ok).toBe(false);
+      expect(applyCancelSpk(state, actor, { spkId, cancelReason: 'Uji blokir' }).ok).toBe(false);
+    }
+
+    // Owner read-only UI on SpkKoordinatorPage: zero SPK edit/remove/cancel buttons
+    const prevWin = globalThis.window;
+    const mem = new Map<string, string>([['alora_garment_sim_v1', JSON.stringify(state)], ['alora_garment_user_v1', owner.id]]);
+    Object.defineProperty(globalThis, 'window', {
+      value: { localStorage: { get length() { return mem.size; }, key: () => null, getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear() } },
+      configurable: true, writable: true,
+    });
+    const ownerSpkHtml = renderToStaticMarkup(React.createElement(AloraStoreProvider, null, React.createElement(SpkKoordinatorPage)));
+    Object.defineProperty(globalThis, 'window', { value: prevWin, configurable: true, writable: true });
+    expect(ownerSpkHtml).not.toContain('+ Tambah Motif');
+    expect(ownerSpkHtml).not.toContain('Hapus Motif');
+    expect(ownerSpkHtml).not.toContain('Batalkan SPK');
+
+    // Canonical (4): 3 rolls -> 1 defective + 2 return_to_rack ('Motif lain satu SPK cacat') -> Stage 2 'Ruang Produksi' -> replacement auto-resumes to 'cutting'
+    state = applyScanOutRollsToSpk(state, gudang, spkId, grn.rolls.slice(0, 3).map((r) => r.qrCode)).data!.next;
+    state = applySubmitGelarBatchInspection(state, produksi, {
+      spkId,
+      items: [
+        { rollId: grn.rolls[0].id, disposition: 'defective_return_supplier', defectReason: 'belang' },
+        { rollId: grn.rolls[1].id, disposition: 'return_to_rack', returnReason: 'Motif lain satu SPK cacat' },
+        { rollId: grn.rolls[2].id, disposition: 'return_to_rack', returnReason: 'Motif lain satu SPK cacat' },
+      ],
+    }).data!.next;
+    assertZeroDrift(state);
+    expect(state.spks.find((s) => s.id === spkId)?.status).toBe('ditunda_kain_cacat');
+
+    state = applyScanInFabricRolls(state, gudang, [grn.rolls[1].qrCode, grn.rolls[2].qrCode], 'RAK-T1', {
+      entryType: 'return_from_gelar', receivingLocation: 'Ruang Produksi',
+    }).data!.next;
+    assertZeroDrift(state);
+    for (const rId of [grn.rolls[1].id, grn.rolls[2].id]) {
+      const r = state.fabricRolls.find((x) => x.id === rId)!;
+      expect(r.status).toBe('in_stock');
+      expect(r.lastReceivingLocation).toBe('Ruang Produksi');
+      expect(r.rollHistory?.map((h) => h.action)).toEqual(['grn', 'scan_in_supplier', 'scan_out_spk', 'gelar_return_to_rack', 'scan_in_from_gelar']);
+    }
+
+    state = applyScanOutRollsToSpk(state, gudang, spkId, [grn.rolls[3].qrCode]).data!.next;
+    assertZeroDrift(state);
+    expect(state.spks.find((s) => s.id === spkId)?.status).toBe('cutting');
+
+    // (14) Flowchart exists and is byte-identical in both paths with valid Mermaid flowchart TD
+    const importBuiltin = async <T,>(spec: string): Promise<T> => (await import(/* @vite-ignore */ spec)) as T;
+    const fs = await importBuiltin<{ readFileSync(p: string, enc: 'utf8'): string; existsSync(p: string): boolean }>('node:fs');
+    const path = await importBuiltin<{ resolve(...s: string[]): string; dirname(p: string): string }>('node:path');
+    const url = await importBuiltin<{ fileURLToPath(u: string): string }>('node:url');
+    const repoDoc = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '../../../docs/FLOWCHART_CACAT_MEJA_GELAR.md');
+    const empireDoc = '/Users/egifawzi/AI_Things/Pamungkas/G_Rise_Alora_Empire/FLOWCHART_CACAT_MEJA_GELAR.md';
+    const docA = fs.readFileSync(repoDoc, 'utf8');
+    expect(docA).toContain('```mermaid\nflowchart TD');
+    expect(docA).not.toMatch(/<br\s*\/?>/i);
+    if (fs.existsSync(empireDoc)) {
+      expect(fs.readFileSync(empireDoc, 'utf8')).toBe(docA);
+    }
   });
 });

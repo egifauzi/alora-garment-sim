@@ -1,10 +1,19 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createInitialAloraState } from '../../data/seedIndex';
+import { PayrollPrintModal } from '../../features/payroll-borongan/PayrollPrintModal';
+import { isTailorFaultGradeBRow } from '../../features/payroll-borongan/WorkerMobileLedgerCards';
+import { QcInspectionHistoryTable } from '../../features/produksi-wip/QcQueueSidebar';
 import { applyAdminAndPayrollHelpers } from '../../store/adminAndPayrollActions';
 import { applyRecordQcInspection } from '../../store/qcAndSteamActions';
+import { applyAssignSewingWork } from '../../store/spkAndSewingActions';
 import type { AloraDataset } from '../../store/storeTypes';
-import { getEffectiveAllowedTabs } from '../../utils/formatters';
+import { AloraStoreProvider } from '../../store/useAloraStore';
+import { GRADE_B_REASON_LABELS, type GradeBReasonCode } from '../../types';
+import { getEffectiveAllowedTabs, toWibDateKey } from '../../utils/formatters';
 import { buildOperationalInsights } from '../operationalInsights';
+import { buildPayrollRangeSummary } from '../payrollEngine';
 import { calculateFactoryValuation } from '../valuationEngine';
 
 function assertZeroDrift(state: AloraDataset) {
@@ -173,5 +182,116 @@ describe('Stage 1 — Packages 3 & 4 Foundation (Grade B Auto % Reductions, Reje
       enablePayrollModule: true,
     });
     expect(ownerCardsAfter.some((c) => c.id === 'ins-potongan-reject-penjahit')).toBe(false);
+  });
+
+  it('enforces Regressions (6) & (8): zero Tarif Grade B field, rework 2-pass single wage row, all 4 Grade B reasons in QC/Payroll/Slip, and locked-period immutability', () => {
+    let state = createInitialAloraState();
+    const finance = state.users.find((u) => u.role === 'admin_finance')!;
+    const produksi = state.users.find((u) => u.role === 'admin_produksi')!;
+
+    // Zero 'Tarif Grade B' field on MasterModel
+    for (const m of state.models) {
+      expect(Object.keys(m).some((k) => /gradeb/i.test(k))).toBe(false);
+    }
+
+    // Assign 10 remaining cut pcs on spkm-002-mocha (mdl-lala zipper, 40 cut - 30 sew-003 = 10 pcs)
+    const freshSew = applyAssignSewingWork(state, produksi, {
+      spkMotifId: 'spkm-002-mocha',
+      workerId: 'wrk-ujang',
+      assignedPcs: 10,
+    });
+    expect(freshSew.ok).toBe(true);
+    state = freshSew.data!.next;
+    const sewId = freshSew.data!.assignment.id;
+
+    // Rework Pass #1: 4 reworkSeamPcs -> 0 wage rows!
+    const pass1 = applyRecordQcInspection(state, produksi, {
+      sewingAssignmentId: sewId,
+      passedGradeAPcs: 0,
+      reworkSeamPcs: 4,
+      reworkPanelPcs: 0,
+      permakMetersUsed: 0,
+      gradeBKainPcs: 0,
+      gradeBJahitPcs: 0,
+    });
+    expect(pass1.ok).toBe(true);
+    state = pass1.data!.next;
+    expect(state.pieceRateLedger.filter((r) => r.qcInspectionId === pass1.data!.qc.id)).toHaveLength(0);
+
+    // Rework Pass #2: those 4 reworked pcs finalized (2 Grade A + 2 Grade B 'rework') -> 1 Grade A row + 1 Grade B row (never paid twice!)
+    const pass2 = applyRecordQcInspection(state, produksi, {
+      sewingAssignmentId: sewId,
+      passedGradeAPcs: 2,
+      reworkSeamPcs: 0,
+      reworkPanelPcs: 0,
+      permakMetersUsed: 0,
+      gradeBKainPcs: 0,
+      gradeBJahitPcs: 2,
+      gradeBReason: 'rework',
+    });
+    expect(pass2.ok).toBe(true);
+    state = pass2.data!.next;
+    const pass2Rows = state.pieceRateLedger.filter((r) => r.qcInspectionId === pass2.data!.qc.id);
+    expect(pass2Rows).toHaveLength(2);
+    expect(pass2Rows.reduce((s, r) => s + r.qtyPcs, 0)).toBe(4);
+
+    // Record remaining 3 Grade B reasons ('habis_bahan', 'kesalahan_penjahit', 'cacat_kain_supplier') on remaining 6 pcs
+    for (const reason of ['habis_bahan', 'kesalahan_penjahit', 'cacat_kain_supplier'] as GradeBReasonCode[]) {
+      const res = applyRecordQcInspection(state, produksi, {
+        sewingAssignmentId: sewId,
+        passedGradeAPcs: 0,
+        reworkSeamPcs: 0,
+        reworkPanelPcs: 0,
+        permakMetersUsed: 0,
+        gradeBKainPcs: reason === 'kesalahan_penjahit' ? 0 : 2,
+        gradeBJahitPcs: reason === 'kesalahan_penjahit' ? 2 : 0,
+        gradeBReason: reason,
+      });
+      expect(res.ok).toBe(true);
+      state = res.data!.next;
+    }
+    assertZeroDrift(state);
+
+    // Verify all 4 reasons in QC history, highlight helper (ONLY 'kesalahan_penjahit' highlighted!), and A4 slip
+    const histHtml = renderToStaticMarkup(
+      React.createElement(QcInspectionHistoryTable, {
+        qcInspections: state.qcInspections, spks: state.spks, spkMotifs: state.spkMotifs,
+        models: state.models, fabricMotifs: state.fabricMotifs, sewingAssignments: state.sewingAssignments, workers: state.workers,
+      })
+    );
+    const today = toWibDateKey(new Date());
+    const summary = buildPayrollRangeSummary({
+      ledger: state.pieceRateLedger, workers: state.workers, fromDate: today, toDate: today,
+    });
+    const slipHtml = renderToStaticMarkup(
+      React.createElement(
+        AloraStoreProvider,
+        null,
+        React.createElement(PayrollPrintModal, {
+          open: true, mode: 'preview', documentCode: 'SLIP-4RSN', subtitle: '4 Alasan Grade B',
+          summary, companySettings: state.companySettings, spks: state.spks, models: state.models,
+          currentUser: finance, users: state.users, onClose: () => undefined,
+        })
+      )
+    );
+    for (const reason of ['habis_bahan', 'kesalahan_penjahit', 'cacat_kain_supplier', 'rework'] as GradeBReasonCode[]) {
+      const row = state.pieceRateLedger.find((r) => r.gradeBReason === reason)!;
+      expect(isTailorFaultGradeBRow(row)).toBe(reason === 'kesalahan_penjahit');
+      expect(histHtml).toContain(GRADE_B_REASON_LABELS[reason]);
+      expect(slipHtml).toContain(`Alasan Grade B: ${GRADE_B_REASON_LABELS[reason]}`);
+    }
+
+    // Lock payroll period -> Grade B row becomes immutable ('paid')
+    const targetGradeBRow = state.pieceRateLedger.find((r) => r.gradeBReason === 'kesalahan_penjahit')!;
+    const commitRes = applyAdminAndPayrollHelpers(state, finance, {
+      kind: 'commit_payroll', fromDate: today, toDate: today, notes: 'Kunci periode uji',
+    });
+    expect(commitRes.ok).toBe(true);
+    state = commitRes.data!.next;
+    expect(
+      applyAdminAndPayrollHelpers(state, finance, {
+        kind: 'adjust_ledger', rowId: targetGradeBRow.id, adjustmentRp: -1_000, adjustmentNote: 'Ubah setelah lunas',
+      }).ok
+    ).toBe(false);
   });
 });
