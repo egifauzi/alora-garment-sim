@@ -5,6 +5,7 @@ import {
   ALORA_EMBLEM_VIEWBOX,
   type AloraGradientStop,
 } from './aloraEmblemPaths';
+import { BRAND_WORDMARK_FONT_FAMILY } from './AloraPrintBrandLockup';
 
 export interface AloraLogoProps {
   variant?: 'navy' | 'light' | 'monochrome';
@@ -177,17 +178,15 @@ export const AloraLogo: React.FC<AloraLogoProps> = ({
             className={`font-editorial alora-brand-wordmark font-semibold uppercase ${dim.title} ${
               layout === 'stacked' ? 'pl-[0.20em]' : ''
             } ${wordmarkMain}`}
-            style={{
-              fontFamily:
-                'var(--font-brand-wordmark, "Cinzel", "Cormorant Garamond", Georgia, serif)',
-            }}
+            style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
           >
             ALORA
           </span>
           <span
-            className={`font-display mt-1 font-bold uppercase ${dim.sub} ${
+            className={`alora-brand-wordmark mt-1 font-semibold uppercase ${dim.sub} ${
               layout === 'stacked' ? 'pl-[0.28em]' : ''
             } ${wordmarkSub}`}
+            style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
           >
             GARMENT
           </span>

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Lock, LogOut, QrCode, Settings, ShieldCheck } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
+import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
 import type { CompanySettings, MinStockAlert, NavTabId, UserProfile, UserRole } from '../../types';
 import {
   ROLE_PERMISSIONS,
@@ -113,9 +114,23 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             onClick={() => onSelectTab('dashboard')}
             className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
           >
-            <AloraLogo variant="navy" size="sm" showWordmark={false} />
+            <span className="inline-flex h-[2.1875rem] w-[2.1875rem] shrink-0 items-center justify-center sm:h-[2.375rem] sm:w-[2.375rem]">
+              <AloraLogo
+                variant="navy"
+                size="md"
+                showWordmark={false}
+                className="scale-[0.92] sm:scale-100"
+              />
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-7 w-px shrink-0 bg-alora-gold/35 sm:block"
+            />
             <div className="min-w-0">
-              <div className="font-display truncate text-base font-bold leading-none tracking-[-0.02em] text-alora-linen sm:text-xl">
+              <div
+                className="alora-brand-wordmark whitespace-nowrap text-[0.875rem] font-semibold uppercase leading-none tracking-[0.09em] text-white sm:text-[1.125rem] sm:tracking-[0.15em]"
+                style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
+              >
                 {companySettings.companyName}
               </div>
               <div className="mt-1 truncate text-xs font-medium tracking-[0.01em] text-alora-gold-light md:hidden">

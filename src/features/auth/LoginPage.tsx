@@ -12,6 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
+import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
 import { useAloraStore } from '../../store/useAloraStore';
 
 export const LoginPage: React.FC = () => {
@@ -99,7 +100,10 @@ export const LoginPage: React.FC = () => {
                 </div>
               </div>
 
-              <h1 className="font-editorial mt-3 text-[2rem] font-semibold leading-[1.08] text-white lg:mt-5 lg:text-4xl">
+              <h1
+                className="font-editorial alora-brand-wordmark mt-3 text-[1.75rem] font-semibold uppercase leading-[1.12] tracking-[0.12em] text-white sm:text-[2rem] lg:mt-5"
+                style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY, letterSpacing: '0.12em' }}
+              >
                 {companySettings.companyName}
               </h1>
 

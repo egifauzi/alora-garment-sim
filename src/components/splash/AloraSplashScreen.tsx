@@ -1,4 +1,4 @@
-import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Lottie, type LottieHandle } from 'lottie-react';
 import { AloraLogo } from '../brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../brand/AloraPrintBrandLockup';
@@ -9,11 +9,14 @@ const SPLASH_SESSION_KEY = 'alora_splash_seen_v1';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 export const SETTLED_FRAME = 122;
-export const DEFAULT_SPLASH_DURATION_MS = 3800;
-export const REDUCED_MOTION_SPLASH_DURATION_MS = 1800;
+export const DEFAULT_SPLASH_DURATION_MS = 4500;
+export const REDUCED_MOTION_SPLASH_DURATION_MS = 1400;
 export const SPLASH_EXIT_DURATION_MS = 550;
 export const REDUCED_MOTION_EXIT_DURATION_MS = 220;
 
+const LOTTIE_REVEAL_SEGMENT: readonly [number, number] = [0, SETTLED_FRAME];
+const LOTTIE_PLAYBACK_SPEED = 1.36;
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const isValidLottie =
   Array.isArray(aloraLogoRevealLottie?.layers) && aloraLogoRevealLottie.layers.length > 0;
 
@@ -30,12 +33,8 @@ class SplashLottieBoundary extends Component<
   { hasError: boolean }
 > {
   state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  render() {
-    return this.state.hasError ? this.props.fallback : this.props.children;
-  }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() { return this.state.hasError ? this.props.fallback : this.props.children; }
 }
 
 function stopAtSettledFrame(handle: LottieHandle | null): void {
@@ -56,48 +55,45 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   onComplete,
 }) => {
   const [visible, setVisible] = useState<boolean>(() => {
-    if (replayTrigger > 0) return true;
-    if (!oncePerSession || typeof window === 'undefined') return true;
+    if (replayTrigger > 0 || !oncePerSession || typeof window === 'undefined') return true;
     return window.sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1';
   });
   const [exiting, setExiting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [lottieFailed, setLottieFailed] = useState(false);
+  const [emblemSettled, setEmblemSettled] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia(REDUCED_MOTION_QUERY).matches
       : false
   );
 
+  const lockupRowRef = useRef<HTMLDivElement | null>(null);
+  const emblemWrapRef = useRef<HTMLDivElement | null>(null);
   const lottieRef = useRef<LottieHandle | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
-  const exitTimerRef = useRef<number | null>(null);
-  const hideTimerRef = useRef<number | null>(null);
-  const skipTimerRef = useRef<number | null>(null);
-  const rafRef = useRef<number | null>(null);
+  const timersRef = useRef<{ exit: number | null; hide: number | null; skip: number | null; raf: number | null }>({
+    exit: null,
+    hide: null,
+    skip: null,
+    raf: null,
+  });
   const completedRef = useRef(false);
+  const settledRef = useRef(false);
 
   const clearAutoTimers = useCallback(() => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    if (exitTimerRef.current !== null) {
-      window.clearTimeout(exitTimerRef.current);
-      exitTimerRef.current = null;
-    }
-    if (hideTimerRef.current !== null) {
-      window.clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
+    const t = timersRef.current;
+    if (t.raf !== null) { window.cancelAnimationFrame(t.raf); t.raf = null; }
+    if (t.exit !== null) { window.clearTimeout(t.exit); t.exit = null; }
+    if (t.hide !== null) { window.clearTimeout(t.hide); t.hide = null; }
   }, []);
 
   const clearAllTimers = useCallback(() => {
     clearAutoTimers();
-    if (skipTimerRef.current !== null) {
-      window.clearTimeout(skipTimerRef.current);
-      skipTimerRef.current = null;
+    if (timersRef.current.skip !== null) {
+      window.clearTimeout(timersRef.current.skip);
+      timersRef.current.skip = null;
     }
   }, [clearAutoTimers]);
 
@@ -112,6 +108,13 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     onCompleteRef.current?.();
   }, [oncePerSession]);
 
+  const settleEmblem = useCallback(() => {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    stopAtSettledFrame(lottieRef.current);
+    setEmblemSettled(true);
+  }, []);
+
   useEffect(() => () => clearAllTimers(), [clearAllTimers]);
 
   useEffect(() => {
@@ -124,29 +127,56 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   }, []);
 
   useEffect(() => {
-    if (replayTrigger > 0) {
-      clearAllTimers();
-      completedRef.current = false;
-      setExiting(false);
-      setProgress(reducedMotion ? 100 : 0);
-      setVisible(true);
-      if (reducedMotion) {
-        stopAtSettledFrame(lottieRef.current);
-      } else {
-        lottieRef.current?.stop();
-        lottieRef.current?.play();
-      }
+    if (replayTrigger <= 0) return;
+    clearAllTimers();
+    completedRef.current = false;
+    settledRef.current = reducedMotion;
+    setExiting(false);
+    setEmblemSettled(reducedMotion);
+    setProgress(reducedMotion ? 100 : 0);
+    setVisible(true);
+    if (reducedMotion) {
+      stopAtSettledFrame(lottieRef.current);
+    } else {
+      lottieRef.current?.stop();
+      lottieRef.current?.play();
     }
   }, [replayTrigger, reducedMotion, clearAllTimers]);
 
   useEffect(() => {
-    if (visible && reducedMotion) {
-      stopAtSettledFrame(lottieRef.current);
+    if (visible && reducedMotion) settleEmblem();
+  }, [visible, reducedMotion, settleEmblem]);
+
+  useIsomorphicLayoutEffect(() => {
+    const lockupRowEl = lockupRowRef.current;
+    const emblemWrapEl = emblemWrapRef.current;
+    if (!visible || !lockupRowEl || !emblemWrapEl) return;
+
+    const updateCenterShift = () => {
+      const shiftPx = Math.max(0, (lockupRowEl.offsetWidth - emblemWrapEl.offsetWidth) / 2);
+      lockupRowEl.style.setProperty('--alora-splash-center-shift', `${shiftPx.toFixed(2)}px`);
+    };
+
+    updateCenterShift();
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(updateCenterShift);
+      resizeObserver.observe(lockupRowEl);
+      resizeObserver.observe(emblemWrapEl);
     }
-  }, [visible, reducedMotion]);
+    window.addEventListener('resize', updateCenterShift);
+    let cancelled = false;
+    document.fonts?.ready.then(() => { if (!cancelled) updateCenterShift(); });
+
+    return () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updateCenterShift);
+    };
+  }, [visible, replayTrigger, subtitle]);
 
   useEffect(() => {
-    if (!visible || skipTimerRef.current !== null || completedRef.current) return;
+    if (!visible || timersRef.current.skip !== null || completedRef.current) return;
     const effectiveDurationMs = reducedMotion
       ? Math.min(durationMs, REDUCED_MOTION_SPLASH_DURATION_MS)
       : durationMs;
@@ -159,48 +189,42 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
       const tick = (now: number) => {
         const pct = Math.min(100, ((now - start) / effectiveDurationMs) * 100);
         setProgress(pct);
-        if (pct < 100) {
-          rafRef.current = window.requestAnimationFrame(tick);
-        } else {
-          rafRef.current = null;
-        }
+        timersRef.current.raf = pct < 100 ? window.requestAnimationFrame(tick) : null;
       };
-      rafRef.current = window.requestAnimationFrame(tick);
+      timersRef.current.raf = window.requestAnimationFrame(tick);
     }
 
-    exitTimerRef.current = window.setTimeout(() => {
-      exitTimerRef.current = null;
+    timersRef.current.exit = window.setTimeout(() => {
+      timersRef.current.exit = null;
       setExiting(true);
     }, effectiveDurationMs);
-    hideTimerRef.current = window.setTimeout(() => {
-      hideTimerRef.current = null;
+    timersRef.current.hide = window.setTimeout(() => {
+      timersRef.current.hide = null;
       finishSplash();
     }, effectiveDurationMs + exitDelay);
 
-    return () => {
-      clearAutoTimers();
-    };
+    return () => clearAutoTimers();
   }, [visible, durationMs, reducedMotion, clearAutoTimers, finishSplash]);
 
   const lottieSubscriptions = useMemo(
     () => ({
-      ready: () => {
-        if (reducedMotion) stopAtSettledFrame(lottieRef.current);
+      ready: () => { if (reducedMotion) settleEmblem(); },
+      frame: ({ currentFrame }: { currentFrame: number }) => {
+        if (currentFrame >= SETTLED_FRAME) settleEmblem();
       },
-      error: () => setLottieFailed(true),
+      complete: () => settleEmblem(),
+      error: () => { setLottieFailed(true); settleEmblem(); },
     }),
-    [reducedMotion]
+    [reducedMotion, settleEmblem]
   );
 
   const handleSkip = useCallback(() => {
     if (exiting || completedRef.current) return;
     clearAutoTimers();
     setExiting(true);
-    if (skipTimerRef.current !== null) {
-      window.clearTimeout(skipTimerRef.current);
-    }
-    skipTimerRef.current = window.setTimeout(() => {
-      skipTimerRef.current = null;
+    if (timersRef.current.skip !== null) window.clearTimeout(timersRef.current.skip);
+    timersRef.current.skip = window.setTimeout(() => {
+      timersRef.current.skip = null;
       finishSplash();
     }, reducedMotion ? REDUCED_MOTION_EXIT_DURATION_MS : 360);
   }, [exiting, reducedMotion, clearAutoTimers, finishSplash]);
@@ -219,35 +243,27 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   if (!visible) return null;
 
-  const staticFallback = (
-    <div className="flex h-48 w-48 items-center justify-center sm:h-56 sm:w-56">
-      <AloraLogo
-        variant="navy"
-        size="xl"
-        showWordmark={false}
-        className="h-48 w-48 sm:h-56 sm:w-56"
-      />
-    </div>
+  const showStaticEmblem = emblemSettled || reducedMotion || !isValidLottie || lottieFailed;
+  const displayPct = Math.round(reducedMotion ? 100 : progress);
+  const crispEmblem = (
+    <AloraLogo variant="navy" size="xl" showWordmark={false} className="h-full w-full" />
   );
-
   const exitClass = reducedMotion
-    ? `alora-splash-exit-reduced ${exiting ? 'opacity-0' : 'opacity-100'}`
-    : `alora-splash-exit-curtain ${
-        exiting ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
-      }`;
+    ? `alora-splash-reduced alora-splash-exit-reduced ${exiting ? 'opacity-0' : 'opacity-100'}`
+    : `alora-splash-exit-curtain ${exiting ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`;
 
   return (
     <div
       role="region"
       aria-label="Layar Pembuka Alora Garment"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden bg-alora-navy text-white ${exitClass}`}
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-alora-navy text-white ${exitClass}`}
     >
       <style>{SPLASH_CHOREOGRAPHY_STYLES}</style>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(181,137,90,0.16),rgba(11,29,58,0)_60%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(181,137,90,0.16),rgba(11,29,58,0)_60%)]"
       />
-      <div className="relative z-10 flex w-full items-center justify-end px-5 pt-5 sm:px-8">
+      <div className="absolute inset-x-0 top-0 z-20 flex w-full items-center justify-end px-5 pt-5 sm:px-8">
         <button
           type="button"
           onClick={handleSkip}
@@ -257,58 +273,83 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
         </button>
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6">
-        {!isValidLottie || lottieFailed ? (
-          staticFallback
-        ) : (
-          <SplashLottieBoundary fallback={staticFallback}>
-            <Lottie
-              key={replayTrigger}
-              lottieRef={lottieRef}
-              src={aloraLogoRevealLottie}
-              loop={false}
-              autoplay={!reducedMotion}
-              subscriptions={lottieSubscriptions}
-              aria-label="Animasi Emblem Alora Garment"
-              className="h-48 w-48 sm:h-56 sm:w-56"
-            />
-          </SplashLottieBoundary>
-        )}
-      </div>
-
-      <div className="relative z-10 w-full max-w-md px-5 pb-9 sm:pb-11">
+      <div className="relative z-10 flex w-full flex-col items-center justify-center px-4 sm:px-6">
         <div
-          key={`wordmark-${replayTrigger}`}
-          className="alora-glass-dark flex flex-col items-center rounded-2xl px-6 py-4 text-center"
+          key={`lockup-${replayTrigger}`}
+          ref={lockupRowRef}
+          data-testid="alora-splash-lockup"
+          className="inline-flex max-w-full items-center gap-2.5 sm:gap-5 md:gap-6"
         >
-          <h1
-            className={`font-editorial alora-brand-wordmark text-[1.875rem] font-semibold tracking-[0.22em] pl-[0.22em] text-[#F5EFE6] sm:text-[2.25rem] ${
-              reducedMotion ? '' : 'alora-splash-wordmark'
-            }`}
-            style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
+          <div
+            ref={emblemWrapRef}
+            data-testid="alora-splash-emblem"
+            className="alora-splash-emblem-shift relative h-14 w-14 shrink-0 sm:h-[5.25rem] sm:w-[5.25rem] md:h-[6.5rem] md:w-[6.5rem]"
           >
-            ALORA GARMENT
-          </h1>
+            {!reducedMotion && isValidLottie && !lottieFailed && (
+              <div className={`absolute inset-0 transition-opacity duration-200 ${emblemSettled ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+                <SplashLottieBoundary fallback={crispEmblem}>
+                  <Lottie
+                    key={replayTrigger}
+                    lottieRef={lottieRef}
+                    src={aloraLogoRevealLottie}
+                    loop={false}
+                    speed={LOTTIE_PLAYBACK_SPEED}
+                    segment={LOTTIE_REVEAL_SEGMENT}
+                    autoplay={!reducedMotion}
+                    subscriptions={lottieSubscriptions}
+                    aria-label="Animasi Emblem Alora Garment"
+                    className="h-full w-full"
+                  />
+                </SplashLottieBoundary>
+              </div>
+            )}
+            <div
+              aria-hidden={!showStaticEmblem}
+              className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${showStaticEmblem ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+            >
+              {crispEmblem}
+            </div>
+          </div>
+
           <div
             aria-hidden="true"
-            className={`mt-2.5 flex w-full max-w-[180px] items-center justify-center gap-2 ${
-              reducedMotion ? '' : 'alora-splash-divider'
-            }`}
-          >
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#D4AF7A]/70" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-[#D4AF7A]" />
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#D4AF7A]/70" />
+            className="alora-splash-divider h-10 w-px shrink-0 bg-gradient-to-b from-transparent via-[#D4AF7A]/70 to-transparent sm:h-14 md:h-16"
+          />
+
+          <div className="alora-splash-copy-col flex min-w-0 flex-col items-start text-left">
+            <h1
+              data-testid="alora-splash-wordmark"
+              className="alora-splash-wordmark alora-brand-wordmark font-editorial whitespace-nowrap text-[1.1875rem] font-semibold leading-none tracking-[0.12em] text-[#F5EFE6] uppercase sm:text-[1.875rem] sm:tracking-[0.17em] md:text-[2.375rem] md:tracking-[0.19em]"
+              style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}
+            >
+              ALORA GARMENT
+            </h1>
+            <p className="alora-splash-subtitle mt-1.5 font-sans whitespace-nowrap text-[0.6875rem] font-medium leading-none tracking-[0.08em] text-[#E6DEC8] uppercase sm:mt-2 sm:text-[0.8125rem] sm:tracking-[0.12em] md:text-[0.875rem] md:tracking-[0.15em]">
+              {subtitle}
+            </p>
           </div>
-          <p
-            className={`mt-2 font-sans text-xs font-medium tracking-[0.14em] pl-[0.14em] uppercase text-[#E6DEC8] ${
-              reducedMotion ? '' : 'alora-splash-subtitle'
-            }`}
-          >
-            {subtitle}
-          </p>
-          <div className="mt-4 h-[2px] w-full max-w-[220px] overflow-hidden rounded-full bg-white/20">
+        </div>
+
+        <div
+          data-testid="alora-splash-loader"
+          role="status"
+          aria-live="polite"
+          className="alora-glass-dark mt-9 w-[15.5rem] rounded-full px-4 py-2.5 sm:mt-11 sm:w-[19rem]"
+        >
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="alora-splash-spinner h-4 w-4 shrink-0">
+                <circle cx="8" cy="8" r="6.25" stroke="#D4AF7A" strokeOpacity="0.24" strokeWidth="1.5" />
+                <path d="M8 1.75A6.25 6.25 0 0 1 14.25 8" stroke="#D4AF7A" strokeWidth="1.5" strokeLinecap="round" />
+                <circle cx="8" cy="8" r="3.25" stroke="#F5EFE6" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="6 8" />
+              </svg>
+              <span className="font-sans text-xs font-medium tracking-wide text-[#F5EFE6]">Memuat ruang kerja...</span>
+            </div>
+            <span className="font-sans text-xs font-semibold tabular-nums text-[#D4AF7A]">{displayPct}%</span>
+          </div>
+          <div aria-hidden="true" className="mt-2 h-0.5 w-full overflow-hidden rounded-full bg-white/15">
             <div
-              className="origin-left h-full w-full bg-alora-gold-light will-change-transform"
+              className="h-full w-full origin-left bg-gradient-to-r from-[#B5895A] via-[#D4AF7A] to-[#FFF2D1] will-change-transform"
               style={{ transform: `scaleX(${reducedMotion ? 1 : progress / 100})` }}
             />
           </div>

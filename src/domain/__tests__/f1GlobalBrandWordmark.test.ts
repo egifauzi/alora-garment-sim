@@ -1,0 +1,206 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it } from 'vitest';
+import { AloraLogo } from '../../components/brand/AloraLogo';
+import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
+import { createInitialAloraState } from '../../data/seedIndex';
+import { LoginPage } from '../../features/auth/LoginPage';
+import { TopNavHeader } from '../../features/auth/TopNavHeader';
+import { AloraStoreProvider } from '../../store/useAloraStore';
+
+interface NodeFsModule {
+  readFileSync(filePath: string, encoding: 'utf8'): string;
+}
+
+interface NodePathModule {
+  dirname(filePath: string): string;
+  join(...segments: string[]): string;
+  resolve(...segments: string[]): string;
+}
+
+interface NodeUrlModule {
+  fileURLToPath(url: string): string;
+}
+
+async function importNodeBuiltin<T>(specifier: string): Promise<T> {
+  const mod: unknown = await import(/* @vite-ignore */ specifier);
+  return mod as T;
+}
+
+async function resolveSrcRoot(): Promise<{
+  fs: NodeFsModule;
+  path: NodePathModule;
+  srcRoot: string;
+}> {
+  const [fs, path, url] = await Promise.all([
+    importNodeBuiltin<NodeFsModule>('node:fs'),
+    importNodeBuiltin<NodePathModule>('node:path'),
+    importNodeBuiltin<NodeUrlModule>('node:url'),
+  ]);
+  const here = path.dirname(url.fileURLToPath(import.meta.url));
+  return { fs, path, srcRoot: path.resolve(here, '../..') };
+}
+
+describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & AloraLogo', () => {
+  const originalWindow = globalThis.window;
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'window', {
+      value: originalWindow,
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  it('1. renders Cinzel wordmark, md emblem with mobile scale, gold hairline divider & strict guards in TopNavHeader', async () => {
+    const { fs, path, srcRoot } = await resolveSrcRoot();
+    const topNavSrc = fs.readFileSync(path.join(srcRoot, 'features/auth/TopNavHeader.tsx'), 'utf8');
+
+    expect(topNavSrc).toContain('BRAND_WORDMARK_FONT_FAMILY');
+    expect(topNavSrc).toContain('alora-brand-wordmark');
+    expect(topNavSrc).toContain('Inventory &amp; Production System');
+    expect(topNavSrc).not.toContain('font-editorial');
+    expect(topNavSrc).not.toMatch(/text-\[[^\]]*px\]/);
+    expect(topNavSrc).not.toMatch(/\bfont-extrabold\b/);
+    expect(topNavSrc).not.toMatch(/\bfont-mono\b/);
+    expect(topNavSrc).not.toMatch(/bottom-1[^"'\n]*bg-alora-gold-light/);
+
+    const seed = createInitialAloraState();
+    const gudangUser = seed.users.find((u) => u.role === 'admin_gudang')!;
+    const navHtml = renderToStaticMarkup(
+      React.createElement(TopNavHeader, {
+        currentUser: gudangUser,
+        companySettings: seed.companySettings,
+        activeTab: 'dashboard',
+        minStockAlerts: [],
+        onSelectTab: () => undefined,
+        onOpenQuickQr: () => undefined,
+        onLogout: () => undefined,
+      }),
+    );
+
+    expect(navHtml).toContain('alora-brand-wordmark');
+    expect(navHtml).toContain('--font-brand-wordmark');
+    expect(navHtml).toContain('Cinzel');
+    expect(navHtml).toContain('width="38"');
+    expect(navHtml).toContain('height="38"');
+    expect(navHtml).toContain('scale-[0.92] sm:scale-100');
+    expect(navHtml).toContain('bg-alora-gold/35');
+    expect(navHtml).toContain('whitespace-nowrap');
+    expect(navHtml).toContain('text-[0.875rem]');
+    expect(navHtml).toContain('sm:text-[1.125rem]');
+    expect(navHtml).toContain('Inventory &amp; Production System');
+    expect(navHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
+    expect(navHtml).toContain('hidden shrink-0 items-center gap-1.5 xl:flex');
+    expect(navHtml).toContain('Scan QR');
+    expect(navHtml).not.toContain('font-editorial');
+  });
+
+  it('2. renders Cinzel wordmark on LoginPage brand heading while preserving font-editorial guard', async () => {
+    const { fs, path, srcRoot } = await resolveSrcRoot();
+    const loginSrc = fs.readFileSync(path.join(srcRoot, 'features/auth/LoginPage.tsx'), 'utf8');
+
+    expect(loginSrc).toContain('BRAND_WORDMARK_FONT_FAMILY');
+    expect(loginSrc).toContain('alora-brand-wordmark');
+    expect(loginSrc).toContain('font-editorial');
+    expect(loginSrc).not.toMatch(/text-\[[^\]]*px\]/);
+
+    const seed = createInitialAloraState();
+    const mem = new Map<string, string>([['alora_garment_sim_v1', JSON.stringify(seed)]]);
+    const fakeStorage = {
+      get length() {
+        return mem.size;
+      },
+      key: (i: number) => Array.from(mem.keys())[i] ?? null,
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v);
+      },
+      removeItem: (k: string) => {
+        mem.delete(k);
+      },
+      clear: () => mem.clear(),
+    };
+    Object.defineProperty(globalThis, 'window', {
+      value: { localStorage: fakeStorage, sessionStorage: fakeStorage },
+      configurable: true,
+      writable: true,
+    });
+
+    const loginHtml = renderToStaticMarkup(
+      React.createElement(AloraStoreProvider, null, React.createElement(LoginPage)),
+    );
+
+    const h1Match = loginHtml.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/);
+    expect(h1Match).not.toBeNull();
+    expect(h1Match![0]).toContain('alora-brand-wordmark');
+    expect(h1Match![0]).toContain('font-editorial');
+    expect(h1Match![0]).toContain('--font-brand-wordmark');
+    expect(h1Match![0]).toContain('Cinzel');
+    expect(h1Match![0]).toContain(seed.companySettings.companyName);
+  });
+
+  it('3. unifies both ALORA and GARMENT spans in AloraLogo showWordmark mode with Cinzel without altering emblem SVG', () => {
+    expect(BRAND_WORDMARK_FONT_FAMILY).toContain('Cinzel');
+
+    for (const layout of ['horizontal', 'stacked'] as const) {
+      const html = renderToStaticMarkup(
+        React.createElement(AloraLogo, {
+          variant: 'navy',
+          size: 'md',
+          layout,
+          showWordmark: true,
+        }),
+      );
+
+      expect(html).toContain('viewBox="0 0 120 120"');
+      expect(html).toContain('font-editorial');
+
+      const aloraSpan = html.match(/<span\b[^>]*>ALORA<\/span>/);
+      const garmentSpan = html.match(/<span\b[^>]*>GARMENT<\/span>/);
+      expect(aloraSpan).not.toBeNull();
+      expect(garmentSpan).not.toBeNull();
+
+      expect(aloraSpan![0]).toContain('alora-brand-wordmark');
+      expect(aloraSpan![0]).toContain('--font-brand-wordmark');
+      expect(aloraSpan![0]).toContain('Cinzel');
+
+      expect(garmentSpan![0]).toContain('alora-brand-wordmark');
+      expect(garmentSpan![0]).toContain('--font-brand-wordmark');
+      expect(garmentSpan![0]).toContain('Cinzel');
+      expect(garmentSpan![0]).not.toContain('font-display');
+    }
+  });
+
+  it('4. enforces Cinzel across all brand wordmark surfaces and keeps every F1 file <= 400 lines', async () => {
+    const { fs, path, srcRoot } = await resolveSrcRoot();
+
+    const brandWordmarkSurfaces = [
+      'features/auth/TopNavHeader.tsx',
+      'features/auth/LoginPage.tsx',
+      'components/brand/AloraLogo.tsx',
+      'components/brand/AloraPrintBrandLockup.tsx',
+      'components/splash/AloraSplashScreen.tsx',
+    ];
+
+    for (const rel of brandWordmarkSurfaces) {
+      const content = fs.readFileSync(path.join(srcRoot, rel), 'utf8');
+      expect(content, `${rel} must apply alora-brand-wordmark`).toContain('alora-brand-wordmark');
+      expect(content, `${rel} must wire BRAND_WORDMARK_FONT_FAMILY`).toContain(
+        'BRAND_WORDMARK_FONT_FAMILY',
+      );
+    }
+
+    const f1OwnedFiles = [
+      'features/auth/TopNavHeader.tsx',
+      'features/auth/LoginPage.tsx',
+      'components/brand/AloraLogo.tsx',
+      'domain/__tests__/f1GlobalBrandWordmark.test.ts',
+    ];
+
+    for (const rel of f1OwnedFiles) {
+      const lines = fs.readFileSync(path.join(srcRoot, rel), 'utf8').split(/\r?\n/).length;
+      expect(lines, `${rel} must stay <= 400 lines`).toBeLessThanOrEqual(400);
+    }
+  });
+});

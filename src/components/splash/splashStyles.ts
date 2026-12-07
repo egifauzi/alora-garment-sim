@@ -1,14 +1,34 @@
 export const SPLASH_CHOREOGRAPHY_STYLES = `
+@keyframes aloraSplashEmblemGlide {
+  from {
+    transform: translate3d(
+      var(--alora-splash-center-shift, clamp(6.25rem, 18vw, 11.5rem)),
+      0,
+      0
+    ) scale(1.12);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes aloraSplashDividerReveal {
+  from {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
 @keyframes aloraSplashWordmarkReveal {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
-    letter-spacing: 0.28em;
+    transform: translate3d(-16px, 0, 0);
   }
   to {
     opacity: 1;
     transform: none;
-    letter-spacing: 0.22em;
   }
 }
 @keyframes aloraSplashWordmarkShimmer {
@@ -19,30 +39,38 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
     background-position: 0% 0;
   }
 }
-@keyframes aloraSplashDividerReveal {
-  from {
-    opacity: 0;
-    transform: scaleX(0.45);
-  }
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
 @keyframes aloraSplashSubtitleReveal {
   from {
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
+    transform: translate3d(-10px, 0, 0);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
+@keyframes aloraSplashSpinnerSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.alora-splash-emblem-shift {
+  transform-origin: center;
+  will-change: transform;
+  animation: aloraSplashEmblemGlide 850ms cubic-bezier(0.22, 1, 0.36, 1) 1500ms both;
+}
+.alora-splash-divider {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: aloraSplashDividerReveal 560ms cubic-bezier(0.22, 1, 0.36, 1) 1720ms both;
+}
 .alora-splash-wordmark {
-  letter-spacing: 0.22em;
   color: #F5EFE6;
-  animation: aloraSplashWordmarkReveal 740ms cubic-bezier(0.22, 1, 0.36, 1) 820ms both;
+  will-change: transform, opacity;
+  animation: aloraSplashWordmarkReveal 780ms cubic-bezier(0.22, 1, 0.36, 1) 1780ms both;
 }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .alora-splash-wordmark {
@@ -61,16 +89,17 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
     background-clip: text;
     color: transparent;
     animation:
-      aloraSplashWordmarkReveal 740ms cubic-bezier(0.22, 1, 0.36, 1) 820ms both,
-      aloraSplashWordmarkShimmer 900ms cubic-bezier(0.42, 0, 0.58, 1) 1720ms 1 forwards;
+      aloraSplashWordmarkReveal 780ms cubic-bezier(0.22, 1, 0.36, 1) 1780ms both,
+      aloraSplashWordmarkShimmer 950ms cubic-bezier(0.42, 0, 0.58, 1) 2520ms 1 forwards;
   }
 }
-.alora-splash-divider {
-  transform-origin: center;
-  animation: aloraSplashDividerReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 1180ms both;
-}
 .alora-splash-subtitle {
-  animation: aloraSplashSubtitleReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 1180ms both;
+  will-change: transform, opacity;
+  animation: aloraSplashSubtitleReveal 580ms cubic-bezier(0.22, 1, 0.36, 1) 2050ms both;
+}
+.alora-splash-spinner {
+  will-change: transform;
+  animation: aloraSplashSpinnerSpin 1100ms linear infinite;
 }
 .alora-splash-exit-curtain {
   transition-property: transform, opacity;
@@ -82,16 +111,30 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   transition-duration: 220ms;
   transition-timing-function: ease-out;
 }
+.alora-splash-reduced .alora-splash-emblem-shift,
+.alora-splash-reduced .alora-splash-divider,
+.alora-splash-reduced .alora-splash-wordmark,
+.alora-splash-reduced .alora-splash-subtitle,
+.alora-splash-reduced .alora-splash-spinner {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.alora-splash-reduced .alora-splash-wordmark {
+  background-image: none !important;
+  color: #F5EFE6 !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .alora-splash-wordmark,
+  .alora-splash-emblem-shift,
   .alora-splash-divider,
-  .alora-splash-subtitle {
+  .alora-splash-wordmark,
+  .alora-splash-subtitle,
+  .alora-splash-spinner {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
   .alora-splash-wordmark {
-    letter-spacing: 0.22em !important;
     background-image: none !important;
     color: #F5EFE6 !important;
   }
