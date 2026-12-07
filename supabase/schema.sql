@@ -156,18 +156,26 @@ CREATE TABLE IF NOT EXISTS public.fabric_rolls (
   yard_returned NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (yard_returned >= 0),
   price_per_yard_rp NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (price_per_yard_rp >= 0),
   price_status TEXT NOT NULL DEFAULT 'confirmed' CHECK (price_status IN ('confirmed', 'pending_finance')),
+  price_correction_note TEXT,
   status TEXT NOT NULL DEFAULT 'pending_scan_in' CHECK (
     status IN (
       'pending_scan_in',
       'in_stock',
       'issued_to_cutting',
       'consumed_in_spk',
+      'menunggu_kembali_rak',
+      'ditahan_meja_gelar',
       'karantina_retur',
       'dikirim_ke_supplier',
       'selesai_retur'
     )
   ),
   spk_id UUID,
+  previous_spk_id_before_return UUID,
+  ever_issued_spk_ids TEXT[] NOT NULL DEFAULT '{}',
+  roll_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  return_to_rack_reason TEXT,
+  last_receiving_location TEXT,
   defect_reason TEXT,
   sj_retur_id UUID REFERENCES public.surat_jalan_retur(id) ON DELETE SET NULL,
   received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -187,18 +195,26 @@ CREATE TABLE IF NOT EXISTS public.production_spk (
   model_id UUID NOT NULL REFERENCES public.master_models(id) ON DELETE RESTRICT,
   titik_kancing INTEGER NOT NULL DEFAULT 0 CHECK (titik_kancing >= 0),
   status TEXT NOT NULL DEFAULT 'planned' CHECK (
-    status IN ('planned', 'cutting', 'in_progress', 'partial_warehouse', 'completed', 'cancelled')
+    status IN ('planned', 'cutting', 'in_progress', 'ditunda_kain_cacat', 'partial_warehouse', 'completed', 'cancelled')
   ),
   notes TEXT,
   created_by TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  completed_at TIMESTAMPTZ
+  completed_at TIMESTAMPTZ,
+  paused_at TIMESTAMPTZ,
+  pause_reason TEXT,
+  cancelled_at TIMESTAMPTZ,
+  cancel_reason TEXT
 );
 
 ALTER TABLE public.fabric_rolls
   ADD CONSTRAINT fk_fabric_rolls_spk
   FOREIGN KEY (spk_id) REFERENCES public.production_spk(id) ON DELETE SET NULL;
+
+ALTER TABLE public.fabric_rolls
+  ADD CONSTRAINT fk_fabric_rolls_previous_spk
+  FOREIGN KEY (previous_spk_id_before_return) REFERENCES public.production_spk(id) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS public.spk_motifs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -249,7 +265,7 @@ CREATE TABLE IF NOT EXISTS public.waste_logs (
 );
 
 -- ----------------------------------------------------------------------------
--- 6. SEWING, BUTTONING, FINAL QC & STEAM
+-- 6. SEWING, BUTTONING, IN-PROCESS QC, FINAL QC & STEAM
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.sewing_assignments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -278,6 +294,32 @@ CREATE TABLE IF NOT EXISTS public.buttoning_assignments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS public.qc_in_process_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
+  spk_motif_id UUID NOT NULL REFERENCES public.spk_motifs(id) ON DELETE CASCADE,
+  sewing_assignment_id UUID REFERENCES public.sewing_assignments(id) ON DELETE SET NULL,
+  worker_id UUID REFERENCES public.workers(id) ON DELETE SET NULL,
+  sampled_pcs INTEGER NOT NULL CHECK (sampled_pcs >= 1),
+  passed_pcs INTEGER NOT NULL DEFAULT 0 CHECK (passed_pcs >= 0),
+  defect_pcs INTEGER NOT NULL DEFAULT 0 CHECK (defect_pcs >= 0),
+  action_note TEXT NOT NULL,
+  notes TEXT,
+  logged_by_name TEXT NOT NULL,
+  logged_by_role TEXT NOT NULL CHECK (
+    logged_by_role IN (
+      'owner',
+      'admin_finance',
+      'koordinator_produksi',
+      'admin_gudang',
+      'admin_produksi',
+      'admin_inventory'
+    )
+  ),
+  inspected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_qc_in_process_sample_balance CHECK (passed_pcs + defect_pcs <= sampled_pcs)
+);
+
 CREATE TABLE IF NOT EXISTS public.qc_inspections (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   spk_id UUID NOT NULL REFERENCES public.production_spk(id) ON DELETE CASCADE,
@@ -290,9 +332,22 @@ CREATE TABLE IF NOT EXISTS public.qc_inspections (
   permak_meters_used NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (permak_meters_used >= 0),
   grade_b_kain_pcs INTEGER NOT NULL DEFAULT 0 CHECK (grade_b_kain_pcs >= 0),
   grade_b_jahit_pcs INTEGER NOT NULL DEFAULT 0 CHECK (grade_b_jahit_pcs >= 0),
+  grade_b_reason TEXT CHECK (grade_b_reason IN ('habis_bahan', 'kesalahan_penjahit', 'cacat_kain_supplier', 'rework')),
+  grade_b_reason_breakdown JSONB,
+  grade_b_reason_note TEXT,
+  reject_tailor_pcs INTEGER NOT NULL DEFAULT 0 CHECK (reject_tailor_pcs >= 0),
+  reject_reason_note TEXT,
+  reject_compensated_ledger_row_id UUID,
   idempotency_key TEXT UNIQUE,
   notes TEXT,
-  inspected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  inspected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_qc_grade_b_reason_breakdown CHECK (
+    grade_b_reason_breakdown IS NULL
+    OR (
+      jsonb_typeof(grade_b_reason_breakdown) = 'object'
+      AND (grade_b_reason_breakdown - 'habis_bahan' - 'kesalahan_penjahit' - 'cacat_kain_supplier' - 'rework') = '{}'::jsonb
+    )
+  )
 );
 
 CREATE TABLE IF NOT EXISTS public.steam_entries (
@@ -431,12 +486,19 @@ CREATE TABLE IF NOT EXISTS public.piece_rate_ledger (
   is_manual_rate_override BOOLEAN NOT NULL DEFAULT FALSE,
   adjustment_rp NUMERIC(14,2) NOT NULL DEFAULT 0,
   adjustment_note TEXT,
+  grade_b_reason TEXT CHECK (grade_b_reason IN ('habis_bahan', 'kesalahan_penjahit', 'cacat_kain_supplier', 'rework')),
+  grade_b_reason_note TEXT,
+  needs_tailor_fault_adjustment BOOLEAN,
   gross_pay_rp NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (gross_pay_rp >= 0),
   status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid')),
   payroll_run_id UUID REFERENCES public.payroll_runs(id) ON DELETE SET NULL,
   earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   paid_at TIMESTAMPTZ
 );
+
+ALTER TABLE public.qc_inspections
+  ADD CONSTRAINT fk_qc_inspections_reject_compensated_ledger
+  FOREIGN KEY (reject_compensated_ledger_row_id) REFERENCES public.piece_rate_ledger(id) ON DELETE SET NULL;
 
 -- Relational PayrollRun history lookup: read historical runs via piece_rate_ledger.payroll_run_id alongside payroll_runs.ledger_row_ids
 CREATE INDEX IF NOT EXISTS idx_piece_rate_ledger_payroll_run_id ON public.piece_rate_ledger(payroll_run_id);
@@ -485,9 +547,9 @@ BEGIN
     'fabric_types', 'fabric_motifs', 'surat_jalan_retur', 'fabric_rolls',
     'production_spk', 'spk_motifs', 'spk_rolls', 'remnant_permak_stock',
     'remnant_permak_tx', 'waste_logs', 'sewing_assignments', 'buttoning_assignments',
-    'qc_inspections', 'steam_entries', 'finished_goods_batches', 'finished_goods_units',
-    'outbound_logs', 'customer_returns', 'inventory_items', 'inventory_transactions',
-    'payroll_runs', 'piece_rate_ledger', 'audit_logs'
+    'qc_in_process_logs', 'qc_inspections', 'steam_entries', 'finished_goods_batches',
+    'finished_goods_units', 'outbound_logs', 'customer_returns', 'inventory_items',
+    'inventory_transactions', 'payroll_runs', 'piece_rate_ledger', 'audit_logs'
   ]
   LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', tbl);
@@ -500,71 +562,95 @@ CREATE POLICY profiles_owner_write ON public.profiles FOR ALL TO authenticated
   USING (public.current_user_role() = 'owner')
   WITH CHECK (public.current_user_role() = 'owner');
 
--- Company settings: all read; owner & admin_finance update
+-- Company settings: all authenticated read; strictly owner-only write
 CREATE POLICY settings_select ON public.company_settings FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY settings_write ON public.company_settings FOR ALL TO authenticated
-  USING (public.current_user_role() IN ('owner', 'admin_finance'))
-  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance'));
+  USING (public.current_user_role() = 'owner')
+  WITH CHECK (public.current_user_role() = 'owner');
 
--- Master models: authenticated read; owner, finance, koordinator_produksi write
+-- Master models: authenticated read; owner, admin_finance capability, koordinator_produksi capability write
 CREATE POLICY models_select ON public.master_models FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY models_write ON public.master_models FOR ALL TO authenticated
-  USING (public.current_user_role() IN ('owner', 'admin_finance', 'koordinator_produksi'))
-  WITH CHECK (public.current_user_role() IN ('owner', 'admin_finance', 'koordinator_produksi'));
+  USING (
+    public.current_user_role() = 'owner'
+    OR public.has_capability('admin_finance')
+    OR public.has_capability('koordinator_produksi')
+  )
+  WITH CHECK (
+    public.current_user_role() = 'owner'
+    OR public.has_capability('admin_finance')
+    OR public.has_capability('koordinator_produksi')
+  );
 
--- Fabric & FG tables: authenticated read; admin_gudang (+ cutting exception by admin_produksi / price settlement by finance)
+-- Fabric & FG tables: authenticated read; owner + capability holders (admin_gudang / admin_produksi / admin_finance / koordinator_produksi)
 CREATE POLICY fabric_types_select ON public.fabric_types FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY fabric_types_write ON public.fabric_types FOR ALL TO authenticated
-  USING (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi')
-  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi');
+  USING (public.has_capability('admin_gudang') OR public.has_capability('koordinator_produksi'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('koordinator_produksi'));
 
 CREATE POLICY fabric_motifs_select ON public.fabric_motifs FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY fabric_motifs_write ON public.fabric_motifs FOR ALL TO authenticated
-  USING (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi')
-  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'koordinator_produksi');
+  USING (public.has_capability('admin_gudang') OR public.has_capability('koordinator_produksi'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('koordinator_produksi'));
 
 CREATE POLICY fabric_rolls_select ON public.fabric_rolls FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY fabric_rolls_write ON public.fabric_rolls FOR ALL TO authenticated
   USING (
-    public.has_capability('admin_gudang')
-    OR public.current_user_role() IN ('admin_produksi', 'admin_finance')
+    public.current_user_role() = 'owner'
+    OR public.has_capability('admin_gudang')
+    OR public.has_capability('admin_produksi')
+    OR public.has_capability('admin_finance')
   )
   WITH CHECK (
-    public.has_capability('admin_gudang')
-    OR public.current_user_role() IN ('admin_produksi', 'admin_finance')
+    public.current_user_role() = 'owner'
+    OR public.has_capability('admin_gudang')
+    OR public.has_capability('admin_produksi')
+    OR public.has_capability('admin_finance')
   );
 
 CREATE POLICY sj_retur_select ON public.surat_jalan_retur FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY sj_retur_write ON public.surat_jalan_retur FOR ALL TO authenticated
-  USING (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_finance')
-  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() = 'admin_finance');
+  USING (public.has_capability('admin_gudang') OR public.has_capability('admin_finance'))
+  WITH CHECK (public.has_capability('admin_gudang') OR public.has_capability('admin_finance'));
 
--- SPK planning: koordinator_produksi & admin_produksi
+-- SPK planning: koordinator_produksi & admin_produksi capability holders
 CREATE POLICY spk_select ON public.production_spk FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY spk_write ON public.production_spk FOR ALL TO authenticated
-  USING (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
-  WITH CHECK (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
+  USING (public.has_capability('koordinator_produksi') OR public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('koordinator_produksi') OR public.has_capability('admin_produksi'));
 
 CREATE POLICY spk_motifs_select ON public.spk_motifs FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY spk_motifs_write ON public.spk_motifs FOR ALL TO authenticated
-  USING (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
-  WITH CHECK (public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
+  USING (public.has_capability('koordinator_produksi') OR public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('koordinator_produksi') OR public.has_capability('admin_produksi'));
 
 CREATE POLICY spk_rolls_select ON public.spk_rolls FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY spk_rolls_write ON public.spk_rolls FOR ALL TO authenticated
-  USING (public.has_capability('admin_gudang') OR public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'))
-  WITH CHECK (public.has_capability('admin_gudang') OR public.current_user_role() IN ('koordinator_produksi', 'admin_produksi'));
+  USING (
+    public.has_capability('admin_gudang')
+    OR public.has_capability('koordinator_produksi')
+    OR public.has_capability('admin_produksi')
+  )
+  WITH CHECK (
+    public.has_capability('admin_gudang')
+    OR public.has_capability('koordinator_produksi')
+    OR public.has_capability('admin_produksi')
+  );
 
 -- Floor production tables: admin_produksi (+ koordinator_produksi, admin_finance & owner on worker roster)
 CREATE POLICY workers_select ON public.workers FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY workers_write ON public.workers FOR ALL TO authenticated
   USING (
-    public.has_capability('admin_produksi')
-    OR public.current_user_role() IN ('koordinator_produksi', 'admin_finance', 'owner')
+    public.current_user_role() = 'owner'
+    OR public.has_capability('admin_produksi')
+    OR public.has_capability('koordinator_produksi')
+    OR public.has_capability('admin_finance')
   )
   WITH CHECK (
-    public.has_capability('admin_produksi')
-    OR public.current_user_role() IN ('koordinator_produksi', 'admin_finance', 'owner')
+    public.current_user_role() = 'owner'
+    OR public.has_capability('admin_produksi')
+    OR public.has_capability('koordinator_produksi')
+    OR public.has_capability('admin_finance')
   );
 
 CREATE POLICY permak_stock_select ON public.remnant_permak_stock FOR SELECT TO authenticated USING (TRUE);
@@ -606,6 +692,15 @@ CREATE POLICY buttoning_update ON public.buttoning_assignments FOR UPDATE TO aut
   USING (public.has_capability('admin_produksi'))
   WITH CHECK (public.has_capability('admin_produksi'));
 CREATE POLICY buttoning_delete ON public.buttoning_assignments FOR DELETE TO authenticated
+  USING (public.has_capability('admin_produksi'));
+
+CREATE POLICY qc_in_process_select ON public.qc_in_process_logs FOR SELECT TO authenticated USING (TRUE);
+CREATE POLICY qc_in_process_insert ON public.qc_in_process_logs FOR INSERT TO authenticated
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY qc_in_process_update ON public.qc_in_process_logs FOR UPDATE TO authenticated
+  USING (public.has_capability('admin_produksi'))
+  WITH CHECK (public.has_capability('admin_produksi'));
+CREATE POLICY qc_in_process_delete ON public.qc_in_process_logs FOR DELETE TO authenticated
   USING (public.has_capability('admin_produksi'));
 
 CREATE POLICY qc_select ON public.qc_inspections FOR SELECT TO authenticated USING (TRUE);
