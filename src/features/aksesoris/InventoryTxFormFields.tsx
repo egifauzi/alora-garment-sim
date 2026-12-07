@@ -64,10 +64,14 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
     [fabricMotifs]
   );
 
-  const spkSelectOptions = useMemo<AloraSelectOption[]>(
-    () => [
+  const spkSelectOptions = useMemo<AloraSelectOption[]>(() => {
+    const eligibleSpks =
+      txType === 'out'
+        ? activeSpks.filter((spk) => spk.status !== 'cancelled')
+        : activeSpks;
+    return [
       { value: '', label: '-- Pilih SPK Produksi --' },
-      ...activeSpks.map((spk) => {
+      ...eligibleSpks.map((spk) => {
         const mdl = modelMap.get(spk.modelId);
         const firstSm =
           (spkMotifs ?? []).find((sm) => sm.spkId === spk.id && motifMap.get(sm.motifId)?.photoUrl) ??
@@ -83,9 +87,8 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           showThumbnail: true,
         };
       }),
-    ],
-    [activeSpks, modelMap, spkMotifs, motifMap]
-  );
+    ];
+  }, [txType, activeSpks, modelMap, spkMotifs, motifMap]);
 
   return (
     <>

@@ -6,7 +6,7 @@ import {
   ListSearchBar,
   StatusBadge,
 } from '../../components/shared';
-import type { FabricMotif, FabricRoll } from '../../types';
+import type { FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import {
   GUDANG_LIST_PAGE_STEP,
@@ -14,12 +14,20 @@ import {
   padRollNum,
 } from './fabricUiHelpers';
 
+export type ScanInEntryType = 'supplier_receipt' | 'return_from_gelar';
+
 export interface FabricScanInPanelProps {
   canWrite: boolean;
   rackTarget: string;
   rackInputRef: React.RefObject<HTMLInputElement | null>;
   pendingScanInRolls: FabricRoll[];
+  returnFromGelarRolls?: FabricRoll[];
+  entryType?: ScanInEntryType;
+  receivingLocation?: string;
   motifMap: Map<string, FabricMotif>;
+  spkMap?: ReadonlyMap<string, ProductionSpk>;
+  onChangeEntryType?: (next: ScanInEntryType) => void;
+  onChangeReceivingLocation?: (value: string) => void;
   onChangeRackTarget: (value: string) => void;
   onOpenScanIn: () => void;
 }
@@ -29,12 +37,21 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
   rackTarget,
   rackInputRef,
   pendingScanInRolls,
+  returnFromGelarRolls = [],
+  entryType = 'supplier_receipt',
+  receivingLocation = entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain',
   motifMap,
+  spkMap,
+  onChangeEntryType,
+  onChangeReceivingLocation,
   onChangeRackTarget,
   onOpenScanIn,
 }) => {
   const [search, setSearch] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(GUDANG_LIST_PAGE_STEP);
+
+  const activeRolls =
+    entryType === 'return_from_gelar' ? returnFromGelarRolls : pendingScanInRolls;
 
   const handleSearchChange = (next: string) => {
     setSearch(next);
@@ -42,8 +59,8 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
   };
 
   const filteredRolls = useMemo(
-    () => filterPendingOrKarantinaRolls(pendingScanInRolls, motifMap, search),
-    [pendingScanInRolls, motifMap, search],
+    () => filterPendingOrKarantinaRolls(activeRolls, motifMap, search),
+    [activeRolls, motifMap, search],
   );
   const visibleRolls = useMemo(
     () => filteredRolls.slice(0, visibleLimit),
@@ -60,34 +77,115 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
           </h3>
         </div>
         <StatusBadge
-          label={`${pendingScanInRolls.length} Menunggu`}
-          tone={pendingScanInRolls.length > 0 ? 'warning' : 'neutral'}
+          label={`${activeRolls.length} Menunggu`}
+          tone={activeRolls.length > 0 ? 'warning' : 'neutral'}
         />
       </div>
 
       <div className="flex-1 space-y-4 p-5">
+        {onChangeEntryType ? (
+          <div
+            role="radiogroup"
+            aria-label="Jenis penerimaan scan masuk roll kain"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={entryType === 'supplier_receipt'}
+              onClick={() => {
+                onChangeEntryType('supplier_receipt');
+                setVisibleLimit(GUDANG_LIST_PAGE_STEP);
+              }}
+              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                entryType === 'supplier_receipt'
+                  ? 'border-alora-navy bg-alora-navy text-white'
+                  : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
+              }`}
+            >
+              <div>Terima barang dari supplier</div>
+              <div
+                className={`mt-0.5 text-xs tabular-nums ${
+                  entryType === 'supplier_receipt' ? 'text-alora-gold-light' : 'text-[#526071]'
+                }`}
+              >
+                {pendingScanInRolls.length} Roll baru
+              </div>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={entryType === 'return_from_gelar'}
+              onClick={() => {
+                onChangeEntryType('return_from_gelar');
+                setVisibleLimit(GUDANG_LIST_PAGE_STEP);
+              }}
+              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                entryType === 'return_from_gelar'
+                  ? 'border-alora-navy bg-alora-navy text-white'
+                  : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
+              }`}
+            >
+              <div>Pengembalian dari meja gelar (motif lain satu SPK cacat)</div>
+              <div
+                className={`mt-0.5 text-xs tabular-nums ${
+                  entryType === 'return_from_gelar' ? 'text-alora-gold-light' : 'text-[#526071]'
+                }`}
+              >
+                {returnFromGelarRolls.length} Roll menunggu kembali
+              </div>
+            </button>
+          </div>
+        ) : null}
+
         {canWrite ? (
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                Lokasi Rak Tujuan
-              </label>
-              <input
-                ref={rackInputRef}
-                type="text"
-                value={rackTarget}
-                onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())}
-                placeholder="Contoh: RAK-A1"
-                className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
-              />
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {onChangeReceivingLocation ? (
+                <div>
+                  <label
+                    htmlFor="fabric-scan-in-receiving-loc"
+                    className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+                  >
+                    Lokasi Terima
+                  </label>
+                  <input
+                    id="fabric-scan-in-receiving-loc"
+                    type="text"
+                    value={receivingLocation}
+                    onChange={(e) => onChangeReceivingLocation(e.target.value)}
+                    placeholder={
+                      entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain'
+                    }
+                    className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+              ) : null}
+              <div className={onChangeReceivingLocation ? '' : 'sm:col-span-2'}>
+                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                  Lokasi Rak Tujuan
+                </label>
+                <input
+                  ref={rackInputRef}
+                  type="text"
+                  value={rackTarget}
+                  onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())}
+                  placeholder="Contoh: RAK-A1"
+                  className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
+                />
+              </div>
             </div>
             <button
               type="button"
               onClick={onOpenScanIn}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="inline-flex min-h-11 sm:min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               <QrCode className="h-4 w-4 text-alora-gold" />
-              <span>Scan Masuk ke Rak</span>
+              <span>
+                {entryType === 'return_from_gelar'
+                  ? 'Scan Terima Kembali ke Rak'
+                  : 'Scan Masuk ke Rak'}
+              </span>
             </button>
           </div>
         ) : null}
@@ -100,14 +198,16 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
             placeholder="Cari kode QR roll, motif, atau warna..."
             ariaLabel="Cari roll menunggu scan masuk"
             shownCount={filteredRolls.length}
-            totalCount={pendingScanInRolls.length}
+            totalCount={activeRolls.length}
             unitLabel="Roll"
           />
 
           <div className="max-h-64 divide-y divide-alora-border overflow-y-auto md:max-h-80">
-            {pendingScanInRolls.length === 0 ? (
+            {activeRolls.length === 0 ? (
               <div className="bg-alora-linen/60 px-4 py-7 text-center text-xs text-[#334155]">
-                Seluruh roll kain sudah tersimpan di rak gudang.
+                {entryType === 'return_from_gelar'
+                  ? 'Tidak ada roll pengembalian dari meja gelar yang menunggu diterima di rak.'
+                  : 'Seluruh roll kain sudah tersimpan di rak gudang.'}
               </div>
             ) : visibleRolls.length === 0 ? (
               <div className="px-4 py-6 text-center text-xs text-alora-muted">
@@ -116,6 +216,9 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
             ) : (
               visibleRolls.map((roll) => {
                 const motif = motifMap.get(roll.motifId);
+                const originSpk = roll.previousSpkIdBeforeReturn
+                  ? spkMap?.get(roll.previousSpkIdBeforeReturn)
+                  : undefined;
                 return (
                   <div
                     key={roll.id}
@@ -138,9 +241,16 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                         <div className="mt-0.5 font-medium text-[#14171A]">
                           {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
                         </div>
-                        <div className="text-xs tabular-nums text-[#334155]">
-                          Terima {formatDateWib(roll.receivedAt, true)}
-                        </div>
+                        {entryType === 'return_from_gelar' ? (
+                          <div className="mt-0.5 text-xs text-[#334155]">
+                            {originSpk ? `Asal ${originSpk.spkCode} • ` : ''}
+                            {roll.returnToRackReason || 'Pengembalian dari meja gelar'}
+                          </div>
+                        ) : (
+                          <div className="text-xs tabular-nums text-[#334155]">
+                            Terima {formatDateWib(roll.receivedAt, true)}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="text-right text-sm font-bold tabular-nums text-alora-navy">

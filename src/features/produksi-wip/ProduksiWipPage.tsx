@@ -58,6 +58,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     navIntent,
     clearNavIntent,
     flagDefectiveRollAtCutting,
+    submitGelarBatchInspection,
     saveSpkCuttingBreakdown,
     logRemnantPermakManual,
     logWasteMajun,
@@ -277,6 +278,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             remnantPermakStocks={remnantPermakStocks}
             wasteLogs={wasteLogs}
             onFlagDefectiveRoll={flagDefectiveRollAtCutting}
+            onSubmitGelarBatchInspection={submitGelarBatchInspection}
             onSaveCuttingBreakdown={saveSpkCuttingBreakdown}
             onLogPermakManual={logRemnantPermakManual}
             onLogWasteMajun={logWasteMajun}

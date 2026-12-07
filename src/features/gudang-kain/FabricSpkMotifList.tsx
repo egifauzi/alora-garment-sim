@@ -54,10 +54,15 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
         const readyRolls = fabricRolls.filter(
           (r) => r.motifId === sm.motifId && r.status === 'in_stock'
         );
+        const floorReadyRolls = fabricRolls.filter(
+          (r) =>
+            r.motifId === sm.motifId &&
+            (r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar')
+        );
         const status = evaluateSpkMotifScanStatus({
           issuedCount,
           targetRolls: sm.targetRolls,
-          readyRackCount: readyRolls.length,
+          readyRackCount: readyRolls.length + floorReadyRolls.length,
         });
 
         return (
@@ -97,7 +102,7 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
               </div>
             ) : null}
 
-            {readyRolls.length > 0 ? (
+            {readyRolls.length > 0 || floorReadyRolls.length > 0 ? (
               <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
                 {readyRolls.map((r) => (
                   <span
@@ -105,6 +110,14 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
                     className="rounded-lg border border-alora-border bg-alora-linen px-2 py-1 text-xs font-medium tabular-nums text-[#14171A]"
                   >
                     <span className="font-mono">{r.qrCode}</span> • <span className="font-mono">{r.rackLocation}</span> ({r.yardInitial} Yd)
+                  </span>
+                ))}
+                {floorReadyRolls.map((r) => (
+                  <span
+                    key={r.id}
+                    className="rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-1 text-xs font-medium tabular-nums text-alora-warning-ink"
+                  >
+                    {r.qrCode} • Di Ruang Produksi — Siap Scan Ulang ({r.yardInitial} Yd)
                   </span>
                 ))}
               </div>

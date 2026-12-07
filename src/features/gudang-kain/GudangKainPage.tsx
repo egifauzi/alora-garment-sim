@@ -100,6 +100,7 @@ export const GudangKainPage: React.FC = () => {
   const stats = useMemo(() => {
     const inStock = fabricRolls.filter((r) => r.status === 'in_stock');
     const pending = fabricRolls.filter((r) => r.status === 'pending_scan_in');
+    const returnFromGelar = fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak');
     const karantina = fabricRolls.filter((r) => r.status === 'karantina_retur');
     const kainAlerts = minStockAlerts.filter((a) => a.source === 'kain');
 
@@ -108,6 +109,7 @@ export const GudangKainPage: React.FC = () => {
       inStockYards: inStock.reduce((s, r) => s + r.yardInitial, 0),
       pendingCount: pending.length,
       pendingYards: pending.reduce((s, r) => s + r.yardInitial, 0),
+      returnFromGelarCount: returnFromGelar.length,
       karantinaCount: karantina.length,
       karantinaYards: karantina.reduce((s, r) => s + r.yardReturned, 0),
       kainAlertCount: kainAlerts.length,
@@ -214,7 +216,10 @@ export const GudangKainPage: React.FC = () => {
             {
               id: 'scan_spk',
               label: 'Scan ke Cutting (SPK)',
-              badge: stats.pendingCount > 0 ? String(stats.pendingCount) : undefined,
+              badge:
+                stats.pendingCount + stats.returnFromGelarCount > 0
+                  ? String(stats.pendingCount + stats.returnFromGelarCount)
+                  : undefined,
             },
             {
               id: 'retur_supplier',

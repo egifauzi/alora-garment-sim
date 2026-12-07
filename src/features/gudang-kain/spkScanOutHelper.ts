@@ -130,7 +130,12 @@ export function detectOverTargetScanOut(params: {
   const incomingByMotif = new Map<string, number>();
 
   for (const roll of params.fabricRolls) {
-    if (normalizedQrs.has(roll.qrCode) && roll.status === 'in_stock') {
+    const isIssuableRoll =
+      roll.status === 'in_stock' ||
+      roll.status === 'menunggu_kembali_rak' ||
+      roll.status === 'ditahan_meja_gelar' ||
+      (roll.status === 'issued_to_cutting' && roll.spkId !== params.spkId);
+    if (normalizedQrs.has(roll.qrCode) && isIssuableRoll) {
       incomingByMotif.set(roll.motifId, (incomingByMotif.get(roll.motifId) ?? 0) + 1);
     }
   }

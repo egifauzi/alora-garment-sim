@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { QrCode } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, QrCode } from 'lucide-react';
+import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import type {
   ActionResult,
   FabricMotif,
@@ -12,6 +13,7 @@ import type {
   UserProfile,
   WasteLog,
 } from '../../types';
+import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import {
   AloraSelect,
   EntityThumbnail,
@@ -22,6 +24,7 @@ import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
 import { CuttingSpkRollsCard } from './CuttingSpkRollsCard';
+import { GelarBatchScanModal } from './GelarBatchScanModal';
 import { PermakStockCard } from './PermakStockCard';
 import { WasteMajunCard } from './WasteMajunCard';
 import { buildSpkThumbnailOptions } from './produksiListHelpers';
@@ -42,6 +45,9 @@ export interface TabMejaGelarCuttingProps {
     yardReturned: number;
     defectReason: string;
   }) => ActionResult<FabricRoll>;
+  onSubmitGelarBatchInspection?: (
+    payload: SubmitGelarBatchInspectionPayload
+  ) => ActionResult<{ processedCount: number; paused: boolean }>;
   onSaveCuttingBreakdown: (params: {
     spkMotifId: string;
     sizeCutBreakdown: SizeCutBreakdown;
@@ -79,14 +85,20 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   wasteLogs,
   initialRollQuery,
   onFlagDefectiveRoll,
+  onSubmitGelarBatchInspection,
   onSaveCuttingBreakdown,
   onLogPermakManual,
   onLogWasteMajun,
   onMarkWasteSold,
   onFeedback,
 }) => {
-  const [selectedSpkId, setSelectedSpkId] = useState<string>(spks[0]?.id ?? '');
+  const activeCuttingSpks = useMemo(
+    () => spks.filter((s) => s.status !== 'cancelled'),
+    [spks],
+  );
+  const [selectedSpkId, setSelectedSpkId] = useState<string>(activeCuttingSpks[0]?.id ?? '');
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [gelarModalOpen, setGelarModalOpen] = useState(false);
   const [selectedRejectRoll, setSelectedRejectRoll] = useState<FabricRoll | null>(null);
   const [jumpRevealSeq, setJumpRevealSeq] = useState(0);
   const matrixRef = useRef<HTMLDivElement | null>(null);
@@ -102,10 +114,10 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   };
 
   useEffect(() => {
-    if (!spks.some((s) => s.id === selectedSpkId)) {
-      setSelectedSpkId(spks[0]?.id ?? '');
+    if (!activeCuttingSpks.some((s) => s.id === selectedSpkId)) {
+      setSelectedSpkId(activeCuttingSpks[0]?.id ?? '');
     }
-  }, [spks, selectedSpkId]);
+  }, [activeCuttingSpks, selectedSpkId]);
 
   useEffect(() => {
     if (selectedRejectRoll && !fabricRolls.some((r) => r.id === selectedRejectRoll.id)) {
@@ -114,15 +126,23 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   }, [fabricRolls, selectedRejectRoll]);
 
   const activeSpk = useMemo(
-    () => spks.find((s) => s.id === selectedSpkId) ?? spks[0],
-    [spks, selectedSpkId],
+    () => activeCuttingSpks.find((s) => s.id === selectedSpkId) ?? activeCuttingSpks[0],
+    [activeCuttingSpks, selectedSpkId],
   );
   const motifsInSpk = useMemo(
     () => (activeSpk ? spkMotifs.filter((sm) => sm.spkId === activeSpk.id) : []),
     [activeSpk, spkMotifs],
   );
   const spkRolls = useMemo(
-    () => (activeSpk ? fabricRolls.filter((r) => r.spkId === activeSpk.id) : []),
+    () =>
+      activeSpk
+        ? fabricRolls.filter(
+            (r) =>
+              r.spkId === activeSpk.id ||
+              (r.previousSpkIdBeforeReturn === activeSpk.id &&
+                (r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar')),
+          )
+        : [],
     [activeSpk, fabricRolls],
   );
   const activeModel = activeSpk
@@ -132,14 +152,14 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   const spkSelectOptions = useMemo<AloraSelectOption[]>(
     () =>
       buildSpkThumbnailOptions({
-        spks,
+        spks: activeCuttingSpks,
         models,
         spkMotifs,
         fabricMotifs,
         emptyLabel: '-- Pilih SPK --',
         includeModelInLabel: true,
       }),
-    [spks, models, spkMotifs, fabricMotifs],
+    [activeCuttingSpks, models, spkMotifs, fabricMotifs],
   );
   const firstActiveMotifPhoto = useMemo(() => {
     const firstSm = motifsInSpk[0];
@@ -168,7 +188,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               }}
               options={spkSelectOptions}
               showSelectedThumbnail
-              disabled={spks.length === 0}
+              disabled={activeCuttingSpks.length === 0}
               className="min-w-0 w-full font-semibold tabular-nums sm:w-auto sm:min-w-64"
             />
 
@@ -185,15 +205,49 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           </div>
 
           {canWrite && (
-            <button
-              type="button"
-              onClick={() => setScannerOpen(true)}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover sm:w-auto"
-            >
-              <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
-            </button>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              {onSubmitGelarBatchInspection && activeSpk ? (
+                <button
+                  type="button"
+                  onClick={() => setGelarModalOpen(true)}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:w-auto"
+                >
+                  <ClipboardCheck className="h-4 w-4 text-alora-gold-light" /> Scan Hasil Gelar (2 Tahap)
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setScannerOpen(true)}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover sm:w-auto"
+              >
+                <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
+              </button>
+            </div>
           )}
         </div>
+
+        {activeSpk?.status === 'ditunda_kain_cacat' ? (
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink sm:px-5">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" />
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5 font-semibold">
+                  <StatusBadge label="Ditunda (Kain Cacat)" tone="warning" size="sm" />
+                  {formatSpkPausedDaysBadge(activeSpk.pausedAt) ? (
+                    <StatusBadge
+                      label={formatSpkPausedDaysBadge(activeSpk.pausedAt)!}
+                      tone="danger"
+                      size="sm"
+                    />
+                  ) : null}
+                </div>
+                {activeSpk.pauseReason ? (
+                  <p className="mt-1 text-xs text-alora-warning-ink">{activeSpk.pauseReason}</p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-2 rounded-b-2xl bg-white px-4 py-2.5 sm:px-5">
           <span className="text-xs font-medium text-alora-muted">Lompat ke:</span>
@@ -284,18 +338,35 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
       </div>
 
       {canWrite && (
-        <CuttingRejectModal
-          canWrite={canWrite}
-          scannerOpen={scannerOpen}
-          selectedRoll={selectedRejectRoll}
-          fabricRolls={fabricRolls}
-          fabricMotifs={fabricMotifs}
-          spks={spks}
-          onCloseScanner={() => setScannerOpen(false)}
-          onSelectRollForReject={setSelectedRejectRoll}
-          onFlagDefectiveRoll={onFlagDefectiveRoll}
-          onFeedback={onFeedback}
-        />
+        <>
+          <CuttingRejectModal
+            canWrite={canWrite}
+            scannerOpen={scannerOpen}
+            selectedRoll={selectedRejectRoll}
+            fabricRolls={fabricRolls}
+            fabricMotifs={fabricMotifs}
+            spks={activeCuttingSpks}
+            onCloseScanner={() => setScannerOpen(false)}
+            onSelectRollForReject={setSelectedRejectRoll}
+            onFlagDefectiveRoll={onFlagDefectiveRoll}
+            onFeedback={onFeedback}
+          />
+          {onSubmitGelarBatchInspection ? (
+            <GelarBatchScanModal
+              open={gelarModalOpen}
+              canWrite={canWrite}
+              activeSpk={activeSpk}
+              spks={activeCuttingSpks}
+              spkMotifs={spkMotifs}
+              models={models}
+              fabricMotifs={fabricMotifs}
+              fabricRolls={fabricRolls}
+              onSubmitGelarBatchInspection={onSubmitGelarBatchInspection}
+              onFeedback={onFeedback}
+              onClose={() => setGelarModalOpen(false)}
+            />
+          ) : null}
+        </>
       )}
     </div>
   );

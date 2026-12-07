@@ -108,6 +108,10 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       const spk = matchedRoll.spkId
         ? spks.find((s) => s.id === matchedRoll.spkId)
         : undefined;
+      const originSpk =
+        !spk && matchedRoll.previousSpkIdBeforeReturn
+          ? spks.find((s) => s.id === matchedRoll.previousSpkIdBeforeReturn)
+          : undefined;
       const fabricIntent: NavIntent =
         matchedRoll.status === 'karantina_retur' ||
         matchedRoll.status === 'dikirim_ke_supplier' ||
@@ -123,7 +127,9 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})`
           : matchedRoll.qrCode,
         subtitle: `Roll #${matchedRoll.rollNumber} • ${formatQty(matchedRoll.yardInitial, 'yd')} • Rak ${matchedRoll.rackLocation}${
-          spk ? ` • ${spk.spkCode}` : ''
+          spk ? ` • ${spk.spkCode}` : originSpk ? ` • Asal ${originSpk.spkCode}` : ''
+        }${matchedRoll.lastReceivingLocation ? ` • Terima ${matchedRoll.lastReceivingLocation}` : ''}${
+          matchedRoll.returnToRackReason ? ` • ${matchedRoll.returnToRackReason}` : ''
         }`,
         statusLabel: ROLL_STATUS_ID[matchedRoll.status],
         thumbnailSrc: motif?.photoUrl,

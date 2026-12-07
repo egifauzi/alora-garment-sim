@@ -91,7 +91,18 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                 <div className="font-mono text-xs font-bold text-alora-navy">
                   {roll.rackLocation}
                 </div>
+                {roll.lastReceivingLocation ? (
+                  <div className="text-xs text-[#526071]">Terima: {roll.lastReceivingLocation}</div>
+                ) : null}
               </div>
+              {roll.returnToRackReason || (roll.rollHistory && roll.rollHistory.length > 0) ? (
+                <div className="col-span-2 flex flex-wrap items-center justify-between gap-1 border-t border-alora-border pt-1.5 text-xs text-[#526071]">
+                  {roll.returnToRackReason ? <span>{roll.returnToRackReason}</span> : <span />}
+                  {roll.rollHistory && roll.rollHistory.length > 0 ? (
+                    <span className="tabular-nums">Riwayat: {roll.rollHistory.length} mutasi</span>
+                  ) : null}
+                </div>
+              ) : null}
               {roll.yardUsedInSpk > 0 || roll.yardReturned > 0 ? (
                 <div className="col-span-2 flex justify-between border-t border-alora-border pt-1.5 text-xs">
                   <span className="text-[#334155]">

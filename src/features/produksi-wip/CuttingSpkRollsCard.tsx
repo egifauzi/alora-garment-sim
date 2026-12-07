@@ -32,6 +32,12 @@ function getRollStatusText(r: FabricRoll): string {
   ) {
     return 'Karantina Retur';
   }
+  if (r.status === 'menunggu_kembali_rak') {
+    return 'Menunggu Diterima Kembali di Rak';
+  }
+  if (r.status === 'ditahan_meja_gelar') {
+    return 'Ditahan di Ruang Produksi';
+  }
   if (r.status === 'issued_to_cutting') {
     return 'Kain Oke (Meja Gelar)';
   }
@@ -78,6 +84,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
           mtf?.motifName,
           mtf?.colorVariant,
           r.defectReason,
+          r.returnToRackReason,
           getRollStatusText(r),
           r.status,
         ]);
@@ -166,9 +173,19 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                     <div className="flex flex-col items-end gap-1.5">
                       {isRetur ? (
                         <StatusBadge label="Karantina Retur" tone="danger" />
+                      ) : r.status === 'menunggu_kembali_rak' ? (
+                        <StatusBadge label="Menunggu Diterima Kembali di Rak" tone="warning" />
+                      ) : r.status === 'ditahan_meja_gelar' ? (
+                        <StatusBadge label="Ditahan di Ruang Produksi" tone="gold" />
                       ) : (
                         <StatusBadge label="Kain Oke" tone="success" />
                       )}
+                      {r.returnToRackReason &&
+                      (r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar') ? (
+                        <div className="max-w-44 text-right text-xs text-[#526071]">
+                          {r.returnToRackReason}
+                        </div>
+                      ) : null}
                       {canWrite && canFlag && (
                         <button
                           type="button"
@@ -247,6 +264,24 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                               {r.defectReason && (
                                 <div className="mt-0.5 text-xs text-alora-danger">
                                   {r.defectReason}
+                                </div>
+                              )}
+                            </div>
+                          ) : r.status === 'menunggu_kembali_rak' ? (
+                            <div>
+                              <StatusBadge label="Menunggu Diterima Kembali di Rak" tone="warning" />
+                              {r.returnToRackReason && (
+                                <div className="mt-0.5 text-xs text-[#526071]">
+                                  {r.returnToRackReason}
+                                </div>
+                              )}
+                            </div>
+                          ) : r.status === 'ditahan_meja_gelar' ? (
+                            <div>
+                              <StatusBadge label="Ditahan di Ruang Produksi" tone="gold" />
+                              {r.returnToRackReason && (
+                                <div className="mt-0.5 text-xs text-[#526071]">
+                                  {r.returnToRackReason}
                                 </div>
                               )}
                             </div>

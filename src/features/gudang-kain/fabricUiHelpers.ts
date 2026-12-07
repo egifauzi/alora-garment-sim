@@ -1,15 +1,23 @@
-import type { BadgeTone, ThermalLabelItem } from '../../components/shared';
+import type {
+  AloraSelectOption,
+  BadgeTone,
+  ScannerSelectableItem,
+  StagedScanValidation,
+  ThermalLabelItem,
+} from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
   FabricRollStatus,
   FabricType,
+  MasterModel,
   ProductionSpk,
+  SpkMotifItem,
   SupplierReturnStatus,
   SupplierSettlementType,
   SuratJalanRetur,
 } from '../../types';
-import { formatDateWib } from '../../utils/formatters';
+import { formatDateWib, formatQty } from '../../utils/formatters';
 
 export const GUDANG_LIST_PAGE_STEP = 25;
 
@@ -182,6 +190,8 @@ export function filterPendingOrKarantinaRolls(
       roll.supplierName,
       roll.rackLocation,
       roll.defectReason ?? '',
+      roll.returnToRackReason ?? '',
+      roll.lastReceivingLocation ?? '',
     ]
       .join(' ')
       .toLowerCase();
@@ -221,4 +231,145 @@ export function filterSuratJalanReturs(
       .toLowerCase();
     return haystack.includes(q);
   });
+}
+
+export function buildScanOutSpkOptions(
+  activeSpks: readonly ProductionSpk[],
+  modelMap: ReadonlyMap<string, MasterModel>,
+  spkMotifs: readonly SpkMotifItem[],
+  motifMap: ReadonlyMap<string, FabricMotif>,
+): AloraSelectOption[] {
+  if (activeSpks.length === 0) {
+    return [{ value: '', label: '— Belum ada data tersedia —' }];
+  }
+  return [
+    { value: '', label: '-- Pilih SPK --' },
+    ...activeSpks.map((spk) => {
+      const mdl = modelMap.get(spk.modelId);
+      const firstSm =
+        spkMotifs.find((sm) => sm.spkId === spk.id && motifMap.get(sm.motifId)?.photoUrl) ??
+        spkMotifs.find((sm) => sm.spkId === spk.id);
+      const firstMotif = firstSm ? motifMap.get(firstSm.motifId) : undefined;
+      return {
+        value: spk.id,
+        label: `${spk.spkCode} — ${mdl?.modelName ?? spk.modelId}`,
+        thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
+        thumbnailAlt: mdl?.modelName ?? firstMotif?.motifName ?? spk.spkCode,
+        thumbnailColorHint: mdl?.category || firstMotif?.colorVariant,
+        thumbnailInitials: mdl?.modelCode ?? firstMotif?.motifCode ?? spk.spkCode,
+        showThumbnail: true,
+      };
+    }),
+  ];
+}
+
+export function buildScanInSelectableItems(
+  rolls: readonly FabricRoll[],
+  motifMap: ReadonlyMap<string, FabricMotif>,
+  spkMap: ReadonlyMap<string, ProductionSpk>,
+  entryType: 'supplier_receipt' | 'return_from_gelar',
+): ScannerSelectableItem[] {
+  return rolls.map((roll) => {
+    const motif = motifMap.get(roll.motifId);
+    const originSpk = roll.previousSpkIdBeforeReturn
+      ? spkMap.get(roll.previousSpkIdBeforeReturn)?.spkCode
+      : undefined;
+    const subtitle =
+      entryType === 'return_from_gelar'
+        ? `${motif?.motifCode ?? roll.motifId}${originSpk ? ` • Asal ${originSpk}` : ''}${
+            roll.returnToRackReason ? ` • ${roll.returnToRackReason}` : ''
+          }`
+        : `${motif?.motifCode ?? roll.motifId} • ${motif?.colorVariant ?? 'Standar'} • Posisi ${roll.rackLocation}`;
+    return {
+      qrCode: roll.qrCode,
+      title: `${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
+      subtitle,
+      metaRight: formatQty(roll.yardInitial, 'Yd'),
+      thumbnailSrc: motif?.photoUrl,
+      thumbnailAlt: motif?.motifName,
+      thumbnailColorHint: motif?.colorVariant,
+      showThumbnail: true,
+    };
+  });
+}
+
+export function buildScanOutSelectableItems(
+  fabricRolls: readonly FabricRoll[],
+  allowedSpkMotifIds: ReadonlySet<string>,
+  motifMap: ReadonlyMap<string, FabricMotif>,
+): ScannerSelectableItem[] {
+  return fabricRolls
+    .filter(
+      (r) =>
+        (r.status === 'in_stock' ||
+          r.status === 'menunggu_kembali_rak' ||
+          r.status === 'ditahan_meja_gelar') &&
+        allowedSpkMotifIds.has(r.motifId),
+    )
+    .map((roll) => {
+      const motif = motifMap.get(roll.motifId);
+      const isFloorPickup =
+        roll.status === 'menunggu_kembali_rak' || roll.status === 'ditahan_meja_gelar';
+      return {
+        qrCode: roll.qrCode,
+        title: `${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
+        subtitle: isFloorPickup
+          ? `${motif?.motifCode ?? roll.motifId} • Di Ruang Produksi — Siap Scan Ulang`
+          : `${motif?.motifCode ?? roll.motifId} • Rak ${roll.rackLocation} • ${motif?.colorVariant ?? 'Standar'}`,
+        metaRight: formatQty(roll.yardInitial, 'Yd'),
+        thumbnailSrc: motif?.photoUrl,
+        thumbnailAlt: motif?.motifName,
+        thumbnailColorHint: motif?.colorVariant,
+        showThumbnail: true,
+      };
+    });
+}
+
+export function validateFabricScanInRoll(params: {
+  qrCode: string;
+  entryType: 'supplier_receipt' | 'return_from_gelar';
+  rollByQr: ReadonlyMap<string, FabricRoll>;
+  motifMap: ReadonlyMap<string, FabricMotif>;
+  spks: ProductionSpk[];
+  suratJalanReturs: SuratJalanRetur[];
+}): StagedScanValidation {
+  const roll = params.rollByQr.get(params.qrCode);
+  if (!roll) return { valid: false, errorMessage: `Kode QR ${params.qrCode} tidak terdaftar.` };
+  const expected = params.entryType === 'return_from_gelar' ? 'menunggu_kembali_rak' : 'pending_scan_in';
+  if (roll.status !== expected) {
+    return { valid: false, errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
+  }
+  const motif = params.motifMap.get(roll.motifId);
+  return { valid: true, label: `${motif?.motifCode ?? roll.motifId} ${padRollNum(roll.rollNumber)} (${roll.yardInitial} Yd)` };
+}
+
+export function validateFabricScanOutRoll(params: {
+  qrCode: string;
+  selectedSpk: ProductionSpk | null;
+  allowedSpkMotifIds: ReadonlySet<string>;
+  rollByQr: ReadonlyMap<string, FabricRoll>;
+  motifMap: ReadonlyMap<string, FabricMotif>;
+  spks: ProductionSpk[];
+  suratJalanReturs: SuratJalanRetur[];
+}): StagedScanValidation {
+  if (!params.selectedSpk) return { valid: false, errorMessage: 'Pilih SPK tujuan terlebih dahulu.' };
+  const roll = params.rollByQr.get(params.qrCode);
+  if (!roll) return { valid: false, errorMessage: `Kode QR ${params.qrCode} tidak ditemukan.` };
+  const canIssue =
+    roll.status === 'in_stock' ||
+    roll.status === 'menunggu_kembali_rak' ||
+    roll.status === 'ditahan_meja_gelar';
+  if (!canIssue) {
+    return { valid: false, errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
+  }
+  if (!params.allowedSpkMotifIds.has(roll.motifId)) {
+    const motif = params.motifMap.get(roll.motifId);
+    return {
+      valid: false,
+      errorMessage: `Motif ${motif?.motifName ?? roll.motifId} tidak termasuk dalam ${params.selectedSpk.spkCode}.`,
+    };
+  }
+  const motif = params.motifMap.get(roll.motifId);
+  const floorTag = roll.status !== 'in_stock' ? ' • Di Ruang Produksi' : '';
+  return { valid: true, label: `${motif?.motifName ?? roll.motifId} ${padRollNum(roll.rollNumber)} • ${roll.yardInitial} Yd${floorTag}` };
 }

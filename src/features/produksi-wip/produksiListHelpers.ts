@@ -1,5 +1,8 @@
-import type { AloraSelectOption } from '../../components/shared';
-import type { FabricMotif, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
+import type { AloraSelectOption, ScannerSelectableItem } from '../../components/shared';
+import type { FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
+import { formatQty } from '../../utils/formatters';
+import { padRollNum } from '../gudang-kain/fabricUiHelpers';
+import { detectOverTargetScanOut } from '../gudang-kain/spkScanOutHelper';
 
 export const PRODUKSI_LIST_PAGE_STEP = 25;
 
@@ -63,11 +66,21 @@ export function buildSpkThumbnailOptions(params: {
   fabricMotifs?: readonly FabricMotif[];
   emptyLabel: string;
   includeModelInLabel?: boolean;
+  excludeCancelled?: boolean;
 }): AloraSelectOption[] {
-  const { spks, models, spkMotifs, fabricMotifs, emptyLabel, includeModelInLabel = true } = params;
+  const {
+    spks,
+    models,
+    spkMotifs,
+    fabricMotifs,
+    emptyLabel,
+    includeModelInLabel = true,
+    excludeCancelled = true,
+  } = params;
+  const visibleSpks = excludeCancelled ? spks.filter((s) => s.status !== 'cancelled') : spks;
   return [
     { value: '', label: emptyLabel },
-    ...spks.map((s) => {
+    ...visibleSpks.map((s) => {
       const mdl = models?.find((m) => m.id === s.modelId);
       const firstSm = spkMotifs?.find((sm) => sm.spkId === s.id);
       const firstMotif = firstSm ? fabricMotifs?.find((fm) => fm.id === firstSm.motifId) : undefined;
@@ -96,4 +109,93 @@ export function resolveButtoningAnchorElement(
     doc.getElementById('alora-buttoning-panel') ??
     doc.getElementById('alora-buttoning-tracking')
   );
+}
+
+export function buildGelarRedirectOptionsByMotif(params: {
+  activeSpkId: string;
+  eligibleRolls: readonly FabricRoll[];
+  spks: readonly ProductionSpk[];
+  spkMotifs: readonly SpkMotifItem[];
+  models: readonly MasterModel[];
+  fabricMotifs: readonly FabricMotif[];
+}): Map<string, AloraSelectOption[]> {
+  const map = new Map<string, AloraSelectOption[]>();
+  for (const roll of params.eligibleRolls) {
+    if (map.has(roll.motifId)) continue;
+    const candidates = params.spks.filter(
+      (s) =>
+        s.id !== params.activeSpkId &&
+        s.status !== 'completed' &&
+        s.status !== 'cancelled' &&
+        params.spkMotifs.some((sm) => sm.spkId === s.id && sm.motifId === roll.motifId)
+    );
+    map.set(
+      roll.motifId,
+      buildSpkThumbnailOptions({
+        spks: candidates,
+        models: params.models,
+        spkMotifs: params.spkMotifs,
+        fabricMotifs: params.fabricMotifs,
+        emptyLabel:
+          candidates.length > 0
+            ? '-- Pilih SPK Tujuan --'
+            : '-- Tidak ada SPK lain bermotif sama --',
+        includeModelInLabel: true,
+      })
+    );
+  }
+  return map;
+}
+
+export function computeGelarRedirectOverTargetMap(params: {
+  entries: ReadonlyArray<{ rollId: string; disposition: string; targetSpkId: string }>;
+  rollMap: ReadonlyMap<string, FabricRoll>;
+  spkMotifs: readonly SpkMotifItem[];
+  fabricRolls: readonly FabricRoll[];
+  fabricMotifs: readonly FabricMotif[];
+}): Map<string, string> {
+  const result = new Map<string, string>();
+  const byTarget = new Map<string, string[]>();
+  for (const e of params.entries) {
+    if (e.disposition !== 'redirect_to_spk' || !e.targetSpkId) continue;
+    const roll = params.rollMap.get(e.rollId);
+    if (!roll) continue;
+    byTarget.set(e.targetSpkId, [...(byTarget.get(e.targetSpkId) ?? []), roll.qrCode]);
+  }
+  for (const [targetSpkId, qrs] of byTarget.entries()) {
+    const over = detectOverTargetScanOut({
+      spkId: targetSpkId,
+      qrCodes: qrs,
+      spkMotifs: params.spkMotifs,
+      fabricRolls: params.fabricRolls,
+      fabricMotifs: params.fabricMotifs,
+    });
+    if (over.length === 0) continue;
+    const summary = over.map((d) => `${d.motifName} (+${d.overBy} roll)`).join(', ');
+    for (const e of params.entries) {
+      if (e.disposition === 'redirect_to_spk' && e.targetSpkId === targetSpkId) {
+        result.set(e.rollId, summary);
+      }
+    }
+  }
+  return result;
+}
+
+export function buildGelarSelectableScannerItems(
+  rolls: readonly FabricRoll[],
+  motifMap: ReadonlyMap<string, FabricMotif>
+): ScannerSelectableItem[] {
+  return rolls.map((roll) => {
+    const motif = motifMap.get(roll.motifId);
+    return {
+      qrCode: roll.qrCode,
+      title: `${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,
+      subtitle: `${motif?.motifCode ?? roll.motifId} • ${motif?.colorVariant ?? 'Standar'}`,
+      metaRight: formatQty(roll.yardInitial, 'Yd'),
+      thumbnailSrc: motif?.photoUrl,
+      thumbnailAlt: motif?.motifName,
+      thumbnailColorHint: motif?.colorVariant,
+      showThumbnail: true,
+    };
+  });
 }

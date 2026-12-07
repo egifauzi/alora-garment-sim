@@ -296,6 +296,11 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                             {roll.rackLocation}
                           </div>
                           <div className="text-xs text-[#334155]">{roll.supplierName}</div>
+                          {roll.lastReceivingLocation ? (
+                            <div className="mt-0.5 text-xs text-[#526071]">
+                              Terima: {roll.lastReceivingLocation}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="py-3 px-4 text-right">
                           <div className="text-sm font-bold text-[#14171A]">
@@ -331,6 +336,16 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
                           {linkedSpk ? (
                             <div className="mt-1 font-mono text-xs text-[#334155]">
                               {linkedSpk.spkCode}
+                            </div>
+                          ) : null}
+                          {roll.returnToRackReason ? (
+                            <div className="mt-0.5 text-xs text-[#526071]">
+                              {roll.returnToRackReason}
+                            </div>
+                          ) : null}
+                          {roll.rollHistory && roll.rollHistory.length > 0 ? (
+                            <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
+                              Riwayat: {roll.rollHistory.length} mutasi
                             </div>
                           ) : null}
                         </td>
