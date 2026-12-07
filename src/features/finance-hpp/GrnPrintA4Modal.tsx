@@ -6,7 +6,7 @@ import type {
   FabricType,
   FactoryValuationReport,
 } from '../../types';
-import { formatRp, toWibDateKey } from '../../utils/formatters';
+import { formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
 
 export interface AssetDisplayRow {
   bucket: string;
@@ -187,7 +187,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
             ))}
             <tr className="border-t-2 border-black font-bold">
               <td className="border-r border-black px-2.5 py-2" colSpan={2}>
-                Total Nilai Persediaan Aktif di Pabrik &amp; Klaim Supplier
+                Total Nilai Persediaan Aktif di Dalam Pabrik
               </td>
               <td className="px-2.5 py-2 text-right tabular-nums">
                 {formatRp(totalOnHandAndClaimRp)}
@@ -195,6 +195,47 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
             </tr>
           </tbody>
         </table>
+
+        <div className="border border-black p-2.5 text-xs">
+          <div className="flex items-center justify-between font-bold">
+            <span>Catatan Pengeluaran Nilai Kain Cacat dari Buku (Non-Aset)</span>
+            <span className="tabular-nums">Total: {formatRp(report.removedDefectiveRollsRp)}</span>
+          </div>
+          {report.removedDefectiveRollEvents.length === 0 ? (
+            <div className="mt-1 text-slate-600">Tidak ada pengeluaran kain cacat pada periode ini.</div>
+          ) : (
+            <table className="mt-2 w-full border-collapse border border-black text-xs tabular-nums">
+              <thead>
+                <tr className="border-b border-black bg-slate-100 text-left">
+                  <th className="border-r border-black px-2 py-1">QR Roll</th>
+                  <th className="border-r border-black px-2 py-1">Motif &amp; Supplier</th>
+                  <th className="border-r border-black px-2 py-1">SPK</th>
+                  <th className="border-r border-black px-2 py-1 text-right">Yard</th>
+                  <th className="border-r border-black px-2 py-1 text-right">Nilai Dikeluarkan</th>
+                  <th className="px-2 py-1">Alasan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.removedDefectiveRollEvents.map((ev) => (
+                  <tr key={ev.rollId} className="border-b border-slate-300">
+                    <td className="border-r border-black px-2 py-1 font-semibold">{ev.qrCode}</td>
+                    <td className="border-r border-black px-2 py-1">
+                      {ev.motifName} ({ev.supplierName})
+                    </td>
+                    <td className="border-r border-black px-2 py-1">{ev.spkCode ?? '—'}</td>
+                    <td className="border-r border-black px-2 py-1 text-right">
+                      {formatQty(ev.yardRemoved, 'yd')}
+                    </td>
+                    <td className="border-r border-black px-2 py-1 text-right font-semibold">
+                      {formatRp(ev.removedValueRp)}
+                    </td>
+                    <td className="px-2 py-1">{ev.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
 
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div className="border border-black p-2.5">
@@ -206,6 +247,10 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
             <div className="flex justify-between">
               <span>Penjualan Waste / Majun:</span>
               <span className="tabular-nums">{formatRp(report.wasteMajunSoldRevenueRp)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Uang Masuk Refund Supplier:</span>
+              <span className="tabular-nums">{formatRp(report.supplierRefundReceivedRp)}</span>
             </div>
           </div>
           <div className="border border-black p-2.5">

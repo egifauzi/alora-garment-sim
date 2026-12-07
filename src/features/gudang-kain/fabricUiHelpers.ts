@@ -47,6 +47,7 @@ export const SJ_RETUR_STATUS_META: Record<
 
 export const SETTLEMENT_LABELS: Record<SupplierSettlementType, string> = {
   pending: 'Menunggu Konfirmasi',
+  no_settlement: 'Selesai Fisik (Tanpa Klaim Nilai)',
   replacement_roll: 'Ganti Roll Baru',
   credit_note: 'Potong Faktur / Nota Kredit',
   refund: 'Pengembalian Dana',

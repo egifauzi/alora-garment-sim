@@ -360,8 +360,8 @@ describe('TL-02, TL-04 & TL-05.1 — Multi-Operator Buttoning FIFO, Floor Guards
     expect(html45.match(/Menunggu QC: 15 \/ 30 Pcs/g) ?? []).toHaveLength(2);
 
     for (const [preset, expectedAsset, expectedCut] of [
-      [createInitialAloraState(), 19_834_200, 150],
-      [createRichDemoAloraState(), 85_920_819, 445],
+      [createInitialAloraState(), 18_074_200, 150],
+      [createRichDemoAloraState(), 77_145_819, 445],
     ] as const) {
       const val = calculateFactoryValuation({
         models: preset.models, motifs: preset.fabricMotifs, rolls: preset.fabricRolls,

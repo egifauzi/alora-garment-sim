@@ -90,7 +90,7 @@ export const SuratJalanReturPrintModal: React.FC<
                 <th className="border-r border-black py-1.5 px-2 text-right">Yd Awal</th>
                 <th className="border-r border-black py-1.5 px-2 text-right">Terpakai</th>
                 <th className="border-r border-black py-1.5 px-2 text-right">Yd Retur</th>
-                <th className="py-1.5 px-2">Alasan Cacat / Klaim</th>
+                <th className="py-1.5 px-2">Alasan Cacat</th>
               </tr>
             </thead>
             <tbody>
@@ -172,21 +172,23 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
   onClose,
 }) => {
   const [settlementType, setSettlementType] =
-    useState<Exclude<SupplierSettlementType, 'pending'>>('credit_note');
-  const [amountRp, setAmountRp] = useState<number>(target?.settlementAmountRp ?? 0);
+    useState<Exclude<SupplierSettlementType, 'pending'>>('no_settlement');
+  const [amountRp, setAmountRp] = useState<number>(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!target) return;
-    setSettlementType('credit_note');
-    setAmountRp(target.settlementAmountRp);
+    setSettlementType('no_settlement');
+    setAmountRp(0);
     setConfirmOpen(false);
   }, [target]);
 
   if (!target) return null;
 
-  const minRequired = target.settlementAmountRp > 0 ? 1 : 0;
-  const amountValid = Number.isFinite(amountRp) && amountRp >= minRequired;
+  const isNoSettlement = settlementType === 'no_settlement';
+  const minRequired = settlementType === 'refund' ? 1 : 0;
+  const effectiveAmountRp = isNoSettlement ? 0 : amountRp;
+  const amountValid = isNoSettlement || (Number.isFinite(amountRp) && amountRp >= minRequired);
 
   return (
     <>
@@ -203,7 +205,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
                 Tahap 2 — Selesai Penyelesaian ({target.sjNumber})
               </h3>
               <p className="alora-type-caption mt-1">
-                Konfirmasi penerimaan dana, nota kredit, atau roll pengganti dari {target.supplierName}.
+                Tutup dokumen fisik retur atau catat penerimaan uang refund / memo dari {target.supplierName}.
               </p>
             </div>
             <button
@@ -224,32 +226,41 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
                 id="alora-settle-retur-type"
                 aria-label="Skema Penyelesaian Supplier"
                 value={settlementType}
-                onChange={(e) =>
-                  setSettlementType(e.target.value as Exclude<SupplierSettlementType, 'pending'>)
-                }
+                onChange={(e) => {
+                  const next = e.target.value as Exclude<SupplierSettlementType, 'pending'>;
+                  setSettlementType(next);
+                  if (next === 'no_settlement') setAmountRp(0);
+                }}
                 className="min-w-0 w-full font-semibold"
               >
-                <option value="credit_note">Potong Faktur / Nota Kredit</option>
-                <option value="refund">Pengembalian Dana</option>
-                <option value="replacement_roll">Ganti Roll Baru</option>
+                <option value="no_settlement">
+                  Tutup Dokumen Fisik (Tanpa Refund — Barang Baru via GRN Normal)
+                </option>
+                <option value="refund">Catat Uang Masuk Refund Supplier</option>
+                <option value="credit_note">Nota Kredit / Catatan Memo</option>
               </AloraSelect>
             </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                Nominal Penyelesaian Dikonfirmasi (Rp)
-              </label>
-              <NumericInput
-                value={amountRp}
-                onChange={setAmountRp}
-                min={minRequired}
-                formatThousands
-                ariaLabel="Nominal Penyelesaian Dikonfirmasi (Rp)"
-                inputClassName="rounded-xl font-bold text-[#14171A]"
-              />
-              <p className="mt-1 text-xs tabular-nums text-[#526071]">
-                Nilai klaim awal Surat Jalan: {formatRp(target.settlementAmountRp)}
+            {!isNoSettlement ? (
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                  {settlementType === 'refund'
+                    ? 'Nominal Uang Masuk Refund (Rp)'
+                    : 'Nominal Catatan Memo / Nota Kredit (Rp)'}
+                </label>
+                <NumericInput
+                  value={amountRp}
+                  onChange={setAmountRp}
+                  min={minRequired}
+                  formatThousands
+                  ariaLabel="Nominal Penyelesaian Dikonfirmasi (Rp)"
+                  inputClassName="rounded-xl font-bold text-[#14171A]"
+                />
+              </div>
+            ) : (
+              <p className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2.5 text-xs text-[#334155]">
+                Dokumen ditutup secara fisik tanpa pencatatan klaim nilai. Apabila supplier mengirim roll pengganti, terima sebagai kiriman kain baru normal melalui GRN Gudang Kain.
               </p>
-            </div>
+            )}
           </div>
           <div className="mt-5 flex justify-end gap-2">
             <button
@@ -280,11 +291,11 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
           { label: 'No. Surat Jalan', value: target.sjNumber },
           { label: 'Supplier', value: target.supplierName },
           { label: 'Skema Penyelesaian', value: SETTLEMENT_LABELS[settlementType] },
-          { label: 'Nominal Dikonfirmasi', value: formatRp(amountRp) },
+          { label: 'Nominal Dikonfirmasi', value: formatRp(effectiveAmountRp) },
         ]}
         onConfirm={() => {
           setConfirmOpen(false);
-          onConfirm(settlementType, amountRp);
+          onConfirm(settlementType, effectiveAmountRp);
         }}
         onCancel={() => setConfirmOpen(false)}
       />

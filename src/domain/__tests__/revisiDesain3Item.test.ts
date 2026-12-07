@@ -310,7 +310,7 @@ describe('Revisi Desain 3 Item — Locking Regression Suite (Items 0, 1, 2)', ()
       inventoryItems: seed.inventoryItems, inventoryTransactions: seed.inventoryTransactions,
       pieceRateLedger: seed.pieceRateLedger, wasteLogs: seed.wasteLogs,
     });
-    expect(getReconciledAssetDisplayBuckets(val).totalFactoryAssetRp).toBe(19_834_200);
+    expect(getReconciledAssetDisplayBuckets(val).totalFactoryAssetRp).toBe(18_074_200);
     expect(val.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(150);
     expect(Math.abs(val.conservationDriftExactRp)).toBe(0);
   });

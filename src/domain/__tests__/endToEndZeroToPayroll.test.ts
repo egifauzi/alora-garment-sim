@@ -347,7 +347,8 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
       wasteLogs: state.wasteLogs,
     });
     expect(Math.abs(valuation.conservationDriftExactRp)).toBeLessThan(1e-9);
-    expect(valuation.quarantineAndSupplierClaimRp).toBe(85 * 22000);
+    expect(valuation.removedDefectiveFabricRp).toBe(85 * 22000);
+    expect(valuation.removedDefectiveRollsRp).toBe(85 * 22000);
 
     const todayWib = toWibDateKey(new Date());
     const preSummary = buildPayrollRangeSummary({ ledger: state.pieceRateLedger, workers: state.workers, fromDate: todayWib, toDate: todayWib });

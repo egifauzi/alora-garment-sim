@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Printer, Recycle, Scale, Wallet, Wrench } from 'lucide-react';
+import { Banknote, CheckCircle2, Printer, Recycle, Scale, Wallet, Wrench } from 'lucide-react';
 import { MetricCard, StatusBadge } from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import type {
@@ -14,6 +14,7 @@ import type {
   WasteLog,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
+import { DefectiveRollRemovalCard } from './DefectiveRollRemovalCard';
 import {
   PendingRollPriceAndPrintPanel,
   type AssetDisplayRow,
@@ -65,8 +66,6 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
       r.status === 'ditahan_meja_gelar'
   );
   const readyYards = readyRolls.reduce((s, r) => s + r.yardInitial, 0);
-  const claimRolls = fabricRolls.filter((r) => r.yardReturned > 0);
-  const claimYards = claimRolls.reduce((s, r) => s + r.yardReturned, 0);
 
   const storedWasteKg = wasteLogs
     .filter((w) => w.status === 'stored')
@@ -83,12 +82,6 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
       physicalNote: `${readyRolls.length} roll (${formatQty(readyYards, 'yd')})`,
       amountRp: display.rawFabricInStockRp,
       category: 'Persediaan Kain',
-    },
-    {
-      bucket: 'Kain Karantina / Klaim Retur Supplier',
-      physicalNote: `${claimRolls.length} roll klaim (${formatQty(claimYards, 'yd')})`,
-      amountRp: display.quarantineClaimRp,
-      category: 'Klaim Supplier',
     },
     {
       bucket: 'Aksesoris, Kemasan & Sparepart',
@@ -160,18 +153,26 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
             <div className="rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between border-b border-alora-border pb-2.5">
                 <span className="text-xs font-bold tracking-[0.01em] text-alora-muted">
-                  Total Biaya Masuk ke SPK
+                  Total Biaya Bersih Masuk ke SPK
                 </span>
                 <span className="font-display text-sm font-bold tabular-nums text-[#14171A]">
                   {formatRp(display.totalSpkInputsRp, currentUser)}
                 </span>
               </div>
               <dl className="mt-3 space-y-2 text-xs">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-alora-muted">1. Kain Keluar ke SPK</dt>
-                  <dd className="font-medium tabular-nums text-[#14171A]">
-                    {formatRp(display.inGrossKainRp, currentUser)}
-                  </dd>
+                <div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-alora-muted">1. Kain Bersih Masuk SPK</dt>
+                    <dd className="font-medium tabular-nums text-[#14171A]">
+                      {formatRp(display.inNetKainRp, currentUser)}
+                    </dd>
+                  </div>
+                  {display.removedDefectiveKainRp > 0 && (
+                    <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
+                      Keluar {formatRp(display.inGrossKainRp, currentUser)} − Cacat dikeluarkan{' '}
+                      {formatRp(display.removedDefectiveKainRp, currentUser)}
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-alora-muted">2. Pemakaian Aksesoris Bersih SPK</dt>
@@ -199,21 +200,21 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-alora-muted">1. Klaim Retur Kain Cacat</dt>
-                  <dd className="font-medium tabular-nums text-[#14171A]">
-                    {formatRp(display.quarantineClaimRp, currentUser)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-alora-muted">2. Barang Dalam Proses (WIP &amp; Transit)</dt>
+                  <dt className="text-alora-muted">1. Barang Dalam Proses (WIP &amp; Transit)</dt>
                   <dd className="font-medium tabular-nums text-[#14171A]">
                     {formatRp(display.wipAssetRp, currentUser)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-alora-muted">3. Barang Jadi Siap Jual &amp; HPP Terkirim</dt>
+                  <dt className="text-alora-muted">2. Barang Jadi Siap Jual (Grade A &amp; B)</dt>
                   <dd className="font-medium tabular-nums text-[#14171A]">
-                    {formatRp(display.fgAssetRp + display.shippedCogsRp, currentUser)}
+                    {formatRp(display.fgAssetRp, currentUser)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-alora-muted">3. HPP Pesanan Terkirim Bersih</dt>
+                  <dd className="font-medium tabular-nums text-[#14171A]">
+                    {formatRp(display.shippedCogsRp, currentUser)}
                   </dd>
                 </div>
               </dl>
@@ -243,7 +244,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
             ))}
             <div className="rounded-xl border border-alora-gold/45 bg-alora-navy p-4 text-white">
               <div className="text-xs font-medium text-slate-300">
-                Total Persediaan Aktif di Pabrik &amp; Klaim Supplier
+                Total Persediaan Aktif di Dalam Pabrik
               </div>
               <div className="mt-1 font-display text-lg font-bold tabular-nums text-alora-gold-light">
                 {formatRp(totalOnHandAndClaimRp, currentUser)}
@@ -277,7 +278,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                 ))}
                 <tr className="border-t-2 border-alora-border-strong bg-alora-linen font-bold">
                   <td className="px-4 py-3 text-[#14171A]" colSpan={3}>
-                    Total Nilai Persediaan Aktif di Dalam Pabrik &amp; Klaim Supplier (di luar HPP Terkirim)
+                    Total Nilai Persediaan Aktif di Dalam Pabrik (di luar HPP Terkirim)
                   </td>
                   <td className="px-4 py-3 text-right font-display text-sm tabular-nums text-alora-navy">
                     {formatRp(totalOnHandAndClaimRp, currentUser)}
@@ -289,7 +290,13 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         </div>
       </section>
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <DefectiveRollRemovalCard
+        events={report.removedDefectiveRollEvents}
+        totalRemovedRp={report.removedDefectiveRollsRp}
+        currentUser={currentUser}
+      />
+
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         <MetricCard
           label="Kebutuhan Umum Lantai"
           value={formatRp(report.unallocatedFloorSuppliesRp, currentUser)}
@@ -303,6 +310,13 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           sublabel={`Terjual ${formatQty(soldWasteKg, 'kg')} • Sisa ${formatQty(storedWasteKg, 'kg')}`}
           accent="emerald"
           icon={<Recycle className="h-4 w-4" />}
+        />
+        <MetricCard
+          label="Uang Masuk Refund Supplier"
+          value={formatRp(report.supplierRefundReceivedRp, currentUser)}
+          sublabel="Kas masuk pengembalian dana retur"
+          accent={report.supplierRefundReceivedRp > 0 ? 'emerald' : 'neutral'}
+          icon={<Banknote className="h-4 w-4" />}
         />
         <MetricCard
           label="Upah QC Belum Dibayar"

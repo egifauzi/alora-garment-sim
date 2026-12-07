@@ -114,20 +114,20 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     expect(dashHtml).toContain('Unit Seimbang 100%');
   });
 
-  it('D-02: LaporanValuasiPage KPI Card 2 does not double-count quarantineClaimRp (Card 2 + Card 3 === Card 1)', () => {
+  it('D-02: LaporanValuasiPage KPI Card 2 excludes removed defective fabric (Card 2 + Card 3 === Card 1)', () => {
     const kaya = createRichDemoAloraState();
     const owner = kaya.users.find((u) => u.role === 'owner')!;
     const kayaHtml = renderWithStore(kaya, 'owner', 'kaya', React.createElement(LaporanValuasiPage));
-    expect(kayaHtml).toContain(formatRp(85_920_819, owner));
-    expect(kayaHtml).toContain(formatRp(58_403_000, owner));
+    expect(kayaHtml).toContain(formatRp(77_145_819, owner));
+    expect(kayaHtml).toContain(formatRp(49_628_000, owner));
     expect(kayaHtml).toContain(formatRp(27_517_819, owner));
-    expect(kayaHtml).not.toContain(formatRp(62_038_000, owner));
+    expect(kayaHtml).not.toContain(formatRp(85_920_819, owner));
 
     const ringkasHtml = renderWithStore(createInitialAloraState(), 'owner', 'ringkas', React.createElement(LaporanValuasiPage));
-    expect(ringkasHtml).toContain(formatRp(19_834_200, owner));
-    expect(ringkasHtml).toContain(formatRp(12_709_000, owner));
+    expect(ringkasHtml).toContain(formatRp(18_074_200, owner));
+    expect(ringkasHtml).toContain(formatRp(10_949_000, owner));
     expect(ringkasHtml).toContain(formatRp(7_125_200, owner));
-    expect(ringkasHtml).not.toContain(formatRp(14_469_000, owner));
+    expect(ringkasHtml).not.toContain(formatRp(19_834_200, owner));
   });
 
   it('D-04: rejects duplicate pending_qc returns over shipped quota and protects pending_scan_in Grade B + per_pcs fgUnits on A->B downgrade', () => {
@@ -180,13 +180,18 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     const settled = applyAdminAndPayrollHelpers(kayaPendingSj, finance, { kind: 'settle_roll_price', rollIds: ['r-k10'], pricePerYardRp: 28_000 });
     expect(settled.ok).toBe(true);
     expect(settled.data!.next.auditLogs[0]?.actionCode).toBe('SETTLE_ROLL_PRICE');
-    expect(settled.data!.next.suratJalanReturs.find((s) => s.id === 'sjr-kaya-003')?.settlementAmountRp).toBe(70 * 28_000);
+    expect(settled.data!.next.suratJalanReturs.find((s) => s.id === 'sjr-kaya-003')?.settlementAmountRp).toBe(0);
+    expect(
+      evaluateInvariants(settled.data!.next).report.removedDefectiveRollEvents.find((e) => e.rollId === 'r-k10')?.removedValueRp
+    ).toBe(70 * 28_000);
 
     const corrected = applyAdminAndPayrollHelpers(kaya, owner, {
-      kind: 'correct_roll_price', rollIds: ['r-k10', 'r-k02'], newPricePerYardRp: 30_000, reason: 'Koreksi klaim',
+      kind: 'correct_roll_price', rollIds: ['r-k10', 'r-k02'], newPricePerYardRp: 30_000, reason: 'Koreksi harga nota',
     });
     expect(corrected.ok).toBe(true);
-    expect(corrected.data!.next.suratJalanReturs.find((s) => s.id === 'sjr-kaya-003')?.settlementAmountRp).toBe(70 * 30_000);
+    expect(
+      evaluateInvariants(corrected.data!.next).report.removedDefectiveRollEvents.find((e) => e.rollId === 'r-k10')?.removedValueRp
+    ).toBe(70 * 30_000);
     expect(corrected.data!.next.suratJalanReturs.find((s) => s.id === 'sjr-kaya-001')?.settlementAmountRp).toBe(1_540_000);
 
     const existingMdl = kaya.models[0];

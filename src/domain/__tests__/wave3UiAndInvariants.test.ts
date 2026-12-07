@@ -331,12 +331,12 @@ describe('Wave 3 UI Contracts & Architectural Invariants', () => {
 
       expect(buckets.totalSpkInputsRp).toBeGreaterThan(0);
       expect(buckets.totalFactoryAssetRp).toBeGreaterThan(0);
-      expect(buckets.inGrossKainRp + buckets.inNetAccRp + buckets.inLaborRp).toBe(
+      expect(buckets.inGrossKainRp - buckets.removedDefectiveKainRp).toBe(buckets.inNetKainRp);
+      expect(buckets.inNetKainRp + buckets.inNetAccRp + buckets.inLaborRp).toBe(
         buckets.totalSpkInputsRp
       );
       expect(
-        buckets.quarantineClaimRp +
-          buckets.preQcWipRp +
+        buckets.preQcWipRp +
           buckets.postQcTransitRp +
           buckets.fgReadyGradeARp +
           buckets.fgReadyGradeBRp +

@@ -1,19 +1,8 @@
 import type {
-  CustomerReturn,
-  FabricMotif,
-  FabricRoll,
-  FactoryValuationReport,
-  FinishedGoodsBatch,
-  InventoryItem,
-  InventoryTransaction,
-  MasterModel,
-  OutboundLog,
-  PieceRateLedgerRow,
-  ProductionSpk,
-  QcInspection,
-  SpkMotifItem,
-  SpkMotifValuation,
-  WasteLog,
+  CustomerReturn, DefectiveRollRemovalEvent, FabricMotif, FabricRoll, FactoryValuationReport,
+  FinishedGoodsBatch, InventoryItem, InventoryTransaction, MasterModel, OutboundLog,
+  PieceRateLedgerRow, ProductionSpk, QcInspection, SpkMotifItem, SpkMotifValuation,
+  SuratJalanRetur, WasteLog,
 } from '../types';
 import { toWibDateKey } from '../utils/formatters';
 
@@ -21,6 +10,7 @@ export interface ValuationLedgerInput {
   models: MasterModel[];
   motifs: FabricMotif[];
   rolls: FabricRoll[];
+  suratJalanReturs?: SuratJalanRetur[];
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   qcInspections: QcInspection[];
@@ -63,6 +53,7 @@ function withinPeriod(isoOrDate: string, filter?: { fromDate?: string; toDate?: 
 export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryValuationReport {
   const motifMap = new Map(input.motifs.map((m) => [m.id, m]));
   const modelMap = new Map(input.models.map((m) => [m.id, m]));
+  const spkMap = new Map(input.spks.map((s) => [s.id, s]));
   const validSpkIds = new Set(input.spks.map((s) => s.id));
 
   const isRawStockRoll = (st: FabricRoll['status']) =>
@@ -84,10 +75,14 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     .filter((w) => w.status === 'sold' && withinPeriod(w.soldDate ?? w.createdAt, input.periodFilter))
     .reduce((sum, w) => sum + w.soldAmountRp, 0);
 
+  const supplierRefundReceivedRp = (input.suratJalanReturs ?? [])
+    .filter((sj) => sj.status === 'selesai_retur' && sj.settlementType === 'refund' && withinPeriod(sj.settledAt ?? sj.createdAt, input.periodFilter))
+    .reduce((sum, sj) => sum + Math.max(0, sj.settlementAmountRp), 0);
+
   let grossFabricIssuedToSpkRp = 0;
   let netAllocatedSpkAccessoriesRp = 0;
   let totalEarnedPieceRateLaborRp = 0;
-  let quarantineAndSupplierClaimRp = 0;
+  let removedDefectiveFabricRp = 0;
   let preQcWipRp = 0;
   let postQcTransitAndReturnRp = 0;
   let fgReadyGradeARp = 0;
@@ -112,7 +107,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
         const gross = r.yardInitial * r.pricePerYardRp;
         const retRp = Math.min(Math.max(0, r.yardReturned), r.yardInitial) * r.pricePerYardRp;
         grossFabricIssuedToSpkRp += gross;
-        quarantineAndSupplierClaimRp += retRp;
+        removedDefectiveFabricRp += retRp;
         preQcWipRp += gross - retRp;
       }
       preQcWipRp += spkAccNetRp;
@@ -150,7 +145,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       const allocAccRp = accShares[idx];
       const materialPoolRp = netFabricRp + allocAccRp;
       grossFabricIssuedToSpkRp += grossRp;
-      quarantineAndSupplierClaimRp += retRp;
+      removedDefectiveFabricRp += retRp;
 
       const qcs = input.qcInspections.filter((q) => q.spkMotifId === sm.id);
       const rawQa = qcs.reduce((s, q) => s + Math.max(0, q.passedGradeAPcs), 0);
@@ -210,37 +205,23 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       netShippedCogsRp += shipARp + shipBRp;
 
       motifBreakdowns.push({
-        spkId: spk.id,
-        spkCode: spk.spkCode,
-        spkMotifId: sm.id,
-        motifId: sm.motifId,
+        spkId: spk.id, spkCode: spk.spkCode, spkMotifId: sm.id, motifId: sm.motifId,
         motifName: motifMap.get(sm.motifId)?.motifName ?? sm.motifId,
-        cutPcs,
-        netFabricYards: netYards,
-        grossFabricIssuedRp: grossRp,
-        quarantineReturnRp: retRp,
-        netFabricUsedRp: netFabricRp,
-        allocatedAccessoriesRp: allocAccRp,
-        materialPoolRp,
-        earnedLaborGradeARp: laborARp,
-        earnedLaborGradeBRp: laborBRp,
+        cutPcs, netFabricYards: netYards, grossFabricIssuedRp: grossRp,
+        removedDefectiveRp: retRp, netFabricUsedRp: netFabricRp,
+        allocatedAccessoriesRp: allocAccRp, materialPoolRp,
+        earnedLaborGradeARp: laborARp, earnedLaborGradeBRp: laborBRp,
         unitMaterialCostExact: cutPcs > 0 ? materialPoolRp / cutPcs : 0,
         unitHppGradeAExact: qaFinal > 0 ? poolA / qaFinal : 0,
         unitHppGradeBExact: qbFinal > 0 ? poolB / qbFinal : 0,
         preQcPcs,
         transitGradeAPcs: Math.max(0, qaFinal - netShipA - readyA - retPendA),
         transitGradeBPcs: Math.max(0, qbFinal - netShipB - readyB - retPendB),
-        fgReadyGradeAPcs: readyA,
-        fgReadyGradeBPcs: readyB,
-        netShippedGradeAPcs: netShipA,
-        netShippedGradeBPcs: netShipB,
-        returnPendingQcPcs: retPendA + retPendB,
-        rejectTailorPcs: qr0,
-        preQcWipRp: matPreRp,
-        postQcTransitAndReturnRp: transitARp + transitBRp + matRejectRp,
-        fgReadyGradeARp: readyARp,
-        fgReadyGradeBRp: readyBRp,
-        shippedCogsRp: shipARp + shipBRp,
+        fgReadyGradeAPcs: readyA, fgReadyGradeBPcs: readyB,
+        netShippedGradeAPcs: netShipA, netShippedGradeBPcs: netShipB,
+        returnPendingQcPcs: retPendA + retPendB, rejectTailorPcs: qr0,
+        preQcWipRp: matPreRp, postQcTransitAndReturnRp: transitARp + transitBRp + matRejectRp,
+        fgReadyGradeARp: readyARp, fgReadyGradeBRp: readyBRp, shippedCogsRp: shipARp + shipBRp,
       });
     });
   }
@@ -252,8 +233,25 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     }
   }
 
-  const totalSpkInputsExactRp = grossFabricIssuedToSpkRp + netAllocatedSpkAccessoriesRp + totalEarnedPieceRateLaborRp;
-  const totalSpkAccountedExactRp = quarantineAndSupplierClaimRp + preQcWipRp + postQcTransitAndReturnRp + fgReadyGradeARp + fgReadyGradeBRp + netShippedCogsRp;
+  const removedDefectiveRollEvents: DefectiveRollRemovalEvent[] = input.rolls
+    .filter((r) => r.yardReturned > 0 || r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur')
+    .map((r) => {
+      const yardRemoved = r.yardReturned > 0 ? Math.min(r.yardReturned, r.yardInitial) : Math.max(0, r.yardInitial - Math.min(Math.max(0, r.yardUsedInSpk), r.yardInitial));
+      const spkObj = r.spkId ? spkMap.get(r.spkId) : undefined;
+      return {
+        rollId: r.id, qrCode: r.qrCode, motifId: r.motifId,
+        motifName: motifMap.get(r.motifId)?.motifName ?? r.motifId, supplierName: r.supplierName,
+        ...(r.spkId ? { spkId: r.spkId } : {}), ...(spkObj ? { spkCode: spkObj.spkCode } : {}),
+        yardInitial: r.yardInitial, yardRemoved, pricePerYardRp: r.pricePerYardRp,
+        removedValueRp: yardRemoved * r.pricePerYardRp, reason: r.defectReason || 'Cacat kain',
+        status: r.status, removedAt: r.returnedAt ?? r.receivedAt,
+      };
+    });
+  const removedDefectiveRollsRp = removedDefectiveRollEvents.reduce((s, e) => s + e.removedValueRp, 0);
+
+  const netFabricUsedInSpkRp = grossFabricIssuedToSpkRp - removedDefectiveFabricRp;
+  const totalSpkInputsExactRp = netFabricUsedInSpkRp + netAllocatedSpkAccessoriesRp + totalEarnedPieceRateLaborRp;
+  const totalSpkAccountedExactRp = preQcWipRp + postQcTransitAndReturnRp + fgReadyGradeARp + fgReadyGradeBRp + netShippedCogsRp;
 
   const spkToModel = new Map(input.spks.map((s) => [s.id, s.modelId]));
   const shippedByModel = new Map<string, number>();
@@ -269,9 +267,13 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     rawFabricInStockRp,
     accessoriesInStockRp,
     grossFabricIssuedToSpkRp,
+    removedDefectiveFabricRp,
+    netFabricUsedInSpkRp,
     netAllocatedSpkAccessoriesRp,
     totalEarnedPieceRateLaborRp,
-    quarantineAndSupplierClaimRp,
+    removedDefectiveRollsRp,
+    removedDefectiveRollEvents,
+    supplierRefundReceivedRp,
     preQcWipRp,
     postQcTransitAndReturnRp,
     fgReadyGradeARp,
@@ -300,10 +302,11 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
 
 export interface ReconciledAssetDisplayBuckets {
   inGrossKainRp: number;
+  removedDefectiveKainRp: number;
+  inNetKainRp: number;
   inNetAccRp: number;
   inLaborRp: number;
   totalSpkInputsRp: number;
-  quarantineClaimRp: number;
   preQcWipRp: number;
   postQcTransitRp: number;
   fgReadyGradeARp: number;
@@ -336,57 +339,40 @@ function reconcileRoundedBuckets(exactValues: number[], exactTotal: number): num
 export function getReconciledAssetDisplayBuckets(
   report: FactoryValuationReport
 ): ReconciledAssetDisplayBuckets {
-  const [inGrossKainRp, inNetAccRp, inLaborRp] = reconcileRoundedBuckets(
+  const [inNetKainRp, inNetAccRp, inLaborRp] = reconcileRoundedBuckets(
     [
-      report.grossFabricIssuedToSpkRp,
+      report.netFabricUsedInSpkRp,
       report.netAllocatedSpkAccessoriesRp,
       report.totalEarnedPieceRateLaborRp,
     ],
     report.totalSpkInputsExactRp
   );
-  const [
-    quarantineClaimRp,
-    preQcWipRp,
-    postQcTransitRp,
-    fgReadyGradeARp,
-    fgReadyGradeBRp,
-    shippedCogsRp,
-  ] = reconcileRoundedBuckets(
-    [
-      report.quarantineAndSupplierClaimRp,
-      report.preQcWipRp,
-      report.postQcTransitAndReturnRp,
-      report.fgReadyGradeARp,
-      report.fgReadyGradeBRp,
-      report.netShippedCogsRp,
-    ],
-    report.totalSpkAccountedExactRp
-  );
+  const removedDefectiveKainRp = Math.round(report.removedDefectiveFabricRp);
+  const inGrossKainRp = inNetKainRp + removedDefectiveKainRp;
+  const [preQcWipRp, postQcTransitRp, fgReadyGradeARp, fgReadyGradeBRp, shippedCogsRp] =
+    reconcileRoundedBuckets(
+      [
+        report.preQcWipRp,
+        report.postQcTransitAndReturnRp,
+        report.fgReadyGradeARp,
+        report.fgReadyGradeBRp,
+        report.netShippedCogsRp,
+      ],
+      report.totalSpkAccountedExactRp
+    );
   const rawFabricInStockRp = Math.round(report.rawFabricInStockRp);
   const accessoriesInStockRp = Math.round(report.accessoriesInStockRp);
-  const fabricAssetRp = rawFabricInStockRp + quarantineClaimRp;
+  const fabricAssetRp = rawFabricInStockRp;
   const accAssetRp = accessoriesInStockRp;
   const wipAssetRp = preQcWipRp + postQcTransitRp;
   const fgAssetRp = fgReadyGradeARp + fgReadyGradeBRp;
 
   return {
-    inGrossKainRp,
-    inNetAccRp,
-    inLaborRp,
+    inGrossKainRp, removedDefectiveKainRp, inNetKainRp, inNetAccRp, inLaborRp,
     totalSpkInputsRp: Math.round(report.totalSpkInputsExactRp),
-    quarantineClaimRp,
-    preQcWipRp,
-    postQcTransitRp,
-    fgReadyGradeARp,
-    fgReadyGradeBRp,
-    shippedCogsRp,
+    preQcWipRp, postQcTransitRp, fgReadyGradeARp, fgReadyGradeBRp, shippedCogsRp,
     totalSpkAccountedRp: Math.round(report.totalSpkAccountedExactRp),
-    rawFabricInStockRp,
-    accessoriesInStockRp,
-    fabricAssetRp,
-    accAssetRp,
-    wipAssetRp,
-    fgAssetRp,
+    rawFabricInStockRp, accessoriesInStockRp, fabricAssetRp, accAssetRp, wipAssetRp, fgAssetRp,
     totalFactoryAssetRp: fabricAssetRp + accAssetRp + wipAssetRp + fgAssetRp,
   };
 }

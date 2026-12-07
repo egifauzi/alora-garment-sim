@@ -1,6 +1,6 @@
-# Alur Penanganan Kain Cacat di Meja Gelar (Serah Terima 2 Tahap) — Alora Garment
+# Alur Penanganan Kain Cacat di Meja Gelar (Serah Terima 2 Tahap & K-14 Keluar Buku Langsung) — Alora Garment
 
-Dokumen ini menetapkan prosedur operasional resmi dan arsitektur status **Alora Garment SIM** saat ditemukan kain cacat di **Meja Gelar & Cutting**, termasuk pengelolaan roll utuh lainnya dalam SPK yang sama, mekanisme **Serah Terima 2 Tahap (Admin Produksi -> Admin Gudang)**, penundaan dan kelanjutan SPK, serta jaminan konservasi aset **Selisih Rp 0 (Zero-Leak Ledger)**.
+Dokumen ini menetapkan prosedur operasional resmi dan arsitektur status **Alora Garment SIM** saat ditemukan kain cacat di **Meja Gelar & Cutting**, termasuk pengelolaan roll utuh lainnya dalam SPK yang sama, mekanisme **Serah Terima 2 Tahap (Admin Produksi -> Admin Gudang)**, penundaan dan kelanjutan SPK, serta prinsip **K-14 Simplified Total** di mana yard kain cacat langsung dikeluarkan dari nilai buku persediaan (tanpa pos aset klaim/karantina) dengan jaminan rekonsiliasi buku besar SPK **Selisih Rp 0 (Zero-Leak Ledger)**.
 
 ---
 
@@ -21,9 +21,9 @@ flowchart TD
 
     F --> G["(a) Cacat — siapkan retur ke supplier"]
     G --> G1["Catat Yard Diretur & Template Cacat (warna pudar / bolong / belang / sobek pabrik / noda oli)"]
-    G1 --> G2["Status Roll: Karantina Retur (karantina_retur) — Rak KARANTINA-RETUR"]
+    G1 --> G2["Status Roll: Karantina Retur (karantina_retur) — Nilai Yard Cacat Langsung Keluar Buku (Non-Aset)"]
     G2 --> G3["Status SPK Otomatis: Ditunda (Kain Cacat) + Penanda Ditunda (N hari)"]
-    G3 --> G4["Gudang Kain Proses Surat Jalan Retur Supplier & Penyelesaian Finance"]
+    G3 --> G4["Gudang Kain Kirim SJ Retur Fisik -> Finance Tutup Fisik (no_settlement Rp 0) atau Catat Uang Masuk Refund (Roll Baru Masuk via GRN Normal)"]
 
     G3 --> H{"Masih Ada Roll Utuh Lain di SPK Sama?"}
     H -- "Ya — Auto-Prompt Muncul" --> H1["Banner: Ada roll cacat di SPK ini — kembalikan roll utuh lainnya ke rak gudang?"]
@@ -64,7 +64,7 @@ flowchart TD
     Q -- "Ya (Cacat Berulang)" --> D
     Q -- "Tidak" --> C1
 
-    G2 --> Z["Jaminan Zero-Leak Ledger: Total Nilai Aset Tetap Utuh (Selisih Rp 0)"]
+    G2 --> Z["Jaminan Zero-Leak Ledger (K-14): Nilai Cacat Tercatat Keluar Buku & Buku Besar SPK Tetap Seimbang (Selisih Rp 0)"]
     J3 --> Z
     K3 --> Z
     L2 --> Z
@@ -87,15 +87,15 @@ Setiap pengembalian roll kain utuh dari Meja Gelar kembali ke stok rak Gudang Ka
 
 ---
 
-## 3. Ringkasan Konservasi Nilai Aset (Zero-Leak `Selisih Rp 0`)
+## 3. Ringkasan Konservasi Nilai Buku (K-14 Simplified Total — Zero-Leak `Selisih Rp 0`)
 
-| Status Roll Kain | Lokasi Fisik | Bucket Valuasi Aset | Dampak Selisih Ledger |
+| Status Roll Kain | Lokasi Fisik | Perlakuan Valuasi Buku Besar | Dampak Selisih Ledger |
 | --- | --- | --- | --- |
-| `in_stock` | Rak Gudang Kain | Persediaan Kain Mentah di Rak | `Rp 0` |
-| `issued_to_cutting` | Meja Gelar / Cutting SPK | WIP Produksi (Kain di Lantai) | `Rp 0` |
-| `menunggu_kembali_rak` | Menunggu Serah Terima Gudang | Persediaan Kain Mentah (Utuh) | `Rp 0` |
-| `ditahan_meja_gelar` | Ditahan Utuh di Ruang Produksi | Persediaan Kain Mentah (Utuh) | `Rp 0` |
-| `karantina_retur` | Area Karantina Retur | Klaim / Piutang Retur Supplier (porsi `yardReturned`) + WIP (porsi terpakai jika parsial) | `Rp 0` |
-| `selesai_retur` | Selesai Penyelesaian Supplier | Penyelesaian Retur Supplier (Ganti Roll / Nota Kredit / Refund) | `Rp 0` |
+| `in_stock` | Rak Gudang Kain | Persediaan Kain Aktif di Rak (`rawFabricInStockRp`) | `Rp 0` |
+| `issued_to_cutting` | Meja Gelar / Cutting SPK | WIP Produksi (Kain Bersih Masuk SPK) | `Rp 0` |
+| `menunggu_kembali_rak` | Menunggu Serah Terima Gudang | Persediaan Kain Aktif (Utuh) | `Rp 0` |
+| `ditahan_meja_gelar` | Ditahan Utuh di Ruang Produksi | Persediaan Kain Aktif (Utuh) | `Rp 0` |
+| `karantina_retur` / `dikirim_ke_supplier` | Area Karantina / Pengiriman Fisik ke Supplier | **Keluar dari Nilai Aset Aktif**: porsi `yardReturned` langsung dikeluarkan dari buku (`removedDefectiveRollsRp` / `DefectiveRollRemovalEvent`, tanpa pos aset klaim); porsi terpakai tetap di WIP SPK | `Rp 0` |
+| `selesai_retur` | Dokumen Retur Fisik Selesai | **Penutupan Dokumen Fisik** (`no_settlement` `Rp 0`), pencatatan uang masuk `refund` (`supplierRefundReceivedRp` di Pos Operasional Non-SPK), atau memo `credit_note`. Apabila supplier mengirim roll pengganti, roll diterima sebagai kiriman baru normal melalui GRN Gudang Kain tanpa tautan selisih ke SJ lama | `Rp 0` |
 
-> Seluruh perpindahan status di atas terekam lengkap di `rollHistory` (`grn`, `scan_in_supplier`, `scan_out_spk`, `gelar_defective`, `gelar_return_to_rack`, `gelar_redirect_spk`, `gelar_hold`, `scan_in_from_gelar`) serta `auditLogs` dengan zona waktu **WIB (`Asia/Jakarta`, UTC+7)**.
+> Seluruh perpindahan status dan pengeluaran nilai kain cacat di atas terekam lengkap di `rollHistory` (`grn`, `scan_in_supplier`, `scan_out_spk`, `gelar_defective` beserta `yardRemoved` & `removedValueRp`, `gelar_return_to_rack`, `gelar_redirect_spk`, `gelar_hold`, `scan_in_from_gelar`), `removedDefectiveRollEvents`, serta `auditLogs` (`REMOVE_DEFECTIVE_ROLL_VALUE`) dengan zona waktu **WIB (`Asia/Jakarta`, UTC+7)**.

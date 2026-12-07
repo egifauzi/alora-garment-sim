@@ -373,8 +373,8 @@ describe('Package 3 & 4.5 — Grade B Reason, Payroll Highlight, Reject Reminder
     expect(hppHtml).toContain('Proses Cutting');
 
     for (const [preset, expectedAsset, expectedCut] of [
-      [createInitialAloraState(), 19_834_200, 150],
-      [createRichDemoAloraState(), 85_920_819, 445],
+      [createInitialAloraState(), 18_074_200, 150],
+      [createRichDemoAloraState(), 77_145_819, 445],
     ] as const) {
       const rep = valOf(preset);
       expect(getReconciledAssetDisplayBuckets(rep).totalFactoryAssetRp).toBe(expectedAsset);

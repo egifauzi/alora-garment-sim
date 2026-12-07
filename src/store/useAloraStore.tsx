@@ -323,19 +323,12 @@ export const AloraStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const getValuationByPeriod = useCallback(
     (fromDate?: string, toDate?: string) =>
       calculateFactoryValuation({
-        models: dataset.models,
-        motifs: dataset.fabricMotifs,
-        rolls: dataset.fabricRolls,
-        spks: dataset.spks,
-        spkMotifs: dataset.spkMotifs,
-        qcInspections: dataset.qcInspections,
-        fgBatches: dataset.fgBatches,
-        outboundLogs: dataset.outboundLogs,
-        customerReturns: dataset.customerReturns,
-        inventoryItems: dataset.inventoryItems,
-        inventoryTransactions: dataset.inventoryTransactions,
-        pieceRateLedger: dataset.pieceRateLedger,
-        wasteLogs: dataset.wasteLogs,
+        models: dataset.models, motifs: dataset.fabricMotifs, rolls: dataset.fabricRolls,
+        suratJalanReturs: dataset.suratJalanReturs, spks: dataset.spks, spkMotifs: dataset.spkMotifs,
+        qcInspections: dataset.qcInspections, fgBatches: dataset.fgBatches,
+        outboundLogs: dataset.outboundLogs, customerReturns: dataset.customerReturns,
+        inventoryItems: dataset.inventoryItems, inventoryTransactions: dataset.inventoryTransactions,
+        pieceRateLedger: dataset.pieceRateLedger, wasteLogs: dataset.wasteLogs,
         periodFilter: fromDate || toDate ? { fromDate, toDate } : undefined,
       }),
     [dataset]

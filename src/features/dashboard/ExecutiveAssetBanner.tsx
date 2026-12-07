@@ -9,7 +9,6 @@ export interface ExecutiveAssetBannerProps {
   allowedTabs: NavTabId[];
   totalFactoryAssetRp: number;
   fabricAssetRp: number;
-  quarantineClaimRp: number;
   accAssetRp: number;
   wipAssetRp: number;
   fgAssetRp: number;
@@ -46,7 +45,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       title: '1. Aset Kain Gudang',
       amountRp: p.fabricAssetRp,
       share: pct(p.fabricAssetRp),
-      subtext: `${p.readyRollCount} roll siap (${formatQty(p.readyYards, 'yd')})${p.quarantineClaimRp > 0 ? ' + klaim retur' : ''}`,
+      subtext: `${p.readyRollCount} roll siap (${formatQty(p.readyYards, 'yd')})`,
       shareClass: 'text-alora-gold-light',
       subClass: 'text-slate-200',
       targetTab: 'gudang_kain',

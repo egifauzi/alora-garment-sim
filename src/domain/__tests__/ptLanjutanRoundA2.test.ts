@@ -63,6 +63,7 @@ function renderWithStoreUser(
 function evalValuation(state: AloraDataset) {
   const report = calculateFactoryValuation({
     models: state.models, motifs: state.fabricMotifs, rolls: state.fabricRolls,
+    suratJalanReturs: state.suratJalanReturs,
     spks: state.spks, spkMotifs: state.spkMotifs, qcInspections: state.qcInspections,
     fgBatches: state.fgBatches, outboundLogs: state.outboundLogs, customerReturns: state.customerReturns,
     inventoryItems: state.inventoryItems, inventoryTransactions: state.inventoryTransactions,
@@ -92,7 +93,7 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     const sj0 = created.data!.sj;
     expect(sj0.status).toBe('karantina_retur');
     expect(sj0.settlementType).toBe('pending');
-    expect(sj0.settlementAmountRp).toBe(80 * 22_000);
+    expect(sj0.settlementAmountRp).toBe(0);
     expect(sj0.shippedAt).toBeUndefined();
     expect(sj0.shippedBy).toBeUndefined();
     expect(sj0.settledAt).toBeUndefined();
@@ -112,7 +113,7 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     ).toBe(false);
 
     const valCreate = evalValuation(stateAfterCreate);
-    expect(valCreate.buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(valCreate.buckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(valCreate.report.conservationDriftExactRp)).toBe(0);
 
     // 2. Stage 1 — Admin Gudang: Selesai Dikirim (karantina_retur -> dikirim_ke_supplier)
@@ -133,21 +134,27 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     expect(stateAfterStage1.auditLogs[0].actorName).toBe('Dedi Kurniawan');
 
     const valStage1 = evalValuation(stateAfterStage1);
-    expect(valStage1.buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(valStage1.buckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(valStage1.report.conservationDriftExactRp)).toBe(0);
 
-    // 3. Stage 2 — Admin Finance: Selesai Penyelesaian (dikirim_ke_supplier -> selesai_retur)
+    // 3a. Stage 2 Physical Close ('no_settlement' -> Rp 0)
+    const stage2Physical = applyUpdateSuratJalanStatus(stateAfterStage1, finance, {
+      sjId: sj0.id, status: 'selesai_retur', settlementType: 'no_settlement', settlementAmountRp: 0,
+    });
+    expect(stage2Physical.ok).toBe(true);
+    expect(stage2Physical.data!.suratJalanReturs.find((s) => s.id === sj0.id)).toMatchObject({
+      settlementType: 'no_settlement', settlementAmountRp: 0,
+    });
+
+    // 3b. Stage 2 Refund Cash-In ('refund' -> supplierRefundReceivedRp)
     const stage2 = applyUpdateSuratJalanStatus(stateAfterStage1, finance, {
-      sjId: sj0.id,
-      status: 'selesai_retur',
-      settlementType: 'credit_note',
-      settlementAmountRp: 1_760_000,
+      sjId: sj0.id, status: 'selesai_retur', settlementType: 'refund', settlementAmountRp: 1_760_000,
     });
     expect(stage2.ok).toBe(true);
     const stateAfterStage2 = stage2.data!;
     const sj2 = stateAfterStage2.suratJalanReturs.find((s) => s.id === sj0.id)!;
     expect(sj2.status).toBe('selesai_retur');
-    expect(sj2.settlementType).toBe('credit_note');
+    expect(sj2.settlementType).toBe('refund');
     expect(sj2.settlementAmountRp).toBe(1_760_000);
     expect(sj2.shippedBy).toBe('Dedi Kurniawan');
     expect(sj2.settledAt).toBeTruthy();
@@ -157,7 +164,8 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     expect(stateAfterStage2.auditLogs[0].actorName).toBe('Rina Rahmawati');
 
     const valStage2 = evalValuation(stateAfterStage2);
-    expect(valStage2.buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(valStage2.buckets.totalFactoryAssetRp).toBe(18_074_200);
+    expect(valStage2.report.supplierRefundReceivedRp).toBe(1_760_000);
     expect(Math.abs(valStage2.report.conservationDriftExactRp)).toBe(0);
   });
 
@@ -180,10 +188,7 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     // Order rejection: Finance cannot jump to Stage 2 before Stage 1
     expect(
       applyUpdateSuratJalanStatus(atStage0, finance, {
-        sjId,
-        status: 'selesai_retur',
-        settlementType: 'credit_note',
-        settlementAmountRp: 1_760_000,
+        sjId, status: 'selesai_retur', settlementType: 'no_settlement', settlementAmountRp: 0,
       }).ok
     ).toBe(false);
 
@@ -205,17 +210,14 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     for (const wrong of [null, gudang, owner, koord, produksi, inventory]) {
       expect(
         applyUpdateSuratJalanStatus(atStage1, wrong, {
-          sjId,
-          status: 'selesai_retur',
-          settlementType: 'refund',
-          settlementAmountRp: 1_760_000,
+          sjId, status: 'selesai_retur', settlementType: 'refund', settlementAmountRp: 1_760_000,
         }).ok
       ).toBe(false);
     }
 
     // Settlement rejections for Finance on Stage 2
+    expect(applyUpdateSuratJalanStatus(atStage1, finance, { sjId, status: 'selesai_retur' }).ok).toBe(false);
     expect(applyUpdateSuratJalanStatus(atStage1, finance, { sjId, status: 'selesai_retur', settlementType: 'pending', settlementAmountRp: 1_760_000 }).ok).toBe(false);
-    expect(applyUpdateSuratJalanStatus(atStage1, finance, { sjId, status: 'selesai_retur', settlementAmountRp: 1_760_000 }).ok).toBe(false);
     expect(applyUpdateSuratJalanStatus(atStage1, finance, { sjId, status: 'selesai_retur', settlementType: 'refund' }).ok).toBe(false);
     expect(applyUpdateSuratJalanStatus(atStage1, finance, { sjId, status: 'selesai_retur', settlementType: 'refund', settlementAmountRp: 0 }).ok).toBe(false);
   });
@@ -286,16 +288,16 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     expect(koordS1.desktop).toContain('Gudang: Selesai Dikirim');
     expect(koordS1.desktop).not.toContain('>Aksi</th>');
 
-    // SettleReturModal renders both settlementType & editable nominal input
+    // SettleReturModal defaults to physical close ('no_settlement') without initial claim or replacement reconciliation
     const settleModalHtml = renderToStaticMarkup(
       React.createElement(SettleReturModal, {
-        target: st1.suratJalanReturs[0],
-        onConfirm: () => undefined,
-        onClose: () => undefined,
+        target: st1.suratJalanReturs[0], onConfirm: () => undefined, onClose: () => undefined,
       })
     );
-    expect(settleModalHtml).toContain('Potong Faktur / Nota Kredit');
-    expect(settleModalHtml).toContain('Nominal Penyelesaian');
+    expect(settleModalHtml).toContain('Tutup Dokumen Fisik (Tanpa Refund — Barang Baru via GRN Normal)');
+    expect(settleModalHtml).toContain('GRN Gudang Kain');
+    expect(settleModalHtml).not.toContain('Nilai klaim awal Surat Jalan');
+    expect(settleModalHtml).not.toContain('Ganti Roll Baru');
 
     // Stage 2 completed + A4 Print reflects both stages truthfully
     const ownerS2 = renderTables(st2, owner);
@@ -308,12 +310,8 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
     const printDoneHtml = renderWithStoreUser(
       st2, owner,
       React.createElement(SuratJalanReturPrintModal, {
-        sj: sjDone,
-        rolls: st2.fabricRolls.filter((r) => sjDone.rollIds.includes(r.id)),
-        motifMap,
-        actorName: owner.fullName,
-        isWarehouseActor: false,
-        onClose: () => undefined,
+        sj: sjDone, rolls: st2.fabricRolls.filter((r) => sjDone.rollIds.includes(r.id)),
+        motifMap, actorName: owner.fullName, isWarehouseActor: false, onClose: () => undefined,
       })
     );
     expect(printDoneHtml).toContain('Dedi Kurniawan');

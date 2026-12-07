@@ -1,11 +1,5 @@
 import { recalculateUnpaidLedgerForModel } from '../domain/payrollEngine';
-import type {
-  ActionResult,
-  FabricRoll,
-  MasterModel,
-  SuratJalanRetur,
-  UserProfile,
-} from '../types';
+import type { ActionResult, MasterModel, UserProfile } from '../types';
 import {
   ROLE_PERMISSIONS,
   formatRp,
@@ -28,27 +22,6 @@ export function canActorManagePayroll(actor: UserProfile | null): boolean {
     ROLE_PERMISSIONS[actor.role].canManagePayroll ||
     actor.extraCapabilities.some((cap) => ROLE_PERMISSIONS[cap].canManagePayroll)
   );
-}
-
-export function syncUnsettledSjReturAmounts(
-  suratJalanReturs: SuratJalanRetur[],
-  updatedRolls: FabricRoll[],
-  updatedRollIds: ReadonlySet<string>
-): SuratJalanRetur[] {
-  const rollById = new Map(updatedRolls.map((r) => [r.id, r]));
-  return suratJalanReturs.map((sj) => {
-    if (sj.status === 'selesai_retur') return sj;
-    if (!sj.rollIds.some((id) => updatedRollIds.has(id))) return sj;
-    const nextAmount = sj.rollIds.reduce((sum, id) => {
-      const roll = rollById.get(id);
-      if (!roll) return sum;
-      const retYards = Math.min(Math.max(0, roll.yardReturned), roll.yardInitial);
-      return sum + Math.round(retYards * roll.pricePerYardRp);
-    }, 0);
-    return nextAmount === sj.settlementAmountRp
-      ? sj
-      : { ...sj, settlementAmountRp: nextAmount };
-  });
 }
 
 export function applySettleRollPriceOp(
@@ -80,7 +53,6 @@ export function applySettleRollPriceOp(
       ? { ...r, pricePerYardRp: nextPrice, priceStatus: 'confirmed' as const }
       : r
   );
-  const nextSjs = syncUnsettledSjReturAmounts(state.suratJalanReturs, nextRolls, idSet);
   const log = makeAuditLog(
     actor,
     'SETTLE_ROLL_PRICE',
@@ -95,7 +67,6 @@ export function applySettleRollPriceOp(
       next: {
         ...state,
         fabricRolls: nextRolls,
-        suratJalanReturs: nextSjs,
         auditLogs: [log, ...state.auditLogs],
       },
     },
@@ -141,7 +112,6 @@ export function applyCorrectRollPriceOp(
         }
       : r
   );
-  const nextSjs = syncUnsettledSjReturAmounts(state.suratJalanReturs, nextRolls, idSet);
   const log = makeAuditLog(
     actor,
     'CORRECT_ROLL_PRICE',
@@ -156,7 +126,6 @@ export function applyCorrectRollPriceOp(
       next: {
         ...state,
         fabricRolls: nextRolls,
-        suratJalanReturs: nextSjs,
         auditLogs: [log, ...state.auditLogs],
       },
     },

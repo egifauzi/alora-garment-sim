@@ -6,10 +6,20 @@ import { ROLE_PERMISSIONS, formatDateTimeSecondsWib } from '../../utils/formatte
 
 interface AuditActivityPanelProps {
   auditLogs: AuditLogEntry[];
+  showFinancials?: boolean;
 }
 
-export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({ auditLogs }) => {
+export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
+  auditLogs,
+  showFinancials = true,
+}) => {
   const recentLogs = auditLogs.slice(0, 10);
+  const renderSummary = (summary: string) =>
+    showFinancials
+      ? summary
+      : summary
+          .replace(/\s*[•|-]?\s*Nilai dikeluarkan dari buku:\s*Rp\s?[\d.,]+/gi, '')
+          .replace(/Rp\s?[\d.,]+/g, '[Nominal Disembunyikan]');
 
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
@@ -51,7 +61,9 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({ auditLog
                   {formatDateTimeSecondsWib(log.createdAt)}
                 </span>
               </div>
-              <p className="break-words text-xs leading-relaxed text-[#334155]">{log.summary}</p>
+              <p className="break-words text-xs leading-relaxed text-[#334155]">
+                {renderSummary(log.summary)}
+              </p>
             </div>
           ))}
         </div>

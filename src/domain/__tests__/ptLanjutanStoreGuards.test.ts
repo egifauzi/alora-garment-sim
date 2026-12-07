@@ -282,8 +282,8 @@ describe('PT-6 Defensive Store Capability Guards — Sibling Coverage, Delegatio
     const finSettle = applyUpdateSuratJalanStatus(sjShipped.data!, finance, {
       sjId: sjCreated.data!.sj.id,
       status: 'selesai_retur',
-      settlementType: 'credit_note',
-      settlementAmountRp: sjCreated.data!.sj.settlementAmountRp,
+      settlementType: 'no_settlement',
+      settlementAmountRp: 0,
     });
     expect(finSettle.ok).toBe(true);
   });

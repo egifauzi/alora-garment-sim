@@ -384,10 +384,10 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     expect(snapAfterShipB.conservationDriftExactRp).toBe(0);
   });
 
-  it('Baseline Guard: preserves Ringkas (Rp 19.834.200 / 150 pcs) & Demo Kaya (Rp 85.920.819 / 445 pcs) with Rp 0 conservation drift', () => {
+  it('Baseline Guard: preserves Ringkas (Rp 18.074.200 / 150 pcs) & Demo Kaya (Rp 77.145.819 / 445 pcs) with Rp 0 conservation drift', () => {
     for (const [dataset, expectedAssetRp, expectedCutPcs] of [
-      [createInitialAloraState(), 19_834_200, 150],
-      [createRichDemoAloraState(), 85_920_819, 445],
+      [createInitialAloraState(), 18_074_200, 150],
+      [createRichDemoAloraState(), 77_145_819, 445],
     ] as const) {
       const snap = assertZeroDriftStep(dataset);
       expect(getReconciledAssetDisplayBuckets(snap).totalFactoryAssetRp).toBe(expectedAssetRp);

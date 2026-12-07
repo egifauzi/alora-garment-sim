@@ -61,6 +61,9 @@ export const SpkHppMotifBreakdown: React.FC<SpkHppMotifBreakdownProps> = ({
                   <div className="font-bold text-[#14171A]">{mb.motifName}</div>
                   <div className="text-xs tabular-nums text-[#334155]">
                     {formatQty(mb.netFabricYards, 'yd')} bersih • {mb.cutPcs} potong
+                    {mb.removedDefectiveRp > 0
+                      ? ` (Cacat dikeluarkan ${formatRp(mb.removedDefectiveRp, currentUser)})`
+                      : ''}
                   </div>
                 </div>
               </div>
@@ -129,8 +132,8 @@ export const SpkHppMotifBreakdown: React.FC<SpkHppMotifBreakdownProps> = ({
                       <div className="font-semibold text-[#14171A]">{mb.motifName}</div>
                       <div className="text-xs tabular-nums text-[#334155]">
                         {formatQty(mb.netFabricYards, 'yd')} bersih
-                        {mb.quarantineReturnRp > 0
-                          ? ` (Retur ${formatRp(mb.quarantineReturnRp, currentUser)})`
+                        {mb.removedDefectiveRp > 0
+                          ? ` (Cacat dikeluarkan ${formatRp(mb.removedDefectiveRp, currentUser)})`
                           : ''}
                       </div>
                     </div>

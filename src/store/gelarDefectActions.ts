@@ -1,7 +1,7 @@
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { detectOverTargetScanOut } from '../features/gudang-kain/spkScanOutHelper';
 import type { ActionResult, FabricRoll, FabricRollHistoryEntry, ProductionSpk, UserProfile } from '../types';
-import { formatFabricRollStatus, hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
+import { formatFabricRollStatus, formatRp, hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, SubmitGelarBatchInspectionPayload } from './storeTypes';
 
@@ -46,6 +46,7 @@ export function applyFlagDefectiveRollWithPause(
   const now = new Date().toISOString();
   const cleanReason = params.defectReason.trim() || 'Cacat pabrik / belang';
   const spk = roll.spkId ? state.spks.find((s) => s.id === roll.spkId) : undefined;
+  const removedValueRp = Math.round(params.yardReturned * roll.pricePerYardRp);
   const updatedRoll: FabricRoll = {
     ...roll,
     yardReturned: params.yardReturned,
@@ -56,33 +57,24 @@ export function applyFlagDefectiveRollWithPause(
     returnedAt: now,
     everIssuedSpkIds: appendUniqueSpkId(roll.everIssuedSpkIds, roll.spkId),
     rollHistory: appendRollHistory(roll.rollHistory, {
-      at: now,
-      actorName: actor.fullName,
-      action: 'gelar_defective',
-      spkId: roll.spkId,
-      spkCode: spk?.spkCode,
-      reason: cleanReason,
+      at: now, actorName: actor.fullName, action: 'gelar_defective',
+      spkId: roll.spkId, spkCode: spk?.spkCode, reason: cleanReason,
+      yardRemoved: params.yardReturned, removedValueRp,
     }),
   };
 
   const nextSpks = state.spks.map((s) =>
     spk && s.id === spk.id && s.status !== 'completed' && s.status !== 'cancelled'
-      ? {
-          ...s,
-          status: 'ditunda_kain_cacat' as const,
-          pausedAt: s.pausedAt ?? now,
-          pauseReason: cleanReason,
-          updatedAt: now,
-        }
+      ? { ...s, status: 'ditunda_kain_cacat' as const, pausedAt: s.pausedAt ?? now, pauseReason: cleanReason, updatedAt: now }
       : s
   );
 
   const log = makeAuditLog(
     actor,
-    'KARANTINA_RETUR_CUTTING',
+    'REMOVE_DEFECTIVE_ROLL_VALUE',
     'fabric_rolls',
     roll.id,
-    `Reject ${roll.qrCode}: ${params.yardReturned} yd masuk Karantina Retur${spk ? ` (${spk.spkCode} Ditunda)` : ''}`
+    `Reject ${roll.qrCode}: ${params.yardReturned} yd • Nilai dikeluarkan dari buku: ${formatRp(removedValueRp)} • Alasan: ${cleanReason}${spk ? ` (${spk.spkCode} Ditunda)` : ''}`
   );
   const next = syncSpkStatuses(
     {
@@ -218,6 +210,7 @@ export function applySubmitGelarBatchInspection(
   const now = new Date().toISOString();
   const updatedById = new Map<string, FabricRoll>();
   const defectReasons: string[] = [];
+  const defectAuditItems: string[] = [];
   const resumedTargetSpkIds = new Set<string>();
 
   for (const { roll, item } of resolvedItems) {
@@ -230,7 +223,9 @@ export function applySubmitGelarBatchInspection(
         return { ok: false, message: `Yard retur roll ${roll.qrCode} harus antara 0.1 s/d ${roll.yardInitial} yard.` };
       }
       const defReason = reasonText || 'Cacat kain ditemukan saat gelar';
+      const removedValueRp = Math.round(yardRet * roll.pricePerYardRp);
       defectReasons.push(`${roll.qrCode}: ${defReason}`);
+      defectAuditItems.push(`${roll.qrCode} (${yardRet} yd, Nilai dikeluarkan dari buku: ${formatRp(removedValueRp)}, Alasan: ${defReason})`);
       updatedById.set(roll.id, {
         ...roll,
         spkId: spk.id,
@@ -242,12 +237,9 @@ export function applySubmitGelarBatchInspection(
         returnedAt: now,
         everIssuedSpkIds: everIds,
         rollHistory: appendRollHistory(roll.rollHistory, {
-          at: now,
-          actorName: actor.fullName,
-          action: 'gelar_defective',
-          spkId: spk.id,
-          spkCode: spk.spkCode,
-          reason: defReason,
+          at: now, actorName: actor.fullName, action: 'gelar_defective',
+          spkId: spk.id, spkCode: spk.spkCode, reason: defReason,
+          yardRemoved: yardRet, removedValueRp,
         }),
       });
     } else if (item.disposition === 'return_to_rack') {
@@ -357,10 +349,10 @@ export function applySubmitGelarBatchInspection(
 
   const log = makeAuditLog(
     actor,
-    'GELAR_BATCH_INSPECTION',
+    shouldPause ? 'REMOVE_DEFECTIVE_ROLL_VALUE' : 'GELAR_BATCH_INSPECTION',
     'production_spk',
     spk.id,
-    `Inspeksi meja gelar ${spk.spkCode}: ${resolvedItems.length} roll diproses${shouldPause ? ' — SPK Ditunda (Kain Cacat)' : ''}`
+    `Inspeksi meja gelar ${spk.spkCode}: ${resolvedItems.length} roll diproses${shouldPause ? ` — SPK Ditunda (Kain Cacat) | ${defectAuditItems.join('; ')}` : ''}`
   );
   const next = syncSpkStatuses(
     { ...state, spks: nextSpks, fabricRolls: nextRolls, auditLogs: [log, ...state.auditLogs] },

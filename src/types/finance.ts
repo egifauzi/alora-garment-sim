@@ -1,3 +1,4 @@
+import type { FabricRollStatus } from './fabric';
 import type { GradeBReasonCode } from './production';
 import type { GarmentGrade } from './warehouse';
 
@@ -78,6 +79,23 @@ export interface PayrollRangeSummary {
   rowIds: string[];
 }
 
+export interface DefectiveRollRemovalEvent {
+  rollId: string;
+  qrCode: string;
+  motifId: string;
+  motifName: string;
+  supplierName: string;
+  spkId?: string;
+  spkCode?: string;
+  yardInitial: number;
+  yardRemoved: number;
+  pricePerYardRp: number;
+  removedValueRp: number;
+  reason: string;
+  status: FabricRollStatus;
+  removedAt: string;
+}
+
 export interface SpkMotifValuation {
   spkId: string;
   spkCode: string;
@@ -87,7 +105,7 @@ export interface SpkMotifValuation {
   cutPcs: number;
   netFabricYards: number;
   grossFabricIssuedRp: number;
-  quarantineReturnRp: number;
+  removedDefectiveRp: number;
   netFabricUsedRp: number;
   allocatedAccessoriesRp: number;
   materialPoolRp: number;
@@ -116,9 +134,13 @@ export interface FactoryValuationReport {
   rawFabricInStockRp: number;
   accessoriesInStockRp: number;
   grossFabricIssuedToSpkRp: number;
+  removedDefectiveFabricRp: number;
+  netFabricUsedInSpkRp: number;
   netAllocatedSpkAccessoriesRp: number;
   totalEarnedPieceRateLaborRp: number;
-  quarantineAndSupplierClaimRp: number;
+  removedDefectiveRollsRp: number;
+  removedDefectiveRollEvents: DefectiveRollRemovalEvent[];
+  supplierRefundReceivedRp: number;
   preQcWipRp: number;
   postQcTransitAndReturnRp: number;
   fgReadyGradeARp: number;

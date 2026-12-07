@@ -137,7 +137,7 @@ describe('QA Round 12 Fixes — Complete 5-Item Regression Suite', () => {
     });
     const buckets = getReconciledAssetDisplayBuckets(baseVal);
     const totalCutUnits = baseVal.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0);
-    expect(buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(buckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(totalCutUnits).toBe(150);
     expect(Math.abs(baseVal.conservationDriftExactRp)).toBe(0);
   });

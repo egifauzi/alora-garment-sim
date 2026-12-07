@@ -123,7 +123,6 @@ export const DashboardPage: React.FC = () => {
           allowedTabs={allowedTabs}
           totalFactoryAssetRp={displayBuckets.totalFactoryAssetRp}
           fabricAssetRp={displayBuckets.fabricAssetRp}
-          quarantineClaimRp={displayBuckets.quarantineClaimRp}
           accAssetRp={displayBuckets.accAssetRp}
           wipAssetRp={displayBuckets.wipAssetRp}
           fgAssetRp={displayBuckets.fgAssetRp}
@@ -251,6 +250,7 @@ export const DashboardPage: React.FC = () => {
         fgBatches={fgBatches}
         outboundLogs={outboundLogs}
         auditLogs={auditLogs}
+        showFinancials={showFinancials}
       />
     </div>
   );

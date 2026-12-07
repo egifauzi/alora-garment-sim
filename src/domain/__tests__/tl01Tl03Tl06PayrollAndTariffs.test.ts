@@ -93,19 +93,25 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
     Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true, writable: true });
   });
 
-  it('1. TL-01: provides Indonesian & English Payroll Activation SOP twins with blank T_cutoff and zero overhead discussion', async () => {
+  it('1. TL-01: provides Indonesian & English Payroll Activation SOP twins with T_cutoff = Go-Live Date and zero overhead discussion', async () => {
     const { fs, path, empireDir } = await resolvePaths();
     const idPath = path.join(empireDir, 'SOP_AKTIVASI_TARIF_PAYROLL.md');
     const enPath = path.join(empireDir, 'SOP_AKTIVASI_TARIF_PAYROLL_EN.md');
     expect(fs.existsSync(idPath)).toBe(true);
     expect(fs.existsSync(enPath)).toBe(true);
 
-    for (const doc of [fs.readFileSync(idPath, 'utf8'), fs.readFileSync(enPath, 'utf8')]) {
-      expect(doc).toContain('[KEPUTUSAN G — TANGGAL AKTIVASI PAYROLL RIIL T_cutoff: ____-__-__]');
+    const idDoc = fs.readFileSync(idPath, 'utf8');
+    const enDoc = fs.readFileSync(enPath, 'utf8');
+    expect(idDoc).toContain('[KEPUTUSAN FINAL G — T_cutoff = TANGGAL GO-LIVE SISTEM]');
+    expect(enDoc).toContain('[G FINAL DECISION — T_cutoff = SYSTEM GO-LIVE DATE]');
+    expect(enDoc).toContain('[KEPUTUSAN FINAL G — T_cutoff = TANGGAL GO-LIVE SISTEM]');
+
+    for (const doc of [idDoc, enDoc]) {
+      expect(doc).not.toContain('T_cutoff: ____-__-__');
       expect(doc).not.toMatch(/T_cutoff:\s*202\d-\d{2}-\d{2}/);
-      expect(doc).toContain('Arsip Pra-Aktivasi (Dibayar Manual)');
-      expect(doc).toContain('effectiveFromDate');
-      expect(doc).toContain('Pak Salas');
+      for (const kw of ['Arsip Pra-Aktivasi (Dibayar Manual)', 'effectiveFromDate', 'Pak Salas', '20%', '10%', 'Reject (Tanggung Jawab Penjahit)']) {
+        expect(doc).toContain(kw);
+      }
       expect(doc).toMatch(/Cacat Jahit/);
       expect(doc).not.toMatch(/\boverhead\b|\blistrik\b|\bsewa\b|\belectricity\b|\brent\b/i);
     }
@@ -283,29 +289,20 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
   });
 
   it('5. TL-06.3: preserves 7 Hari preset across ledger/payrollRun updates and enforces canActorManagePayroll consistently', () => {
-    expect(
-      syncPayrollDateRangeOnLedgerChange({
-        pieceRateLedgerCount: 15, dateRangeCustomized: true,
-        currentFromDate: '2026-12-01', currentToDate: '2026-12-07',
-        initialDates: { from: '2026-11-18', to: '2026-12-07' },
-      })
-    ).toEqual({ fromDate: '2026-12-01', toDate: '2026-12-07', resetCustomized: false });
+    expect(syncPayrollDateRangeOnLedgerChange({
+      pieceRateLedgerCount: 15, dateRangeCustomized: true, currentFromDate: '2026-12-01', currentToDate: '2026-12-07',
+      initialDates: { from: '2026-11-18', to: '2026-12-07' },
+    })).toEqual({ fromDate: '2026-12-01', toDate: '2026-12-07', resetCustomized: false });
 
-    expect(
-      syncPayrollDateRangeOnLedgerChange({
-        pieceRateLedgerCount: 5, dateRangeCustomized: false,
-        currentFromDate: '2026-12-05', currentToDate: '2026-12-06',
-        initialDates: { from: '2026-12-02', to: '2026-12-07' },
-      })
-    ).toEqual({ fromDate: '2026-12-02', toDate: '2026-12-07', resetCustomized: false });
+    expect(syncPayrollDateRangeOnLedgerChange({
+      pieceRateLedgerCount: 5, dateRangeCustomized: false, currentFromDate: '2026-12-05', currentToDate: '2026-12-06',
+      initialDates: { from: '2026-12-02', to: '2026-12-07' },
+    })).toEqual({ fromDate: '2026-12-02', toDate: '2026-12-07', resetCustomized: false });
 
-    expect(
-      syncPayrollDateRangeOnLedgerChange({
-        pieceRateLedgerCount: 0, dateRangeCustomized: true,
-        currentFromDate: '2026-12-01', currentToDate: '2026-12-07',
-        initialDates: { from: '2026-12-07', to: '2026-12-07' },
-      })
-    ).toEqual({ fromDate: '2026-12-07', toDate: '2026-12-07', resetCustomized: true });
+    expect(syncPayrollDateRangeOnLedgerChange({
+      pieceRateLedgerCount: 0, dateRangeCustomized: true, currentFromDate: '2026-12-01', currentToDate: '2026-12-07',
+      initialDates: { from: '2026-12-07', to: '2026-12-07' },
+    })).toEqual({ fromDate: '2026-12-07', toDate: '2026-12-07', resetCustomized: true });
 
     const seed = createInitialAloraState();
     const koord = seed.users.find((u) => u.role === 'koordinator_produksi')!;

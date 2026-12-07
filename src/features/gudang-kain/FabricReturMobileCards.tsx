@@ -137,7 +137,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                 </div>
                 {showFinancials ? (
                   <div className="mt-1 font-semibold tabular-nums text-alora-navy">
-                    Nilai Klaim: {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
+                    Nilai Keluar Buku: {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
                   </div>
                 ) : null}
               </div>
@@ -278,7 +278,10 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
 
             {showFinancials ? (
               <div className="text-xs font-semibold tabular-nums text-alora-navy">
-                Nilai Retur: {formatRp(sj.settlementAmountRp, currentUser)}
+                Catatan Kas / Fisik:{' '}
+                {sj.settlementType === 'refund' && sj.settlementAmountRp > 0
+                  ? `Uang Masuk: ${formatRp(sj.settlementAmountRp, currentUser)}`
+                  : 'Dokumen Fisik'}
               </div>
             ) : null}
 

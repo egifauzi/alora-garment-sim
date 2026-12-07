@@ -323,7 +323,7 @@ describe('Musyawarah 08 — Bagian L (F-G22 5-Status Model, Soft-Block Over-Issu
     expect(Math.abs(report.conservationDriftExactRp)).toBeLessThan(1e-6);
   });
 
-  it('preserves exact simulation baseline invariants (Rp 19.834.200, 150 units, Rp 0 drift)', () => {
+  it('preserves exact simulation baseline invariants (Rp 18.074.200, 150 units, Rp 0 drift)', () => {
     const seed = createInitialAloraState();
     const report = calculateFactoryValuation({
       models: seed.models,
@@ -347,7 +347,7 @@ describe('Musyawarah 08 — Bagian L (F-G22 5-Status Model, Soft-Block Over-Issu
     const readyUnits = report.motifBreakdowns.reduce((s, m) => s + m.fgReadyGradeAPcs + m.fgReadyGradeBPcs, 0);
     const shippedUnits = report.motifBreakdowns.reduce((s, m) => s + m.netShippedGradeAPcs + m.netShippedGradeBPcs, 0);
 
-    expect(buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(buckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(wipUnits).toBe(87);
     expect(transitUnits).toBe(28);
     expect(readyUnits).toBe(23);

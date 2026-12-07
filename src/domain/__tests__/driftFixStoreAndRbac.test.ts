@@ -73,7 +73,7 @@ function evalValuation(s: AloraDataset) {
 }
 
 describe('Drift Fix Wave 2A — Store, SPK Lifecycle, Waste PIC, QC In-Process & RBAC', () => {
-  it('A1: derives seeded SPKs as partial_warehouse and preserves Rp 19.834.200 / 150 units / Rp 0 drift', () => {
+  it('A1: derives seeded SPKs as partial_warehouse and preserves Rp 18.074.200 / 150 units / Rp 0 drift', () => {
     const seed = createInitialAloraState();
     for (const spk of seed.spks) {
       expect(spk.status).toBe('partial_warehouse');
@@ -81,7 +81,7 @@ describe('Drift Fix Wave 2A — Store, SPK Lifecycle, Waste PIC, QC In-Process &
     }
 
     const report = evalValuation(seed);
-    expect(getReconciledAssetDisplayBuckets(report).totalFactoryAssetRp).toBe(19_834_200);
+    expect(getReconciledAssetDisplayBuckets(report).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(report.conservationDriftExactRp)).toBeLessThan(1e-9);
     expect(report.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(150);
 
@@ -253,7 +253,7 @@ describe('Drift Fix Wave 2A — Store, SPK Lifecycle, Waste PIC, QC In-Process &
     expect(next.pieceRateLedger).toEqual(initial.pieceRateLedger);
     expect(next.fgBatches).toEqual(initial.fgBatches);
     expect(next.spks).toEqual(initial.spks);
-    expect(getReconciledAssetDisplayBuckets(evalValuation(next)).totalFactoryAssetRp).toBe(19_834_200);
+    expect(getReconciledAssetDisplayBuckets(evalValuation(next)).totalFactoryAssetRp).toBe(18_074_200);
   });
 
   it('A8: shows read-only model tariffs to Owner in ModelCatalogPanel, hides Rp from Coordinator, and shows accessory alerts to Coordinator', () => {
@@ -301,7 +301,7 @@ describe('Drift Fix Wave 2A — Store, SPK Lifecycle, Waste PIC, QC In-Process &
     expect(hydrateAloraState('{bad-json').spks.every((s) => s.status === 'partial_warehouse')).toBe(true);
 
     const hydratedReport = evalValuation(hydrated);
-    expect(getReconciledAssetDisplayBuckets(hydratedReport).totalFactoryAssetRp).toBe(19_834_200);
+    expect(getReconciledAssetDisplayBuckets(hydratedReport).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(hydratedReport.conservationDriftExactRp)).toBeLessThan(1e-9);
     expect(hydratedReport.motifBreakdowns.reduce((sum, m) => sum + m.cutPcs, 0)).toBe(150);
 

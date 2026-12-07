@@ -31,6 +31,7 @@ interface SpkPipelineAndAuditPanelProps {
   fgBatches: FinishedGoodsBatch[];
   outboundLogs: OutboundLog[];
   auditLogs: AuditLogEntry[];
+  showFinancials?: boolean;
 }
 
 const SPK_STATUS_BADGE: Record<SpkStatus, { label: string; tone: BadgeTone }> = {
@@ -81,6 +82,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
   fgBatches,
   outboundLogs,
   auditLogs,
+  showFinancials = true,
 }) => {
   const modelMap = new Map(models.map((m) => [m.id, m]));
 
@@ -347,7 +349,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
       </section>
 
       {/* Recent Activity Log */}
-      <AuditActivityPanel auditLogs={auditLogs} />
+      <AuditActivityPanel auditLogs={auditLogs} showFinancials={showFinancials} />
     </div>
   );
 };

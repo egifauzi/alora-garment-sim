@@ -185,10 +185,9 @@ describe('Design Round 2 — Font Option 1 & Background Option A Invariants', ()
         companyName: seed.companySettings.companyName,
         currentUser: owner,
         allowedTabs: ['dashboard', 'laporan_valuasi'],
-        totalFactoryAssetRp: 19_834_200,
-        fabricAssetRp: 7_200_000,
-        quarantineClaimRp: 0,
-        accAssetRp: 2_000_000,
+        totalFactoryAssetRp: 18_074_200,
+        fabricAssetRp: 9_500_000,
+        accAssetRp: 1_449_000,
         wipAssetRp: 6_500_000,
         fgAssetRp: 4_134_200,
         netShippedCogsRp: 1_200_000,
@@ -310,7 +309,7 @@ describe('Design Round 2 — Font Option 1 & Background Option A Invariants', ()
     expect(Number(contrastRatioRgb(hexToRgb('#928A7A'), linen).toFixed(2))).toBe(3.08);
   });
 
-  it('5. preserves the canonical Zero-Leak baseline (Rp 19.834.200 / 150 = 87+28+23+12 / Selisih Rp 0)', () => {
+  it('5. preserves the canonical Zero-Leak baseline (Rp 18.074.200 / 150 = 87+28+23+12 / Selisih Rp 0)', () => {
     const seed = createInitialAloraState();
     const report = calculateFactoryValuation({
       models: seed.models,
@@ -344,7 +343,7 @@ describe('Design Round 2 — Font Option 1 & Background Option A Invariants', ()
       0,
     );
 
-    expect(buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(buckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(cutPcs).toBe(150);
     expect(wipPcs).toBe(87);
     expect(transitPcs).toBe(28);

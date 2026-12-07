@@ -24,6 +24,7 @@ function evaluateDataset(state: AloraDataset) {
     models: state.models,
     motifs: state.fabricMotifs,
     rolls: state.fabricRolls,
+    suratJalanReturs: state.suratJalanReturs,
     spks: state.spks,
     spkMotifs: state.spkMotifs,
     qcInspections: state.qcInspections,
@@ -124,11 +125,15 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     });
   });
 
-  it('(a) preserves Compact Dataset Ringkas baseline 100% unchanged (Rp 19.834.200 / 150 = 87+28+23+12 / Selisih Rp 0)', () => {
+  it('(a) preserves Compact Dataset Ringkas K-14 baseline (Rp 18.074.200 / 150 = 87+28+23+12 / Selisih Rp 0)', () => {
     const ringkas = createInitialAloraState();
     const { report, buckets, units } = evaluateDataset(ringkas);
 
-    expect(buckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(buckets.totalFactoryAssetRp).toBe(18_074_200);
+    expect(buckets.fabricAssetRp).toBe(9_500_000);
+    expect(report.removedDefectiveRollsRp).toBe(1_760_000);
+    expect(report.removedDefectiveRollEvents).toHaveLength(1);
+    expect(report.removedDefectiveRollEvents[0]?.qrCode).toBe('ALR-R-000102');
     expect(units.cutPcs).toBe(150);
     expect(units.preQcPcs).toBe(87);
     expect(units.transitPcs).toBe(28);
@@ -141,33 +146,36 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     );
   });
 
-  it('(b) locks Dataset Demo Kaya canonical baseline constants, Selisih Rp 0 & Unit Seimbang 100%', () => {
+  it('(b) locks Dataset Demo Kaya K-14 canonical baseline constants, Selisih Rp 0 & Unit Seimbang 100%', () => {
     const kaya = createRichDemoAloraState();
     const { report, buckets, units } = evaluateDataset(kaya);
 
-    // Exact Zero-Leak conservation & integer bucket reconciliation
+    // Exact Zero-Leak conservation & integer bucket reconciliation (K-14: zero quarantine/claim envelope)
     expect(report.conservationDriftExactRp).toBe(0);
-    expect(report.totalSpkInputsExactRp).toBe(41_565_540);
-    expect(report.totalSpkAccountedExactRp).toBe(41_565_540);
+    expect(report.totalSpkInputsExactRp).toBe(32_790_540);
+    expect(report.totalSpkAccountedExactRp).toBe(32_790_540);
+    expect(report.removedDefectiveRollsRp).toBe(8_775_000);
+    expect(report.removedDefectiveRollEvents).toHaveLength(5);
     expect(buckets).toEqual({
       inGrossKainRp: 38_395_000,
+      removedDefectiveKainRp: 8_775_000,
+      inNetKainRp: 29_620_000,
       inNetAccRp: 983_500,
       inLaborRp: 2_187_040,
-      totalSpkInputsRp: 41_565_540,
-      quarantineClaimRp: 8_775_000,
+      totalSpkInputsRp: 32_790_540,
       preQcWipRp: 15_953_550,
       postQcTransitRp: 4_134_720,
       fgReadyGradeARp: 6_970_808,
       fgReadyGradeBRp: 458_741,
       shippedCogsRp: 5_272_721,
-      totalSpkAccountedRp: 41_565_540,
+      totalSpkAccountedRp: 32_790_540,
       rawFabricInStockRp: 38_720_000,
       accessoriesInStockRp: 10_908_000,
-      fabricAssetRp: 47_495_000,
+      fabricAssetRp: 38_720_000,
       accAssetRp: 10_908_000,
       wipAssetRp: 20_088_270,
       fgAssetRp: 7_429_549,
-      totalFactoryAssetRp: 85_920_819,
+      totalFactoryAssetRp: 77_145_819,
     });
 
     expect(report.unallocatedFloorSuppliesRp).toBe(276_000);
@@ -194,7 +202,7 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
       React.createElement(DashboardPage)
     );
     expect(dashboardHtml).toContain('Unit Seimbang 100%');
-    expect(dashboardHtml).toContain(formatRp(85_920_819, kaya.users[0]));
+    expect(dashboardHtml).toContain(formatRp(77_145_819, kaya.users[0]));
   });
 
   it('(c) satisfies every volume & lifecycle stage coverage minimum across master, rolls, SPKs, FG, 2-stage retur, floor & payroll', () => {
@@ -338,9 +346,9 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(ringkas1).toEqual(createInitialAloraState());
     expect(kaya1).toEqual(kaya2);
     expect(evaluateDataset(ringkas1).buckets.totalFactoryAssetRp).toBe(
-      19_834_200
+      18_074_200
     );
-    expect(evaluateDataset(kaya1).buckets.totalFactoryAssetRp).toBe(85_920_819);
+    expect(evaluateDataset(kaya1).buckets.totalFactoryAssetRp).toBe(77_145_819);
   });
 
   it('(e) renders DevFloatingPanel with both Dataset Ringkas (Baseline) and Dataset Demo Kaya options', () => {

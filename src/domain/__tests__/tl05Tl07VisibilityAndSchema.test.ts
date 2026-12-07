@@ -379,8 +379,8 @@ describe('TL-03.1 + TL-05.2/3 + TL-06.3 + TL-07 — Visibility, Insights & Local
 
     // 5. Canonical Ringkas & Demo Kaya baselines 100% untouched
     for (const [preset, expectedAsset, expectedCut] of [
-      [createInitialAloraState(), 19_834_200, 150],
-      [createRichDemoAloraState(), 85_920_819, 445],
+      [createInitialAloraState(), 18_074_200, 150],
+      [createRichDemoAloraState(), 77_145_819, 445],
     ] as const) {
       const val = calculateFactoryValuation({
         models: preset.models, motifs: preset.fabricMotifs, rolls: preset.fabricRolls,

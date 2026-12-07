@@ -258,7 +258,7 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
       inventoryItems: canonical.inventoryItems, inventoryTransactions: canonical.inventoryTransactions,
       pieceRateLedger: canonical.pieceRateLedger, wasteLogs: canonical.wasteLogs,
     });
-    expect(getReconciledAssetDisplayBuckets(canonicalVal).totalFactoryAssetRp).toBe(19_834_200);
+    expect(getReconciledAssetDisplayBuckets(canonicalVal).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(canonicalVal.conservationDriftExactRp)).toBeLessThan(1e-9);
 
     let state = canonical;

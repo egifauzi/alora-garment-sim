@@ -321,12 +321,12 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
       wasteLogs: ringkas.wasteLogs,
     });
     const ringkasBuckets = getReconciledAssetDisplayBuckets(ringkasReport);
-    expect(ringkasBuckets.totalFactoryAssetRp).toBe(19_834_200);
+    expect(ringkasBuckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(ringkasReport.conservationDriftExactRp).toBe(0);
 
     const ringkasHtml = renderDashboardWithDataset(ringkas, 'ringkas');
     expect(ringkasHtml).toContain('Unit Seimbang 100%');
-    expect(ringkasHtml).toContain(formatRp(19_834_200, ringkas.users[0]));
+    expect(ringkasHtml).toContain(formatRp(18_074_200, ringkas.users[0]));
     expect(ringkasHtml).not.toContain('overflow-x-auto');
     expect(ringkasHtml).toMatch(/\d{2}:\d{2}:\d{2}\s+WIB/);
 
@@ -347,12 +347,12 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
       wasteLogs: kaya.wasteLogs,
     });
     const kayaBuckets = getReconciledAssetDisplayBuckets(kayaReport);
-    expect(kayaBuckets.totalFactoryAssetRp).toBe(85_920_819);
+    expect(kayaBuckets.totalFactoryAssetRp).toBe(77_145_819);
     expect(kayaReport.conservationDriftExactRp).toBe(0);
 
     const kayaHtml = renderDashboardWithDataset(kaya, 'kaya');
     expect(kayaHtml).toContain('Unit Seimbang 100%');
-    expect(kayaHtml).toContain(formatRp(85_920_819, kaya.users[0]));
+    expect(kayaHtml).toContain(formatRp(77_145_819, kaya.users[0]));
     expect(kayaHtml).toContain('Sebagian Gudang');
     expect(kayaHtml).not.toContain('overflow-x-auto');
     expect(kayaHtml).toMatch(/\d{2}:\d{2}:\d{2}\s+WIB/);

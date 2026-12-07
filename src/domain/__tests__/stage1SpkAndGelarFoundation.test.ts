@@ -61,14 +61,14 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
     const repRingkas = assertZeroDrift(ringkas);
     const dispRingkas = getReconciledAssetDisplayBuckets(repRingkas);
     const cutRingkasPcs = ringkas.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0);
-    expect(Math.round(dispRingkas.totalFactoryAssetRp)).toBe(19_834_200);
+    expect(Math.round(dispRingkas.totalFactoryAssetRp)).toBe(18_074_200);
     expect(cutRingkasPcs).toBe(150);
 
     const kaya = createRichDemoAloraState();
     const repKaya = assertZeroDrift(kaya);
     const dispKaya = getReconciledAssetDisplayBuckets(repKaya);
     const cutKayaPcs = kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0);
-    expect(Math.round(dispKaya.totalFactoryAssetRp)).toBe(85_920_819);
+    expect(Math.round(dispKaya.totalFactoryAssetRp)).toBe(77_145_819);
     expect(cutKayaPcs).toBe(445);
   });
 

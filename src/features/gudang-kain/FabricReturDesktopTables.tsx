@@ -47,7 +47,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
           <th className="py-3 px-4">Motif &amp; Supplier</th>
           <th className="py-3 px-4 text-right">Awal / Terpakai</th>
           <th className="py-3 px-4 text-right">Yard Diretur</th>
-          {showFinancials ? <th className="py-3 px-4 text-right">Nilai Klaim</th> : null}
+          {showFinancials ? <th className="py-3 px-4 text-right">Nilai Keluar Buku</th> : null}
           <th className="py-3 px-4">Alasan Cacat</th>
         </tr>
       </thead>
@@ -183,7 +183,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
             <th className="py-3 px-4">No. Surat Jalan</th>
             <th className="py-3 px-4">Supplier</th>
             <th className="py-3 px-4 text-right">Total Diretur</th>
-            {showFinancials ? <th className="py-3 px-4 text-right">Nilai Klaim</th> : null}
+            {showFinancials ? <th className="py-3 px-4 text-right">Catatan Kas / Fisik</th> : null}
             <th className="py-3 px-4">Tahapan &amp; Penyelesaian</th>
             <th className="py-3 px-4">Status</th>
             {showActionColumn ? <th className="py-3 px-4 text-right">Aksi</th> : null}
@@ -262,7 +262,9 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                 </td>
                 {showFinancials ? (
                   <td className="py-3 px-4 text-right font-semibold text-[#14171A]">
-                    {formatRp(sj.settlementAmountRp, currentUser)}
+                    {sj.settlementType === 'refund' && sj.settlementAmountRp > 0
+                      ? `Uang Masuk: ${formatRp(sj.settlementAmountRp, currentUser)}`
+                      : 'Dokumen Fisik'}
                   </td>
                 ) : null}
                 <td className="py-3 px-4">

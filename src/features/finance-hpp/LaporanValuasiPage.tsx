@@ -149,14 +149,14 @@ export const LaporanValuasiPage: React.FC = () => {
         <MetricCard
           label="Total Aset Pabrik"
           value={formatRp(displayBuckets.totalFactoryAssetRp, currentUser)}
-          sublabel="Persediaan aktif & klaim supplier"
+          sublabel="Persediaan aktif di dalam pabrik"
           accent="navy"
           icon={<Coins className="h-4 w-4" />}
         />
         <MetricCard
           label="Kain & Bahan Pembantu"
           value={formatRp(materialAndAccRp, currentUser)}
-          sublabel="Kain rak, klaim & aksesoris"
+          sublabel="Kain rak & aksesoris gudang"
           accent="neutral"
           icon={<Layers className="h-4 w-4" />}
         />

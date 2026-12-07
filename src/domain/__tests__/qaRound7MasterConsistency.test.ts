@@ -77,7 +77,7 @@ describe('QA Round 7 — Seeded Master Data Consistency & Supplier-Return Label 
         sjId,
         status: 'selesai_retur',
         settlementType: 'refund',
-        settlementAmountRp: created.data!.sj.settlementAmountRp,
+        settlementAmountRp: 1_760_000,
       });
       expect(toDone.ok).toBe(true);
       expect(toDone.message).toContain('Selesai Retur');
@@ -219,7 +219,7 @@ describe('QA Round 7 — Seeded Master Data Consistency & Supplier-Return Label 
   });
 
   describe('Canonical Simulation Baseline Invariance', () => {
-    it('preserves Total Aset Rp 19.834.200 / 150 units / Selisih Rp 0 on createInitialAloraState()', () => {
+    it('preserves Total Aset Rp 18.074.200 / 150 units / Selisih Rp 0 on createInitialAloraState()', () => {
       const state0 = createInitialAloraState();
       const report = computeValuation(state0);
       const buckets = getReconciledAssetDisplayBuckets(report);
@@ -233,7 +233,7 @@ describe('QA Round 7 — Seeded Master Data Consistency & Supplier-Return Label 
           mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs + mb.netShippedGradeAPcs + mb.netShippedGradeBPcs;
       }
 
-      expect(buckets.totalFactoryAssetRp).toBe(19_834_200);
+      expect(buckets.totalFactoryAssetRp).toBe(18_074_200);
       expect(cutPcs).toBe(150);
       expect(accountedPcs).toBe(150);
       expect(report.conservationDriftExactRp).toBe(0);

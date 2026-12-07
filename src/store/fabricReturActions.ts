@@ -65,7 +65,7 @@ export function applyCreateSuratJalanReturAction(
     supplierName: firstSupplier,
     status: 'karantina_retur',
     settlementType: 'pending',
-    settlementAmountRp: rolls.reduce((s, r) => s + r.yardReturned * r.pricePerYardRp, 0),
+    settlementAmountRp: 0,
     rollIds: uniqueRollIds,
     notes: params.notes,
     createdAt: now,
@@ -176,19 +176,26 @@ export function applyUpdateSuratJalanStatusAction(
     if (!params.settlementType || params.settlementType === 'pending') {
       return {
         ok: false,
-        message: 'Pilih skema penyelesaian supplier (Ganti Roll Baru, Potong Faktur / Nota Kredit, atau Pengembalian Dana).',
+        message: 'Pilih skema penutupan dokumen retur (Tutup Dokumen Fisik, Catat Uang Masuk Refund, atau Nota Kredit).',
       };
     }
     const rawAmount = params.settlementAmountRp;
-    const minValid = sj.settlementAmountRp > 0 ? 1 : 0;
-    if (typeof rawAmount !== 'number' || !Number.isFinite(rawAmount) || rawAmount < minValid) {
+    if (params.settlementType === 'refund') {
+      if (typeof rawAmount !== 'number' || !Number.isFinite(rawAmount) || Math.round(rawAmount) < 1) {
+        return {
+          ok: false,
+          message: 'Pencatatan uang masuk refund supplier wajib mengisi nominal minimal Rp 1.',
+        };
+      }
+    } else if (rawAmount !== undefined && (typeof rawAmount !== 'number' || !Number.isFinite(rawAmount) || rawAmount < 0)) {
       return {
         ok: false,
-        message: 'Konfirmasi nominal penyelesaian klaim retur dengan angka Rupiah yang valid.',
+        message: 'Nominal penyelesaian retur tidak boleh bernilai negatif.',
       };
     }
 
-    const confirmedAmount = Math.round(rawAmount);
+    const confirmedAmount =
+      params.settlementType === 'no_settlement' ? 0 : Math.round(rawAmount ?? 0);
     const statusLabel = formatSupplierReturnStatus('selesai_retur');
     const schemeLabel = SETTLEMENT_LABELS[params.settlementType];
     const nextSjs = state.suratJalanReturs.map((s) =>

@@ -35,6 +35,8 @@ export interface FabricRollHistoryEntry {
   targetSpkCode?: string;
   receivingLocation?: string;
   reason?: string;
+  yardRemoved?: number;
+  removedValueRp?: number;
 }
 
 export type SupplierReturnStatus =
@@ -44,6 +46,7 @@ export type SupplierReturnStatus =
 
 export type SupplierSettlementType =
   | 'pending'
+  | 'no_settlement'
   | 'replacement_roll'
   | 'credit_note'
   | 'refund';

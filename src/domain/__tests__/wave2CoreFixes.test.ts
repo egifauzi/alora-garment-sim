@@ -128,9 +128,10 @@ describe('Wave 2 Core Fixes', () => {
 
       const buckets = getReconciledAssetDisplayBuckets(report);
 
-      expect(buckets.inGrossKainRp + buckets.inNetAccRp + buckets.inLaborRp).toBe(buckets.totalSpkInputsRp);
+      expect(buckets.inGrossKainRp - buckets.removedDefectiveKainRp).toBe(buckets.inNetKainRp);
+      expect(buckets.inNetKainRp + buckets.inNetAccRp + buckets.inLaborRp).toBe(buckets.totalSpkInputsRp);
       expect(
-        buckets.quarantineClaimRp + buckets.preQcWipRp + buckets.postQcTransitRp +
+        buckets.preQcWipRp + buckets.postQcTransitRp +
         buckets.fgReadyGradeARp + buckets.fgReadyGradeBRp + buckets.shippedCogsRp
       ).toBe(buckets.totalSpkAccountedRp);
       expect(buckets.totalSpkInputsRp).toBe(buckets.totalSpkAccountedRp);

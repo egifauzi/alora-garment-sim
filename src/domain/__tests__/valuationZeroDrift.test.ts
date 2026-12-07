@@ -54,7 +54,8 @@ describe('Zero-Drift Asset Valuation & HPP Engine', () => {
     });
 
     expect(Math.abs(report.conservationDriftExactRp)).toBeLessThan(1e-6);
-    expect(report.quarantineAndSupplierClaimRp).toBe(80 * 22000);
+    expect(report.removedDefectiveFabricRp).toBe(80 * 22000);
+    expect(report.removedDefectiveRollsRp).toBe(80 * 22000);
     expect(report.bestSellerModels.length).toBeGreaterThan(0);
   });
 
@@ -119,10 +120,11 @@ describe('Zero-Drift Asset Valuation & HPP Engine', () => {
       wasteLogs: [],
     });
 
-    expect(res.totalSpkInputsExactRp).toBe(8608000);
-    expect(res.totalSpkAccountedExactRp).toBe(8608000);
+    expect(res.totalSpkInputsExactRp).toBe(6408000);
+    expect(res.totalSpkAccountedExactRp).toBe(6408000);
     expect(Math.abs(res.conservationDriftExactRp)).toBeLessThan(1e-9);
-    expect(res.quarantineAndSupplierClaimRp).toBe(2200000);
+    expect(res.removedDefectiveFabricRp).toBe(2200000);
+    expect(res.removedDefectiveRollsRp).toBe(2200000);
     expect(res.netShippedCogsRp).toBe(1107000);
   });
 
