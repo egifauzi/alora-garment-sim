@@ -7,6 +7,8 @@ export interface ProductionFlowInfographicProps {
   readyRollCount: number;
   readyYards: number;
   pendingScanRolls: number;
+  pendingReturnRackRolls?: number;
+  heldProductionRolls?: number;
   quarantineRollCount: number;
   cutPcs: number;
   activeSpkCount: number;
@@ -36,6 +38,8 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   readyRollCount,
   readyYards,
   pendingScanRolls,
+  pendingReturnRackRolls = 0,
+  heldProductionRolls = 0,
   quarantineRollCount,
   cutPcs,
   activeSpkCount,
@@ -50,6 +54,8 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
 }) => {
   const rollNotes: string[] = [`${formatQty(readyYards, 'yd')} siap`];
   if (pendingScanRolls > 0) rollNotes.push(`${pendingScanRolls} antre scan`);
+  if (pendingReturnRackRolls > 0) rollNotes.push(`${pendingReturnRackRolls} tunggu rak`);
+  if (heldProductionRolls > 0) rollNotes.push(`${heldProductionRolls} ditahan gelar`);
   if (quarantineRollCount > 0) rollNotes.push(`${quarantineRollCount} retur`);
 
   const stages: StageSpec[] = [
@@ -94,12 +100,12 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                     <Icon className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="mt-2 text-xs font-bold text-[#14171A] sm:mt-2.5">{stage.label}</div>
+                <div className="mt-2 break-words text-xs font-bold text-[#14171A] sm:mt-2.5">{stage.label}</div>
                 <div className="font-display mt-1 text-lg font-bold tracking-[-0.02em] tabular-nums text-[#14171A] sm:text-xl">
                   {stage.value}
                   <span className="font-sans text-xs font-semibold text-alora-muted">{stage.suffix}</span>
                 </div>
-                <div className="mt-1 text-xs leading-snug tabular-nums text-alora-muted sm:mt-1.5">
+                <div className="mt-1 break-words text-xs leading-snug tabular-nums text-alora-muted sm:mt-1.5">
                   {stage.sublabel}
                 </div>
               </>
@@ -128,8 +134,8 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                 )}
 
                 {!isLast && (
-                  <div aria-hidden="true" className="hidden shrink-0 items-center justify-center px-1 lg:flex">
-                    <svg width="36" height="24" viewBox="0 0 40 24" fill="none">
+                  <div aria-hidden="true" className="hidden shrink-0 items-center justify-center px-0.5 lg:flex xl:px-1">
+                    <svg className="h-6 w-6 xl:w-9" viewBox="0 0 40 24" fill="none">
                       <path
                         d="M4 12 H34"
                         stroke="#B5895A"

@@ -106,8 +106,8 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       </svg>
 
       <div className="relative z-10 flex flex-col gap-4 border-b border-white/12 pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-alora-gold/40 bg-alora-navy-light px-3 py-1 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
+        <div className="min-w-0">
+          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-alora-gold/40 bg-alora-navy-light px-3 py-1 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>Valuasi Real-Time • Khusus Owner &amp; Finance</span>
           </div>
@@ -137,14 +137,14 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           const canJump = p.allowedTabs.includes(pillar.targetTab);
           const inner = (
             <>
-              <div className="flex items-center justify-between text-xs font-semibold text-alora-linen">
-                <span>{pillar.title}</span>
-                <span className={`tabular-nums ${pillar.shareClass}`}>{pillar.share}</span>
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-alora-linen">
+                <span className="min-w-0 break-words">{pillar.title}</span>
+                <span className={`shrink-0 tabular-nums ${pillar.shareClass}`}>{pillar.share}</span>
               </div>
-              <div className="font-display mt-1 text-lg font-bold tracking-[-0.02em] tabular-nums text-white">
+              <div className="font-display mt-1 break-words text-lg font-bold tracking-[-0.02em] tabular-nums text-white">
                 {formatRp(pillar.amountRp, p.currentUser)}
               </div>
-              <div className={`mt-0.5 text-xs tabular-nums ${pillar.subClass}`}>{pillar.subtext}</div>
+              <div className={`mt-0.5 break-words text-xs tabular-nums ${pillar.subClass}`}>{pillar.subtext}</div>
             </>
           );
           return canJump ? (
@@ -152,12 +152,12 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
               key={pillar.title}
               type="button"
               onClick={() => p.onNavigateTab(pillar.targetTab, pillar.targetIntent)}
-              className="alora-glass-dark alora-glass-dark-interactive rounded-xl p-3.5 text-left"
+              className="alora-glass-dark alora-glass-dark-interactive min-w-0 rounded-xl p-3.5 text-left"
             >
               {inner}
             </button>
           ) : (
-            <div key={pillar.title} className="alora-glass-dark rounded-xl p-3.5">
+            <div key={pillar.title} className="alora-glass-dark min-w-0 rounded-xl p-3.5">
               {inner}
             </div>
           );

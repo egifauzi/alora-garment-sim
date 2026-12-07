@@ -42,7 +42,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
               alerts.length > 0
@@ -56,7 +56,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
               <CheckCircle2 className="h-4 w-4" />
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="alora-type-subheading">
                 Peringatan Stok Minimum
@@ -72,7 +72,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </div>
         </div>
 
-        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-white p-1 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-alora-border bg-white p-1 text-xs tabular-nums">
           <button
             type="button"
             onClick={() => setFilter('all')}
@@ -120,7 +120,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
       ) : (
         <>
           {/* Mobile Stacked Cards */}
-          <div className="divide-y divide-alora-border md:hidden">
+          <div className="divide-y divide-alora-border lg:hidden">
             {filteredAlerts.map((alert) => {
               const badge = SOURCE_BADGE[alert.source];
               const targetTab: NavTabId =
@@ -131,13 +131,13 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
 
               return (
                 <div key={alert.id} className="space-y-2.5 p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusBadge label={badge.label} tone={badge.tone} />
-                    <span className="font-mono text-xs font-semibold text-[#334155]">
+                    <span className="font-mono text-xs font-semibold break-words text-right text-[#334155]">
                       {alert.code}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <EntityThumbnail
                       src={alert.photoUrl}
                       fallbackSrc={
@@ -149,24 +149,24 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                       fallbackCode={alert.code}
                       size="sm"
                     />
-                    <div className="min-w-0 text-sm font-bold text-[#14171A]">{alert.name}</div>
+                    <div className="min-w-0 break-words text-sm font-bold text-[#14171A]">{alert.name}</div>
                   </div>
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs">
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs text-[#334155]">Tersedia</div>
-                      <div className="font-bold tabular-nums text-alora-danger">
+                      <div className="break-words font-bold tabular-nums text-alora-danger">
                         {formatQty(alert.currentQty, alert.unit)}
                       </div>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs text-[#334155]">Minimum</div>
-                      <div className="font-semibold tabular-nums text-[#14171A]">
+                      <div className="break-words font-semibold tabular-nums text-[#14171A]">
                         {formatQty(alert.minQty, alert.unit)}
                       </div>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs text-[#334155]">Kurang</div>
-                      <div className="font-bold tabular-nums text-alora-danger-ink">
+                      <div className="break-words font-bold tabular-nums text-alora-danger-ink">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </div>
                     </div>
@@ -187,17 +187,26 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="alora-type-table w-full border-collapse text-left">
+          <div className="hidden lg:block">
+            <table className="alora-type-table w-full table-fixed border-collapse text-left">
+              <colgroup>
+                <col className="w-[13%]" />
+                <col className="w-[13%]" />
+                <col className="w-[29%]" />
+                <col className="w-[11%]" />
+                <col className="w-[11%]" />
+                <col className="w-[10%]" />
+                <col className="w-[13%]" />
+              </colgroup>
               <thead>
                 <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                  <th className="px-4 py-2.5">Kategori</th>
-                  <th className="px-4 py-2.5">Kode</th>
-                  <th className="px-4 py-2.5">Nama Bahan</th>
-                  <th className="px-4 py-2.5 text-right">Stok Tersedia</th>
-                  <th className="px-4 py-2.5 text-right">Batas Minimum</th>
-                  <th className="px-4 py-2.5 text-right">Kekurangan</th>
-                  <th className="px-4 py-2.5 text-right">Tindakan</th>
+                  <th className="px-3 py-2.5">Kategori</th>
+                  <th className="px-3 py-2.5">Kode</th>
+                  <th className="px-3 py-2.5">Nama Bahan</th>
+                  <th className="px-3 py-2.5 text-right">Stok Tersedia</th>
+                  <th className="px-3 py-2.5 text-right">Batas Minimum</th>
+                  <th className="px-3 py-2.5 text-right">Kekurangan</th>
+                  <th className="px-3 py-2.5 text-right">Tindakan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-alora-border">
@@ -211,14 +220,14 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
 
                   return (
                     <tr key={alert.id} className="transition-colors duration-150 hover:bg-alora-linen">
-                      <td className="px-4 py-2.5">
+                      <td className="px-3 py-2.5">
                         <StatusBadge label={badge.label} tone={badge.tone} />
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs font-semibold text-[#14171A]">
+                      <td className="px-3 py-2.5 font-mono text-xs font-semibold break-words text-[#14171A]">
                         {alert.code}
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-[#14171A]">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-3 py-2.5 font-medium text-[#14171A]">
+                        <div className="flex min-w-0 items-center gap-2.5">
                           <EntityThumbnail
                             src={alert.photoUrl}
                             fallbackSrc={
@@ -230,27 +239,27 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                             fallbackCode={alert.code}
                             size="sm"
                           />
-                          <span className="min-w-0">{alert.name}</span>
+                          <span className="min-w-0 break-words">{alert.name}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-alora-danger">
+                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-alora-danger">
                         {formatQty(alert.currentQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[#334155]">
                         {formatQty(alert.minQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-danger-ink">
+                      <td className="px-3 py-2.5 text-right font-bold tabular-nums text-alora-danger-ink">
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="px-3 py-2.5 text-right">
                         {canJump ? (
                           <button
                             type="button"
                             onClick={() => onNavigateTab(targetTab, targetIntent)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                            className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                           >
                             <span>{alert.source === 'kain' ? 'Gudang Kain' : 'Aksesoris'}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                           </button>
                         ) : (
                           <span className="text-xs text-[#334155]">Info Gudang</span>

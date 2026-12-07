@@ -122,7 +122,7 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
       }),
     );
 
-    const desktopSplit = html.indexOf('hidden overflow-x-auto');
+    const desktopSplit = html.indexOf('hidden bg-alora-stone/85 p-4 lg:block');
     const mobileHtml = html.slice(0, desktopSplit);
     const desktopHtml = html.slice(desktopSplit);
     const firstMotifPhoto = seed.fabricMotifs.find((fm) => fm.id === seed.spkMotifs[0].motifId)!.photoUrl;

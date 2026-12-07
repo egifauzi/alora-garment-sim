@@ -49,18 +49,18 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
     const card = insights[0];
     return (
       <section className="alora-surface-enter flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-4 border-l-alora-success bg-white px-4 py-3.5 shadow-2xs sm:px-5">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-success-border bg-alora-success-soft text-alora-success">
             <CheckCircle2 className="h-4 w-4" />
           </span>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="alora-type-subheading">
+              <span className="alora-type-subheading break-words">
                 {card.title}
               </span>
               <StatusBadge label={card.metricBadge} tone="success" />
             </div>
-            <p className="alora-type-caption mt-0.5">{card.detail}</p>
+            <p className="alora-type-caption mt-0.5 break-words">{card.detail}</p>
           </div>
         </div>
       </section>
@@ -69,7 +69,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
 
   return (
     <section className="space-y-2.5">
-      <div className="flex items-center justify-between px-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <h2 className="alora-type-subheading">
           Prioritas Tindakan Hari Ini
         </h2>
@@ -86,10 +86,10 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
           return (
             <div
               key={card.id}
-              className={`alora-card-interactive flex flex-col justify-between rounded-2xl border border-alora-border bg-white p-4 shadow-2xs hover:border-alora-border-strong ${meta.borderClass}`}
+              className={`alora-card-interactive flex min-w-0 flex-col justify-between rounded-2xl border border-alora-border bg-white p-4 shadow-2xs hover:border-alora-border-strong ${meta.borderClass}`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="alora-type-overline inline-flex items-center gap-1.5">
                     <Icon className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                     <span>{card.category}</span>
@@ -97,10 +97,10 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
                   <StatusBadge label={card.metricBadge} tone={meta.badgeTone} />
                 </div>
 
-                <h3 className="alora-type-subheading mt-2">
+                <h3 className="alora-type-subheading mt-2 break-words">
                   {card.title}
                 </h3>
-                <p className="alora-type-caption mt-1 line-clamp-2">
+                <p className="alora-type-caption mt-1 line-clamp-2 break-words">
                   {card.detail}
                 </p>
               </div>

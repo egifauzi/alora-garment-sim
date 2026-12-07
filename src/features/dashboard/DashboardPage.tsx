@@ -32,6 +32,7 @@ export const DashboardPage: React.FC = () => {
       (s) =>
         s.status === 'planned' ||
         s.status === 'cutting' ||
+        s.status === 'ditunda_kain_cacat' ||
         s.status === 'in_progress' ||
         s.status === 'partial_warehouse'
     ).length;
@@ -44,7 +45,11 @@ export const DashboardPage: React.FC = () => {
     for (const mb of valuationReport.motifBreakdowns) {
       cutPcs += mb.cutPcs;
       preQcPcs += mb.preQcPcs;
-      transitPcs += mb.transitGradeAPcs + mb.transitGradeBPcs + mb.returnPendingQcPcs;
+      transitPcs +=
+        mb.transitGradeAPcs +
+        mb.transitGradeBPcs +
+        mb.returnPendingQcPcs +
+        (mb.rejectTailorPcs ?? 0);
       readyFgPcs += mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs;
       shippedPcs += mb.netShippedGradeAPcs + mb.netShippedGradeBPcs;
     }
@@ -57,6 +62,8 @@ export const DashboardPage: React.FC = () => {
       readyRollCount: readyRolls.length,
       readyYards: readyRolls.reduce((s, r) => s + r.yardInitial, 0),
       pendingScanRolls: fabricRolls.filter((r) => r.status === 'pending_scan_in').length,
+      pendingReturnRackRolls: fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak').length,
+      heldProductionRolls: fabricRolls.filter((r) => r.status === 'ditahan_meja_gelar').length,
       quarantineRollCount: quarantineRolls.length,
       quarantineYards: quarantineRolls.reduce((s, r) => s + r.yardReturned, 0),
       activeSpkCount,
@@ -92,8 +99,23 @@ export const DashboardPage: React.FC = () => {
     [valuationReport]
   );
 
+  const readyRollSublabel = useMemo(() => {
+    const extras: string[] = [];
+    if (stats.pendingScanRolls > 0) extras.push(`+${stats.pendingScanRolls} belum scan`);
+    if (stats.pendingReturnRackRolls > 0) extras.push(`+${stats.pendingReturnRackRolls} tunggu rak`);
+    if (stats.heldProductionRolls > 0) extras.push(`+${stats.heldProductionRolls} ditahan gelar`);
+    return extras.length > 0
+      ? `${formatQty(stats.readyYards, 'yd')} (${extras.join(' • ')})`
+      : formatQty(stats.readyYards, 'yd');
+  }, [
+    stats.readyYards,
+    stats.pendingScanRolls,
+    stats.pendingReturnRackRolls,
+    stats.heldProductionRolls,
+  ]);
+
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {showFinancials ? (
         <ExecutiveAssetBanner
           companyName={companySettings.companyName}
@@ -131,7 +153,7 @@ export const DashboardPage: React.FC = () => {
             <rect width="100%" height="100%" fill="url(#aloraOpsBannerWeave)" />
           </svg>
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <div className="alora-type-overline text-alora-gold-light">
                 Pantauan alur unit lintas divisi
               </div>
@@ -155,6 +177,8 @@ export const DashboardPage: React.FC = () => {
         readyRollCount={stats.readyRollCount}
         readyYards={stats.readyYards}
         pendingScanRolls={stats.pendingScanRolls}
+        pendingReturnRackRolls={stats.pendingReturnRackRolls}
+        heldProductionRolls={stats.heldProductionRolls}
         quarantineRollCount={stats.quarantineRollCount}
         cutPcs={stats.cutPcs}
         activeSpkCount={stats.activeSpkCount}
@@ -172,7 +196,7 @@ export const DashboardPage: React.FC = () => {
         <MetricCard
           label="Roll Kain Ready"
           value={`${stats.readyRollCount} Roll`}
-          sublabel={`${formatQty(stats.readyYards, 'yd')}${stats.pendingScanRolls > 0 ? ` (+${stats.pendingScanRolls} belum scan)` : ''}`}
+          sublabel={readyRollSublabel}
           accent="navy"
           icon={<Layers className="h-4 w-4" />}
         />
