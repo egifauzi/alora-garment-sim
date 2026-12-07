@@ -87,7 +87,7 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
           <div
             role="radiogroup"
             aria-label="Jenis penerimaan scan masuk roll kain"
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2"
           >
             <button
               type="button"
@@ -97,15 +97,15 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                 onChangeEntryType('supplier_receipt');
                 setVisibleLimit(GUDANG_LIST_PAGE_STEP);
               }}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+              className={`min-h-11 w-full whitespace-normal break-words rounded-xl border px-3 py-2 text-left text-xs font-semibold leading-snug transition ${
                 entryType === 'supplier_receipt'
                   ? 'border-alora-navy bg-alora-navy text-white'
                   : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
               }`}
             >
-              <div>Terima barang dari supplier</div>
+              <div className="whitespace-normal break-words leading-snug">Terima barang dari supplier</div>
               <div
-                className={`mt-0.5 text-xs tabular-nums ${
+                className={`mt-0.5 whitespace-normal break-words text-xs leading-snug tabular-nums ${
                   entryType === 'supplier_receipt' ? 'text-alora-gold-light' : 'text-[#526071]'
                 }`}
               >
@@ -120,15 +120,17 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                 onChangeEntryType('return_from_gelar');
                 setVisibleLimit(GUDANG_LIST_PAGE_STEP);
               }}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+              className={`min-h-11 w-full whitespace-normal break-words rounded-xl border px-3 py-2 text-left text-xs font-semibold leading-snug transition ${
                 entryType === 'return_from_gelar'
                   ? 'border-alora-navy bg-alora-navy text-white'
                   : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
               }`}
             >
-              <div>Pengembalian dari meja gelar (motif lain satu SPK cacat)</div>
+              <div className="whitespace-normal break-words leading-snug">
+                Pengembalian dari meja gelar (motif lain satu SPK cacat)
+              </div>
               <div
-                className={`mt-0.5 text-xs tabular-nums ${
+                className={`mt-0.5 whitespace-normal break-words text-xs leading-snug tabular-nums ${
                   entryType === 'return_from_gelar' ? 'text-alora-gold-light' : 'text-[#526071]'
                 }`}
               >

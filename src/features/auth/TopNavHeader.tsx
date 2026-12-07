@@ -189,7 +189,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           <div className="relative min-w-0 flex-1">
             <nav
               aria-label="Navigasi Modul"
-              className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 pr-6 md:pr-0"
+              className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 pr-6 md:flex-wrap md:overflow-x-visible md:pr-0"
             >
               {visibleTabs.map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -231,7 +231,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             />
           </div>
 
-          <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+          <div className="hidden shrink-0 items-center gap-1.5 xl:flex">
             <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none tabular-nums text-alora-navy">
               {currentUser.extraCapabilities.length > 0
                 ? `${roleSpec.shortBadge} +${currentUser.extraCapabilities.length}`

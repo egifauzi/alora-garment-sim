@@ -229,7 +229,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">
               II. Slip Borongan Masing-Masing Pekerja (Potong Garis Putus-Putus)
             </h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 print:grid-cols-2">
               {allWorkers.map(({ categoryLabel, worker }) => {
                 const unpaidRows = worker.rows.filter((r) => r.status === 'unpaid');
                 const workerUnpaidBaseRp = unpaidRows.reduce((s, r) => s + computePieceRateBaseRp(r), 0);
@@ -281,8 +281,8 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
 
                         return (
                           <div key={r.id} className="space-y-0.5">
-                            <div className="flex justify-between text-xs tabular-nums">
-                              <span className="truncate pr-2">
+                            <div className="flex items-start justify-between gap-2 text-xs tabular-nums">
+                              <span className="min-w-0 flex-1 break-words pr-1 leading-snug">
                                 <span className="font-mono">
                                   {spk?.spkCode ?? r.spkId} ({model?.modelCode ?? '-'})
                                 </span>{' '}
@@ -293,7 +293,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                                 {r.gradeAttributed === 'B' ? ' [Grade B]' : ''}
                                 {isPreviewWithPaidRows && r.status === 'paid' ? ' [Sudah Lunas]' : ''}
                               </span>
-                              <span className="shrink-0 tabular-nums">
+                              <span className="shrink-0 font-semibold tabular-nums">
                                 {formatRp(r.adjustmentRp !== 0 ? rowBaseRp : r.grossPayRp)}
                               </span>
                             </div>
@@ -304,15 +304,15 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                               </div>
                             )}
                             {r.adjustmentRp !== 0 && (
-                              <div className="flex justify-between pl-2 text-xs tabular-nums text-slate-700">
-                                <span className="truncate pr-2">
+                              <div className="flex items-start justify-between gap-2 pl-2 text-xs tabular-nums text-slate-700">
+                                <span className="min-w-0 flex-1 break-words pr-1 leading-snug">
                                   {adjPrefix}
                                   {r.adjustmentNote ? `: ${r.adjustmentNote}` : ''}
                                   {effectiveRowAdjRp !== r.adjustmentRp
                                     ? ` (klaim ${formatSignedAdjustmentRp(r.adjustmentRp)})`
                                     : ''}
                                 </span>
-                                <span className="shrink-0 tabular-nums">
+                                <span className="shrink-0 font-semibold tabular-nums">
                                   {formatSignedAdjustmentRp(effectiveRowAdjRp)}
                                 </span>
                               </div>

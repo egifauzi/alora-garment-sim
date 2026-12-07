@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
@@ -8,21 +8,44 @@ export interface FeedbackBannerProps {
   autoHideMs?: number;
 }
 
+export function resolveFeedbackAutoHideMs(ok: boolean, autoHideMs?: number): number {
+  return autoHideMs ?? (ok ? 4500 : 5500);
+}
+
+export function scheduleFeedbackAutoDismiss(params: {
+  feedback: { ok: boolean; text?: string; message?: string } | null;
+  displayText: string;
+  effectiveAutoHideMs: number;
+  getOnDismiss: () => () => void;
+}): (() => void) | undefined {
+  if (!params.feedback || !params.displayText || params.effectiveAutoHideMs <= 0) return undefined;
+  const timer = globalThis.setTimeout(() => {
+    params.getOnDismiss()();
+  }, params.effectiveAutoHideMs);
+  return () => globalThis.clearTimeout(timer);
+}
+
 export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({
   feedback,
   onDismiss,
-  autoHideMs = 5500,
+  autoHideMs,
 }) => {
   const displayText = (feedback?.text ?? feedback?.message ?? '').trim();
   const isOk = Boolean(feedback?.ok);
+  const effectiveAutoHideMs = resolveFeedbackAutoHideMs(isOk, autoHideMs);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
-  useEffect(() => {
-    if (!feedback || !displayText || !isOk || autoHideMs <= 0) return;
-    const timer = window.setTimeout(() => {
-      onDismiss();
-    }, autoHideMs);
-    return () => window.clearTimeout(timer);
-  }, [feedback, displayText, isOk, autoHideMs, onDismiss]);
+  useEffect(
+    () =>
+      scheduleFeedbackAutoDismiss({
+        feedback,
+        displayText,
+        effectiveAutoHideMs,
+        getOnDismiss: () => onDismissRef.current,
+      }),
+    [feedback, displayText, effectiveAutoHideMs],
+  );
 
   if (!feedback || !displayText) return null;
 

@@ -92,7 +92,7 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
             size="xs"
           />
           <div className="min-w-0">
-            <div className="truncate font-semibold text-[#14171A]">
+            <div className="break-words leading-snug font-semibold text-[#14171A]">
               {motif.motifCode} — {motif.motifLabel}
             </div>
             <div className="text-xs tabular-nums text-[#334155]">

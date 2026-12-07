@@ -37,7 +37,7 @@ export function createGelarDraftEntry(
   return {
     rollId: roll.id,
     disposition,
-    reason: disposition === 'return_to_rack' ? DEFAULT_RETURN_TO_RACK_NOTE : 'belang',
+    reason: disposition === 'return_to_rack' ? DEFAULT_RETURN_TO_RACK_NOTE : '',
     yardReturned: roll.yardInitial,
     targetSpkId: '',
     allowOverTarget: false,
@@ -65,6 +65,9 @@ export function validateGelarEntries(
     if (item.disposition === 'defective_return_supplier') {
       if (!Number.isFinite(item.yardReturned) || item.yardReturned <= 0 || item.yardReturned > roll.yardInitial) {
         return `Yard diretur ${roll.qrCode} wajib antara 0.1 s/d ${roll.yardInitial} yard.`;
+      }
+      if (!item.reason.trim()) {
+        return `Pilih template atau isi catatan singkat cacat untuk roll ${roll.qrCode}.`;
       }
     }
     if (item.disposition === 'redirect_to_spk') {
@@ -141,7 +144,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
   const handleSelectDisposition = (nextDisp: GelarRollDisposition) => {
     if (nextDisp === entry.disposition) return;
     if (nextDisp === 'defective_return_supplier') {
-      onChange({ ...entry, disposition: nextDisp, yardReturned: roll.yardInitial, reason: 'belang', targetSpkId: '', allowOverTarget: false });
+      onChange({ ...entry, disposition: nextDisp, yardReturned: roll.yardInitial, reason: '', targetSpkId: '', allowOverTarget: false });
       return;
     }
     if (nextDisp === 'return_to_rack') {
@@ -169,7 +172,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
               <span className="text-alora-navy">({padRollNum(roll.rollNumber)})</span>
               <span className="text-[#526071]">• {formatQty(roll.yardInitial, 'yd')}</span>
             </div>
-            <div className="truncate text-xs font-medium text-[#334155]">
+            <div className="break-words leading-snug text-xs font-medium text-[#334155]">
               {motif ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})` : roll.motifId}
             </div>
           </div>

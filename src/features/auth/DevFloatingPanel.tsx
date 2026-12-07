@@ -61,13 +61,15 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
 
   return (
     <>
-      <div
-        className={`alora-vt-dev no-print fixed bottom-3 z-50 ${
-          open ? 'inset-x-3 sm:inset-x-auto sm:right-3 sm:w-96' : 'right-3'
-        }`}
-      >
-        {open ? (
-          <div className="max-h-[80vh] w-full overflow-y-auto rounded-2xl border border-alora-gold/50 bg-alora-navy text-white shadow-xl">
+      {open ? (
+        <div
+          onClick={() => setOpen(false)}
+          className="alora-vt-dev no-print fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:justify-end sm:p-4 alora-scrim-frost"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] w-full overflow-y-auto rounded-2xl border border-alora-gold/50 bg-alora-navy text-white shadow-xl sm:w-96"
+          >
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/12 bg-alora-navy px-4 py-3">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-alora-gold-light" />
@@ -186,17 +188,25 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
               </div>
             </div>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-2 text-xs font-bold tracking-wide text-alora-gold-light shadow-lg hover:bg-alora-navy-light"
-          >
-            <Terminal className="h-3.5 w-3.5" />
-            <span>DEV</span>
-          </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="alora-vt-dev no-print mt-auto w-full border-t border-alora-border bg-alora-linen px-3 py-2 sm:px-6">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-xs font-medium text-[#334155]">
+              Mode Simulasi DEV • Aktif: {currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-'}
+            </span>
+            <button
+              type="button"
+              aria-label="Buka Panel Kendali DEV"
+              onClick={() => setOpen(true)}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-1.5 text-xs font-bold tracking-wide text-alora-gold-light shadow-sm hover:bg-alora-navy-light"
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              <span>DEV</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmAction !== null}

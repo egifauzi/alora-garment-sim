@@ -231,7 +231,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                           <div className="flex items-center gap-2.5 border-l-2 border-alora-gold/80 pl-3">
                             <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
                             <div className="min-w-0">
-                              <div className="truncate font-medium text-[#14171A]">{m.motifLabel}</div>
+                              <div className="break-words leading-snug font-medium text-[#14171A]">{m.motifLabel}</div>
                               <div className="text-xs tabular-nums text-[#334155]">
                                 <span className="font-mono">{m.motifCode}</span>
                                 {m.sizeSummary ? ` • [${m.sizeSummary}]` : ''}

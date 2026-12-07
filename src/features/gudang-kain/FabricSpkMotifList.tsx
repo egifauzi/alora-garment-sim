@@ -38,7 +38,7 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
             size="sm"
           />
           <div className="min-w-0">
-            <div className="truncate font-semibold text-[#14171A]">
+            <div className="break-words leading-snug font-semibold text-[#14171A]">
               {selectedModel.modelName}
             </div>
             <div className="text-xs text-[#334155]">
@@ -76,7 +76,7 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#14171A]">
+                  <div className="break-words leading-snug font-semibold text-[#14171A]">
                     {motif?.motifName ?? sm.motifId} ({motif?.colorVariant})
                   </div>
                   <div className="font-mono text-xs text-[#334155]">

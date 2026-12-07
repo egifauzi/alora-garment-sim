@@ -128,7 +128,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                           />
                           <div className="min-w-0">
                             <div className="font-mono text-xs font-bold text-alora-navy">{m.modelCode}</div>
-                            <div className="truncate text-xs font-semibold text-[#14171A]">{m.modelName}</div>
+                            <div className="break-words leading-snug text-xs font-semibold text-[#14171A]">{m.modelName}</div>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               <StatusBadge
                                 label={CLOSURE_LABEL[m.closureType]}

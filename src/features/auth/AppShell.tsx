@@ -17,7 +17,6 @@ export interface AppShellProps {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const {
     currentUser,
-    isDevSession,
     companySettings,
     activeTab,
     tabTransitionMode,
@@ -69,9 +68,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       <main
         id="alora-main-content"
-        className={`mx-auto w-full max-w-7xl flex-1 px-3 pt-4 sm:px-6 sm:pt-6 ${
-          isDevSession ? 'pb-24' : 'pb-4 sm:pb-6'
-        }`}
+        className="mx-auto w-full max-w-7xl flex-1 px-3 pt-4 sm:px-6 sm:pt-6 pb-4 sm:pb-6"
       >
         <PageTransitionStage
           transitionKey={activeTab}

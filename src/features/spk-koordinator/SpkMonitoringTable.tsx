@@ -305,7 +305,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2">
                                 <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
-                                <span className="truncate font-semibold text-[#14171A]">{m.motifLabel}</span>
+                                <span className="min-w-0 break-words leading-snug font-semibold text-[#14171A]">{m.motifLabel}</span>
                               </div>
                               <span className="shrink-0 font-mono text-xs text-[#334155]">{m.motifCode}</span>
                             </div>
