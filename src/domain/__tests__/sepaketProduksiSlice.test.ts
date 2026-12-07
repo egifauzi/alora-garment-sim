@@ -243,7 +243,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
       id: `qci-${i + 1}`, spkId: spk0.id, spkMotifId: sm0.id, sewingAssignmentId: sa0.id,
       passedGradeAPcs: 5, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0,
       gradeBKainPcs: 0, gradeBJahitPcs: 0, notes: `CatatanQC-${String(i + 1).padStart(3, '0')}`,
-      inspectedAt: '2026-12-05T10:00:00+07:00',
+      inspectedAt: `2026-12-05T10:${String(59 - i).padStart(2, '0')}:00+07:00`,
     }));
     const qcHistHtml = renderToStaticMarkup(
       React.createElement(QcInspectionHistoryTable, {

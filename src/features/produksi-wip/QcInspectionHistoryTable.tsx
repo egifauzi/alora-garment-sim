@@ -53,29 +53,40 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
 
   const filteredInspections = useMemo(
     () =>
-      qcInspections.filter((q) => {
-        const spk = spks.find((s) => s.id === q.spkId);
-        const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
-        const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
-        const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
-        const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
-        const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
-        return matchesProduksiSearch(listState.query, [
-          spk?.spkCode,
-          mdl?.modelCode,
-          mdl?.modelName,
-          spk?.modelId,
-          mtf?.motifCode,
-          mtf?.motifName,
-          mtf?.colorVariant,
-          wrk?.workerCode,
-          wrk?.fullName,
-          q.gradeBReason ? GRADE_B_REASON_LABELS[q.gradeBReason] : undefined,
-          q.gradeBReasonNote,
-          q.rejectReasonNote,
-          q.notes,
-        ]);
-      }),
+      qcInspections
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => {
+          const spk = spks.find((s) => s.id === q.spkId);
+          const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
+          const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
+          const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+          const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
+          const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
+          return matchesProduksiSearch(listState.query, [
+            spk?.spkCode,
+            mdl?.modelCode,
+            mdl?.modelName,
+            spk?.modelId,
+            mtf?.motifCode,
+            mtf?.motifName,
+            mtf?.colorVariant,
+            wrk?.workerCode,
+            wrk?.fullName,
+            q.gradeBReason ? GRADE_B_REASON_LABELS[q.gradeBReason] : undefined,
+            q.gradeBReasonNote,
+            q.rejectReasonNote,
+            q.notes,
+          ]);
+        })
+        .sort((a, b) => {
+          const tA = new Date(a.q.inspectedAt).getTime();
+          const tB = new Date(b.q.inspectedAt).getTime();
+          const validA = Number.isFinite(tA) ? tA : 0;
+          const validB = Number.isFinite(tB) ? tB : 0;
+          if (validB !== validA) return validB - validA;
+          return b.idx - a.idx;
+        })
+        .map(({ q }) => q),
     [qcInspections, spks, models, spkMotifs, fabricMotifs, sewingAssignments, workers, listState.query],
   );
 

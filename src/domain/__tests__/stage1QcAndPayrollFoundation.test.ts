@@ -280,6 +280,10 @@ describe('Stage 1 — Packages 3 & 4 Foundation (Grade B Auto % Reductions, Reje
       expect(histHtml).toContain(GRADE_B_REASON_LABELS[reason]);
       expect(slipHtml).toContain(`Alasan Grade B: ${GRADE_B_REASON_LABELS[reason]}`);
     }
+    // Newest QC log ('cacat_kain_supplier') renders BEFORE older seed QC logs in QcInspectionHistoryTable
+    expect(histHtml.indexOf(GRADE_B_REASON_LABELS.cacat_kain_supplier)).toBeLessThan(
+      histHtml.indexOf(GRADE_B_REASON_LABELS.rework)
+    );
 
     // Lock payroll period -> Grade B row becomes immutable ('paid')
     const targetGradeBRow = state.pieceRateLedger.find((r) => r.gradeBReason === 'kesalahan_penjahit')!;
