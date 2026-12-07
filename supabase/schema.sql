@@ -63,6 +63,9 @@ CREATE TABLE IF NOT EXISTS public.company_settings (
   address TEXT NOT NULL DEFAULT 'Tasikmalaya, Jawa Barat',
   phone TEXT NOT NULL DEFAULT '0812-2345-6789',
   enable_payroll_module BOOLEAN NOT NULL DEFAULT TRUE,
+  grade_b_tailor_fault_reduction_pct NUMERIC(5,2) DEFAULT 20 CHECK (grade_b_tailor_fault_reduction_pct >= 0 AND grade_b_tailor_fault_reduction_pct <= 100),
+  grade_b_non_fault_reduction_pct NUMERIC(5,2) DEFAULT 0 CHECK (grade_b_non_fault_reduction_pct >= 0 AND grade_b_non_fault_reduction_pct <= 100),
+  grade_b_button_reduction_pct NUMERIC(5,2) DEFAULT 10 CHECK (grade_b_button_reduction_pct >= 0 AND grade_b_button_reduction_pct <= 100),
   updated_by UUID REFERENCES public.profiles(id),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -109,6 +112,7 @@ CREATE TABLE IF NOT EXISTS public.fabric_types (
   code TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL UNIQUE,
   description TEXT,
+  is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -132,7 +136,7 @@ CREATE TABLE IF NOT EXISTS public.surat_jalan_retur (
     status IN ('karantina_retur', 'dikirim_ke_supplier', 'selesai_retur')
   ),
   settlement_type TEXT CHECK (
-    settlement_type IN ('pending', 'replacement_roll', 'credit_note', 'refund')
+    settlement_type IN ('pending', 'no_settlement', 'replacement_roll', 'credit_note', 'refund')
   ) DEFAULT 'pending',
   settlement_amount_rp NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (settlement_amount_rp >= 0),
   notes TEXT,
@@ -141,7 +145,10 @@ CREATE TABLE IF NOT EXISTS public.surat_jalan_retur (
   settled_at TIMESTAMPTZ,
   settled_by TEXT,
   created_by UUID REFERENCES public.profiles(id),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_sj_retur_no_settlement_zero CHECK (
+    settlement_type IS DISTINCT FROM 'no_settlement' OR settlement_amount_rp = 0
+  )
 );
 
 CREATE TABLE IF NOT EXISTS public.fabric_rolls (
