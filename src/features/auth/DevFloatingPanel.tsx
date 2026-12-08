@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Play, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
-import { ConfirmDialog } from '../../components/shared';
+import { Cloud, Play, RefreshCw, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
 import {
   SPLASH_TRANSITION_OPTIONS,
   setSplashTransitionEffect,
@@ -9,61 +8,46 @@ import {
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
+import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
 
 const DEV_ROLES: UserRole[] = [
-  'owner',
-  'admin_finance',
-  'koordinator_produksi',
-  'admin_gudang',
-  'admin_produksi',
-  'admin_inventory',
+  'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
 ];
-
-type DevConfirmAction = 'clear' | 'seed_ringkas' | 'seed_kaya' | null;
 
 export interface DevFloatingPanelProps {
   defaultOpen?: boolean;
 }
 
-export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
-  defaultOpen = false,
-}) => {
+export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen = false }) => {
   const {
+    isDevToolsEnabled,
     isDevSession,
     currentUser,
     simulationPreset,
+    isCloudLedgerActive,
+    cloudVersion,
+    cloudResetEpoch,
     devSwitchRole,
     clearAllOperationalData,
     loadSimulationDataset,
+    requestCloudDatasetReset,
+    reloadCloudLedger,
     replaySplashScreen,
   } = useAloraStore();
 
   const [open, setOpen] = useState(defaultOpen);
-  const [confirmAction, setConfirmAction] = useState<DevConfirmAction>(null);
+  const [confirmAction, setConfirmAction] = useState<DevResetAction>(null);
   const activeSplashEffect = useSplashTransitionEffect();
 
-  if (!isDevSession) return null;
+  if (!isDevToolsEnabled || !isDevSession) return null;
 
-  const dialogTitle =
-    confirmAction === 'clear'
-      ? 'Kosongkan Seluruh Data Operasional?'
-      : confirmAction === 'seed_kaya'
-      ? 'Muat Dataset Demo Kaya?'
-      : 'Muat Dataset Ringkas (Baseline)?';
-
-  const dialogDescription =
-    confirmAction === 'clear'
-      ? 'Seluruh roll kain, SPK, progres jahit/QC, barang jadi, mutasi aksesoris, dan riwayat upah akan dikosongkan menjadi 0. Akun pengguna dan profil perusahaan tetap tersimpan.'
-      : confirmAction === 'seed_kaya'
-      ? 'Data saat ini akan diganti dengan Dataset Demo Kaya Alora Garment (volume penuh lintas seluruh tahap SPK, roll, retur dua tahap, gudang jadi, aksesoris, dan payroll).'
-      : 'Data saat ini akan diganti kembali ke Dataset Ringkas (Baseline) Alora Garment.';
-
-  const dialogConfirmLabel =
-    confirmAction === 'clear'
-      ? 'Ya, Mulai dari 0'
-      : confirmAction === 'seed_kaya'
-      ? 'Ya, Muat Demo Kaya'
-      : 'Ya, Muat Ringkas';
+  const roleLabel = currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-';
+  const datasetLabel =
+    simulationPreset === 'ringkas'
+      ? 'Sedang (Ringkas)'
+      : simulationPreset === 'kaya'
+      ? 'Besar (Demo Kaya)'
+      : 'Kosong';
 
   return (
     <>
@@ -80,12 +64,8 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-alora-gold-light" />
                 <div>
-                  <div className="text-xs font-bold tracking-wide text-alora-linen">
-                    Panel Kendali DEV
-                  </div>
-                  <div className="text-xs text-slate-300">
-                    Aktif: {currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-'}
-                  </div>
+                  <div className="text-xs font-bold tracking-wide text-alora-linen">Panel Kendali DEV</div>
+                  <div className="text-xs text-slate-300">Aktif: {roleLabel}</div>
                 </div>
               </div>
               <button
@@ -99,6 +79,28 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
             </div>
 
             <div className="space-y-4 p-4 text-xs">
+              {isCloudLedgerActive && (
+                <div className="rounded-xl border border-alora-gold/40 bg-alora-navy-dark px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-semibold text-alora-gold-light">
+                      <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Buku Besar Bersama Supabase</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void reloadCloudLedger()}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-gold/45 bg-alora-navy-light px-2.5 py-1 text-xs font-semibold text-alora-linen hover:border-alora-gold"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      <span>Muat Ulang Server</span>
+                    </button>
+                  </div>
+                  <div className="mt-1 text-xs tabular-nums text-slate-300">
+                    Versi #{cloudVersion} • Reset #{cloudResetEpoch} • {datasetLabel}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
                   <Users className="h-3.5 w-3.5" />
@@ -130,10 +132,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Muat Data Simulasi</span>
                 </div>
-                <div
-                  className="space-y-1.5"
-                  data-active-preset={simulationPreset ?? 'none'}
-                >
+                <div className="space-y-1.5" data-active-preset={simulationPreset ?? 'none'}>
                   <button
                     type="button"
                     onClick={() => setConfirmAction('seed_ringkas')}
@@ -144,11 +143,12 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                     }`}
                   >
                     <span>Dataset Ringkas (Baseline)</span>
-                    {simulationPreset === 'ringkas' && (
-                      <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">
-                        Aktif
-                      </span>
-                    )}
+                    <span className="flex items-center gap-1.5">
+                      <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-slate-200">Sedang</span>
+                      {simulationPreset === 'ringkas' && (
+                        <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">Aktif</span>
+                      )}
+                    </span>
                   </button>
 
                   <button
@@ -161,11 +161,12 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                     }`}
                   >
                     <span>Dataset Demo Kaya</span>
-                    {simulationPreset === 'kaya' && (
-                      <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">
-                        Aktif
-                      </span>
-                    )}
+                    <span className="flex items-center gap-1.5">
+                      <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-slate-200">Besar</span>
+                      {simulationPreset === 'kaya' && (
+                        <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">Aktif</span>
+                      )}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -174,10 +175,13 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmAction('clear')}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-alora-danger-on-dark/40 bg-alora-danger/20 px-3 py-2 text-xs font-semibold text-alora-danger-on-dark hover:bg-alora-danger/35"
+                  className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border border-alora-danger-on-dark/40 bg-alora-danger/20 px-3 py-2 text-xs font-semibold text-alora-danger-on-dark hover:bg-alora-danger/35"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Kosongkan Semua Data (Mulai dari 0)
+                  <span className="inline-flex items-center gap-2">
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>Kosongkan Semua Data (Mulai dari 0)</span>
+                  </span>
+                  <span className="rounded-full border border-alora-danger-on-dark/40 px-2 py-0.5 text-xs">Kosong</span>
                 </button>
 
                 <div
@@ -223,10 +227,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    replaySplashScreen();
-                  }}
+                  onClick={() => { setOpen(false); replaySplashScreen(); }}
                   className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-alora-gold/45 bg-alora-navy-dark px-3 py-2 text-xs font-semibold text-alora-gold-light hover:bg-alora-navy-light"
                 >
                   <Play className="h-3.5 w-3.5" />
@@ -239,9 +240,18 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
       ) : (
         <div className="alora-vt-dev no-print mt-auto w-full border-t border-alora-border bg-alora-linen px-3 py-2 sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-xs font-medium text-[#334155]">
-              Mode Simulasi DEV • Aktif: {currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-'}
-            </span>
+            {isCloudLedgerActive ? (
+              <span
+                data-cloud-ledger-live="true"
+                className="min-w-0 truncate text-xs font-medium tabular-nums text-[#334155]"
+              >
+                Supabase Demo Live (v{cloudVersion}) • Dataset: {datasetLabel} • Aktif: {roleLabel}
+              </span>
+            ) : (
+              <span className="min-w-0 truncate text-xs font-medium text-[#334155]">
+                Mode Simulasi DEV • Aktif: {roleLabel}
+              </span>
+            )}
             <button
               type="button"
               aria-label="Buka Panel Kendali DEV"
@@ -255,24 +265,17 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
         </div>
       )}
 
-      <ConfirmDialog
-        open={confirmAction !== null}
-        title={dialogTitle}
-        description={dialogDescription}
-        variant={confirmAction === 'clear' ? 'danger' : 'navy'}
-        confirmLabel={dialogConfirmLabel}
-        onConfirm={() => {
-          if (confirmAction === 'clear') {
-            clearAllOperationalData();
-          } else if (confirmAction === 'seed_ringkas') {
-            loadSimulationDataset('ringkas');
-          } else if (confirmAction === 'seed_kaya') {
-            loadSimulationDataset('kaya');
-          }
-          setConfirmAction(null);
-          setOpen(false);
+      <DevDatasetResetDialog
+        action={confirmAction}
+        isCloudLedgerActive={isCloudLedgerActive}
+        onLocalConfirm={(act) => {
+          if (act === 'clear') clearAllOperationalData();
+          else if (act === 'seed_ringkas') loadSimulationDataset('ringkas');
+          else if (act === 'seed_kaya') loadSimulationDataset('kaya');
         }}
+        onCloudConfirm={requestCloudDatasetReset}
         onCancel={() => setConfirmAction(null)}
+        onSuccessClose={() => { setConfirmAction(null); setOpen(false); }}
       />
     </>
   );

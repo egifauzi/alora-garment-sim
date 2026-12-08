@@ -1,3 +1,4 @@
+import { IS_DEV_PANEL_ENABLED } from '../config/runtimeMode';
 import type { UserProfile } from '../types';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -71,16 +72,18 @@ export function normalizeAccountIdentifier(raw: string): NormalizedAccountIdenti
 export function matchHybridUserLogin(
   users: UserProfile[],
   identifier: string,
-  pinOrPassword: string
+  pinOrPassword: string,
+  options?: { devPanelEnabled?: boolean }
 ): HybridLoginMatch {
   const normId = identifier.trim().toLowerCase();
   const normPin = pinOrPassword.trim();
+  const devPanelEnabled = options?.devPanelEnabled ?? IS_DEV_PANEL_ENABLED;
 
   if (!normId || !normPin) {
     return { kind: 'error', message: 'Username/email dan PIN wajib diisi.' };
   }
 
-  if ((normId === 'dev@aloragarment.id' || normId === 'dev') && normPin === '9999') {
+  if (devPanelEnabled && (normId === 'dev@aloragarment.id' || normId === 'dev') && normPin === '9999') {
     const ownerUser =
       users.find((u) => u.id === 'usr-owner-salas' && u.isActive) ??
       users.find((u) => u.role === 'owner' && u.isActive);

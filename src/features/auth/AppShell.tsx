@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuditSyncAlertBanner } from '../../components/shared';
+import { AuditSyncAlertBanner, CloudLedgerAlertBanner } from '../../components/shared';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
@@ -26,6 +26,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     navigateToTab,
     logout,
     minStockAlerts,
+    isCloudLedgerActive,
+    cloudVersion,
+    isDevToolsEnabled,
+    isDevSession,
   } = useAloraStore();
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
@@ -94,6 +98,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       />
 
       <div className="no-print mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 empty:hidden">
+        <CloudLedgerAlertBanner />
         <AuditSyncAlertBanner />
       </div>
 
@@ -119,6 +124,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </main>
 
       <GlobalQrQuickModal open={quickQrOpen} onClose={() => setQuickQrOpen(false)} />
+      {isCloudLedgerActive && (!isDevToolsEnabled || !isDevSession) && (
+        <footer
+          data-testid="cloud-ledger-live-footer"
+          className="no-print mt-auto w-full border-t border-alora-border bg-alora-linen px-3 py-2 sm:px-6"
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
+            <span>Buku Besar Bersama Supabase Terhubung • Versi #{cloudVersion}</span>
+          </div>
+        </footer>
+      )}
       <DevFloatingPanel />
     </div>
   );

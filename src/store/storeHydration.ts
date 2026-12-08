@@ -1,3 +1,4 @@
+import { IS_DEV_PANEL_ENABLED } from '../config/runtimeMode';
 import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type { AloraDataset, SimulationPreset, SimulationPresetId } from './storeTypes';
@@ -13,14 +14,18 @@ export interface DatasetSwapState {
   datasetEpoch: number;
 }
 
+export function hydrateAloraDatasetObject(raw: unknown): AloraDataset {
+  const parsed = raw as Partial<AloraDataset> | null | undefined;
+  if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
+    return syncSpkStatuses(createInitialAloraState());
+  }
+  return syncSpkStatuses({ ...createInitialAloraState(), ...parsed });
+}
+
 export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {
   if (!rawJson) return syncSpkStatuses(createInitialAloraState());
   try {
-    const parsed = JSON.parse(rawJson) as Partial<AloraDataset> | null;
-    if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
-      return syncSpkStatuses(createInitialAloraState());
-    }
-    return syncSpkStatuses({ ...createInitialAloraState(), ...parsed });
+    return hydrateAloraDatasetObject(JSON.parse(rawJson));
   } catch {
     return syncSpkStatuses(createInitialAloraState());
   }
@@ -77,8 +82,8 @@ export function loadPersistedUserId(): string | null {
   }
 }
 
-export function loadPersistedDevSession(): boolean {
-  if (typeof window === 'undefined') return false;
+export function loadPersistedDevSession(devPanelEnabled: boolean = IS_DEV_PANEL_ENABLED): boolean {
+  if (!devPanelEnabled || typeof window === 'undefined') return false;
   try {
     return window.localStorage.getItem(DEV_SESSION_KEY) === '1';
   } catch {

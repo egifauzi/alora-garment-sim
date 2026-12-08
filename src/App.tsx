@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { CloudLedgerAlertBanner } from './components/shared';
 import { AppShell } from './features/auth/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { getLoadedModule } from './features/auth/moduleRegistry';
@@ -10,8 +11,10 @@ import { getEffectiveAllowedTabs } from './utils/formatters';
 const AloraSplashScreen = lazy(() => import('./components/splash/AloraSplashScreen'));
 
 const AuthenticatedRouter: React.FC = () => {
-  const { currentUser, activeTab, datasetEpoch, companySettings, splashReplayCount } =
-    useAloraStore();
+  const {
+    currentUser, activeTab, datasetEpoch, companySettings, splashReplayCount,
+    isCloudLedgerActive, cloudStatus, cloudNotice,
+  } = useAloraStore();
 
   if (!currentUser) {
     return (
@@ -23,6 +26,11 @@ const AuthenticatedRouter: React.FC = () => {
             destinationContext="login"
           />
         </Suspense>
+        {isCloudLedgerActive && (cloudStatus === 'offline_error' || cloudNotice) && (
+          <div className="no-print mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6">
+            <CloudLedgerAlertBanner />
+          </div>
+        )}
         <LoginPage />
       </>
     );
