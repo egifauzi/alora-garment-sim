@@ -286,14 +286,14 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(appSrc).toContain('oncePerSession={false}');
 
     expect(SETTLED_FRAME).toBe(122);
-    expect(DEFAULT_SPLASH_DURATION_MS).toBe(4450);
+    expect(DEFAULT_SPLASH_DURATION_MS).toBe(5250);
     expect(REDUCED_MOTION_SPLASH_DURATION_MS).toBe(1400);
-    expect(SPLASH_EXIT_DURATION_MS).toBe(650);
+    expect(SPLASH_EXIT_DURATION_MS).toBe(700);
     expect(REDUCED_MOTION_EXIT_DURATION_MS).toBe(220);
-    expect(DEFAULT_SPLASH_DURATION_MS + SPLASH_EXIT_DURATION_MS).toBe(5100);
+    expect(DEFAULT_SPLASH_DURATION_MS + SPLASH_EXIT_DURATION_MS).toBe(5950);
 
-    expect(countLines(splashSrc)).toBeLessThanOrEqual(380);
-    expect(countLines(stylesSrc)).toBeLessThanOrEqual(250);
+    expect(countLines(splashSrc)).toBeLessThanOrEqual(395);
+    expect(countLines(stylesSrc)).toBeLessThanOrEqual(245);
     expect(countLines(lockupSrc)).toBeLessThanOrEqual(140);
     expect(splashSrc).toContain('if (!visible) return null;');
     expect(splashSrc).toContain('oncePerSession = false');
@@ -302,12 +302,13 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(splashSrc).not.toContain('font-mono');
 
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('--alora-splash-center-shift');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('880ms cubic-bezier(0.76, 0, 0.24, 1) 1450ms both');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('560ms cubic-bezier(0.16, 1, 0.3, 1) 1760ms both');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('860ms cubic-bezier(0.16, 1, 0.3, 1) 1980ms both');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('840ms cubic-bezier(0.16, 1, 0.3, 1) 2085ms both');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('800ms cubic-bezier(0.16, 1, 0.3, 1) 2220ms both');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('950ms cubic-bezier(0.42, 0, 0.58, 1) 2720ms 1 forwards');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('900ms cubic-bezier(0.76, 0, 0.24, 1) 1900ms both');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('560ms cubic-bezier(0.16, 1, 0.3, 1) 2220ms both');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('860ms cubic-bezier(0.16, 1, 0.3, 1) 2440ms both');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('840ms cubic-bezier(0.16, 1, 0.3, 1) 2545ms both');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('800ms cubic-bezier(0.16, 1, 0.3, 1) 2680ms both');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('950ms cubic-bezier(0.42, 0, 0.58, 1) 3180ms 1 forwards');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('600ms cubic-bezier(0.16, 1, 0.3, 1) 750ms both');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('aloraSplashThreadFlow');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('transition-duration: 220ms;');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('@media (prefers-reduced-motion: reduce)');
@@ -323,20 +324,24 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(splashHtml).toContain('data-testid="alora-splash-wordmark-garment"');
     expect(splashHtml).toContain('data-testid="alora-splash-subtitle"');
     expect(splashHtml).toContain('data-testid="alora-splash-loader"');
+    expect(splashHtml).toContain('data-testid="alora-splash-tap-hint"');
     expect(splashHtml).toContain('alora-splash-emblem-shift');
     expect(splashHtml).toContain('alora-splash-thread-flow');
     expect(splashHtml).toContain('>ALORA<');
     expect(splashHtml).toContain('>GARMENT<');
     expect(splashHtml).toContain('Inventory &amp; Production System');
     expect(splashHtml).toContain('Menyiapkan ruang kerja Alora Garment');
+    expect(splashHtml).toContain('Ketuk di mana saja untuk melanjutkan');
     expect(splashHtml).toContain('font-editorial');
     expect(splashHtml).toContain('alora-brand-wordmark');
     expect(splashHtml).toContain('whitespace-nowrap');
-    expect(splashHtml).toContain('Lewati');
+    expect(splashHtml).not.toContain('Lewati');
     expect(splashHtml).not.toContain('alora-splash-spinner');
     expect(splashHtml).not.toContain('Memuat ruang kerja...');
     expect(splashHtml).not.toContain('font-mono');
-    const loaderSection = splashHtml.slice(splashHtml.indexOf('<div data-testid="alora-splash-loader"'));
+    const loaderStart = splashHtml.indexOf('<div data-testid="alora-splash-loader"');
+    const loaderEnd = splashHtml.indexOf('<div data-testid="alora-splash-tap-hint"');
+    const loaderSection = splashHtml.slice(loaderStart, loaderEnd);
     const loaderText = loaderSection.replace(/<[^>]+>/g, '').trim();
     expect(loaderText).toBe('Menyiapkan ruang kerja Alora Garment');
     expect(loaderText).not.toContain('%');

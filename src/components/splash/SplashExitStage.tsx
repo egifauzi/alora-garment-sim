@@ -93,12 +93,7 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
     );
   }
 
-  if (
-    effect === 'bias_cut' ||
-    effect === 'atelier_pleats' ||
-    effect === 'golden_loom' ||
-    effect === 'couture_arch'
-  ) {
+  if (effect === 'bowed_silk' || effect === 'velvet_luma' || effect === 'header_seam') {
     return (
       <SplashAtelierTemplateStage
         effect={effect}
@@ -106,65 +101,6 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
         safeTopH={safeTopH}
         topCap={topCap}
       />
-    );
-  }
-
-  if (effect === 'thread_seam') {
-    return (
-      <div
-        aria-hidden="true"
-        data-testid="alora-exit-stage"
-        data-splash-transition-effect="thread_seam"
-        style={{ '--alora-topbar-navy-h': `${safeTopH}px` } as React.CSSProperties}
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      >
-        {topCap}
-        <div
-          data-testid="alora-exit-seam-upper"
-          className={`absolute inset-x-0 top-0 h-1/2 bg-alora-navy ${
-            exiting ? 'alora-exit-seam-upper-active border-b border-alora-gold/45' : ''
-          }`}
-        />
-        <div
-          data-testid="alora-exit-seam-lower"
-          className={`absolute inset-x-0 bottom-0 top-[calc(50%-1px)] bg-alora-navy ${
-            exiting ? 'alora-exit-seam-lower-active' : ''
-          }`}
-        >
-          {exiting && (
-            <div className="alora-exit-seam-hem-reveal pointer-events-none absolute inset-x-0 top-0">
-              <SilkHemSvg gradId="aloraSeamHemGold" shadowId="aloraSeamHemShadow" />
-            </div>
-          )}
-        </div>
-        {!exiting && <div className="absolute inset-0" style={RADIAL_AURA_STYLE} />}
-        {exiting && (
-          <svg
-            viewBox="0 0 1200 32"
-            preserveAspectRatio="none"
-            className="absolute inset-x-0 top-1/2 z-10 h-6 w-full -translate-y-1/2"
-          >
-            <defs>
-              <linearGradient id="aloraSeamLineGold" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#8A6136" />
-                <stop offset="32%" stopColor="#D4AF7A" />
-                <stop offset="50%" stopColor="#FFF2D1" />
-                <stop offset="72%" stopColor="#B5895A" />
-                <stop offset="100%" stopColor="#8A6136" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0 16 Q 75 6, 150 16 T 300 16 T 450 16 T 600 16 T 750 16 T 900 16 T 1050 16 T 1200 16"
-              fill="none"
-              stroke="url(#aloraSeamLineGold)"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              pathLength={100}
-              className="alora-exit-seam-line"
-            />
-          </svg>
-        )}
-      </div>
     );
   }
 
@@ -214,11 +150,7 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
     );
   }
 
-  if (effect === 'navy_morph' || effect === 'navy_morph_logo' || effect === 'gentle_zoom') {
-    const activeCls =
-      effect === 'navy_morph' || effect === 'navy_morph_logo'
-        ? 'alora-exit-navy-morph-active border-b-2 border-alora-gold/70'
-        : 'alora-exit-gentle-veil-active';
+  if (effect === 'navy_morph' || effect === 'navy_morph_logo' || effect === 'atelier_symphony') {
     return (
       <div
         aria-hidden="true"
@@ -228,12 +160,13 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
       >
         {topCap}
         <div
+          data-testid={!exiting ? 'alora-exit-solid-navy' : undefined}
           style={{ top: `${safeTopH}px` }}
-          className={`absolute inset-x-0 bottom-0 bg-alora-navy ${exiting ? activeCls : ''}`}
+          className={`absolute inset-x-0 bottom-0 bg-alora-navy ${
+            exiting ? 'alora-exit-navy-morph-active border-b-2 border-alora-gold/70' : ''
+          }`}
         >
-          {(effect === 'gentle_zoom' || !exiting) && (
-            <div className="absolute inset-0" style={RADIAL_AURA_STYLE} />
-          )}
+          {!exiting && <div className="absolute inset-0" style={RADIAL_AURA_STYLE} />}
         </div>
       </div>
     );
@@ -247,15 +180,18 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       {topCap}
-      <div
-        data-testid="alora-exit-fabric-panel"
-        style={{ top: `${safeTopH}px` }}
-        className={`absolute inset-x-0 bottom-0 bg-alora-navy ${
-          exiting ? 'alora-exit-fabric-active' : ''
-        }`}
-      >
-        <SilkHemSvg gradId="aloraFabricHemGold" shadowId="aloraFabricHemShadow" />
-        <div className="absolute inset-0" style={RADIAL_AURA_STYLE} />
+      <div style={{ top: `${safeTopH}px` }} className="absolute inset-x-0 bottom-0 overflow-hidden">
+        {exiting ? (
+          <div
+            data-testid="alora-exit-fabric-panel"
+            className="alora-exit-fabric-active relative h-full w-full bg-alora-navy"
+          >
+            <SilkHemSvg gradId="aloraFabricHemGold" shadowId="aloraFabricHemShadow" />
+            <div className="absolute inset-0" style={RADIAL_AURA_STYLE} />
+          </div>
+        ) : (
+          <SolidNavyPreExitSurface />
+        )}
       </div>
     </div>
   );

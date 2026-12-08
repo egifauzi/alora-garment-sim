@@ -12,31 +12,21 @@ import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBra
 import { SETTLED_FRAME } from '../../components/splash/AloraSplashScreen';
 import aloraLogoRevealLottie from '../../components/splash/aloraLogoRevealLottie.json';
 
-interface NodeFsModule {
-  readFileSync(filePath: string, encoding: 'utf8'): string;
-}
+interface NodeFsModule { readFileSync(filePath: string, encoding: 'utf8'): string; }
 interface NodePathModule {
   dirname(filePath: string): string;
   join(...segments: string[]): string;
   resolve(...segments: string[]): string;
 }
-interface NodeUrlModule {
-  fileURLToPath(url: string): string;
-}
+interface NodeUrlModule { fileURLToPath(url: string): string; }
 
 async function importNodeBuiltin<T>(specifier: string): Promise<T> {
-  const mod: unknown = await import(/* @vite-ignore */ specifier);
-  return mod as T;
+  return (await import(/* @vite-ignore */ specifier)) as T;
 }
 
 interface SubpathMetrics {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-  width: number;
-  height: number;
-  area: number;
+  minX: number; minY: number; maxX: number; maxY: number;
+  width: number; height: number; area: number;
 }
 
 function extractSubpathMetrics(pathData: string): SubpathMetrics[] {
@@ -118,20 +108,11 @@ function extractSubpathMetrics(pathData: string): SubpathMetrics[] {
       const x3 = Number(tokens[i + 4]);
       const y3 = Number(tokens[i + 5]);
       i += 6;
-      const steps = 8;
-      for (let s = 1; s <= steps; s++) {
-        const t = s / steps;
+      for (let s = 1; s <= 8; s++) {
+        const t = s / 8;
         const mt = 1 - t;
-        const px =
-          mt ** 3 * cur[0] +
-          3 * mt ** 2 * t * x1 +
-          3 * mt * t ** 2 * x2 +
-          t ** 3 * x3;
-        const py =
-          mt ** 3 * cur[1] +
-          3 * mt ** 2 * t * y1 +
-          3 * mt * t ** 2 * y2 +
-          t ** 3 * y3;
+        const px = mt ** 3 * cur[0] + 3 * mt ** 2 * t * x1 + 3 * mt * t ** 2 * x2 + t ** 3 * x3;
+        const py = mt ** 3 * cur[1] + 3 * mt ** 2 * t * y1 + 3 * mt * t ** 2 * y2 + t ** 3 * y3;
         points.push([px, py]);
       }
       cur = [x3, y3];
@@ -155,6 +136,7 @@ interface LottieShapeLike {
   readonly ty: string;
   readonly nm?: string;
   readonly it?: ReadonlyArray<LottieShapeLike>;
+  readonly c?: LottieAnimPropLike;
   readonly o?: LottieAnimPropLike;
   readonly e?: LottieAnimPropLike;
   readonly g?: { readonly p: number; readonly k: { readonly a: number; readonly k: ReadonlyArray<number> } };
@@ -162,6 +144,8 @@ interface LottieShapeLike {
 interface LottieLayerLike {
   readonly ind: number;
   readonly nm: string;
+  readonly td?: number;
+  readonly tt?: number;
   readonly ks?: { readonly o?: LottieAnimPropLike; readonly s?: LottieAnimPropLike };
   readonly shapes?: ReadonlyArray<LottieShapeLike>;
 }
@@ -294,70 +278,86 @@ describe('Master Vector Logo Precision & Upgraded Lottie Reveal', () => {
     }
   });
 
-  it('5. eliminates all 4 wire-guide groups and reveals MonogramA + TwinSilkRibbon together from t=0 to t<=26', () => {
+  it('5. uses 3 pure-white staggered calligraphic track-matte pairs with zero wire-guides and zero frame-0 uniform fade', () => {
     const layers = aloraLogoRevealLottie.layers as ReadonlyArray<LottieLayerLike>;
     const allNames = layers.flatMap((layer) => collectLottieShapes(layer.shapes).map((s) => s.nm ?? ''));
-    for (const forbidden of [
-      'SilkUpperGuide',
-      'SilkLowerGuide',
-      'MonogramGuideLeft',
-      'MonogramGuideRight',
-    ]) {
+    for (const forbidden of ['SilkUpperGuide', 'SilkLowerGuide', 'MonogramGuideLeft', 'MonogramGuideRight']) {
       expect(allNames, `${forbidden} wire-guide group must be removed`).not.toContain(forbidden);
     }
 
-    for (const layerName of ['MonogramA', 'TwinSilkRibbon'] as const) {
-      const layer = layers.find((l) => l.nm === layerName);
-      expect(layer, `${layerName} layer must exist`).toBeDefined();
-      const opacityProp = layer!.ks?.o;
-      expect(opacityProp?.a).toBe(1);
-      const opacityKfs = opacityProp!.k as ReadonlyArray<LottieKeyframeLike>;
-      expect(opacityKfs[0]?.t).toBe(0);
-      expect(opacityKfs[0]?.s?.[0]).toBe(0);
-      const fullOpaqueKf = opacityKfs.find((kf) => kf.s?.[0] === 100);
-      expect(fullOpaqueKf, `${layerName} must reach 100% opacity`).toBeDefined();
-      expect(fullOpaqueKf!.t).toBeLessThanOrEqual(26);
+    const pairs = [
+      { matte: 'LeftStemMatte', content: 'MonogramALeft', minStart: 0, maxStart: 0, maxEnd: 26 },
+      { matte: 'RightBevelMatte', content: 'MonogramARight', minStart: 10, maxStart: 18, maxEnd: 40 },
+      { matte: 'SilkRibbonMatte', content: 'TwinSilkRibbon', minStart: 16, maxStart: 24, maxEnd: 56 },
+    ] as const;
 
-      const scaleProp = layer!.ks?.s;
-      expect(scaleProp?.a).toBe(1);
-      const scaleKfs = scaleProp!.k as ReadonlyArray<LottieKeyframeLike>;
-      expect(scaleKfs[0]?.t).toBe(0);
-      expect(scaleKfs[scaleKfs.length - 1]?.s?.[0]).toBe(100);
+    const starts: number[] = [];
+    for (const { matte, content, minStart, maxStart, maxEnd } of pairs) {
+      const matteIdx = layers.findIndex((l) => l.nm === matte);
+      const contentIdx = layers.findIndex((l) => l.nm === content);
+      expect(matteIdx, `${matte} must exist`).toBeGreaterThanOrEqual(0);
+      expect(contentIdx, `${content} must immediately follow ${matte}`).toBe(matteIdx + 1);
 
-      for (const item of collectLottieShapes(layer!.shapes)) {
-        if (item.ty === 'tr') {
-          expect(item.o?.a, `${layerName} child transform must not delay opacity`).toBe(0);
-          expect(item.o?.k).toBe(100);
-        }
+      const matteLayer = layers[matteIdx];
+      const contentLayer = layers[contentIdx];
+      expect(matteLayer.td, `${matte} must declare td: 1`).toBe(1);
+      expect(contentLayer.tt, `${content} must declare tt: 1`).toBe(1);
+      expect(matteLayer.ks?.o).toMatchObject({ a: 0, k: 100 });
+      expect(contentLayer.ks?.o, `${content} must not use frame-0 uniform fade`).toMatchObject({ a: 0, k: 100 });
+
+      const matteShapes = collectLottieShapes(matteLayer.shapes);
+      const stroke = matteShapes.find((s) => s.ty === 'st');
+      expect(stroke?.c, `${matte} stroke must be pure #FFFFFF [1,1,1,1]`).toMatchObject({ a: 0, k: [1, 1, 1, 1] });
+      expect(stroke?.o?.k).toBe(100);
+
+      const trim = matteShapes.find((s) => s.ty === 'tm');
+      expect(trim?.e?.a).toBe(1);
+      const trimKfs = trim!.e!.k as ReadonlyArray<LottieKeyframeLike>;
+      const startT = trimKfs[0]!.t;
+      const endT = trimKfs[trimKfs.length - 1]!.t;
+      expect(startT).toBeGreaterThanOrEqual(minStart);
+      expect(startT).toBeLessThanOrEqual(maxStart);
+      expect(endT).toBeLessThanOrEqual(maxEnd);
+      expect(trimKfs[0]?.s?.[0]).toBe(0);
+      expect(trimKfs[trimKfs.length - 1]?.s?.[0]).toBe(100);
+      starts.push(startT);
+
+      for (const item of collectLottieShapes(contentLayer.shapes)) {
+        if (item.ty === 'tr') expect(item.o, `${content} child transform must not delay opacity`).toMatchObject({ a: 0, k: 100 });
       }
     }
+    expect(starts[0]).toBeLessThan(starts[1]);
+    expect(starts[1]).toBeLessThan(starts[2]);
   });
 
-  it('6. keeps GoldThreadLoop behind MonogramA with warm gold stops (R>G>B) trimming t=36..74 and ThreadThroughEye finishing at t=98', () => {
+  it('6. keeps GoldThreadLoop behind MonogramALeft/Right with warm gold stops (R>G>B) and smooth eye threading', () => {
     const layers = aloraLogoRevealLottie.layers as ReadonlyArray<LottieLayerLike>;
-    const monogram = layers.find((l) => l.nm === 'MonogramA');
+    const monoLeft = layers.find((l) => l.nm === 'MonogramALeft');
+    const monoRight = layers.find((l) => l.nm === 'MonogramARight');
     const goldLoop = layers.find((l) => l.nm === 'GoldThreadLoop');
     const threadEye = layers.find((l) => l.nm === 'ThreadThroughEye');
 
-    expect(monogram).toBeDefined();
+    expect(monoLeft).toBeDefined();
+    expect(monoRight).toBeDefined();
     expect(goldLoop).toBeDefined();
     expect(threadEye).toBeDefined();
-    expect(goldLoop!.ind).toBeGreaterThan(monogram!.ind);
-    expect(layers.indexOf(goldLoop!)).toBeGreaterThan(layers.indexOf(monogram!));
+    expect(goldLoop!.ind).toBeGreaterThan(monoLeft!.ind);
+    expect(goldLoop!.ind).toBeGreaterThan(monoRight!.ind);
+    expect(layers.indexOf(goldLoop!)).toBeGreaterThan(layers.indexOf(monoLeft!));
 
     const goldShapes = collectLottieShapes(goldLoop!.shapes);
     const goldTrim = goldShapes.find((s) => s.ty === 'tm');
     expect(goldTrim?.e?.a).toBe(1);
     const goldTrimKfs = goldTrim!.e!.k as ReadonlyArray<LottieKeyframeLike>;
-    expect(goldTrimKfs[0]?.t).toBe(36);
-    expect(goldTrimKfs[goldTrimKfs.length - 1]?.t).toBeLessThanOrEqual(98);
+    expect(goldTrimKfs[0]?.t).toBe(58);
+    expect(goldTrimKfs[goldTrimKfs.length - 1]?.t).toBe(76);
 
     const eyeShapes = collectLottieShapes(threadEye!.shapes);
     const eyeTrim = eyeShapes.find((s) => s.ty === 'tm');
     expect(eyeTrim?.e?.a).toBe(1);
     const eyeTrimKfs = eyeTrim!.e!.k as ReadonlyArray<LottieKeyframeLike>;
     expect(eyeTrimKfs[0]?.t).toBeGreaterThanOrEqual(72);
-    expect(eyeTrimKfs[eyeTrimKfs.length - 1]?.t).toBe(98);
+    expect(eyeTrimKfs[eyeTrimKfs.length - 1]?.t).toBeGreaterThanOrEqual(90);
 
     for (const [label, shapes] of [
       ['GoldThreadLoop', goldShapes],

@@ -1,72 +1,58 @@
 export const SPLASH_EXTRA_EXIT_STYLES = `
-@keyframes aloraExitSeamHemReveal {
-  0%, 24% { opacity: 0; }
-  36%, 100% { opacity: 1; }
+@keyframes aloraExitVelvetBloom {
+  from { transform: scale(0.001); }
+  to { transform: scale(2.55); }
 }
-@keyframes aloraExitBiasCutSweep {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(66%, 0, 0); }
+@keyframes aloraExitVelvetBokeh {
+  0% { transform: scale(0.02); opacity: 0; }
+  20% { opacity: 0.9; }
+  76% { opacity: 0.52; }
+  100% { transform: scale(2.45); opacity: 0; }
 }
-@keyframes aloraExitAtelierPleat {
-  0% { transform: scaleX(1); opacity: 1; }
-  88% { opacity: 1; }
-  100% { transform: scaleX(0); opacity: 0; }
-}
-@keyframes aloraExitLoomLeft {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-104%, 0, 0); }
-}
-@keyframes aloraExitLoomRight {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(104%, 0, 0); }
-}
-@keyframes aloraExitCoutureArchBloom {
-  from { transform: scale(0.05); }
-  to { transform: scale(3.2); }
-}
-@keyframes aloraExitCoutureArchRim {
-  0% { transform: scale(0.05); opacity: 0; }
-  14% { opacity: 0.96; }
-  82% { opacity: 0.68; }
-  100% { transform: scale(3.2); opacity: 0; }
-}
-@keyframes aloraExitCoutureVeilFade {
+@keyframes aloraExitVelvetVeilFade {
   0%, 78% { opacity: 1; }
   100% { opacity: 0; }
 }
-.alora-exit-seam-hem-reveal {
-  will-change: opacity;
-  animation: aloraExitSeamHemReveal 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes aloraExitHeaderSeamDraw {
+  0% { stroke-dashoffset: 100; opacity: 0.9; }
+  31.4% { stroke-dashoffset: 0; opacity: 1; }
+  80% { stroke-dashoffset: 0; opacity: 0.78; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
-.alora-exit-bias-cut-active {
-  will-change: transform;
-  animation: aloraExitBiasCutSweep 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+@keyframes aloraExitHeaderSeamBody {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 104%, 0); }
 }
-.alora-exit-pleat-active {
-  transform-origin: right center;
-  will-change: transform, opacity;
-  animation: aloraExitAtelierPleat 482ms cubic-bezier(0.76, 0, 0.24, 1) both;
+@keyframes aloraExitHeaderSeamVeil {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
-.alora-exit-loom-left-active {
-  will-change: transform;
-  animation: aloraExitLoomLeft 560ms cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-.alora-exit-loom-right-active {
-  will-change: transform;
-  animation: aloraExitLoomRight 560ms cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-.alora-exit-couture-arch-cutout {
+.alora-exit-velvet-cutout {
   transform-origin: 200px 130px;
   will-change: transform;
-  animation: aloraExitCoutureArchBloom 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: aloraExitVelvetBloom 700ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
-.alora-exit-couture-arch-rim {
+.alora-exit-velvet-bokeh {
   transform-origin: 200px 130px;
   will-change: transform, opacity;
-  animation: aloraExitCoutureArchRim 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: aloraExitVelvetBokeh 700ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
-.alora-exit-couture-veil {
+.alora-exit-velvet-veil {
   will-change: opacity;
-  animation: aloraExitCoutureVeilFade 650ms ease-out forwards;
+  animation: aloraExitVelvetVeilFade 700ms ease-out forwards;
+}
+.alora-exit-header-seam-line {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  will-change: stroke-dashoffset, opacity;
+  animation: aloraExitHeaderSeamDraw 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.alora-exit-header-seam-body-active {
+  will-change: transform;
+  animation: aloraExitHeaderSeamBody 480ms cubic-bezier(0.76, 0, 0.24, 1) 220ms both;
+}
+.alora-exit-header-seam-veil {
+  will-change: opacity;
+  animation: aloraExitHeaderSeamVeil 160ms ease-out 180ms both;
 }
 `;

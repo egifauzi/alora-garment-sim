@@ -26,35 +26,21 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   from { transform: translate3d(-72px, 0, 0); }
   to { transform: translate3d(0, 0, 0); }
 }
+@keyframes aloraSplashTapHintEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @keyframes aloraSplashContentFadeOut {
   from { opacity: 1; transform: translate3d(0, 0, 0); }
   to { opacity: 0; transform: translate3d(0, -6px, 0); }
 }
-@keyframes aloraSplashContentZoomOut {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.04); }
-}
 @keyframes aloraExitTopCapFade {
-  0%, 72% { opacity: 1; }
+  0%, 74% { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes aloraExitFabricSweep {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(3%, 118%, 0); }
-}
-@keyframes aloraExitSeamDraw {
-  0% { stroke-dashoffset: 100; opacity: 0.9; }
-  28% { stroke-dashoffset: 0; opacity: 1; }
-  46%, 100% { stroke-dashoffset: 0; opacity: 0; }
-}
-@keyframes aloraExitSeamUpper {
-  0%, 26% { transform: translate3d(0, 0, 0); opacity: 1; }
-  84% { transform: translate3d(0, calc(-100% + var(--alora-topbar-navy-h, 0px)), 0); opacity: 1; }
-  100% { transform: translate3d(0, calc(-100% + var(--alora-topbar-navy-h, 0px)), 0); opacity: 0; }
-}
-@keyframes aloraExitSeamLower {
-  0%, 26% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(0, 118%, 0); }
 }
 @keyframes aloraExitLiquidBloom {
   from { transform: scale(0.01); }
@@ -74,38 +60,34 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   from { transform: scaleY(1); }
   to { transform: scaleY(0); }
 }
-@keyframes aloraExitGentleVeil {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
 .alora-splash-emblem-shift {
   transform-origin: center;
   will-change: transform;
-  animation: aloraSplashEmblemGlide 880ms cubic-bezier(0.76, 0, 0.24, 1) 1450ms both;
+  animation: aloraSplashEmblemGlide 900ms cubic-bezier(0.76, 0, 0.24, 1) 1900ms both;
 }
 .alora-splash-wavy-divider-path {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  animation: aloraSplashDividerStroke 560ms cubic-bezier(0.16, 1, 0.3, 1) 1760ms both;
+  animation: aloraSplashDividerStroke 560ms cubic-bezier(0.16, 1, 0.3, 1) 2220ms both;
 }
 .alora-splash-wavy-divider-filament {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  animation: aloraSplashDividerStroke 620ms cubic-bezier(0.16, 1, 0.3, 1) 1820ms both;
+  animation: aloraSplashDividerStroke 620ms cubic-bezier(0.16, 1, 0.3, 1) 2280ms both;
 }
 .alora-splash-line-alora {
   color: #F5EFE6;
   will-change: transform, opacity;
-  animation: aloraSplashMaskLineReveal 860ms cubic-bezier(0.16, 1, 0.3, 1) 1980ms both;
+  animation: aloraSplashMaskLineReveal 860ms cubic-bezier(0.16, 1, 0.3, 1) 2440ms both;
 }
 .alora-splash-line-garment {
   color: #F5EFE6;
   will-change: transform, opacity;
-  animation: aloraSplashMaskLineReveal 840ms cubic-bezier(0.16, 1, 0.3, 1) 2085ms both;
+  animation: aloraSplashMaskLineReveal 840ms cubic-bezier(0.16, 1, 0.3, 1) 2545ms both;
 }
 .alora-splash-line-subtitle {
   will-change: transform, opacity;
-  animation: aloraSplashMaskLineReveal 800ms cubic-bezier(0.16, 1, 0.3, 1) 2220ms both;
+  animation: aloraSplashMaskLineReveal 800ms cubic-bezier(0.16, 1, 0.3, 1) 2680ms both;
 }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .alora-splash-line-alora,
@@ -119,13 +101,13 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   }
   .alora-splash-line-alora {
     animation:
-      aloraSplashMaskLineReveal 860ms cubic-bezier(0.16, 1, 0.3, 1) 1980ms both,
-      aloraSplashWordmarkShimmer 950ms cubic-bezier(0.42, 0, 0.58, 1) 2720ms 1 forwards;
+      aloraSplashMaskLineReveal 860ms cubic-bezier(0.16, 1, 0.3, 1) 2440ms both,
+      aloraSplashWordmarkShimmer 950ms cubic-bezier(0.42, 0, 0.58, 1) 3180ms 1 forwards;
   }
   .alora-splash-line-garment {
     animation:
-      aloraSplashMaskLineReveal 840ms cubic-bezier(0.16, 1, 0.3, 1) 2085ms both,
-      aloraSplashWordmarkShimmer 950ms cubic-bezier(0.42, 0, 0.58, 1) 2760ms 1 forwards;
+      aloraSplashMaskLineReveal 840ms cubic-bezier(0.16, 1, 0.3, 1) 2545ms both,
+      aloraSplashWordmarkShimmer 950ms cubic-bezier(0.42, 0, 0.58, 1) 3220ms 1 forwards;
   }
 }
 .alora-splash-loader-enter {
@@ -136,56 +118,39 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   will-change: transform;
   animation: aloraSplashThreadFlow 1650ms linear infinite;
 }
+.alora-splash-tap-hint-enter {
+  will-change: opacity;
+  animation: aloraSplashTapHintEnter 600ms cubic-bezier(0.16, 1, 0.3, 1) 750ms both;
+}
 .alora-splash-content-exit {
   will-change: transform, opacity;
   animation: aloraSplashContentFadeOut 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.alora-splash-content-exit-zoom {
-  will-change: transform, opacity;
-  animation: aloraSplashContentZoomOut 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
 .alora-exit-topcap-active {
   will-change: opacity;
-  animation: aloraExitTopCapFade 650ms ease-out forwards;
+  animation: aloraExitTopCapFade 700ms ease-out forwards;
 }
 .alora-exit-fabric-active {
   will-change: transform;
-  animation: aloraExitFabricSweep 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
-}
-.alora-exit-seam-line {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: aloraExitSeamDraw 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.alora-exit-seam-upper-active {
-  will-change: transform, opacity;
-  animation: aloraExitSeamUpper 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
-}
-.alora-exit-seam-lower-active {
-  will-change: transform;
-  animation: aloraExitSeamLower 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: aloraExitFabricSweep 700ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
 .alora-exit-liquid-cutout {
   transform-origin: 160px 130px;
   will-change: transform;
-  animation: aloraExitLiquidBloom 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: aloraExitLiquidBloom 700ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
 .alora-exit-liquid-rim {
   transform-origin: 160px 130px;
   will-change: transform, opacity;
-  animation: aloraExitLiquidRim 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: aloraExitLiquidRim 700ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
 .alora-exit-liquid-veil {
-  animation: aloraExitLiquidVeilFade 650ms ease-out forwards;
+  animation: aloraExitLiquidVeilFade 700ms ease-out forwards;
 }
 .alora-exit-navy-morph-active {
   transform-origin: top center;
   will-change: transform;
-  animation: aloraExitNavyMorph 650ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
-}
-.alora-exit-gentle-veil-active {
-  will-change: opacity;
-  animation: aloraExitGentleVeil 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: aloraExitNavyMorph 700ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
 }
 .alora-splash-exit-reduced {
   transition-property: opacity;
@@ -201,6 +166,10 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
+}
+.alora-splash-reduced .alora-splash-tap-hint-enter {
+  animation: none !important;
+  opacity: 1 !important;
 }
 .alora-splash-reduced .alora-splash-wavy-divider-path,
 .alora-splash-reduced .alora-splash-wavy-divider-filament {
@@ -223,6 +192,10 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .alora-splash-tap-hint-enter {
+    animation: none !important;
+    opacity: 1 !important;
   }
   .alora-splash-wavy-divider-path,
   .alora-splash-wavy-divider-filament {

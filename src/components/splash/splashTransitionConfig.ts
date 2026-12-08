@@ -3,14 +3,12 @@ import { useSyncExternalStore } from 'react';
 export type SplashTransitionEffect =
   | 'navy_morph'
   | 'navy_morph_logo'
-  | 'fabric'
-  | 'thread_seam'
+  | 'atelier_symphony'
+  | 'bowed_silk'
+  | 'velvet_luma'
+  | 'header_seam'
   | 'liquid'
-  | 'gentle_zoom'
-  | 'bias_cut'
-  | 'atelier_pleats'
-  | 'golden_loom'
-  | 'couture_arch';
+  | 'fabric';
 
 export interface SplashTransitionOption {
   readonly id: SplashTransitionEffect;
@@ -19,61 +17,34 @@ export interface SplashTransitionOption {
   readonly isDefault?: boolean;
 }
 
+export const SETTLED_FRAME = 122;
+export const LOTTIE_PLAYBACK_SPEED = 1.1;
+export const DEFAULT_SPLASH_DURATION_MS = 5250;
+export const SPLASH_EXIT_DURATION_MS = 700;
+export const REDUCED_MOTION_SPLASH_DURATION_MS = 1400;
+export const REDUCED_MOTION_EXIT_DURATION_MS = 220;
+
+export const SPLASH_LOCKUP_TIMING = {
+  emblemGlideDelayMs: 1900, emblemGlideDurationMs: 900,
+  dividerDelayMs: 2220, dividerDurationMs: 560,
+  aloraDelayMs: 2440, aloraDurationMs: 860,
+  garmentDelayMs: 2545, garmentDurationMs: 840,
+  subtitleDelayMs: 2680, subtitleDurationMs: 800,
+  shimmerDelayMs: 3180, shimmerDurationMs: 950,
+} as const;
+
 export const SPLASH_TRANSITION_STORAGE_KEY = 'alora_dev_splash_effect';
 export const DEFAULT_SPLASH_TRANSITION_EFFECT: SplashTransitionEffect = 'navy_morph';
 
 export const SPLASH_TRANSITION_OPTIONS: readonly SplashTransitionOption[] = [
-  {
-    id: 'navy_morph',
-    label: 'Morph ke Top Bar',
-    description: 'Bidang navy mengerut mulus tepat ke Top Bar',
-    isDefault: true,
-  },
-  {
-    id: 'navy_morph_logo',
-    label: 'Morph + Logo Menyatu',
-    description: 'Bidang navy mengerut sambil emblem menyatu mulus ke Top Bar',
-  },
-  {
-    id: 'fabric',
-    label: 'Kain Sutra & Benang',
-    description: 'Tirai sutra navy menyapu turun dengan tepi benang emas',
-  },
-  {
-    id: 'thread_seam',
-    label: 'Belahan Jahitan Emas',
-    description: 'Jahitan emas membelah kain ke Top Bar & ke bawah',
-  },
-  {
-    id: 'liquid',
-    label: 'Sutra Cair / Liquid',
-    description: 'Bukaan cair organik berbingkai emas dari emblem',
-  },
-  {
-    id: 'gentle_zoom',
-    label: 'Zoom Halus',
-    description: 'Perbesaran halus 1.04x dengan disolusi elegan',
-  },
-  {
-    id: 'bias_cut',
-    label: 'Sapuan Bias-Cut Jarum',
-    description: 'Sapuan diagonal satin 60 derajat bertepi benang sampanye emas',
-  },
-  {
-    id: 'atelier_pleats',
-    label: 'Lipatan Plisket Atelier',
-    description: 'Tujuh lipatan plisket navy terlipat berurutan beraksen emas',
-  },
-  {
-    id: 'golden_loom',
-    label: 'Tenunan Benang Emas',
-    description: 'Tiga jalur kain tenun sutra terbelah selang-seling ke samping',
-  },
-  {
-    id: 'couture_arch',
-    label: 'Gerbang Busur Butik',
-    description: 'Bukaan gerbang busur butik geometris berbingkai emas ganda',
-  },
+  { id: 'navy_morph', label: 'Morph ke Top Bar', description: 'Bidang navy mengerut mulus tepat ke Top Bar', isDefault: true },
+  { id: 'navy_morph_logo', label: 'Morph + Logo Menyatu', description: 'Bidang navy mengerut sambil emblem menyatu mulus ke Top Bar' },
+  { id: 'atelier_symphony', label: 'Simfoni Header Atelier', description: 'Morph navy, emblem menyatu ke Top Bar & tipografi header terbangun' },
+  { id: 'bowed_silk', label: 'Busur Sutra ke Header', description: 'Selubung sutra navy melengkung anggun ke Top Bar bertepi emas' },
+  { id: 'velvet_luma', label: 'Kabut Beludru Luma', description: 'Disolusi luma beludru lembut dari tengah dengan aura emas hangat' },
+  { id: 'header_seam', label: 'Kunci Jahitan Top Bar', description: 'Jahitan emas menyegel Top Bar lalu bidang navy meluncur turun' },
+  { id: 'liquid', label: 'Sutra Cair / Liquid', description: 'Bukaan cair organik berbingkai emas dari emblem' },
+  { id: 'fabric', label: 'Kain Sutra & Benang', description: 'Tirai sutra navy menyapu turun dengan tepi benang emas' },
 ] as const;
 
 const VALID_EFFECTS = new Set<SplashTransitionEffect>(
@@ -99,9 +70,7 @@ function readStoredEffect(): SplashTransitionEffect {
 }
 
 export function getSplashTransitionEffect(): SplashTransitionEffect {
-  if (cachedEffect === null) {
-    cachedEffect = readStoredEffect();
-  }
+  if (cachedEffect === null) cachedEffect = readStoredEffect();
   return cachedEffect;
 }
 
@@ -122,9 +91,7 @@ export function setSplashTransitionEffect(effect: SplashTransitionEffect): void 
 
 export function subscribeSplashTransitionEffect(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => { listeners.delete(listener); };
 }
 
 export function useSplashTransitionEffect(): SplashTransitionEffect {
@@ -152,23 +119,43 @@ export interface EmblemHandoffRect {
   readonly height: number;
 }
 
-export interface EmblemHandoffTransform {
-  readonly dx: number;
-  readonly dy: number;
-  readonly scale: number;
+export interface AnchoredEmblemFlight {
+  readonly fromDx: number;
+  readonly fromDy: number;
+  readonly fromScale: number;
+  readonly toDx: number;
+  readonly toDy: number;
+  readonly toScale: number;
+  readonly fromTransform: string;
+  readonly toTransform: string;
 }
 
-export function computeEmblemHandoffTransform(
-  fromRect: EmblemHandoffRect | null | undefined,
+export function computeAnchoredEmblemFlight(
+  visualRect: EmblemHandoffRect | null | undefined,
+  baseRect: EmblemHandoffRect | null | undefined,
   toRect: EmblemHandoffRect | null | undefined
-): EmblemHandoffTransform | null {
-  if (!fromRect || !toRect) return null;
+): AnchoredEmblemFlight | null {
+  if (!visualRect || !baseRect || !toRect) return null;
   const nums = [
-    fromRect.left, fromRect.top, fromRect.width, fromRect.height,
+    visualRect.left, visualRect.top, visualRect.width, visualRect.height,
+    baseRect.left, baseRect.top, baseRect.width, baseRect.height,
     toRect.left, toRect.top, toRect.width, toRect.height,
   ];
-  if (!nums.every(Number.isFinite) || fromRect.width <= 0 || toRect.width <= 0) return null;
-  const scale = toRect.width / fromRect.width;
-  if (!Number.isFinite(scale) || scale <= 0) return null;
-  return { dx: toRect.left - fromRect.left, dy: toRect.top - fromRect.top, scale };
+  if (!nums.every(Number.isFinite) || visualRect.width <= 0 || baseRect.width <= 0 || toRect.width <= 0) {
+    return null;
+  }
+  const fromDx = visualRect.left - baseRect.left;
+  const fromDy = visualRect.top - baseRect.top;
+  const fromScale = baseRect.width > 0 ? visualRect.width / baseRect.width : 1;
+  const toDx = toRect.left - baseRect.left;
+  const toDy = toRect.top - baseRect.top;
+  const toScale = baseRect.width > 0 ? toRect.width / baseRect.width : 1;
+  if (![fromDx, fromDy, fromScale, toDx, toDy, toScale].every(Number.isFinite) || fromScale <= 0 || toScale <= 0) {
+    return null;
+  }
+  return {
+    fromDx, fromDy, fromScale, toDx, toDy, toScale,
+    fromTransform: `translate3d(${fromDx}px, ${fromDy}px, 0) scale(${fromScale})`,
+    toTransform: `translate3d(${toDx}px, ${toDy}px, 0) scale(${toScale})`,
+  };
 }
