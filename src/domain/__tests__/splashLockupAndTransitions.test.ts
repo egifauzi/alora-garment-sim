@@ -9,6 +9,7 @@ import {
   SETTLED_FRAME,
   SPLASH_EXIT_DURATION_MS,
   SPLASH_TIMING,
+  computeEmblemHandoffTransform,
 } from '../../components/splash/AloraSplashScreen';
 import { SplashExitStage } from '../../components/splash/SplashExitStage';
 import { SPLASH_CHOREOGRAPHY_STYLES } from '../../components/splash/splashStyles';
@@ -86,7 +87,20 @@ function renderDevPanelWithSession(isDevSession: boolean, defaultOpen = true): s
   );
 }
 
-describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Transitions', () => {
+const ALL_10_EFFECTS: readonly SplashTransitionEffect[] = [
+  'navy_morph',
+  'navy_morph_logo',
+  'fabric',
+  'thread_seam',
+  'liquid',
+  'gentle_zoom',
+  'bias_cut',
+  'atelier_pleats',
+  'golden_loom',
+  'couture_arch',
+];
+
+describe('Workstream 2 — Stacked Splash Lockup, Liquid Pre-Exit Fix & 10 DEV Atelier Transitions', () => {
   const originalWindow = globalThis.window;
 
   afterEach(() => {
@@ -112,18 +126,11 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
     expect(emblemTravelPctAtAloraStart).toBeGreaterThanOrEqual(0.55);
     expect(emblemTravelPctAtAloraStart).toBeLessThanOrEqual(0.65);
 
-    const aloraToGarmentGapMs = SPLASH_TIMING.garmentDelayMs - SPLASH_TIMING.aloraDelayMs;
-    const garmentToSubtitleGapMs = SPLASH_TIMING.subtitleDelayMs - SPLASH_TIMING.garmentDelayMs;
-    expect(aloraToGarmentGapMs).toBe(105);
-    expect(aloraToGarmentGapMs).toBeGreaterThanOrEqual(90);
-    expect(aloraToGarmentGapMs).toBeLessThanOrEqual(120);
-    expect(garmentToSubtitleGapMs).toBe(135);
-    expect(garmentToSubtitleGapMs).toBeGreaterThanOrEqual(120);
-    expect(garmentToSubtitleGapMs).toBeLessThanOrEqual(150);
+    expect(SPLASH_TIMING.garmentDelayMs - SPLASH_TIMING.aloraDelayMs).toBe(105);
+    expect(SPLASH_TIMING.subtitleDelayMs - SPLASH_TIMING.garmentDelayMs).toBe(135);
 
-    // Every cubic-bezier y-control point must stay inside [0, 1] (zero bounce / zero overshoot).
     const bezierMatches = [...SPLASH_CHOREOGRAPHY_STYLES.matchAll(/cubic-bezier\(([^)]+)\)/g)];
-    expect(bezierMatches.length).toBeGreaterThanOrEqual(6);
+    expect(bezierMatches.length).toBeGreaterThanOrEqual(12);
     for (const match of bezierMatches) {
       const nums = match[1].split(',').map((s) => Number(s.trim()));
       expect(nums).toHaveLength(4);
@@ -133,59 +140,36 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
       expect(nums[3]).toBeLessThanOrEqual(1);
     }
 
-    // Verify mathematical emblem-to-text height ratio (85%..95%) on 375px mobile & 1280px desktop.
-    const mobileEmblemPx = 4.5 * 16; // 72px
+    const mobileEmblemPx = 4.5 * 16;
     const mobileTextPx = 1.6875 * 16 * 0.9 + 0.1875 * 16 + 1 * 16 * 1.05 + 0.5 * 16 + 0.6875 * 16 * 1.2;
     expect(mobileTextPx / mobileEmblemPx).toBeGreaterThanOrEqual(0.85);
     expect(mobileTextPx / mobileEmblemPx).toBeLessThanOrEqual(0.95);
 
-    const desktopEmblemPx = 6.875 * 16; // 110px
+    const desktopEmblemPx = 6.875 * 16;
     const desktopTextPx = 2.6875 * 16 * 0.9 + 0.3125 * 16 + 1.6125 * 16 * 1.05 + 0.75 * 16 + 0.8125 * 16 * 1.2;
     expect(desktopEmblemPx).toBeGreaterThanOrEqual(100);
     expect(desktopTextPx / desktopEmblemPx).toBeGreaterThanOrEqual(0.85);
     expect(desktopTextPx / desktopEmblemPx).toBeLessThanOrEqual(0.95);
-
-    // Verify GARMENT is 55%-65% of ALORA font-size across breakpoints.
-    expect(1 / 1.6875).toBeGreaterThanOrEqual(0.55);
-    expect(1 / 1.6875).toBeLessThanOrEqual(0.65);
     expect(1.6125 / 2.6875).toBeCloseTo(0.6, 2);
   });
 
-  it('2. renders all 5 transition effects via SSR, defaults to fabric, and preserves 0..topBarNavyH seamlessly', () => {
-    expect(DEFAULT_SPLASH_TRANSITION_EFFECT).toBe('fabric');
-    expect(getSplashTransitionEffect()).toBe('fabric');
-    expect(SPLASH_TRANSITION_OPTIONS.map((o) => o.id)).toEqual([
-      'fabric',
-      'thread_seam',
-      'liquid',
-      'navy_morph',
-      'gentle_zoom',
-    ]);
-    expect(SPLASH_TRANSITION_OPTIONS.find((o) => o.id === 'fabric')?.isDefault).toBe(true);
+  it('2. locks navy_morph as default and renders all 10 transition templates via SSR with 0..topBarNavyH preservation', () => {
+    expect(DEFAULT_SPLASH_TRANSITION_EFFECT).toBe('navy_morph');
+    expect(getSplashTransitionEffect()).toBe('navy_morph');
+    expect(SPLASH_TRANSITION_OPTIONS.map((o) => o.id)).toEqual(ALL_10_EFFECTS);
+    expect(SPLASH_TRANSITION_OPTIONS.filter((o) => o.isDefault).map((o) => o.id)).toEqual(['navy_morph']);
 
     const defaultHtml = renderToStaticMarkup(React.createElement(AloraSplashScreen));
-    expect(defaultHtml).toContain('data-splash-transition-effect="fabric"');
+    expect(defaultHtml).toContain('data-splash-transition-effect="navy_morph"');
 
-    const effects: readonly SplashTransitionEffect[] = [
-      'fabric',
-      'thread_seam',
-      'liquid',
-      'navy_morph',
-      'gentle_zoom',
-    ];
-    for (const effect of effects) {
+    for (const effect of ALL_10_EFFECTS) {
       const splashHtml = renderToStaticMarkup(
         React.createElement(AloraSplashScreen, { transitionEffect: effect })
       );
       expect(splashHtml).toContain(`data-splash-transition-effect="${effect}"`);
 
       const stageExitingHtml = renderToStaticMarkup(
-        React.createElement(SplashExitStage, {
-          effect,
-          exiting: true,
-          reducedMotion: false,
-          topBarNavyH: 62,
-        })
+        React.createElement(SplashExitStage, { effect, exiting: true, reducedMotion: false, topBarNavyH: 62 })
       );
       expect(stageExitingHtml).toContain(`data-splash-transition-effect="${effect}"`);
       expect(stageExitingHtml).toContain('data-testid="alora-exit-topbar-cap"');
@@ -193,15 +177,20 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
       expect(stageExitingHtml).toContain('alora-exit-topcap-active');
 
       const loginFallbackHtml = renderToStaticMarkup(
-        React.createElement(SplashExitStage, {
-          effect,
-          exiting: true,
-          reducedMotion: false,
-          topBarNavyH: 0,
-        })
+        React.createElement(SplashExitStage, { effect, exiting: true, reducedMotion: false, topBarNavyH: 0 })
       );
       expect(loginFallbackHtml).not.toContain('data-testid="alora-exit-topbar-cap"');
     }
+
+    const morphExitHtml = renderToStaticMarkup(
+      React.createElement(SplashExitStage, { effect: 'navy_morph', exiting: true, reducedMotion: false, topBarNavyH: 62 })
+    );
+    expect(morphExitHtml).toContain('alora-exit-navy-morph-active border-b-2 border-alora-gold/70');
+
+    const morphLogoExitHtml = renderToStaticMarkup(
+      React.createElement(SplashExitStage, { effect: 'navy_morph_logo', exiting: true, reducedMotion: false, topBarNavyH: 62 })
+    );
+    expect(morphLogoExitHtml).toContain('alora-exit-navy-morph-active border-b-2 border-alora-gold/70');
 
     const fabricExitHtml = renderToStaticMarkup(
       React.createElement(SplashExitStage, { effect: 'fabric', exiting: true, reducedMotion: false, topBarNavyH: 62 })
@@ -215,6 +204,7 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
     );
     expect(seamExitHtml).toContain('alora-exit-seam-upper-active');
     expect(seamExitHtml).toContain('alora-exit-seam-lower-active');
+    expect(seamExitHtml).toContain('alora-exit-seam-hem-reveal');
     expect(seamExitHtml).toContain('alora-exit-seam-line');
     expect(seamExitHtml).toContain('--alora-topbar-navy-h:62px');
 
@@ -227,20 +217,92 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
     expect(liquidExitHtml).toContain('numOctaves="2"');
     expect(liquidExitHtml).toContain('seed="7"');
     expect(liquidExitHtml).toContain('scale="30"');
+    expect(liquidExitHtml).toContain('id="aloraLiquidAuraGrad"');
+    expect(liquidExitHtml).toContain('mask="url(#aloraLiquidApertureMask)"');
     expect(liquidExitHtml).toContain('top:62px');
-
-    const morphExitHtml = renderToStaticMarkup(
-      React.createElement(SplashExitStage, { effect: 'navy_morph', exiting: true, reducedMotion: false, topBarNavyH: 62 })
-    );
-    expect(morphExitHtml).toContain('alora-exit-navy-morph-active');
 
     const zoomExitHtml = renderToStaticMarkup(
       React.createElement(SplashExitStage, { effect: 'gentle_zoom', exiting: true, reducedMotion: false, topBarNavyH: 62 })
     );
     expect(zoomExitHtml).toContain('alora-exit-gentle-veil-active');
+
+    const biasExitHtml = renderToStaticMarkup(
+      React.createElement(SplashExitStage, { effect: 'bias_cut', exiting: true, reducedMotion: false, topBarNavyH: 62 })
+    );
+    expect(biasExitHtml).toContain('alora-exit-bias-cut-active');
+    expect(biasExitHtml).toContain('aloraBiasGoldGrad');
+    expect(biasExitHtml).toContain('aloraBiasShadowGrad');
+
+    const pleatsExitHtml = renderToStaticMarkup(
+      React.createElement(SplashExitStage, { effect: 'atelier_pleats', exiting: true, reducedMotion: false, topBarNavyH: 62 })
+    );
+    expect((pleatsExitHtml.match(/data-testid="alora-exit-pleat-fold"/g) ?? []).length).toBe(7);
+    expect(pleatsExitHtml).toContain('alora-exit-pleat-active');
+    expect(pleatsExitHtml).toContain('animation-delay:168ms');
+
+    const loomExitHtml = renderToStaticMarkup(
+      React.createElement(SplashExitStage, { effect: 'golden_loom', exiting: true, reducedMotion: false, topBarNavyH: 62 })
+    );
+    expect((loomExitHtml.match(/data-testid="alora-exit-loom-band"/g) ?? []).length).toBe(3);
+    expect(loomExitHtml).toContain('alora-exit-loom-left-active');
+    expect(loomExitHtml).toContain('alora-exit-loom-right-active');
+    expect(loomExitHtml).toContain('animation-delay:90ms');
+
+    const archExitHtml = renderToStaticMarkup(
+      React.createElement(SplashExitStage, { effect: 'couture_arch', exiting: true, reducedMotion: false, topBarNavyH: 62 })
+    );
+    expect(archExitHtml).toContain('viewBox="0 0 400 260"');
+    expect(archExitHtml).toContain('id="aloraCoutureArchMask"');
+    expect(archExitHtml).toContain('id="aloraCoutureGoldRim"');
+    expect(archExitHtml).toContain('id="aloraCoutureAuraGrad"');
+    expect(archExitHtml).toContain('alora-exit-couture-arch-cutout');
   });
 
-  it('3. persists DEV splash effect selection to sessionStorage and notifies subscribers', () => {
+  it('3. guarantees solid #0B1D3A pre-exit (ZERO inline background shorthand on bg-alora-navy) for Liquid and all 10 templates', () => {
+    for (const effect of ALL_10_EFFECTS) {
+      for (const topBarNavyH of [0, 62]) {
+        const preExitHtml = renderToStaticMarkup(
+          React.createElement(SplashExitStage, {
+            effect,
+            exiting: false,
+            reducedMotion: false,
+            topBarNavyH,
+          })
+        );
+        const openingTags = preExitHtml.match(/<div\b[^>]*>/g) ?? [];
+        const navyTags = openingTags.filter((tag) => tag.includes('bg-alora-navy'));
+        expect(navyTags.length, `${effect} (top=${topBarNavyH}) must render solid bg-alora-navy`).toBeGreaterThan(0);
+
+        for (const tag of navyTags) {
+          expect(
+            tag,
+            `${effect} (top=${topBarNavyH}) must NOT combine bg-alora-navy with inline background shorthand`
+          ).not.toMatch(/style="[^"]*background\s*:/i);
+        }
+        expect(preExitHtml, `${effect} (top=${topBarNavyH}) must nest radial aura child`).toContain('radial-gradient(');
+      }
+    }
+  });
+
+  it('4. computes exact sub-pixel FLIP emblem handoff deltas and rejects invalid rects safely', () => {
+    const delta = computeEmblemHandoffTransform(
+      { left: 500, top: 320, width: 110, height: 110 },
+      { left: 24, top: 12, width: 36, height: 36 }
+    );
+    expect(delta).not.toBeNull();
+    expect(delta!.dx).toBe(-476);
+    expect(delta!.dy).toBe(-308);
+    expect(delta!.scale).toBeCloseTo(36 / 110, 6);
+
+    expect(computeEmblemHandoffTransform(null, { left: 0, top: 0, width: 36, height: 36 })).toBeNull();
+    expect(computeEmblemHandoffTransform({ left: 0, top: 0, width: 110, height: 110 }, undefined)).toBeNull();
+    expect(computeEmblemHandoffTransform({ left: 0, top: 0, width: 0, height: 110 }, { left: 0, top: 0, width: 36, height: 36 })).toBeNull();
+    expect(computeEmblemHandoffTransform({ left: 0, top: 0, width: 110, height: 110 }, { left: 0, top: 0, width: -10, height: 36 })).toBeNull();
+    expect(computeEmblemHandoffTransform({ left: Number.NaN, top: 0, width: 110, height: 110 }, { left: 0, top: 0, width: 36, height: 36 })).toBeNull();
+    expect(computeEmblemHandoffTransform({ left: 0, top: 0, width: 110, height: 110 }, { left: 0, top: Number.POSITIVE_INFINITY, width: 36, height: 36 })).toBeNull();
+  });
+
+  it('5. persists DEV splash selection and renders all 10 templates in a DEV-only 2-column selector', () => {
     const fakeSession = createFakeStorage();
     Object.defineProperty(globalThis, 'window', {
       value: { sessionStorage: fakeSession },
@@ -250,27 +312,26 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
     let notifications = 0;
     const unsubscribe = subscribeSplashTransitionEffect(() => { notifications += 1; });
 
-    setSplashTransitionEffect('liquid');
-    expect(getSplashTransitionEffect()).toBe('liquid');
-    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('liquid');
+    setSplashTransitionEffect('navy_morph_logo');
+    expect(getSplashTransitionEffect()).toBe('navy_morph_logo');
+    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('navy_morph_logo');
     expect(notifications).toBe(1);
 
     setSplashTransitionEffect('invalid_effect' as SplashTransitionEffect);
-    expect(getSplashTransitionEffect()).toBe('fabric');
-    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('fabric');
+    expect(getSplashTransitionEffect()).toBe('navy_morph');
+    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('navy_morph');
     unsubscribe();
-  });
 
-  it('4. gates Efek Transisi Splash selector strictly to DEV sessions in DevFloatingPanel', () => {
     const devHtml = renderDevPanelWithSession(true, true);
     expect(devHtml).toContain('data-testid="dev-splash-effect-selector"');
-    expect(devHtml).toContain('data-active-effect="fabric"');
-    expect(devHtml).toContain('Efek Transisi Splash');
-    expect(devHtml).toContain('Kain Sutra &amp; Benang (Default)');
-    expect(devHtml).toContain('Belahan Jahitan Emas');
-    expect(devHtml).toContain('Sutra Cair / Liquid');
-    expect(devHtml).toContain('Morph ke Top Bar');
-    expect(devHtml).toContain('Zoom Halus');
+    expect(devHtml).toContain('data-active-effect="navy_morph"');
+    expect(devHtml).toContain('grid-cols-2');
+    expect(devHtml).toContain('Morph ke Top Bar (Default)');
+    expect(devHtml).toContain('Dipilih');
+    expect((devHtml.match(/data-effect-option="/g) ?? []).length).toBe(10);
+    for (const option of SPLASH_TRANSITION_OPTIONS) {
+      expect(devHtml).toContain(`data-effect-option="${option.id}"`);
+    }
     expect(devHtml.indexOf('dev-splash-effect-selector')).toBeLessThan(
       devHtml.indexOf('Putar Ulang Splash')
     );
@@ -279,8 +340,8 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
     expect(nonDevHtml).toBe('');
   });
 
-  it('5. degrades all 5 effects cleanly under reduced motion and enforces strict file-size and typography guards', async () => {
-    for (const effect of SPLASH_TRANSITION_OPTIONS.map((o) => o.id)) {
+  it('6. degrades all 10 effects cleanly under reduced motion and enforces strict file-size & typography guards', async () => {
+    for (const effect of ALL_10_EFFECTS) {
       const reducedStageHtml = renderToStaticMarkup(
         React.createElement(SplashExitStage, { effect, exiting: true, reducedMotion: true, topBarNavyH: 62 })
       );
@@ -290,17 +351,23 @@ describe('Workstream 2 — Stacked Splash Lockup, Wavy Gold Loader & 5 DEV Trans
       expect(reducedStageHtml).not.toContain('feTurbulence');
       expect(reducedStageHtml).not.toContain('alora-exit-navy-morph-active');
       expect(reducedStageHtml).not.toContain('alora-exit-gentle-veil-active');
+      expect(reducedStageHtml).not.toContain('alora-exit-bias-cut-active');
+      expect(reducedStageHtml).not.toContain('alora-exit-pleat-active');
+      expect(reducedStageHtml).not.toContain('alora-exit-loom-left-active');
+      expect(reducedStageHtml).not.toContain('alora-exit-couture-arch-cutout');
     }
 
     const { fs, path, srcRoot } = await resolveSrcRoot();
     const ownedSpecs: ReadonlyArray<{ rel: string; maxLines: number; allowEditorial: boolean }> = [
-      { rel: 'components/splash/splashTransitionConfig.ts', maxLines: 120, allowEditorial: false },
-      { rel: 'components/splash/SplashExitStage.tsx', maxLines: 260, allowEditorial: false },
-      { rel: 'components/splash/AloraSplashScreen.tsx', maxLines: 360, allowEditorial: true },
-      { rel: 'components/splash/splashStyles.ts', maxLines: 250, allowEditorial: false },
+      { rel: 'components/splash/splashTransitionConfig.ts', maxLines: 175, allowEditorial: false },
+      { rel: 'components/splash/SplashExitStage.tsx', maxLines: 270, allowEditorial: false },
+      { rel: 'components/splash/splashAtelierTemplates.tsx', maxLines: 270, allowEditorial: false },
+      { rel: 'components/splash/AloraSplashScreen.tsx', maxLines: 380, allowEditorial: true },
+      { rel: 'components/splash/splashStyles.ts', maxLines: 240, allowEditorial: false },
+      { rel: 'components/splash/splashExitKeyframes.ts', maxLines: 240, allowEditorial: false },
       { rel: 'features/auth/DevFloatingPanel.tsx', maxLines: 310, allowEditorial: false },
       { rel: 'domain/__tests__/printBrandAndSplashR6R7.test.ts', maxLines: 365, allowEditorial: true },
-      { rel: 'domain/__tests__/splashLockupAndTransitions.test.ts', maxLines: 340, allowEditorial: true },
+      { rel: 'domain/__tests__/splashLockupAndTransitions.test.ts', maxLines: 395, allowEditorial: true },
     ];
 
     for (const spec of ownedSpecs) {

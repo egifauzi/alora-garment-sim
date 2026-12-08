@@ -143,6 +143,41 @@ function extractSubpathMetrics(pathData: string): SubpathMetrics[] {
   return results;
 }
 
+interface LottieKeyframeLike {
+  readonly t: number;
+  readonly s?: ReadonlyArray<number>;
+}
+interface LottieAnimPropLike {
+  readonly a: number;
+  readonly k: number | ReadonlyArray<number> | ReadonlyArray<LottieKeyframeLike>;
+}
+interface LottieShapeLike {
+  readonly ty: string;
+  readonly nm?: string;
+  readonly it?: ReadonlyArray<LottieShapeLike>;
+  readonly o?: LottieAnimPropLike;
+  readonly e?: LottieAnimPropLike;
+  readonly g?: { readonly p: number; readonly k: { readonly a: number; readonly k: ReadonlyArray<number> } };
+}
+interface LottieLayerLike {
+  readonly ind: number;
+  readonly nm: string;
+  readonly ks?: { readonly o?: LottieAnimPropLike; readonly s?: LottieAnimPropLike };
+  readonly shapes?: ReadonlyArray<LottieShapeLike>;
+}
+
+function collectLottieShapes(items: ReadonlyArray<LottieShapeLike> | undefined): LottieShapeLike[] {
+  const out: LottieShapeLike[] = [];
+  if (!items) return out;
+  for (const item of items) {
+    out.push(item);
+    if (item.ty === 'gr' && Array.isArray(item.it)) {
+      out.push(...collectLottieShapes(item.it));
+    }
+  }
+  return out;
+}
+
 describe('Master Vector Logo Precision & Upgraded Lottie Reveal', () => {
   it('1. crops cleaned 6-tone master layers tightly inside viewBox="0 0 120 120" ([2..118]) with zero microscopic trace specks', () => {
     expect(ALORA_EMBLEM_VIEWBOX).toBe('0 0 120 120');
@@ -255,6 +290,89 @@ describe('Master Vector Logo Precision & Upgraded Lottie Reveal', () => {
       if (rel.endsWith('.tsx')) {
         expect(content).not.toMatch(/text-\[[^\]]*px\]/);
         expect(content).not.toMatch(/\bfont-mono\b/);
+      }
+    }
+  });
+
+  it('5. eliminates all 4 wire-guide groups and reveals MonogramA + TwinSilkRibbon together from t=0 to t<=26', () => {
+    const layers = aloraLogoRevealLottie.layers as ReadonlyArray<LottieLayerLike>;
+    const allNames = layers.flatMap((layer) => collectLottieShapes(layer.shapes).map((s) => s.nm ?? ''));
+    for (const forbidden of [
+      'SilkUpperGuide',
+      'SilkLowerGuide',
+      'MonogramGuideLeft',
+      'MonogramGuideRight',
+    ]) {
+      expect(allNames, `${forbidden} wire-guide group must be removed`).not.toContain(forbidden);
+    }
+
+    for (const layerName of ['MonogramA', 'TwinSilkRibbon'] as const) {
+      const layer = layers.find((l) => l.nm === layerName);
+      expect(layer, `${layerName} layer must exist`).toBeDefined();
+      const opacityProp = layer!.ks?.o;
+      expect(opacityProp?.a).toBe(1);
+      const opacityKfs = opacityProp!.k as ReadonlyArray<LottieKeyframeLike>;
+      expect(opacityKfs[0]?.t).toBe(0);
+      expect(opacityKfs[0]?.s?.[0]).toBe(0);
+      const fullOpaqueKf = opacityKfs.find((kf) => kf.s?.[0] === 100);
+      expect(fullOpaqueKf, `${layerName} must reach 100% opacity`).toBeDefined();
+      expect(fullOpaqueKf!.t).toBeLessThanOrEqual(26);
+
+      const scaleProp = layer!.ks?.s;
+      expect(scaleProp?.a).toBe(1);
+      const scaleKfs = scaleProp!.k as ReadonlyArray<LottieKeyframeLike>;
+      expect(scaleKfs[0]?.t).toBe(0);
+      expect(scaleKfs[scaleKfs.length - 1]?.s?.[0]).toBe(100);
+
+      for (const item of collectLottieShapes(layer!.shapes)) {
+        if (item.ty === 'tr') {
+          expect(item.o?.a, `${layerName} child transform must not delay opacity`).toBe(0);
+          expect(item.o?.k).toBe(100);
+        }
+      }
+    }
+  });
+
+  it('6. keeps GoldThreadLoop behind MonogramA with warm gold stops (R>G>B) trimming t=36..74 and ThreadThroughEye finishing at t=98', () => {
+    const layers = aloraLogoRevealLottie.layers as ReadonlyArray<LottieLayerLike>;
+    const monogram = layers.find((l) => l.nm === 'MonogramA');
+    const goldLoop = layers.find((l) => l.nm === 'GoldThreadLoop');
+    const threadEye = layers.find((l) => l.nm === 'ThreadThroughEye');
+
+    expect(monogram).toBeDefined();
+    expect(goldLoop).toBeDefined();
+    expect(threadEye).toBeDefined();
+    expect(goldLoop!.ind).toBeGreaterThan(monogram!.ind);
+    expect(layers.indexOf(goldLoop!)).toBeGreaterThan(layers.indexOf(monogram!));
+
+    const goldShapes = collectLottieShapes(goldLoop!.shapes);
+    const goldTrim = goldShapes.find((s) => s.ty === 'tm');
+    expect(goldTrim?.e?.a).toBe(1);
+    const goldTrimKfs = goldTrim!.e!.k as ReadonlyArray<LottieKeyframeLike>;
+    expect(goldTrimKfs[0]?.t).toBe(36);
+    expect(goldTrimKfs[goldTrimKfs.length - 1]?.t).toBeLessThanOrEqual(98);
+
+    const eyeShapes = collectLottieShapes(threadEye!.shapes);
+    const eyeTrim = eyeShapes.find((s) => s.ty === 'tm');
+    expect(eyeTrim?.e?.a).toBe(1);
+    const eyeTrimKfs = eyeTrim!.e!.k as ReadonlyArray<LottieKeyframeLike>;
+    expect(eyeTrimKfs[0]?.t).toBeGreaterThanOrEqual(72);
+    expect(eyeTrimKfs[eyeTrimKfs.length - 1]?.t).toBe(98);
+
+    for (const [label, shapes] of [
+      ['GoldThreadLoop', goldShapes],
+      ['ThreadThroughEye', eyeShapes],
+    ] as const) {
+      const gradStroke = shapes.find((s) => s.ty === 'gs');
+      expect(gradStroke?.g, `${label} must use gradient stroke`).toBeDefined();
+      const { p, k } = gradStroke!.g!;
+      expect(p).toBeGreaterThanOrEqual(3);
+      for (let idx = 0; idx < p; idx++) {
+        const r = k.k[idx * 4 + 1];
+        const g = k.k[idx * 4 + 2];
+        const b = k.k[idx * 4 + 3];
+        expect(r, `${label} stop ${idx} must have R > G`).toBeGreaterThan(g);
+        expect(g, `${label} stop ${idx} must have G > B`).toBeGreaterThan(b);
       }
     }
   });

@@ -265,7 +265,7 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(thermalModalHtml).toContain('ALORA GARMENT');
   });
 
-  it('4. enforces stacked ~5s splash lockup, masked stagger choreography, wavy gold thread loader (no %), fabric default, reduced-motion, and clean unmount contract', async () => {
+  it('4. enforces stacked ~5s splash lockup, masked stagger choreography, wavy gold thread loader (no %), navy_morph default, reduced-motion, and clean unmount contract', async () => {
     const { fs, path, srcRoot } = await resolveProjectPaths();
     const appSrc = fs.readFileSync(path.join(srcRoot, 'App.tsx'), 'utf8');
     const splashSrc = fs.readFileSync(
@@ -292,7 +292,7 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(REDUCED_MOTION_EXIT_DURATION_MS).toBe(220);
     expect(DEFAULT_SPLASH_DURATION_MS + SPLASH_EXIT_DURATION_MS).toBe(5100);
 
-    expect(countLines(splashSrc)).toBeLessThanOrEqual(360);
+    expect(countLines(splashSrc)).toBeLessThanOrEqual(380);
     expect(countLines(stylesSrc)).toBeLessThanOrEqual(250);
     expect(countLines(lockupSrc)).toBeLessThanOrEqual(140);
     expect(splashSrc).toContain('if (!visible) return null;');
@@ -314,7 +314,7 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(SPLASH_CHOREOGRAPHY_STYLES).not.toContain('letter-spacing:');
 
     const splashHtml = renderToStaticMarkup(React.createElement(AloraSplashScreen));
-    expect(splashHtml).toContain('data-splash-transition-effect="fabric"');
+    expect(splashHtml).toContain('data-splash-transition-effect="navy_morph"');
     expect(splashHtml).toContain('data-testid="alora-splash-lockup"');
     expect(splashHtml).toContain('data-testid="alora-splash-emblem"');
     expect(splashHtml).toContain('data-testid="alora-splash-wavy-divider"');

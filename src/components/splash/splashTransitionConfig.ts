@@ -1,11 +1,16 @@
 import { useSyncExternalStore } from 'react';
 
 export type SplashTransitionEffect =
+  | 'navy_morph'
+  | 'navy_morph_logo'
   | 'fabric'
   | 'thread_seam'
   | 'liquid'
-  | 'navy_morph'
-  | 'gentle_zoom';
+  | 'gentle_zoom'
+  | 'bias_cut'
+  | 'atelier_pleats'
+  | 'golden_loom'
+  | 'couture_arch';
 
 export interface SplashTransitionOption {
   readonly id: SplashTransitionEffect;
@@ -15,14 +20,24 @@ export interface SplashTransitionOption {
 }
 
 export const SPLASH_TRANSITION_STORAGE_KEY = 'alora_dev_splash_effect';
-export const DEFAULT_SPLASH_TRANSITION_EFFECT: SplashTransitionEffect = 'fabric';
+export const DEFAULT_SPLASH_TRANSITION_EFFECT: SplashTransitionEffect = 'navy_morph';
 
 export const SPLASH_TRANSITION_OPTIONS: readonly SplashTransitionOption[] = [
+  {
+    id: 'navy_morph',
+    label: 'Morph ke Top Bar',
+    description: 'Bidang navy mengerut mulus tepat ke Top Bar',
+    isDefault: true,
+  },
+  {
+    id: 'navy_morph_logo',
+    label: 'Morph + Logo Menyatu',
+    description: 'Bidang navy mengerut sambil emblem menyatu mulus ke Top Bar',
+  },
   {
     id: 'fabric',
     label: 'Kain Sutra & Benang',
     description: 'Tirai sutra navy menyapu turun dengan tepi benang emas',
-    isDefault: true,
   },
   {
     id: 'thread_seam',
@@ -35,14 +50,29 @@ export const SPLASH_TRANSITION_OPTIONS: readonly SplashTransitionOption[] = [
     description: 'Bukaan cair organik berbingkai emas dari emblem',
   },
   {
-    id: 'navy_morph',
-    label: 'Morph ke Top Bar',
-    description: 'Bidang navy mengerut mulus tepat ke Top Bar',
-  },
-  {
     id: 'gentle_zoom',
     label: 'Zoom Halus',
     description: 'Perbesaran halus 1.04x dengan disolusi elegan',
+  },
+  {
+    id: 'bias_cut',
+    label: 'Sapuan Bias-Cut Jarum',
+    description: 'Sapuan diagonal satin 60 derajat bertepi benang sampanye emas',
+  },
+  {
+    id: 'atelier_pleats',
+    label: 'Lipatan Plisket Atelier',
+    description: 'Tujuh lipatan plisket navy terlipat berurutan beraksen emas',
+  },
+  {
+    id: 'golden_loom',
+    label: 'Tenunan Benang Emas',
+    description: 'Tiga jalur kain tenun sutra terbelah selang-seling ke samping',
+  },
+  {
+    id: 'couture_arch',
+    label: 'Gerbang Busur Butik',
+    description: 'Bukaan gerbang busur butik geometris berbingkai emas ganda',
   },
 ] as const;
 
@@ -113,4 +143,32 @@ export function measureTopBarNavyHeight(): number {
   if (!target) return 0;
   const height = target.getBoundingClientRect().height;
   return Number.isFinite(height) && height > 0 ? Math.round(height) : 0;
+}
+
+export interface EmblemHandoffRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface EmblemHandoffTransform {
+  readonly dx: number;
+  readonly dy: number;
+  readonly scale: number;
+}
+
+export function computeEmblemHandoffTransform(
+  fromRect: EmblemHandoffRect | null | undefined,
+  toRect: EmblemHandoffRect | null | undefined
+): EmblemHandoffTransform | null {
+  if (!fromRect || !toRect) return null;
+  const nums = [
+    fromRect.left, fromRect.top, fromRect.width, fromRect.height,
+    toRect.left, toRect.top, toRect.width, toRect.height,
+  ];
+  if (!nums.every(Number.isFinite) || fromRect.width <= 0 || toRect.width <= 0) return null;
+  const scale = toRect.width / fromRect.width;
+  if (!Number.isFinite(scale) || scale <= 0) return null;
+  return { dx: toRect.left - fromRect.left, dy: toRect.top - fromRect.top, scale };
 }

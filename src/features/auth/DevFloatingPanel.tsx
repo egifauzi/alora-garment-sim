@@ -189,7 +189,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Efek Transisi Splash</span>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
                     {SPLASH_TRANSITION_OPTIONS.map((option) => {
                       const isSelected = activeSplashEffect === option.id;
                       return (
@@ -198,19 +198,20 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({
                           type="button"
                           aria-pressed={isSelected}
                           data-effect-option={option.id}
+                          title={option.description}
                           onClick={() => setSplashTransitionEffect(option.id)}
-                          className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                          className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold leading-tight transition-colors ${
                             isSelected
                               ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
                               : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
                           }`}
                         >
-                          <span className="truncate">
+                          <span className="line-clamp-2">
                             {option.label}
                             {option.isDefault ? ' (Default)' : ''}
                           </span>
                           {isSelected && (
-                            <span className="shrink-0 rounded-full bg-alora-navy/20 px-2 py-0.5 text-[0.6875rem] font-semibold">
+                            <span className="rounded-full bg-alora-navy/20 px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none">
                               Dipilih
                             </span>
                           )}

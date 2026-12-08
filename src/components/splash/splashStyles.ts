@@ -1,3 +1,5 @@
+import { SPLASH_EXTRA_EXIT_STYLES } from './splashExitKeyframes';
+
 export const SPLASH_CHOREOGRAPHY_STYLES = `
 @keyframes aloraSplashEmblemGlide {
   from { transform: translate3d(var(--alora-splash-center-shift, clamp(5.25rem, 16vw, 10.5rem)), 0, 0) scale(1.1); }
@@ -234,4 +236,4 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
     color: #F5EFE6 !important;
   }
 }
-`;
+` + SPLASH_EXTRA_EXIT_STYLES;

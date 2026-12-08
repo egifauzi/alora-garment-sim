@@ -1,4 +1,9 @@
 import React from 'react';
+import {
+  RADIAL_AURA_STYLE,
+  SolidNavyPreExitSurface,
+  SplashAtelierTemplateStage,
+} from './splashAtelierTemplates';
 import type { SplashTransitionEffect } from './splashTransitionConfig';
 
 export interface SplashExitStageProps {
@@ -7,11 +12,6 @@ export interface SplashExitStageProps {
   reducedMotion: boolean;
   topBarNavyH: number;
 }
-
-const RADIAL_AURA_STYLE: React.CSSProperties = {
-  background:
-    'radial-gradient(circle at 50% 46%, rgba(181, 137, 90, 0.16), rgba(11, 29, 58, 0) 60%)',
-};
 
 const SilkHemSvg: React.FC<{ gradId: string; shadowId: string }> = ({ gradId, shadowId }) => (
   <svg
@@ -93,6 +93,22 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
     );
   }
 
+  if (
+    effect === 'bias_cut' ||
+    effect === 'atelier_pleats' ||
+    effect === 'golden_loom' ||
+    effect === 'couture_arch'
+  ) {
+    return (
+      <SplashAtelierTemplateStage
+        effect={effect}
+        exiting={exiting}
+        safeTopH={safeTopH}
+        topCap={topCap}
+      />
+    );
+  }
+
   if (effect === 'thread_seam') {
     return (
       <div
@@ -115,7 +131,11 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
             exiting ? 'alora-exit-seam-lower-active' : ''
           }`}
         >
-          {exiting && <SilkHemSvg gradId="aloraSeamHemGold" shadowId="aloraSeamHemShadow" />}
+          {exiting && (
+            <div className="alora-exit-seam-hem-reveal pointer-events-none absolute inset-x-0 top-0">
+              <SilkHemSvg gradId="aloraSeamHemGold" shadowId="aloraSeamHemShadow" />
+            </div>
+          )}
         </div>
         {!exiting && <div className="absolute inset-0" style={RADIAL_AURA_STYLE} />}
         {exiting && (
@@ -165,6 +185,10 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
                   <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves={2} seed={7} result="noise" />
                   <feDisplacementMap in="SourceGraphic" in2="noise" scale={30} xChannelSelector="R" yChannelSelector="G" />
                 </filter>
+                <radialGradient id="aloraLiquidAuraGrad" cx="50%" cy="46%" r="60%">
+                  <stop offset="0%" stopColor="#B5895A" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#0B1D3A" stopOpacity="0" />
+                </radialGradient>
                 <linearGradient id="aloraLiquidGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#8A6136" />
                   <stop offset="35%" stopColor="#D4AF7A" />
@@ -176,20 +200,23 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
                   <circle cx="160" cy="130" r="180" fill="black" filter="url(#aloraLiquidWarpFilter)" className="alora-exit-liquid-cutout" />
                 </mask>
               </defs>
-              <rect x="0" y="0" width="400" height="260" fill="#0B1D3A" mask="url(#aloraLiquidApertureMask)" />
+              <g mask="url(#aloraLiquidApertureMask)">
+                <rect x="0" y="0" width="400" height="260" fill="#0B1D3A" />
+                <rect x="0" y="0" width="400" height="260" fill="url(#aloraLiquidAuraGrad)" />
+              </g>
               <circle cx="160" cy="130" r="180" fill="none" stroke="url(#aloraLiquidGoldRim)" strokeWidth="4.5" filter="url(#aloraLiquidWarpFilter)" className="alora-exit-liquid-rim" />
             </svg>
           ) : (
-            <div className="h-full w-full bg-alora-navy" style={RADIAL_AURA_STYLE} />
+            <SolidNavyPreExitSurface />
           )}
         </div>
       </div>
     );
   }
 
-  if (effect === 'navy_morph' || effect === 'gentle_zoom') {
+  if (effect === 'navy_morph' || effect === 'navy_morph_logo' || effect === 'gentle_zoom') {
     const activeCls =
-      effect === 'navy_morph'
+      effect === 'navy_morph' || effect === 'navy_morph_logo'
         ? 'alora-exit-navy-morph-active border-b-2 border-alora-gold/70'
         : 'alora-exit-gentle-veil-active';
     return (
