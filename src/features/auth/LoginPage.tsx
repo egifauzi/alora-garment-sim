@@ -1,15 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertCircle,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Layers,
-  Lock,
-  Phone,
-  QrCode,
-  ShieldCheck,
-  User,
+  AlertCircle, ArrowRight, Eye, EyeOff, Layers, Lock, Phone, QrCode, ShieldCheck, User,
 } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
@@ -41,9 +32,16 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const brandWords = companySettings.companyName.trim().split(/\s+/).filter(Boolean);
+  const primaryBrandLine = brandWords[0] ?? 'Alora';
+  const secondaryBrandLine = brandWords.slice(1).join(' ');
+
   return (
     <div className="alora-canvas-atelier flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
-      <div className="alora-surface-enter mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-sm lg:grid-cols-12">
+      <div
+        data-testid="login-surface-card"
+        className="alora-surface-enter mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-sm lg:grid-cols-12"
+      >
         {/* Left Brand Panel */}
         <div className="relative flex flex-col justify-between overflow-hidden bg-alora-navy p-4 text-white lg:col-span-5 lg:p-7 xl:p-10">
           {/* Soft Warm-Gold Radial Light */}
@@ -57,25 +55,11 @@ export const LoginPage: React.FC = () => {
           />
 
           {/* Subtle Geometric Fabric-Weave SVG Pattern */}
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.11]"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
+          <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.11]" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
-              <pattern
-                id="aloraWeavePattern"
-                width="36"
-                height="36"
-                patternUnits="userSpaceOnUse"
-              >
+              <pattern id="aloraWeavePattern" width="36" height="36" patternUnits="userSpaceOnUse">
                 <path d="M0 18H36M18 0V36" stroke="#D4AF7A" strokeWidth="0.6" />
-                <path
-                  d="M18 4L32 18L18 32L4 18Z"
-                  fill="none"
-                  stroke="#D4AF7A"
-                  strokeWidth="0.7"
-                />
+                <path d="M18 4L32 18L18 32L4 18Z" fill="none" stroke="#D4AF7A" strokeWidth="0.7" />
                 <circle cx="18" cy="18" r="1.4" fill="#B5895A" />
               </pattern>
             </defs>
@@ -84,30 +68,44 @@ export const LoginPage: React.FC = () => {
 
           <div className="relative z-10 space-y-4 lg:space-y-6">
             {/* Frosted Atelier Glass Identity Plaque */}
-            <div className="alora-glass-dark rounded-2xl p-3.5 lg:p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/40 bg-alora-navy-dark/80 lg:h-12 lg:w-12">
-                  <AloraLogo variant="navy" size="md" showWordmark={false} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold tracking-[0.02em] text-alora-gold-light">
+            <div className="alora-glass-dark rounded-2xl p-3.5 sm:p-4 lg:p-5">
+              <div data-testid="login-brand-lockup" className="flex items-center gap-2.5 sm:gap-3.5">
+                <span data-testid="login-brand-emblem" className="inline-flex h-14 w-14 shrink-0 items-center justify-center sm:h-16 sm:w-16 lg:h-[4.25rem] lg:w-[4.25rem]">
+                  <AloraLogo variant="navy" size="lg" showWordmark={false} className="h-full w-full [&>svg]:h-full [&>svg]:w-full" />
+                </span>
+
+                <svg viewBox="0 0 16 112" fill="none" aria-hidden="true" data-testid="login-brand-wavy-divider" className="h-[3.25rem] w-3 shrink-0 sm:h-[3.875rem] sm:w-3.5 lg:h-16 lg:w-3.5">
+                  <defs>
+                    <linearGradient id="aloraLoginDividerGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#8A6136" stopOpacity="0.15" />
+                      <stop offset="28%" stopColor="#D4AF7A" />
+                      <stop offset="52%" stopColor="#FFF2D1" />
+                      <stop offset="78%" stopColor="#B5895A" />
+                      <stop offset="100%" stopColor="#8A6136" stopOpacity="0.15" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M8 4 C 13 24, 3 44, 8 60 C 13 76, 3 94, 8 108" stroke="url(#aloraLoginDividerGold)" strokeWidth="1.75" strokeLinecap="round" />
+                  <path d="M8 10 C 5 28, 11 46, 8 62 C 5 78, 11 94, 8 104" stroke="#FFF2D1" strokeOpacity="0.34" strokeWidth="0.7" strokeLinecap="round" />
+                </svg>
+
+                <div data-testid="login-brand-text-stack" className="flex min-w-0 flex-col items-start text-left">
+                  <h1 className="font-editorial alora-brand-wordmark flex flex-col items-start uppercase text-[#F5EFE6]" style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}>
+                    <span data-testid="login-brand-wordmark-primary" className="alora-brand-wordmark block whitespace-nowrap text-[1.5rem] font-semibold leading-[0.9] tracking-[0.18em] sm:text-[1.75rem] lg:text-[1.875rem]" style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}>
+                      {primaryBrandLine}
+                    </span>
+                    {secondaryBrandLine && (
+                      <span data-testid="login-brand-wordmark-secondary" className="alora-brand-wordmark mt-1 block whitespace-nowrap text-[0.875rem] font-medium leading-[1.05] tracking-[0.33em] sm:text-[1.05rem] sm:tracking-[0.35em] lg:text-[1.125rem]" style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY }}>
+                        {secondaryBrandLine}
+                      </span>
+                    )}
+                  </h1>
+                  <p data-testid="login-brand-subtitle" className="mt-1.5 block whitespace-nowrap font-sans text-[0.6875rem] font-medium leading-[1.2] tracking-[0.04em] text-[#E6DEC8] sm:mt-2 sm:text-xs sm:tracking-[0.06em]">
                     Inventory &amp; Production System
                   </p>
-                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium text-alora-linen lg:mt-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-alora-gold-light" />
-                    <span>Manajemen Produksi Garmen</span>
-                  </div>
                 </div>
               </div>
 
-              <h1
-                className="font-editorial alora-brand-wordmark mt-3 text-[1.75rem] font-semibold uppercase leading-[1.12] tracking-[0.12em] text-white sm:text-[2rem] lg:mt-5"
-                style={{ fontFamily: BRAND_WORDMARK_FONT_FAMILY, letterSpacing: '0.12em' }}
-              >
-                {companySettings.companyName}
-              </h1>
-
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2.5 text-xs text-alora-linen lg:mt-4 lg:pt-3.5">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-alora-gold/20 pt-2.5 text-xs text-alora-linen lg:mt-4 lg:pt-3.5">
                 <span>{companySettings.address}</span>
                 <span className="inline-flex items-center gap-1.5 tabular-nums text-alora-gold-light">
                   <Phone className="h-3.5 w-3.5" />
@@ -156,7 +154,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Right Live Production Login Panel */}
-        <div className="flex flex-col justify-center bg-white p-5 sm:p-10 lg:col-span-7">
+        <div className="flex flex-col justify-center bg-white p-4 sm:p-10 lg:col-span-7">
           <div className="mx-auto w-full max-w-md">
             <div className="border-b border-alora-border pb-4">
               <div className="alora-type-overline">
@@ -186,7 +184,7 @@ export const LoginPage: React.FC = () => {
                   Username atau Email Kerja
                 </label>
                 <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
+                  <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071] sm:left-3.5" />
                   <input
                     id="alora-login-email"
                     name="username"
@@ -197,7 +195,10 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="cth: gudang atau nama@aloragarment.id"
                     autoComplete="username"
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-3.5 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-3 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:pr-3.5 sm:placeholder:text-sm"
                   />
                 </div>
               </div>
@@ -210,7 +211,7 @@ export const LoginPage: React.FC = () => {
                   PIN / Kata Sandi
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071] sm:left-3.5" />
                   <input
                     id="alora-login-pin"
                     name="pinCode"
@@ -220,7 +221,7 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setPinOrPassword(e.target.value)}
                     placeholder="Masukkan PIN atau kata sandi"
                     autoComplete="current-password"
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-10 pr-12 py-2.5 text-sm text-[#14171A] transition-colors focus:border-alora-navy focus:bg-white focus:outline-none"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-12 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:placeholder:text-sm"
                   />
                   <button
                     type="button"

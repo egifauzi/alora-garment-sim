@@ -1,7 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { SPLASH_EXIT_DURATION_MS } from './splashTransitionConfig';
+import { BOWED_SILK_EXIT_DURATION_MS, isBowedSilkEffect } from './splashTransitionConfig';
 
-export type AtelierTemplateEffect = 'bowed_silk' | 'velvet_luma' | 'header_seam';
+export type AtelierTemplateEffect =
+  | 'bowed_silk'
+  | 'bowed_silk_logo'
+  | 'velvet_luma'
+  | 'header_seam';
 
 export interface SplashAtelierTemplateStageProps {
   effect: AtelierTemplateEffect;
@@ -29,17 +33,17 @@ function cubicCoord(t: number, p1: number, p2: number): number {
   return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t;
 }
 
-function easeSilkCubic(x: number): number {
+export function easeSilkCubic(x: number): number {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
   let lo = 0;
   let hi = 1;
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 16; i += 1) {
     const mid = (lo + hi) * 0.5;
-    if (cubicCoord(mid, 0.76, 0.24) < x) lo = mid;
+    if (cubicCoord(mid, 0.45, 0.16) < x) lo = mid;
     else hi = mid;
   }
-  return cubicCoord((lo + hi) * 0.5, 0, 1);
+  return cubicCoord((lo + hi) * 0.5, 0.02, 1);
 }
 
 const BowedSilkExitSvg: React.FC = () => {
@@ -54,11 +58,11 @@ const BowedSilkExitSvg: React.FC = () => {
 
     const step = (now: number) => {
       if (startTime === null) startTime = now;
-      const raw = Math.min(1, Math.max(0, (now - startTime) / SPLASH_EXIT_DURATION_MS));
+      const raw = Math.min(1, Math.max(0, (now - startTime) / BOWED_SILK_EXIT_DURATION_MS));
       const p = easeSilkCubic(raw);
       const edgeY = 1000 * (1 - p);
-      const bow = Math.sin(Math.PI * p) * 300;
-      const ctrlY = Math.min(1000, edgeY + bow);
+      const bow = Math.sin(Math.pow(p, 0.85) * Math.PI) * 260 * (1 - 0.15 * p);
+      const ctrlY = Math.min(996, edgeY + bow);
       const ey = edgeY.toFixed(2);
       const cy = ctrlY.toFixed(2);
       const fillD = `M 0 0 L 1000 0 L 1000 ${ey} Q 500 ${cy} 0 ${ey} Z`;
@@ -125,12 +129,12 @@ export const SplashAtelierTemplateStage: React.FC<SplashAtelierTemplateStageProp
   safeTopH,
   topCap,
 }) => {
-  if (effect === 'bowed_silk') {
+  if (isBowedSilkEffect(effect)) {
     return (
       <div
         aria-hidden="true"
         data-testid="alora-exit-stage"
-        data-splash-transition-effect="bowed_silk"
+        data-splash-transition-effect={effect}
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         {topCap}

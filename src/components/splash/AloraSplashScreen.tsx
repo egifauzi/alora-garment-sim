@@ -8,8 +8,11 @@ import { SPLASH_CHOREOGRAPHY_STYLES } from './splashStyles';
 import {
   DEFAULT_SPLASH_DURATION_MS, LOTTIE_PLAYBACK_SPEED, REDUCED_MOTION_EXIT_DURATION_MS,
   REDUCED_MOTION_SPLASH_DURATION_MS, SETTLED_FRAME, SPLASH_EXIT_DURATION_MS,
-  SPLASH_LOCKUP_TIMING, computeAnchoredEmblemFlight, measureTopBarNavyHeight,
-  useSplashTransitionEffect, type AnchoredEmblemFlight, type EmblemHandoffRect, type SplashTransitionEffect,
+  SPLASH_LOCKUP_TIMING, computeAnchoredEmblemFlight, getEmblemTargetSelector,
+  getSplashExitDurationMs, getSplashExitEasing, getTextStackTargetSelector,
+  measureTopBarNavyHeight, shouldFlyEmblemForContext, useSplashTransitionEffect,
+  type AnchoredEmblemFlight, type EmblemHandoffRect, type SplashDestinationContext,
+  type SplashTransitionEffect,
 } from './splashTransitionConfig';
 
 export {
@@ -32,6 +35,7 @@ export interface AloraSplashScreenProps {
   oncePerSession?: boolean;
   replayTrigger?: number;
   transitionEffect?: SplashTransitionEffect;
+  destinationContext?: SplashDestinationContext;
   onComplete?: () => void;
 }
 
@@ -54,12 +58,23 @@ function resetMainArrivalStyles(): void {
   for (const prop of ['transform', 'opacity', 'transition', 'will-change']) mainEl.style.removeProperty(prop);
 }
 
+function resolveDestinationContext(explicit?: SplashDestinationContext): SplashDestinationContext {
+  if (explicit) return explicit;
+  if (typeof document !== 'undefined') {
+    const hasLogin = Boolean(document.querySelector('[data-testid="login-brand-emblem"]'));
+    const hasTopbar = Boolean(document.querySelector('[data-testid="topbar-brand-emblem"]'));
+    if (hasLogin && !hasTopbar) return 'login';
+  }
+  return 'app';
+}
+
 export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   subtitle = 'Inventory & Production System',
   durationMs = DEFAULT_SPLASH_DURATION_MS,
   oncePerSession = false,
   replayTrigger = 0,
   transitionEffect,
+  destinationContext,
   onComplete,
 }) => {
   const storedEffect = useSplashTransitionEffect();
@@ -87,6 +102,8 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   const targetEmblemRef = useRef<HTMLElement | null>(null);
   const activeEffectRef = useRef<SplashTransitionEffect>(activeEffect);
   activeEffectRef.current = activeEffect;
+  const destinationContextRef = useRef<SplashDestinationContext | undefined>(destinationContext);
+  destinationContextRef.current = destinationContext;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const timersRef = useRef<{ exit: number | null; hide: number | null; skip: number | null }>({ exit: null, hide: null, skip: null });
@@ -99,10 +116,8 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   }, []);
 
   const restoreTargetEmblem = useCallback(() => {
-    emblemAnimRef.current?.cancel();
-    emblemAnimRef.current = null;
-    topbarTextAnimRef.current?.cancel();
-    topbarTextAnimRef.current = null;
+    emblemAnimRef.current?.cancel(); emblemAnimRef.current = null;
+    topbarTextAnimRef.current?.cancel(); topbarTextAnimRef.current = null;
     if (emblemWrapRef.current) {
       for (const p of ['animation', 'transform', 'transform-origin']) emblemWrapRef.current.style.removeProperty(p);
     }
@@ -115,54 +130,47 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   const settleEmblem = useCallback(() => {
     if (settledRef.current) return;
-    settledRef.current = true;
-    stopAtSettledFrame(lottieRef.current);
-    setEmblemSettled(true);
+    settledRef.current = true; stopAtSettledFrame(lottieRef.current); setEmblemSettled(true);
   }, []);
 
   const triggerExit = useCallback(() => {
-    const exitDurationMs = reducedMotion ? REDUCED_MOTION_EXIT_DURATION_MS : SPLASH_EXIT_DURATION_MS;
-    setTopBarNavyH(measureTopBarNavyHeight());
+    const currentEffect = activeEffectRef.current;
+    const exitDurationMs = getSplashExitDurationMs(currentEffect, reducedMotion);
+    const resolvedContext = resolveDestinationContext(destinationContextRef.current);
+    setTopBarNavyH(resolvedContext === 'login' ? 0 : measureTopBarNavyHeight());
     setExiting(true);
     if (reducedMotion || typeof document === 'undefined') return;
 
-    const currentEffect = activeEffectRef.current;
-    if (currentEffect === 'navy_morph_logo' || currentEffect === 'atelier_symphony') {
-      const targetLogoEl = document.querySelector<HTMLElement>('[data-testid="topbar-brand-emblem"]');
+    if (shouldFlyEmblemForContext(currentEffect, resolvedContext)) {
+      if (resolvedContext === 'login') {
+        const loginCard = document.querySelector<HTMLElement>('[data-testid="login-surface-card"]');
+        if (loginCard) { loginCard.style.animation = 'none'; loginCard.style.transform = 'none'; }
+      }
+      const targetLogoEl = document.querySelector<HTMLElement>(getEmblemTargetSelector(resolvedContext));
       const emblemEl = emblemWrapRef.current;
       const toRect = targetLogoEl?.getBoundingClientRect();
       if (targetLogoEl && emblemEl && toRect && toRect.width > 0 && typeof emblemEl.animate === 'function') {
         const visualRect = emblemEl.getBoundingClientRect();
-        restoreTargetEmblem();
-        settleEmblem();
-        emblemEl.style.animation = 'none';
-        emblemEl.style.transform = 'none';
-        emblemEl.style.transformOrigin = 'top left';
-        const baseRect = emblemEl.getBoundingClientRect();
-        const flight = computeAnchoredEmblemFlight(visualRect, baseRect, toRect);
+        restoreTargetEmblem(); settleEmblem();
+        emblemEl.style.animation = 'none'; emblemEl.style.transform = 'none'; emblemEl.style.transformOrigin = 'top left';
+        const flight = computeAnchoredEmblemFlight(visualRect, emblemEl.getBoundingClientRect(), toRect);
         if (flight) {
-          targetLogoEl.style.opacity = '0';
-          targetEmblemRef.current = targetLogoEl;
+          targetLogoEl.style.opacity = '0'; targetEmblemRef.current = targetLogoEl;
           const anim = emblemEl.animate(
             [{ transform: flight.fromTransform }, { transform: flight.toTransform }],
-            { duration: exitDurationMs, easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fill: 'forwards' }
+            { duration: exitDurationMs, easing: getSplashExitEasing(currentEffect), fill: 'forwards' }
           );
           const restoreOpacity = () => {
-            if (targetEmblemRef.current === targetLogoEl) {
-              targetLogoEl.style.removeProperty('opacity');
-              targetEmblemRef.current = null;
-            }
+            if (targetEmblemRef.current === targetLogoEl) { targetLogoEl.style.removeProperty('opacity'); targetEmblemRef.current = null; }
           };
-          anim.onfinish = restoreOpacity;
-          anim.oncancel = restoreOpacity;
-          emblemAnimRef.current = anim;
-          setEmblemHandoffActive(true);
+          anim.onfinish = restoreOpacity; anim.oncancel = restoreOpacity;
+          emblemAnimRef.current = anim; setEmblemHandoffActive(true);
         } else {
           for (const p of ['animation', 'transform', 'transform-origin']) emblemEl.style.removeProperty(p);
         }
       }
       if (currentEffect === 'atelier_symphony') {
-        const textStackEl = document.querySelector<HTMLElement>('[data-testid="topbar-brand-text-stack"]');
+        const textStackEl = document.querySelector<HTMLElement>(getTextStackTargetSelector(resolvedContext));
         if (textStackEl && typeof textStackEl.animate === 'function') {
           topbarTextAnimRef.current?.cancel();
           const textAnim = textStackEl.animate(
@@ -194,10 +202,8 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   const finishSplash = useCallback(() => {
     if (completedRef.current) return;
-    completedRef.current = true;
-    exitingRef.current = false;
-    clearMainArrivalSettle();
-    restoreTargetEmblem();
+    completedRef.current = true; exitingRef.current = false;
+    clearMainArrivalSettle(); restoreTargetEmblem();
     if (typeof window !== 'undefined' && oncePerSession) window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
     setVisible(false); setExiting(false); onCompleteRef.current?.();
   }, [oncePerSession, clearMainArrivalSettle, restoreTargetEmblem]);
@@ -242,9 +248,9 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
   }, [visible, replayTrigger, subtitle]);
 
   useEffect(() => {
-    if (!visible || timersRef.current.skip !== null || completedRef.current) return;
+    if (!visible || exitingRef.current || timersRef.current.skip !== null || completedRef.current) return;
     const effectiveDurationMs = reducedMotion ? Math.min(durationMs, REDUCED_MOTION_SPLASH_DURATION_MS) : durationMs;
-    const exitDelay = reducedMotion ? REDUCED_MOTION_EXIT_DURATION_MS : SPLASH_EXIT_DURATION_MS;
+    const exitDelay = getSplashExitDurationMs(activeEffectRef.current, reducedMotion);
     timersRef.current.exit = window.setTimeout(() => {
       timersRef.current.exit = null;
       if (exitingRef.current || completedRef.current) return;
@@ -252,7 +258,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     }, effectiveDurationMs);
     timersRef.current.hide = window.setTimeout(() => { timersRef.current.hide = null; finishSplash(); }, effectiveDurationMs + exitDelay);
     return () => clearTimers(false);
-  }, [visible, durationMs, reducedMotion, clearTimers, triggerExit, finishSplash]);
+  }, [visible, durationMs, reducedMotion, activeEffect, clearTimers, triggerExit, finishSplash]);
 
   const lottieSubscriptions = useMemo(() => ({
     ready: () => { if (reducedMotion) settleEmblem(); },
@@ -264,7 +270,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     if (exitingRef.current || completedRef.current) return;
     exitingRef.current = true; clearTimers(false); triggerExit();
     if (timersRef.current.skip !== null) window.clearTimeout(timersRef.current.skip);
-    timersRef.current.skip = window.setTimeout(() => { timersRef.current.skip = null; finishSplash(); }, reducedMotion ? REDUCED_MOTION_EXIT_DURATION_MS : SPLASH_EXIT_DURATION_MS);
+    timersRef.current.skip = window.setTimeout(() => { timersRef.current.skip = null; finishSplash(); }, getSplashExitDurationMs(activeEffectRef.current, reducedMotion));
   }, [reducedMotion, clearTimers, triggerExit, finishSplash]);
 
   useEffect(() => {
@@ -334,11 +340,11 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
         </div>
 
         <div data-testid="alora-splash-loader" role="status" aria-live="polite" className={`alora-splash-loader-enter mt-9 flex flex-col items-center sm:mt-11 ${handoffFadeClass}`.trim()}>
-          <svg viewBox="0 0 220 18" fill="none" aria-hidden="true" className="h-3.5 w-44 overflow-hidden sm:w-56">
+          <svg viewBox="0 0 216 18" fill="none" aria-hidden="true" className="h-3.5 w-44 overflow-hidden sm:w-56">
             <defs>
-              <linearGradient id="aloraSplashLoaderGold" x1="0" y1="0" x2="220" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#7A5326" /><stop offset="28%" stopColor="#B5895A" /><stop offset="52%" stopColor="#FFF2D1" />
-                <stop offset="76%" stopColor="#D4AF7A" /><stop offset="100%" stopColor="#7A5326" />
+              <linearGradient id="aloraSplashLoaderGold" x1="0" y1="0" x2="72" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="repeat">
+                <stop offset="0%" stopColor="#8A6136" /><stop offset="26%" stopColor="#D4AF7A" /><stop offset="50%" stopColor="#FFF2D1" />
+                <stop offset="74%" stopColor="#D4AF7A" /><stop offset="100%" stopColor="#8A6136" />
               </linearGradient>
               <linearGradient id="aloraSplashLoaderGuide" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#7A5326" stopOpacity="0" /><stop offset="20%" stopColor="#B5895A" stopOpacity="0.34" />
@@ -347,12 +353,15 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
               <linearGradient id="aloraSplashLoaderFade" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="black" /><stop offset="18%" stopColor="white" /><stop offset="82%" stopColor="white" /><stop offset="100%" stopColor="black" />
               </linearGradient>
-              <mask id="aloraSplashLoaderMask"><rect x="0" y="0" width="220" height="18" fill="url(#aloraSplashLoaderFade)" /></mask>
+              <mask id="aloraSplashLoaderMask"><rect x="0" y="0" width="216" height="18" fill="url(#aloraSplashLoaderFade)" /></mask>
             </defs>
-            <path d="M4 9 Q 22 3, 40 9 T 76 9 T 112 9 T 148 9 T 184 9 T 216 9" stroke="url(#aloraSplashLoaderGuide)" strokeWidth="1.1" strokeLinecap="round" />
+            <path d="M 0 9 Q 18 3, 36 9 T 72 9 T 108 9 T 144 9 T 180 9 T 216 9" stroke="url(#aloraSplashLoaderGuide)" strokeWidth="1.1" strokeLinecap="round" />
             <g mask="url(#aloraSplashLoaderMask)">
               <g className="alora-splash-thread-flow">
-                <path d="M-72 9 Q -54 3, -36 9 T 0 9 T 36 9 T 72 9 T 108 9 T 144 9 T 180 9 T 216 9 T 252 9 T 288 9 T 324 9" stroke="url(#aloraSplashLoaderGold)" strokeWidth="2.1" strokeLinecap="round" />
+                <g className="alora-splash-thread-breath">
+                  <path d="M -72 9 Q -54 3, -36 9 T 0 9 T 36 9 T 72 9 T 108 9 T 144 9 T 180 9 T 216 9 T 252 9 T 288 9" stroke="url(#aloraSplashLoaderGold)" strokeWidth="2.05" strokeLinecap="round" />
+                  <path d="M -72 9 Q -54 3, -36 9 T 0 9 T 36 9 T 72 9 T 108 9 T 144 9 T 180 9 T 216 9 T 252 9 T 288 9" stroke="#FFF2D1" strokeOpacity="0.34" strokeWidth="0.7" strokeLinecap="round" />
+                </g>
               </g>
             </g>
           </svg>

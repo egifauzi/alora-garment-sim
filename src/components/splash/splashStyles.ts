@@ -23,8 +23,12 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes aloraSplashThreadFlow {
-  from { transform: translate3d(-72px, 0, 0); }
-  to { transform: translate3d(0, 0, 0); }
+  from { transform: translate(-72px, 0); }
+  to { transform: translate(0, 0); }
+}
+@keyframes aloraSplashThreadBreath {
+  from { transform: scaleY(0.88); }
+  to { transform: scaleY(1.1); }
 }
 @keyframes aloraSplashTapHintEnter {
   from { opacity: 0; }
@@ -116,7 +120,12 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
 }
 .alora-splash-thread-flow {
   will-change: transform;
-  animation: aloraSplashThreadFlow 1650ms linear infinite;
+  animation: aloraSplashThreadFlow 1800ms linear infinite;
+}
+.alora-splash-thread-breath {
+  transform-origin: 108px 9px;
+  will-change: transform;
+  animation: aloraSplashThreadBreath 1350ms cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 .alora-splash-tap-hint-enter {
   will-change: opacity;
@@ -162,7 +171,8 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
 .alora-splash-reduced .alora-splash-line-garment,
 .alora-splash-reduced .alora-splash-line-subtitle,
 .alora-splash-reduced .alora-splash-loader-enter,
-.alora-splash-reduced .alora-splash-thread-flow {
+.alora-splash-reduced .alora-splash-thread-flow,
+.alora-splash-reduced .alora-splash-thread-breath {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
@@ -188,7 +198,8 @@ export const SPLASH_CHOREOGRAPHY_STYLES = `
   .alora-splash-line-garment,
   .alora-splash-line-subtitle,
   .alora-splash-loader-enter,
-  .alora-splash-thread-flow {
+  .alora-splash-thread-flow,
+  .alora-splash-thread-breath {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

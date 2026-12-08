@@ -8,12 +8,17 @@ import {
   computeAnchoredEmblemFlight,
 } from '../../components/splash/AloraSplashScreen';
 import { SplashExitStage } from '../../components/splash/SplashExitStage';
+import { easeSilkCubic } from '../../components/splash/splashAtelierTemplates';
 import { SPLASH_CHOREOGRAPHY_STYLES } from '../../components/splash/splashStyles';
 import {
+  BOWED_SILK_EXIT_DURATION_MS, BOWED_SILK_EXIT_EASING,
   DEFAULT_SPLASH_TRANSITION_EFFECT, SPLASH_TRANSITION_OPTIONS,
-  SPLASH_TRANSITION_STORAGE_KEY, getSplashTransitionEffect,
-  isSplashTransitionEffect, setSplashTransitionEffect,
-  subscribeSplashTransitionEffect, type SplashTransitionEffect,
+  SPLASH_TRANSITION_STORAGE_KEY, STANDARD_EXIT_EASING,
+  getEmblemTargetSelector, getSplashExitDurationMs, getSplashExitEasing,
+  getSplashTransitionEffect, getTextStackTargetSelector,
+  isBowedSilkEffect, isSplashTransitionEffect, setSplashTransitionEffect,
+  shouldFlyEmblemForContext, subscribeSplashTransitionEffect,
+  type SplashTransitionEffect,
 } from '../../components/splash/splashTransitionConfig';
 import { createInitialAloraState } from '../../data/seedIndex';
 import { DevFloatingPanel } from '../../features/auth/DevFloatingPanel';
@@ -68,15 +73,15 @@ function renderDevPanelWithSession(isDevSession: boolean, defaultOpen = true): s
   );
 }
 
-const ALL_8_EFFECTS: readonly SplashTransitionEffect[] = [
-  'navy_morph', 'navy_morph_logo', 'atelier_symphony', 'bowed_silk',
+const ALL_9_EFFECTS: readonly SplashTransitionEffect[] = [
+  'navy_morph', 'navy_morph_logo', 'atelier_symphony', 'bowed_silk', 'bowed_silk_logo',
   'velvet_luma', 'header_seam', 'liquid', 'fabric',
 ];
 const REMOVED_6_EFFECTS = [
   'atelier_pleats', 'golden_loom', 'couture_arch', 'bias_cut', 'gentle_zoom', 'thread_seam',
 ] as const;
 
-describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX & 8 Curated Templates', () => {
+describe('Splash Choreography (5.95s), Context-Aware Handoff, Bowed Silk 1150ms & 9 Curated Templates', () => {
   const originalWindow = globalThis.window;
 
   afterEach(() => {
@@ -133,18 +138,27 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
     expect(splashSrc).toContain('onClick={handleSkip}');
   });
 
-  it('2. locks navy_morph default, exact 8 curated templates, and renders Top Bar cap + LoginPage fallback cleanly', () => {
+  it('2. locks navy_morph default, exact 9 curated templates, bowed_silk 1150ms timing & Top Bar cap', () => {
     expect(DEFAULT_SPLASH_TRANSITION_EFFECT).toBe('navy_morph');
     expect(getSplashTransitionEffect()).toBe('navy_morph');
-    expect(SPLASH_TRANSITION_OPTIONS.map((o) => o.id)).toEqual(ALL_8_EFFECTS);
+    expect(SPLASH_TRANSITION_OPTIONS.map((o) => o.id)).toEqual(ALL_9_EFFECTS);
     expect(SPLASH_TRANSITION_OPTIONS.filter((o) => o.isDefault).map((o) => o.id)).toEqual(['navy_morph']);
+    expect(BOWED_SILK_EXIT_DURATION_MS).toBe(1150);
+    expect(BOWED_SILK_EXIT_EASING).toBe('cubic-bezier(0.45, 0.02, 0.16, 1)');
+    expect(STANDARD_EXIT_EASING).toBe('cubic-bezier(0.76, 0, 0.24, 1)');
 
     for (const removed of REMOVED_6_EFFECTS) expect(isSplashTransitionEffect(removed)).toBe(false);
 
     const defaultHtml = renderToStaticMarkup(React.createElement(AloraSplashScreen));
     expect(defaultHtml).toContain('data-splash-transition-effect="navy_morph"');
 
-    for (const effect of ALL_8_EFFECTS) {
+    for (const effect of ALL_9_EFFECTS) {
+      const bowed = effect === 'bowed_silk' || effect === 'bowed_silk_logo';
+      expect(isBowedSilkEffect(effect)).toBe(bowed);
+      expect(getSplashExitDurationMs(effect, false)).toBe(bowed ? 1150 : 700);
+      expect(getSplashExitDurationMs(effect, true)).toBe(220);
+      expect(getSplashExitEasing(effect)).toBe(bowed ? BOWED_SILK_EXIT_EASING : STANDARD_EXIT_EASING);
+
       const splashHtml = renderToStaticMarkup(React.createElement(AloraSplashScreen, { transitionEffect: effect }));
       expect(splashHtml).toContain(`data-splash-transition-effect="${effect}"`);
 
@@ -155,6 +169,8 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
       expect(stageExitingHtml).toContain('data-testid="alora-exit-topbar-cap"');
       expect(stageExitingHtml).toContain('height:62px');
       expect(stageExitingHtml).toContain('alora-exit-topcap-active');
+      if (bowed) expect(stageExitingHtml).toContain('animation-duration:1150ms');
+      else expect(stageExitingHtml).not.toContain('animation-duration:1150ms');
 
       const loginFallbackHtml = renderToStaticMarkup(
         React.createElement(SplashExitStage, { effect, exiting: true, reducedMotion: false, topBarNavyH: 0 })
@@ -169,12 +185,22 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
       expect(html).toContain('alora-exit-navy-morph-active border-b-2 border-alora-gold/70');
     }
 
-    const bowedHtml = renderToStaticMarkup(
-      React.createElement(SplashExitStage, { effect: 'bowed_silk', exiting: true, reducedMotion: false, topBarNavyH: 62 })
-    );
-    expect(bowedHtml).toContain('data-testid="alora-exit-bowed-silk-svg"');
-    expect(bowedHtml).toContain('data-testid="alora-exit-bowed-silk-stroke"');
-    expect(bowedHtml).toContain('stroke-width="1.5"');
+    for (const bowedEffect of ['bowed_silk', 'bowed_silk_logo'] as const) {
+      const bowedHtml = renderToStaticMarkup(
+        React.createElement(SplashExitStage, { effect: bowedEffect, exiting: true, reducedMotion: false, topBarNavyH: 62 })
+      );
+      expect(bowedHtml).toContain(`data-splash-transition-effect="${bowedEffect}"`);
+      expect(bowedHtml).toContain('data-testid="alora-exit-bowed-silk-svg"');
+      expect(bowedHtml).toContain('data-testid="alora-exit-bowed-silk-stroke"');
+      expect(bowedHtml).toContain('stroke-width="1.5"');
+    }
+    expect(easeSilkCubic(0)).toBe(0);
+    expect(easeSilkCubic(1)).toBe(1);
+    const tMid = 0.5;
+    const xAtHalf = 3 * 0.25 * 0.5 * 0.45 + 3 * 0.5 * 0.25 * 0.16 + 0.125;
+    const yAtHalf = 3 * 0.25 * 0.5 * 0.02 + 3 * 0.5 * 0.25 * 1 + 0.125;
+    expect(easeSilkCubic(xAtHalf)).toBeCloseTo(yAtHalf, 4);
+    expect(easeSilkCubic(tMid)).toBeGreaterThan(0.5);
 
     const velvetHtml = renderToStaticMarkup(
       React.createElement(SplashExitStage, { effect: 'velvet_luma', exiting: true, reducedMotion: false, topBarNavyH: 62 })
@@ -205,8 +231,8 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
     expect(fabricHtml).toContain('#13294B');
   });
 
-  it('3. guarantees opaque solid #0B1D3A pre-exit (alora-exit-solid-navy, zero inline background shorthand) on all 8 templates', () => {
-    for (const effect of ALL_8_EFFECTS) {
+  it('3. guarantees opaque solid #0B1D3A pre-exit on all 9 templates and context-aware emblem/text selectors', () => {
+    for (const effect of ALL_9_EFFECTS) {
       for (const topBarNavyH of [0, 62]) {
         const preExitHtml = renderToStaticMarkup(
           React.createElement(SplashExitStage, { effect, exiting: false, reducedMotion: false, topBarNavyH })
@@ -219,6 +245,26 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
         for (const tag of navyTags) expect(tag).not.toMatch(/style="[^"]*background\s*:/i);
         expect(preExitHtml).toContain('radial-gradient(');
       }
+    }
+
+    expect(getEmblemTargetSelector('login')).toBe('[data-testid="login-brand-emblem"]');
+    expect(getEmblemTargetSelector('app')).toBe('[data-testid="topbar-brand-emblem"]');
+    expect(getTextStackTargetSelector('login')).toBe('[data-testid="login-brand-text-stack"]');
+    expect(getTextStackTargetSelector('app')).toBe('[data-testid="topbar-brand-text-stack"]');
+
+    const expectedLoginFly: Record<SplashTransitionEffect, boolean> = {
+      navy_morph: true, navy_morph_logo: true, atelier_symphony: true,
+      bowed_silk: false, bowed_silk_logo: true, velvet_luma: false,
+      header_seam: false, liquid: false, fabric: false,
+    };
+    const expectedAppFly: Record<SplashTransitionEffect, boolean> = {
+      navy_morph: false, navy_morph_logo: true, atelier_symphony: true,
+      bowed_silk: false, bowed_silk_logo: true, velvet_luma: false,
+      header_seam: false, liquid: false, fabric: false,
+    };
+    for (const effect of ALL_9_EFFECTS) {
+      expect(shouldFlyEmblemForContext(effect, 'login'), `login:${effect}`).toBe(expectedLoginFly[effect]);
+      expect(shouldFlyEmblemForContext(effect, 'app'), `app:${effect}`).toBe(expectedAppFly[effect]);
     }
   });
 
@@ -256,15 +302,15 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
     expect(computeAnchoredEmblemFlight({ ...baseRect, left: Number.NaN }, baseRect, toRect)).toBeNull();
   });
 
-  it('5. sanitizes all 6 removed templates to navy_morph and renders 8 templates in DEV-only 2-column selector', () => {
+  it('5. sanitizes all 6 removed templates to navy_morph and renders 9 templates in DEV-only 2-column selector', () => {
     const fakeSession = createFakeStorage();
     Object.defineProperty(globalThis, 'window', { value: { sessionStorage: fakeSession }, configurable: true, writable: true });
     let notifications = 0;
     const unsubscribe = subscribeSplashTransitionEffect(() => { notifications += 1; });
 
-    setSplashTransitionEffect('atelier_symphony');
-    expect(getSplashTransitionEffect()).toBe('atelier_symphony');
-    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('atelier_symphony');
+    setSplashTransitionEffect('bowed_silk_logo');
+    expect(getSplashTransitionEffect()).toBe('bowed_silk_logo');
+    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('bowed_silk_logo');
     expect(notifications).toBe(1);
 
     for (const removed of REMOVED_6_EFFECTS) {
@@ -280,14 +326,14 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
     expect(devHtml).toContain('grid-cols-2');
     expect(devHtml).toContain('Morph ke Top Bar (Default)');
     expect(devHtml).toContain('Dipilih');
-    expect((devHtml.match(/data-effect-option="/g) ?? []).length).toBe(8);
+    expect((devHtml.match(/data-effect-option="/g) ?? []).length).toBe(9);
     for (const option of SPLASH_TRANSITION_OPTIONS) expect(devHtml).toContain(`data-effect-option="${option.id}"`);
     for (const removed of REMOVED_6_EFFECTS) expect(devHtml).not.toContain(`data-effect-option="${removed}"`);
     expect(renderDevPanelWithSession(false, true)).toBe('');
   });
 
-  it('6. degrades all 8 effects cleanly under reduced motion and enforces file-size & typography guards', async () => {
-    for (const effect of ALL_8_EFFECTS) {
+  it('6. degrades all 9 effects under reduced motion and enforces file-size, 6-digit hex stopColor & typography guards', async () => {
+    for (const effect of ALL_9_EFFECTS) {
       const reducedStageHtml = renderToStaticMarkup(
         React.createElement(SplashExitStage, { effect, exiting: true, reducedMotion: true, topBarNavyH: 62 })
       );
@@ -301,11 +347,12 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
     }
 
     const { fs, path, srcRoot } = await resolveSrcRoot();
-    const ownedSpecs: ReadonlyArray<{ rel: string; maxLines: number; allowEditorial: boolean }> = [
-      { rel: 'components/splash/splashTransitionConfig.ts', maxLines: 185, allowEditorial: false },
-      { rel: 'components/splash/SplashExitStage.tsx', maxLines: 260, allowEditorial: false },
-      { rel: 'components/splash/splashAtelierTemplates.tsx', maxLines: 275, allowEditorial: false },
-      { rel: 'components/splash/AloraSplashScreen.tsx', maxLines: 395, allowEditorial: true },
+    const ownedSpecs: ReadonlyArray<{ rel: string; maxLines: number; allowEditorial: boolean; checkHexStops?: boolean }> = [
+      { rel: 'App.tsx', maxLines: 75, allowEditorial: false },
+      { rel: 'components/splash/splashTransitionConfig.ts', maxLines: 215, allowEditorial: false },
+      { rel: 'components/splash/SplashExitStage.tsx', maxLines: 220, allowEditorial: false, checkHexStops: true },
+      { rel: 'components/splash/splashAtelierTemplates.tsx', maxLines: 310, allowEditorial: false, checkHexStops: true },
+      { rel: 'components/splash/AloraSplashScreen.tsx', maxLines: 390, allowEditorial: true, checkHexStops: true },
       { rel: 'components/splash/splashStyles.ts', maxLines: 245, allowEditorial: false },
       { rel: 'components/splash/splashExitKeyframes.ts', maxLines: 150, allowEditorial: false },
       { rel: 'features/auth/DevFloatingPanel.tsx', maxLines: 290, allowEditorial: false },
@@ -322,6 +369,13 @@ describe('Splash Choreography (5.95s), Anchored Mid-Skip FLIP, Tap-Anywhere UX &
         expect(content, `${spec.rel} must not use font-extrabold`).not.toMatch(/\bfont-extrabold\b/);
         expect(content, `${spec.rel} must not add font-mono`).not.toMatch(/\bfont-mono\b/);
         if (!spec.allowEditorial) expect(content, `${spec.rel} must not use font-editorial`).not.toMatch(/\bfont-editorial\b/);
+      }
+      if (spec.checkHexStops) {
+        const stopHexes = [...content.matchAll(/stopColor="(#[0-9A-Za-z]+)"/g)].map((m) => m[1]);
+        expect(stopHexes.length, `${spec.rel} should declare hex stopColor values`).toBeGreaterThan(0);
+        for (const hex of stopHexes) {
+          expect(hex, `${spec.rel} stopColor "${hex}" must be exact 6-digit hex`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+        }
       }
     }
   });

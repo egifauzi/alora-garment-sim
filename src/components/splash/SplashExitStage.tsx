@@ -4,7 +4,11 @@ import {
   SolidNavyPreExitSurface,
   SplashAtelierTemplateStage,
 } from './splashAtelierTemplates';
-import type { SplashTransitionEffect } from './splashTransitionConfig';
+import {
+  BOWED_SILK_EXIT_DURATION_MS,
+  isBowedSilkEffect,
+  type SplashTransitionEffect,
+} from './splashTransitionConfig';
 
 export interface SplashExitStageProps {
   effect: SplashTransitionEffect;
@@ -73,7 +77,13 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
   const topCap = safeTopH > 0 ? (
     <div
       data-testid="alora-exit-topbar-cap"
-      style={{ height: `${safeTopH}px` }}
+      style={{
+        height: `${safeTopH}px`,
+        animationDuration:
+          exiting && !reducedMotion && isBowedSilkEffect(effect)
+            ? `${BOWED_SILK_EXIT_DURATION_MS}ms`
+            : undefined,
+      }}
       className={`pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-alora-gold/30 bg-alora-navy ${
         exiting && !reducedMotion ? 'alora-exit-topcap-active' : ''
       }`}
@@ -93,7 +103,7 @@ export const SplashExitStage: React.FC<SplashExitStageProps> = ({
     );
   }
 
-  if (effect === 'bowed_silk' || effect === 'velvet_luma' || effect === 'header_seam') {
+  if (isBowedSilkEffect(effect) || effect === 'velvet_luma' || effect === 'header_seam') {
     return (
       <SplashAtelierTemplateStage
         effect={effect}

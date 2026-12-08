@@ -5,10 +5,13 @@ export type SplashTransitionEffect =
   | 'navy_morph_logo'
   | 'atelier_symphony'
   | 'bowed_silk'
+  | 'bowed_silk_logo'
   | 'velvet_luma'
   | 'header_seam'
   | 'liquid'
   | 'fabric';
+
+export type SplashDestinationContext = 'app' | 'login';
 
 export interface SplashTransitionOption {
   readonly id: SplashTransitionEffect;
@@ -21,6 +24,9 @@ export const SETTLED_FRAME = 122;
 export const LOTTIE_PLAYBACK_SPEED = 1.1;
 export const DEFAULT_SPLASH_DURATION_MS = 5250;
 export const SPLASH_EXIT_DURATION_MS = 700;
+export const BOWED_SILK_EXIT_DURATION_MS = 1150;
+export const BOWED_SILK_EXIT_EASING = 'cubic-bezier(0.45, 0.02, 0.16, 1)';
+export const STANDARD_EXIT_EASING = 'cubic-bezier(0.76, 0, 0.24, 1)';
 export const REDUCED_MOTION_SPLASH_DURATION_MS = 1400;
 export const REDUCED_MOTION_EXIT_DURATION_MS = 220;
 
@@ -41,6 +47,7 @@ export const SPLASH_TRANSITION_OPTIONS: readonly SplashTransitionOption[] = [
   { id: 'navy_morph_logo', label: 'Morph + Logo Menyatu', description: 'Bidang navy mengerut sambil emblem menyatu mulus ke Top Bar' },
   { id: 'atelier_symphony', label: 'Simfoni Header Atelier', description: 'Morph navy, emblem menyatu ke Top Bar & tipografi header terbangun' },
   { id: 'bowed_silk', label: 'Busur Sutra ke Header', description: 'Selubung sutra navy melengkung anggun ke Top Bar bertepi emas' },
+  { id: 'bowed_silk_logo', label: 'Busur Sutra + Logo', description: 'Selubung sutra melengkung ke header sambil emblem menyatu mulus' },
   { id: 'velvet_luma', label: 'Kabut Beludru Luma', description: 'Disolusi luma beludru lembut dari tengah dengan aura emas hangat' },
   { id: 'header_seam', label: 'Kunci Jahitan Top Bar', description: 'Jahitan emas menyegel Top Bar lalu bidang navy meluncur turun' },
   { id: 'liquid', label: 'Sutra Cair / Liquid', description: 'Bukaan cair organik berbingkai emas dari emblem' },
@@ -53,6 +60,46 @@ const VALID_EFFECTS = new Set<SplashTransitionEffect>(
 
 export function isSplashTransitionEffect(value: unknown): value is SplashTransitionEffect {
   return typeof value === 'string' && VALID_EFFECTS.has(value as SplashTransitionEffect);
+}
+
+export function isBowedSilkEffect(
+  effect: SplashTransitionEffect
+): effect is 'bowed_silk' | 'bowed_silk_logo' {
+  return effect === 'bowed_silk' || effect === 'bowed_silk_logo';
+}
+
+export function getSplashExitDurationMs(
+  effect: SplashTransitionEffect,
+  reducedMotion: boolean
+): number {
+  if (reducedMotion) return REDUCED_MOTION_EXIT_DURATION_MS;
+  return isBowedSilkEffect(effect) ? BOWED_SILK_EXIT_DURATION_MS : SPLASH_EXIT_DURATION_MS;
+}
+
+export function getSplashExitEasing(effect: SplashTransitionEffect): string {
+  return isBowedSilkEffect(effect) ? BOWED_SILK_EXIT_EASING : STANDARD_EXIT_EASING;
+}
+
+export function shouldFlyEmblemForContext(
+  effect: SplashTransitionEffect,
+  destination: SplashDestinationContext
+): boolean {
+  if (effect === 'navy_morph_logo' || effect === 'bowed_silk_logo' || effect === 'atelier_symphony') {
+    return true;
+  }
+  return effect === 'navy_morph' && destination === 'login';
+}
+
+export function getEmblemTargetSelector(destination: SplashDestinationContext): string {
+  return destination === 'login'
+    ? '[data-testid="login-brand-emblem"]'
+    : '[data-testid="topbar-brand-emblem"]';
+}
+
+export function getTextStackTargetSelector(destination: SplashDestinationContext): string {
+  return destination === 'login'
+    ? '[data-testid="login-brand-text-stack"]'
+    : '[data-testid="topbar-brand-text-stack"]';
 }
 
 let cachedEffect: SplashTransitionEffect | null = null;

@@ -107,7 +107,7 @@ describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & A
     expect(navHtml).not.toContain('scale-[0.92]');
   });
 
-  it('2. renders Cinzel wordmark on LoginPage brand heading while preserving font-editorial guard', async () => {
+  it('2. renders Splash-twin Cinzel lockup, single-language subtitle, 6-digit SVG stops & 375px placeholder guards on LoginPage', async () => {
     const { fs, path, srcRoot } = await resolveSrcRoot();
     const loginSrc = fs.readFileSync(path.join(srcRoot, 'features/auth/LoginPage.tsx'), 'utf8');
 
@@ -115,6 +115,26 @@ describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & A
     expect(loginSrc).toContain('alora-brand-wordmark');
     expect(loginSrc).toContain('font-editorial');
     expect(loginSrc).not.toMatch(/text-\[[^\]]*px\]/);
+    expect(loginSrc).not.toMatch(/\bfont-extrabold\b/);
+    expect(loginSrc).not.toMatch(/\bfont-mono\b/);
+    expect(loginSrc).not.toContain('Manajemen Produksi Garmen');
+
+    // 375px placeholder fix & desktop >=640px parity invariants
+    expect(loginSrc).toContain('p-4 sm:p-10');
+    expect(loginSrc).toContain('pl-9 pr-3');
+    expect(loginSrc).toContain('placeholder:text-xs');
+    expect(loginSrc).toContain('sm:placeholder:text-sm');
+    expect(loginSrc).toContain('placeholder="cth: gudang atau nama@aloragarment.id"');
+    expect(loginSrc).toContain('autoCorrect="off"');
+
+    // Every SVG stopColor in LoginPage must be an exact 6-digit hex (including #FFF2D1, never 5-digit #FF2D1)
+    const stopColors = [...loginSrc.matchAll(/stopColor="([^"]+)"/g)].map((m) => m[1]);
+    expect(stopColors.length).toBeGreaterThanOrEqual(5);
+    for (const color of stopColors) {
+      expect(color, `invalid stopColor ${color}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    }
+    expect(stopColors).toContain('#FFF2D1');
+    expect(loginSrc).not.toContain('#FF2D1');
 
     const seed = createInitialAloraState();
     const mem = new Map<string, string>([['alora_garment_sim_v1', JSON.stringify(seed)]]);
@@ -142,13 +162,41 @@ describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & A
       React.createElement(AloraStoreProvider, null, React.createElement(LoginPage)),
     );
 
+    expect(loginHtml).toContain('data-testid="login-surface-card"');
+    expect(loginHtml).toContain('data-testid="login-brand-lockup"');
+    expect(loginHtml).toContain('data-testid="login-brand-emblem"');
+    expect(loginHtml).toContain('data-testid="login-brand-wavy-divider"');
+    expect(loginHtml).toContain('data-testid="login-brand-text-stack"');
+    expect(loginHtml).toContain('data-testid="login-brand-wordmark-primary"');
+    expect(loginHtml).toContain('data-testid="login-brand-wordmark-secondary"');
+    expect(loginHtml).toContain('data-testid="login-brand-subtitle"');
+    expect(loginHtml).toContain('id="aloraLoginDividerGold"');
+
+    const subtitleMatches = loginHtml.match(/Inventory &amp; Production System/g) ?? [];
+    expect(subtitleMatches).toHaveLength(1);
+    expect(loginHtml).not.toContain('Manajemen Produksi Garmen');
+
     const h1Match = loginHtml.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/);
     expect(h1Match).not.toBeNull();
     expect(h1Match![0]).toContain('alora-brand-wordmark');
     expect(h1Match![0]).toContain('font-editorial');
     expect(h1Match![0]).toContain('--font-brand-wordmark');
     expect(h1Match![0]).toContain('Cinzel');
-    expect(h1Match![0]).toContain(seed.companySettings.companyName);
+    const [firstWord, ...restWords] = seed.companySettings.companyName.trim().split(/\s+/);
+    expect(h1Match![0]).toContain(`>${firstWord}</span>`);
+    expect(h1Match![0]).toContain(`>${restWords.join(' ')}</span>`);
+
+    // Single-word companyName omits secondary wordmark line cleanly
+    const singleWordSeed = {
+      ...seed,
+      companySettings: { ...seed.companySettings, companyName: 'Alora' },
+    };
+    mem.set('alora_garment_sim_v1', JSON.stringify(singleWordSeed));
+    const singleWordHtml = renderToStaticMarkup(
+      React.createElement(AloraStoreProvider, null, React.createElement(LoginPage)),
+    );
+    expect(singleWordHtml).toContain('data-testid="login-brand-wordmark-primary"');
+    expect(singleWordHtml).not.toContain('data-testid="login-brand-wordmark-secondary"');
   });
 
   it('3. unifies both ALORA and GARMENT spans in AloraLogo showWordmark mode with Cinzel without altering emblem SVG', () => {

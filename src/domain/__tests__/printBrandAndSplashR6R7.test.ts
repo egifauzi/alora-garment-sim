@@ -284,6 +284,8 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(appSrc).not.toContain('alora_splash_seen_v1');
     expect(appSrc).not.toContain('sessionStorage');
     expect(appSrc).toContain('oncePerSession={false}');
+    expect(appSrc).toContain('destinationContext="login"');
+    expect(appSrc).toContain('destinationContext="app"');
 
     expect(SETTLED_FRAME).toBe(122);
     expect(DEFAULT_SPLASH_DURATION_MS).toBe(5250);
@@ -309,7 +311,9 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('800ms cubic-bezier(0.16, 1, 0.3, 1) 2680ms both');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('950ms cubic-bezier(0.42, 0, 0.58, 1) 3180ms 1 forwards');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('600ms cubic-bezier(0.16, 1, 0.3, 1) 750ms both');
-    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('aloraSplashThreadFlow');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('aloraSplashThreadFlow 1800ms linear infinite');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('aloraSplashThreadBreath 1350ms cubic-bezier(0.45, 0, 0.55, 1) infinite alternate');
+    expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('translate(-72px, 0)');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('transition-duration: 220ms;');
     expect(SPLASH_CHOREOGRAPHY_STYLES).toContain('@media (prefers-reduced-motion: reduce)');
     expect(SPLASH_CHOREOGRAPHY_STYLES).not.toContain('letter-spacing:');
@@ -327,6 +331,10 @@ describe('R6 Global Print Brand Wordmark & R7 Splash Screen Choreography', () =>
     expect(splashHtml).toContain('data-testid="alora-splash-tap-hint"');
     expect(splashHtml).toContain('alora-splash-emblem-shift');
     expect(splashHtml).toContain('alora-splash-thread-flow');
+    expect(splashHtml).toContain('alora-splash-thread-breath');
+    expect(splashHtml).toContain('viewBox="0 0 216 18"');
+    expect(splashHtml).toContain('spreadMethod="repeat"');
+    expect(splashHtml).toContain('stop-color="#FFF2D1"');
     expect(splashHtml).toContain('>ALORA<');
     expect(splashHtml).toContain('>GARMENT<');
     expect(splashHtml).toContain('Inventory &amp; Production System');

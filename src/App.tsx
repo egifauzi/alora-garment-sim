@@ -13,16 +13,16 @@ const AuthenticatedRouter: React.FC = () => {
   const { currentUser, activeTab, datasetEpoch, companySettings, splashReplayCount } =
     useAloraStore();
 
-  const splashOverlay = (
-    <Suspense fallback={<div className="fixed inset-0 z-[100] bg-alora-navy" />}>
-      <AloraSplashScreen oncePerSession={false} replayTrigger={splashReplayCount} />
-    </Suspense>
-  );
-
   if (!currentUser) {
     return (
       <>
-        {splashOverlay}
+        <Suspense fallback={<div className="fixed inset-0 z-[100] bg-alora-navy" />}>
+          <AloraSplashScreen
+            oncePerSession={false}
+            replayTrigger={splashReplayCount}
+            destinationContext="login"
+          />
+        </Suspense>
         <LoginPage />
       </>
     );
@@ -41,7 +41,13 @@ const AuthenticatedRouter: React.FC = () => {
 
   return (
     <>
-      {splashOverlay}
+      <Suspense fallback={<div className="fixed inset-0 z-[100] bg-alora-navy" />}>
+        <AloraSplashScreen
+          oncePerSession={false}
+          replayTrigger={splashReplayCount}
+          destinationContext="app"
+        />
+      </Suspense>
       <AppShell>
         <ActivePage key={`${safeTab}-${datasetEpoch}`} />
       </AppShell>
