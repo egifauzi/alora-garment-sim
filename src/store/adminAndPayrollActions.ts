@@ -88,7 +88,7 @@ export function applyAdminAndPayrollHelpers(
       op.patch.gradeBNonFaultReductionPct,
       op.patch.gradeBButtonReductionPct,
     ];
-    if (pctChecks.some((v) => v !== undefined && (!Number.isFinite(v) || v < 0 || v > 100))) {
+    if (pctChecks.some((v) => v !== undefined && (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100))) {
       return {
         ok: false,
         message: 'Persentase penyesuaian Grade B harus antara 0% sampai 100%.',

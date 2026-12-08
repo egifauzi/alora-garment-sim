@@ -6,6 +6,7 @@ import {
   computePieceRateBaseRp,
   resolveWorkerEffectiveAdjustmentRp,
 } from '../../domain/payrollEngine';
+import { formatPayrollGradeBReasonNote } from '../../domain/qcGradeBHelper';
 import {
   GRADE_B_REASON_LABELS,
   type CompanySettings,
@@ -277,6 +278,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                         const rowBaseRp = computePieceRateBaseRp(r);
                         const effectiveRowAdjRp = computeEffectiveRowAdjustmentRp(r);
                         const adjPrefix = r.adjustmentRp > 0 ? '+ Koreksi' : '- Potongan';
+                        const displayGradeBNote = formatPayrollGradeBReasonNote(r);
                         const gradeBReasonLabel =
                           r.gradeAttributed === 'B'
                             ? r.gradeBReason
@@ -305,7 +307,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                             {gradeBReasonLabel && (
                               <div className="pl-2 text-xs text-slate-700">
                                 Alasan Grade B: {gradeBReasonLabel}
-                                {r.gradeBReasonNote ? ` — ${r.gradeBReasonNote}` : ''}
+                                {displayGradeBNote ? ` — ${displayGradeBNote}` : ''}
                               </div>
                             )}
                             {r.adjustmentRp !== 0 && (

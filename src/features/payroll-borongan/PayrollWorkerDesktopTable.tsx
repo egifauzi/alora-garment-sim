@@ -5,6 +5,9 @@ import { computePieceRateGrossRp } from '../../domain/payrollEngine';
 import {
   buildPayrollGradeBBenchmarkHint,
   buildPayrollZeroAdjustmentCaption,
+  formatPayrollGradeBReasonNote,
+  isTailorFaultAdjusted,
+  isTailorFaultPendingAdjustment,
 } from '../../domain/qcGradeBHelper';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import {
@@ -21,7 +24,6 @@ import {
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import {
   applyPayrollPresetChip,
-  isTailorFaultGradeBRow,
   PAYROLL_PRESET_CHIPS,
   type PayrollRowDraft,
 } from './WorkerMobileLedgerCards';
@@ -103,7 +105,9 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
           const motif = sm ? motifMap.get(sm.motifId) : undefined;
           const isEditing = draft?.rowId === row.id;
           const isPaid = row.status === 'paid';
-          const tailorFault = isTailorFaultGradeBRow(row);
+          const tailorFaultPending = isTailorFaultPendingAdjustment(row);
+          const tailorFaultCorrected = isTailorFaultAdjusted(row);
+          const displayGradeBNote = formatPayrollGradeBReasonNote(row);
           const gradeBReasonLabel =
             row.gradeAttributed === 'B' && row.gradeBReason
               ? GRADE_B_REASON_LABELS[row.gradeBReason]
@@ -123,16 +127,17 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
           return (
             <tr
               key={row.id}
-              data-tailor-fault-highlight={tailorFault ? 'true' : undefined}
+              data-tailor-fault-highlight={tailorFaultPending ? 'true' : undefined}
+              data-tailor-fault-adjusted={tailorFaultCorrected ? 'true' : undefined}
               className={`transition-colors duration-150 ${
-                tailorFault
+                tailorFaultPending
                   ? 'bg-alora-warning-soft/75 hover:bg-alora-warning-soft'
                   : 'hover:bg-alora-linen'
               }`}
             >
               <td
                 className={`whitespace-nowrap px-3.5 py-2.5 align-top text-xs tabular-nums text-[#334155] ${
-                  tailorFault ? 'border-l-4 border-l-alora-danger' : ''
+                  tailorFaultPending ? 'border-l-4 border-l-alora-danger' : ''
                 }`}
               >
                 {formatDateWib(row.earnedAt)}
@@ -165,7 +170,7 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                 <div className="text-xs text-[#334155]">
                   Grade {row.gradeAttributed}
                 </div>
-                {tailorFault ? (
+                {tailorFaultPending ? (
                   <div className="mt-1">
                     <span
                       data-tailor-fault-highlight="true"
@@ -173,16 +178,30 @@ export const PayrollWorkerDesktopTable: React.FC<PayrollWorkerDesktopTableProps>
                     >
                       Perlu penyesuaian — kesalahan penjahit
                     </span>
-                    {row.gradeBReasonNote && (
+                    {displayGradeBNote && (
                       <div className="mt-0.5 text-xs text-alora-danger-ink">
-                        {row.gradeBReasonNote}
+                        {displayGradeBNote}
+                      </div>
+                    )}
+                  </div>
+                ) : tailorFaultCorrected ? (
+                  <div className="mt-1">
+                    <span
+                      data-tailor-fault-adjusted="true"
+                      className="inline-flex items-center rounded-md border border-alora-success-border bg-alora-success-badge px-2 py-0.5 text-xs font-semibold text-alora-success-ink"
+                    >
+                      Sudah dikoreksi — kesalahan penjahit
+                    </span>
+                    {displayGradeBNote && (
+                      <div className="mt-0.5 text-xs text-[#334155]">
+                        {displayGradeBNote}
                       </div>
                     )}
                   </div>
                 ) : gradeBReasonLabel ? (
                   <div className="mt-0.5 text-xs text-[#334155]">
                     Alasan Grade B: {gradeBReasonLabel}
-                    {row.gradeBReasonNote ? ` — ${row.gradeBReasonNote}` : ''}
+                    {displayGradeBNote ? ` — ${displayGradeBNote}` : ''}
                   </div>
                 ) : row.gradeAttributed === 'B' ? (
                   <div className="mt-0.5 text-xs text-[#526071]">

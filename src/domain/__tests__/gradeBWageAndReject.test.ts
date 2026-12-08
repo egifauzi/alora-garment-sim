@@ -241,11 +241,17 @@ describe('Package 3 & 4.5 — Grade B Reason, Payroll Highlight, Reject Reminder
       ];
     };
 
-    for (const html of renderBoth([faultRow])) {
+    const pendingFaultRow: PieceRateLedgerRow = { ...faultRow, adjustmentRp: 0, grossPayRp: 5 * faultRow.unitRateRp };
+    for (const html of renderBoth([pendingFaultRow])) {
       expect(html).toContain('data-tailor-fault-highlight="true"');
       expect(html).toContain('Perlu penyesuaian — kesalahan penjahit');
       expect(html).toContain('bg-alora-warning-soft');
       expect(html).toContain('border-l-alora-danger');
+    }
+    for (const html of renderBoth([faultRow])) {
+      expect(html).toContain('data-tailor-fault-adjusted="true"');
+      expect(html).toContain('Sudah dikoreksi — kesalahan penjahit');
+      expect(html).not.toContain('Perlu penyesuaian');
     }
     for (const html of renderBoth([habisRow])) {
       expect(html).not.toContain('data-tailor-fault-highlight="true"');

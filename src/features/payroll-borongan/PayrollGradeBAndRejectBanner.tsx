@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Save, SlidersHorizontal } from 'lucide-react';
-import { EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { parseGradeBPercentInput, validateGradeBRuleDrafts, type GradeBRuleFieldKey } from '../../domain/qcGradeBHelper';
 import type {
   ActionResult, CompanySettings, FabricMotif, MasterModel, PieceRateLedgerRow,
   ProductionSpk, QcInspection, SewingAssignment, SpkMotifItem, Worker,
@@ -38,24 +39,75 @@ export function getUncompensatedRejectQcs(qcInspections: readonly QcInspection[]
   return qcInspections.filter((q) => (q.rejectTailorPcs ?? 0) > 0 && !q.rejectCompensatedLedgerRowId);
 }
 
+const GRADE_B_FIELD_IDS: Record<GradeBRuleFieldKey, string> = {
+  tailorFault: 'payroll-gradeb-tailor-fault',
+  nonFault: 'payroll-gradeb-non-fault',
+  button: 'payroll-gradeb-button',
+};
+
+interface GradeBPercentFieldProps {
+  id: string; name: string; ariaLabel: string; value: string; savedFallback: number;
+  invalid: boolean; disabled: boolean; onChange: (raw: string) => void;
+  onBlur: () => void; onStepCommit: (next: number) => void;
+}
+
+const STEPPER_BTN_CLS =
+  'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen text-base font-bold tabular-nums text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45';
+
+const GradeBPercentField: React.FC<GradeBPercentFieldProps> = ({
+  id, name, ariaLabel, value, savedFallback, invalid, disabled, onChange, onBlur, onStepCommit,
+}) => {
+  const parsedNow = parseGradeBPercentInput(value);
+  const stepBy = (delta: 1 | -1) => {
+    if (disabled) return;
+    onStepCommit(Math.min(100, Math.max(0, Math.round(((parsedNow ?? savedFallback) + delta) * 100) / 100)));
+  };
+  return (
+    <div className="flex items-stretch gap-1.5">
+      <button type="button" onClick={() => stepBy(-1)} disabled={disabled || (parsedNow !== null && parsedNow <= 0)} aria-label={`Kurangi ${ariaLabel}`} className={STEPPER_BTN_CLS}>−</button>
+      <input
+        id={id} name={name} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
+        role="spinbutton" aria-label={ariaLabel} aria-invalid={invalid || undefined}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={parsedNow ?? undefined}
+        value={value} disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp') { e.preventDefault(); stepBy(1); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); stepBy(-1); }
+        }}
+        onWheel={(e) => { if (document.activeElement === e.currentTarget) e.currentTarget.blur(); }}
+        className={`min-h-11 w-full min-w-0 flex-1 rounded-xl border bg-white px-3 py-2 text-center text-xs font-bold tabular-nums text-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${
+          invalid ? 'border-alora-danger focus:border-alora-danger' : 'border-alora-border-strong focus:border-alora-navy'
+        }`}
+      />
+      <button type="button" onClick={() => stepBy(1)} disabled={disabled || (parsedNow !== null && parsedNow >= 100)} aria-label={`Tambah ${ariaLabel}`} className={STEPPER_BTN_CLS}>+</button>
+    </div>
+  );
+};
+
 export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBannerProps> = ({
   companySettings, qcInspections, sewingAssignments, workers, spks, spkMotifs,
   models, fabricMotifs, pieceRateLedger, canEditGradeBRules,
   onSaveGradeBRules, onStartRejectDeduction, onFeedback,
 }) => {
-  const [tailorFaultPct, setTailorFaultPct] = useState(companySettings.gradeBTailorFaultReductionPct ?? 20);
-  const [nonFaultPct, setNonFaultPct] = useState(companySettings.gradeBNonFaultReductionPct ?? 0);
-  const [buttonPct, setButtonPct] = useState(companySettings.gradeBButtonReductionPct ?? 10);
+  const savedTailor = companySettings.gradeBTailorFaultReductionPct ?? 20;
+  const savedNonFault = companySettings.gradeBNonFaultReductionPct ?? 0;
+  const savedButton = companySettings.gradeBButtonReductionPct ?? 10;
+
+  const [tailorDraft, setTailorDraft] = useState(() => String(savedTailor));
+  const [nonFaultDraft, setNonFaultDraft] = useState(() => String(savedNonFault));
+  const [buttonDraft, setButtonDraft] = useState(() => String(savedButton));
+  const [invalidKeys, setInvalidKeys] = useState<GradeBRuleFieldKey[]>([]);
+  const [ruleError, setRuleError] = useState<string | null>(null);
 
   useEffect(() => {
-    setTailorFaultPct(companySettings.gradeBTailorFaultReductionPct ?? 20);
-    setNonFaultPct(companySettings.gradeBNonFaultReductionPct ?? 0);
-    setButtonPct(companySettings.gradeBButtonReductionPct ?? 10);
-  }, [
-    companySettings.gradeBTailorFaultReductionPct,
-    companySettings.gradeBNonFaultReductionPct,
-    companySettings.gradeBButtonReductionPct,
-  ]);
+    setTailorDraft(String(savedTailor));
+    setNonFaultDraft(String(savedNonFault));
+    setButtonDraft(String(savedButton));
+    setInvalidKeys([]);
+    setRuleError(null);
+  }, [savedTailor, savedNonFault, savedButton]);
 
   const uncompensatedRejects = useMemo(() => getUncompensatedRejectQcs(qcInspections), [qcInspections]);
   const saMap = useMemo(() => new Map(sewingAssignments.map((s) => [s.id, s])), [sewingAssignments]);
@@ -65,15 +117,43 @@ export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBanner
   const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
 
+  const clearFieldError = (key: GradeBRuleFieldKey) => {
+    setRuleError(null);
+    setInvalidKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : prev));
+  };
+
+  const handleFieldBlur = (key: GradeBRuleFieldKey, raw: string, setDraft: (v: string) => void) => {
+    const parsed = parseGradeBPercentInput(raw);
+    if (parsed !== null) {
+      setDraft(String(parsed));
+      setInvalidKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : prev));
+    } else {
+      setInvalidKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
+    }
+  };
+
   const handleSaveRules = (e: React.FormEvent) => {
     e.preventDefault();
-    onFeedback(
-      onSaveGradeBRules({
-        gradeBTailorFaultReductionPct: tailorFaultPct,
-        gradeBNonFaultReductionPct: nonFaultPct,
-        gradeBButtonReductionPct: buttonPct,
-      })
-    );
+    const check = validateGradeBRuleDrafts({
+      tailorFault: tailorDraft,
+      nonFault: nonFaultDraft,
+      button: buttonDraft,
+    });
+    if (!check.ok) {
+      setInvalidKeys(check.invalidKeys);
+      setRuleError(check.message);
+      if (typeof document !== 'undefined' && check.invalidKeys[0]) {
+        document.getElementById(GRADE_B_FIELD_IDS[check.invalidKeys[0]])?.focus();
+      }
+      onFeedback({ ok: false, message: check.message });
+      return;
+    }
+    setInvalidKeys([]);
+    setRuleError(null);
+    setTailorDraft(String(check.values.gradeBTailorFaultReductionPct));
+    setNonFaultDraft(String(check.values.gradeBNonFaultReductionPct));
+    setButtonDraft(String(check.values.gradeBButtonReductionPct));
+    onFeedback(onSaveGradeBRules(check.values));
   };
 
   return (
@@ -184,18 +264,25 @@ export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBanner
           )}
         </div>
 
+        {ruleError && (
+          <div role="alert" data-testid="gradeb-rules-error" className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-danger" aria-hidden="true" />
+            <span>{ruleError}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3">
             <label htmlFor="payroll-gradeb-tailor-fault" className="mb-1 block text-xs font-semibold text-[#14171A]">% Pengurangan Kesalahan Penjahit</label>
-            <NumericInput id="payroll-gradeb-tailor-fault" name="gradeBTailorFaultReductionPct" value={tailorFaultPct} onChange={setTailorFaultPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Kesalahan Penjahit" inputClassName="rounded-xl text-xs font-bold" />
+            <GradeBPercentField id="payroll-gradeb-tailor-fault" name="gradeBTailorFaultReductionPct" ariaLabel="Persentase Pengurangan Grade B Kesalahan Penjahit" value={tailorDraft} savedFallback={savedTailor} invalid={invalidKeys.includes('tailorFault')} disabled={!canEditGradeBRules} onChange={(raw) => { setTailorDraft(raw); clearFieldError('tailorFault'); }} onBlur={() => handleFieldBlur('tailorFault', tailorDraft, setTailorDraft)} onStepCommit={(next) => { setTailorDraft(String(next)); clearFieldError('tailorFault'); }} />
           </div>
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3">
             <label htmlFor="payroll-gradeb-non-fault" className="mb-1 block text-xs font-semibold text-[#14171A]">% Grade B Habis Bahan / Non-Penjahit</label>
-            <NumericInput id="payroll-gradeb-non-fault" name="gradeBNonFaultReductionPct" value={nonFaultPct} onChange={setNonFaultPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Non-Penjahit" inputClassName="rounded-xl text-xs font-bold" />
+            <GradeBPercentField id="payroll-gradeb-non-fault" name="gradeBNonFaultReductionPct" ariaLabel="Persentase Pengurangan Grade B Non-Penjahit" value={nonFaultDraft} savedFallback={savedNonFault} invalid={invalidKeys.includes('nonFault')} disabled={!canEditGradeBRules} onChange={(raw) => { setNonFaultDraft(raw); clearFieldError('nonFault'); }} onBlur={() => handleFieldBlur('nonFault', nonFaultDraft, setNonFaultDraft)} onStepCommit={(next) => { setNonFaultDraft(String(next)); clearFieldError('nonFault'); }} />
           </div>
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3">
             <label htmlFor="payroll-gradeb-button" className="mb-1 block text-xs font-semibold text-[#14171A]">% Grade B Operator Kancing</label>
-            <NumericInput id="payroll-gradeb-button" name="gradeBButtonReductionPct" value={buttonPct} onChange={setButtonPct} min={0} max={100} showStepper disabled={!canEditGradeBRules} ariaLabel="Persentase Pengurangan Grade B Operator Kancing" inputClassName="rounded-xl text-xs font-bold" />
+            <GradeBPercentField id="payroll-gradeb-button" name="gradeBButtonReductionPct" ariaLabel="Persentase Pengurangan Grade B Operator Kancing" value={buttonDraft} savedFallback={savedButton} invalid={invalidKeys.includes('button')} disabled={!canEditGradeBRules} onChange={(raw) => { setButtonDraft(raw); clearFieldError('button'); }} onBlur={() => handleFieldBlur('button', buttonDraft, setButtonDraft)} onStepCommit={(next) => { setButtonDraft(String(next)); clearFieldError('button'); }} />
           </div>
         </div>
       </form>

@@ -241,11 +241,85 @@ export function buildPayrollGradeBBenchmarkHint(
     : `Alasan: ${reasonText} • Patokan op. kancing ${btnStr} | Patokan kesalahan penjahit ${tailorStr} | Non-penjahit ${nonFaultStr}`;
 }
 
+export type GradeBRuleFieldKey = 'tailorFault' | 'nonFault' | 'button';
+
+const GRADE_B_RULE_FIELD_LABELS: Record<GradeBRuleFieldKey, string> = {
+  tailorFault: '% Pengurangan Kesalahan Penjahit',
+  nonFault: '% Grade B Habis Bahan / Non-Penjahit',
+  button: '% Grade B Operator Kancing',
+};
+
+export function parseGradeBPercentInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+(?:[.,]\d+)?$/.test(trimmed)) return null;
+  const parsed = Number(trimmed.replace(',', '.'));
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) return null;
+  return Math.round(parsed * 100) / 100;
+}
+
+export function validateGradeBRuleDrafts(drafts: {
+  tailorFault: string;
+  nonFault: string;
+  button: string;
+}) {
+  const keys: readonly GradeBRuleFieldKey[] = ['tailorFault', 'nonFault', 'button'];
+  const parsedMap: Partial<Record<GradeBRuleFieldKey, number>> = {};
+  const invalidKeys: GradeBRuleFieldKey[] = [];
+  for (const key of keys) {
+    const val = parseGradeBPercentInput(drafts[key]);
+    if (val === null) invalidKeys.push(key);
+    else parsedMap[key] = val;
+  }
+  if (invalidKeys.length > 0) {
+    const invalidLabels = invalidKeys.map((k) => GRADE_B_RULE_FIELD_LABELS[k]);
+    return {
+      ok: false as const,
+      invalidKeys,
+      message: `Persentase tidak valid pada ${invalidLabels.join(', ')}. Masukkan angka 0 sampai 100 (tanpa huruf); aturan sebelumnya tetap dipertahankan.`,
+    };
+  }
+  return {
+    ok: true as const,
+    invalidKeys: [] as GradeBRuleFieldKey[],
+    values: {
+      gradeBTailorFaultReductionPct: parsedMap.tailorFault!,
+      gradeBNonFaultReductionPct: parsedMap.nonFault!,
+      gradeBButtonReductionPct: parsedMap.button!,
+    },
+  };
+}
+
+function hasTailorFaultFlag(row: PieceRateLedgerRow): boolean {
+  if (row.gradeAttributed !== 'B') return false;
+  if (row.needsTailorFaultAdjustment === true) return true;
+  if (row.needsTailorFaultAdjustment === false) return false;
+  return row.roleCategory === 'sewing' && row.gradeBReason === 'kesalahan_penjahit';
+}
+
+export function isTailorFaultPendingAdjustment(row: PieceRateLedgerRow): boolean {
+  return hasTailorFaultFlag(row) && row.adjustmentRp === 0;
+}
+
+export function isTailorFaultAdjusted(row: PieceRateLedgerRow): boolean {
+  return hasTailorFaultFlag(row) && row.adjustmentRp !== 0;
+}
+
+export function formatPayrollGradeBReasonNote(
+  row: Pick<PieceRateLedgerRow, 'gradeAttributed' | 'adjustmentRp' | 'gradeBReasonNote'>,
+): string | undefined {
+  if (!row.gradeBReasonNote) return undefined;
+  if (row.gradeAttributed !== 'B' || row.adjustmentRp === 0) return row.gradeBReasonNote;
+  return row.gradeBReasonNote
+    .replace(/\(\s*belum dikoreksi potongan\s*\)/gi, '(sudah dikoreksi potongan)')
+    .replace(/\bbelum dikoreksi potongan\b/gi, 'sudah dikoreksi potongan')
+    .replace(/\(\s*belum dikoreksi\s*\)/gi, '(sudah dikoreksi)')
+    .replace(/\bbelum dikoreksi\b/gi, 'sudah dikoreksi')
+    .replace(/\(\s*perlu penyesuaian(?:\s+upah)?\s*\)/gi, '(sudah dikoreksi potongan)')
+    .replace(/\bperlu penyesuaian upah\b/gi, 'sudah dikoreksi potongan');
+}
+
 export function buildPayrollZeroAdjustmentCaption(row: PieceRateLedgerRow): string | null {
   if (row.gradeAttributed !== 'B' || row.adjustmentRp !== 0) return null;
-  const isTailorFault =
-    row.needsTailorFaultAdjustment === true ||
-    (row.needsTailorFaultAdjustment !== false && row.roleCategory === 'sewing' && row.gradeBReason === 'kesalahan_penjahit');
-  if (isTailorFault) return 'Belum ada potongan (Rp 0)';
+  if (hasTailorFaultFlag(row)) return 'Belum ada potongan (Rp 0)';
   return row.gradeBReason ? 'Tanpa potongan (0%)' : 'Belum ada koreksi (Rp 0)';
 }
