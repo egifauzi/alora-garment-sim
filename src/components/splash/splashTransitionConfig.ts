@@ -40,14 +40,14 @@ export const SPLASH_LOCKUP_TIMING = {
 } as const;
 
 export const SPLASH_TRANSITION_STORAGE_KEY = 'alora_dev_splash_effect';
-export const DEFAULT_SPLASH_TRANSITION_EFFECT: SplashTransitionEffect = 'navy_morph';
+export const DEFAULT_SPLASH_TRANSITION_EFFECT: SplashTransitionEffect = 'bowed_silk_logo';
 
 export const SPLASH_TRANSITION_OPTIONS: readonly SplashTransitionOption[] = [
-  { id: 'navy_morph', label: 'Morph ke Top Bar', description: 'Bidang navy mengerut mulus tepat ke Top Bar', isDefault: true },
+  { id: 'bowed_silk_logo', label: 'Busur Sutra + Logo', description: 'Selubung sutra melengkung ke header sambil emblem menyatu mulus', isDefault: true },
+  { id: 'bowed_silk', label: 'Busur Sutra ke Header', description: 'Selubung sutra navy melengkung anggun ke Top Bar bertepi emas' },
+  { id: 'navy_morph', label: 'Morph ke Top Bar', description: 'Bidang navy mengerut mulus tepat ke Top Bar' },
   { id: 'navy_morph_logo', label: 'Morph + Logo Menyatu', description: 'Bidang navy mengerut sambil emblem menyatu mulus ke Top Bar' },
   { id: 'atelier_symphony', label: 'Simfoni Header Atelier', description: 'Morph navy, emblem menyatu ke Top Bar & tipografi header terbangun' },
-  { id: 'bowed_silk', label: 'Busur Sutra ke Header', description: 'Selubung sutra navy melengkung anggun ke Top Bar bertepi emas' },
-  { id: 'bowed_silk_logo', label: 'Busur Sutra + Logo', description: 'Selubung sutra melengkung ke header sambil emblem menyatu mulus' },
   { id: 'velvet_luma', label: 'Kabut Beludru Luma', description: 'Disolusi luma beludru lembut dari tengah dengan aura emas hangat' },
   { id: 'header_seam', label: 'Kunci Jahitan Top Bar', description: 'Jahitan emas menyegel Top Bar lalu bidang navy meluncur turun' },
   { id: 'liquid', label: 'Sutra Cair / Liquid', description: 'Bukaan cair organik berbingkai emas dari emblem' },

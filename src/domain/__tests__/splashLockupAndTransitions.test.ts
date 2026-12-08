@@ -74,7 +74,7 @@ function renderDevPanelWithSession(isDevSession: boolean, defaultOpen = true): s
 }
 
 const ALL_9_EFFECTS: readonly SplashTransitionEffect[] = [
-  'navy_morph', 'navy_morph_logo', 'atelier_symphony', 'bowed_silk', 'bowed_silk_logo',
+  'bowed_silk_logo', 'bowed_silk', 'navy_morph', 'navy_morph_logo', 'atelier_symphony',
   'velvet_luma', 'header_seam', 'liquid', 'fabric',
 ];
 const REMOVED_6_EFFECTS = [
@@ -138,11 +138,11 @@ describe('Splash Choreography (5.95s), Context-Aware Handoff, Bowed Silk 1150ms 
     expect(splashSrc).toContain('onClick={handleSkip}');
   });
 
-  it('2. locks navy_morph default, exact 9 curated templates, bowed_silk 1150ms timing & Top Bar cap', () => {
-    expect(DEFAULT_SPLASH_TRANSITION_EFFECT).toBe('navy_morph');
-    expect(getSplashTransitionEffect()).toBe('navy_morph');
+  it('2. locks bowed_silk_logo default, exact 9 curated templates, bowed_silk 1150ms timing & Top Bar cap', () => {
+    expect(DEFAULT_SPLASH_TRANSITION_EFFECT).toBe('bowed_silk_logo');
+    expect(getSplashTransitionEffect()).toBe('bowed_silk_logo');
     expect(SPLASH_TRANSITION_OPTIONS.map((o) => o.id)).toEqual(ALL_9_EFFECTS);
-    expect(SPLASH_TRANSITION_OPTIONS.filter((o) => o.isDefault).map((o) => o.id)).toEqual(['navy_morph']);
+    expect(SPLASH_TRANSITION_OPTIONS.filter((o) => o.isDefault).map((o) => o.id)).toEqual(['bowed_silk_logo']);
     expect(BOWED_SILK_EXIT_DURATION_MS).toBe(1150);
     expect(BOWED_SILK_EXIT_EASING).toBe('cubic-bezier(0.45, 0.02, 0.16, 1)');
     expect(STANDARD_EXIT_EASING).toBe('cubic-bezier(0.76, 0, 0.24, 1)');
@@ -150,7 +150,7 @@ describe('Splash Choreography (5.95s), Context-Aware Handoff, Bowed Silk 1150ms 
     for (const removed of REMOVED_6_EFFECTS) expect(isSplashTransitionEffect(removed)).toBe(false);
 
     const defaultHtml = renderToStaticMarkup(React.createElement(AloraSplashScreen));
-    expect(defaultHtml).toContain('data-splash-transition-effect="navy_morph"');
+    expect(defaultHtml).toContain('data-splash-transition-effect="bowed_silk_logo"');
 
     for (const effect of ALL_9_EFFECTS) {
       const bowed = effect === 'bowed_silk' || effect === 'bowed_silk_logo';
@@ -302,29 +302,30 @@ describe('Splash Choreography (5.95s), Context-Aware Handoff, Bowed Silk 1150ms 
     expect(computeAnchoredEmblemFlight({ ...baseRect, left: Number.NaN }, baseRect, toRect)).toBeNull();
   });
 
-  it('5. sanitizes all 6 removed templates to navy_morph and renders 9 templates in DEV-only 2-column selector', () => {
+  it('5. sanitizes all 6 removed templates to bowed_silk_logo and renders 9 templates in DEV-only 2-column selector', () => {
     const fakeSession = createFakeStorage();
     Object.defineProperty(globalThis, 'window', { value: { sessionStorage: fakeSession }, configurable: true, writable: true });
     let notifications = 0;
     const unsubscribe = subscribeSplashTransitionEffect(() => { notifications += 1; });
 
-    setSplashTransitionEffect('bowed_silk_logo');
-    expect(getSplashTransitionEffect()).toBe('bowed_silk_logo');
-    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('bowed_silk_logo');
+    setSplashTransitionEffect('navy_morph');
+    expect(getSplashTransitionEffect()).toBe('navy_morph');
+    expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('navy_morph');
     expect(notifications).toBe(1);
 
     for (const removed of REMOVED_6_EFFECTS) {
       setSplashTransitionEffect(removed as unknown as SplashTransitionEffect);
-      expect(getSplashTransitionEffect()).toBe('navy_morph');
-      expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('navy_morph');
+      expect(getSplashTransitionEffect()).toBe('bowed_silk_logo');
+      expect(fakeSession.getItem(SPLASH_TRANSITION_STORAGE_KEY)).toBe('bowed_silk_logo');
     }
     unsubscribe();
 
     const devHtml = renderDevPanelWithSession(true, true);
     expect(devHtml).toContain('data-testid="dev-splash-effect-selector"');
-    expect(devHtml).toContain('data-active-effect="navy_morph"');
+    expect(devHtml).toContain('data-active-effect="bowed_silk_logo"');
     expect(devHtml).toContain('grid-cols-2');
-    expect(devHtml).toContain('Morph ke Top Bar (Default)');
+    expect(devHtml).toContain('Busur Sutra + Logo (Default)');
+    expect(devHtml).not.toContain('Morph ke Top Bar (Default)');
     expect(devHtml).toContain('Dipilih');
     expect((devHtml.match(/data-effect-option="/g) ?? []).length).toBe(9);
     for (const option of SPLASH_TRANSITION_OPTIONS) expect(devHtml).toContain(`data-effect-option="${option.id}"`);
