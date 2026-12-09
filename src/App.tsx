@@ -27,7 +27,7 @@ const AuthenticatedRouter: React.FC = () => {
           />
         </Suspense>
         {isCloudLedgerActive && (cloudStatus === 'offline_error' || cloudNotice) && (
-          <div className="no-print mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6">
+          <div className="no-print alora-shell-container pt-3">
             <CloudLedgerAlertBanner />
           </div>
         )}

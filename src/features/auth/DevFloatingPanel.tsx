@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { Cloud, Play, RefreshCw, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
-import {
-  SPLASH_TRANSITION_OPTIONS,
-  setSplashTransitionEffect,
-  useSplashTransitionEffect,
-} from '../../components/splash/splashTransitionConfig';
+import { SPLASH_TRANSITION_OPTIONS, setSplashTransitionEffect, useSplashTransitionEffect } from '../../components/splash/splashTransitionConfig';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
+import { DevViewportLayoutSection } from './DevViewportLayoutSection';
 
 const DEV_ROLES: UserRole[] = [
   'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
@@ -20,19 +17,10 @@ export interface DevFloatingPanelProps {
 
 export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen = false }) => {
   const {
-    isDevToolsEnabled,
-    isDevSession,
-    currentUser,
-    simulationPreset,
-    isCloudLedgerActive,
-    cloudVersion,
-    cloudResetEpoch,
-    devSwitchRole,
-    clearAllOperationalData,
-    loadSimulationDataset,
-    requestCloudDatasetReset,
-    reloadCloudLedger,
-    replaySplashScreen,
+    isDevToolsEnabled, isDevSession, currentUser, simulationPreset,
+    isCloudLedgerActive, cloudVersion, cloudResetEpoch,
+    devSwitchRole, clearAllOperationalData, loadSimulationDataset,
+    requestCloudDatasetReset, reloadCloudLedger, replaySplashScreen,
   } = useAloraStore();
 
   const [open, setOpen] = useState(defaultOpen);
@@ -42,12 +30,9 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
   if (!isDevToolsEnabled || !isDevSession) return null;
 
   const roleLabel = currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-';
-  const datasetLabel =
-    simulationPreset === 'ringkas'
-      ? 'Sedang (Ringkas)'
-      : simulationPreset === 'kaya'
-      ? 'Besar (Demo Kaya)'
-      : 'Kosong';
+  const datasetLabel = simulationPreset === 'ringkas'
+    ? 'Sedang (Ringkas)'
+    : simulationPreset === 'kaya' ? 'Besar (Demo Kaya)' : 'Kosong';
 
   return (
     <>
@@ -184,6 +169,8 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                   <span className="rounded-full border border-alora-danger-on-dark/40 px-2 py-0.5 text-xs">Kosong</span>
                 </button>
 
+                <DevViewportLayoutSection />
+
                 <div
                   data-testid="dev-splash-effect-selector"
                   data-active-effect={activeSplashEffect}
@@ -238,8 +225,8 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
           </div>
         </div>
       ) : (
-        <div className="alora-vt-dev no-print mt-auto w-full border-t border-alora-border bg-alora-linen px-3 py-2 sm:px-6">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
+        <div className="alora-vt-dev alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2">
+          <div className="alora-shell-container flex items-center justify-between gap-2">
             {isCloudLedgerActive ? (
               <span
                 data-cloud-ledger-live="true"

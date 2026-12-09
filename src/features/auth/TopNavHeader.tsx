@@ -114,9 +114,9 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
       {/* Row 1: Deep Navy Atelier Brand & Actions */}
       <div
         data-alora-topbar-navy="true"
-        className="border-b border-alora-gold/30 bg-alora-navy text-white"
+        className="alora-topbar-safe-top border-b border-alora-gold/30 bg-alora-navy text-white"
       >
-        <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
+        <div className="alora-shell-container flex flex-nowrap items-center justify-between gap-2 py-2 sm:gap-3 sm:py-2.5">
           <button
             type="button"
             onClick={() => onSelectTab('dashboard')}
@@ -216,7 +216,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
 
       {/* Row 2: Frosted Warm Linen Horizontal Touch-Scrollable Tab Bar */}
       <div className="alora-glass-linen relative border-b border-alora-border">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-1.5 sm:px-6">
+        <div className="alora-shell-container flex items-center justify-between gap-3 py-1.5">
           <HorizontalScrollSlider
             as="nav"
             ariaLabel="Navigasi Modul"

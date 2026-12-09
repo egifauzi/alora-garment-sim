@@ -73,6 +73,10 @@ html[data-alora-vt='1'] .alora-vt-dev {
   background: var(--color-alora-stone);
 }
 
+html[data-alora-layout-mode='option_c']::view-transition {
+  background: #F5E6D0;
+}
+
 ::view-transition-group(alora-header) {
   animation: none;
   z-index: 10;

@@ -8,6 +8,7 @@ import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
+import { AtelierViewportFrame } from './AtelierViewportFrame';
 import { DevFloatingPanel } from './DevFloatingPanel';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
 import { loadTabModule, preloadTabModules } from './moduleRegistry';
@@ -88,7 +89,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   if (!currentUser) return null;
 
   return (
-    <div className="alora-canvas-atelier flex min-h-screen flex-col bg-alora-stone text-[#14171A]">
+    <div className="alora-canvas-atelier alora-app-shell-root flex min-h-screen flex-col bg-alora-stone text-[#14171A]">
+      <MobilePullToRefresh />
       <TopNavHeader
         currentUser={currentUser}
         companySettings={companySettings}
@@ -100,9 +102,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         onOpenQuickQr={() => setQuickQrOpen(true)}
         onLogout={logout}
       />
-      <MobilePullToRefresh />
 
-      <div className="no-print mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 empty:hidden">
+      <div className="no-print alora-shell-container pt-3 empty:hidden">
         <CloudLedgerAlertBanner />
         <AuditSyncAlertBanner />
       </div>
@@ -110,7 +111,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <main
         id="alora-main-content"
         ref={mainRef}
-        className="relative mx-auto w-full max-w-7xl flex-1 px-3 pt-4 sm:px-6 sm:pt-6 pb-4 sm:pb-6"
+        className="relative alora-shell-container flex-1 pt-4 sm:pt-6 pb-4 sm:pb-6"
       >
         {shimmerSeq > 0 ? (
           <div
@@ -132,14 +133,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {isCloudLedgerActive && (!isDevToolsEnabled || !isDevSession) && (
         <footer
           data-testid="cloud-ledger-live-footer"
-          className="no-print mt-auto w-full border-t border-alora-border bg-alora-linen px-3 py-2 sm:px-6"
+          className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2"
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
+          <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
             <span>Buku Besar Bersama Supabase Terhubung • Versi #{cloudVersion}</span>
           </div>
         </footer>
       )}
       <DevFloatingPanel />
+      <AtelierViewportFrame surface="app" />
     </div>
   );
 };
