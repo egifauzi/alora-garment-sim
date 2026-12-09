@@ -5,7 +5,7 @@ import {
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
 import { useAloraStore } from '../../store/useAloraStore';
-import { AtelierViewportFrame } from './AtelierViewportFrame';
+import { useBrowserChromeSync } from './browserChromeSync';
 
 export const LoginPage: React.FC = () => {
   const { companySettings, loginWithCredentials } = useAloraStore();
@@ -13,6 +13,8 @@ export const LoginPage: React.FC = () => {
   const [pinOrPassword, setPinOrPassword] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useBrowserChromeSync();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -39,7 +41,6 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="alora-canvas-atelier alora-login-shell flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
-      <AtelierViewportFrame surface="login" />
       <div
         data-testid="login-surface-card"
         className="alora-surface-enter alora-login-card mx-auto grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-sm lg:grid-cols-12"

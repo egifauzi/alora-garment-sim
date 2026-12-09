@@ -5,7 +5,6 @@ import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
-import { DevViewportLayoutSection } from './DevViewportLayoutSection';
 
 const DEV_ROLES: UserRole[] = [
   'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
@@ -168,8 +167,6 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                   </span>
                   <span className="rounded-full border border-alora-danger-on-dark/40 px-2 py-0.5 text-xs">Kosong</span>
                 </button>
-
-                <DevViewportLayoutSection />
 
                 <div
                   data-testid="dev-splash-effect-selector"

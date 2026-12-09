@@ -72,8 +72,8 @@ describe('R8 — Calm-Soft Atelier UI Motion & Brand Wordmark Token', () => {
     expect(css).toContain('.alora-loadmore-btn-pulse');
     expect(css).toContain('.alora-subtab-btn[data-active=\'true\']::before');
 
-    expect(ptCss).toContain('translate3d(0, -5px, 0)');
-    expect(ptCss).toContain('translate3d(0, 10px, 0) scale(0.996)');
+    expect(ptCss).toContain('translate3d(0, 8px, 0)');
+    expect(ptCss).not.toContain('::view-transition-old(alora-header)');
   });
 
   it('2. keeps a single prefers-reduced-motion block and print block covering every R8 motion selector', async () => {

@@ -8,7 +8,7 @@ import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
-import { AtelierViewportFrame } from './AtelierViewportFrame';
+import { useBrowserChromeSync } from './browserChromeSync';
 import { DevFloatingPanel } from './DevFloatingPanel';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
 import { loadTabModule, preloadTabModules } from './moduleRegistry';
@@ -49,6 +49,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     headerRef,
     mainRef,
   });
+
+  useBrowserChromeSync();
 
   useEffect(() => {
     if (prevDatasetEpochRef.current === datasetEpoch) return;
@@ -141,7 +143,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </footer>
       )}
       <DevFloatingPanel />
-      <AtelierViewportFrame surface="app" />
     </div>
   );
 };

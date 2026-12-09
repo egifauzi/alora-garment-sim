@@ -290,11 +290,9 @@ input[type="number"] {
 
 .alora-glass-linen {
   position: relative;
-  background: rgba(245, 243, 236, 0.88);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  background-color: var(--color-alora-linen);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.84),
     0 4px 16px rgba(11, 29, 58, 0.05);
   transition:
     box-shadow var(--duration-enter) var(--ease-couture),
@@ -302,9 +300,9 @@ input[type="number"] {
 }
 
 .alora-vt-header[data-scrolled="true"] .alora-glass-linen {
-  background: rgba(245, 243, 236, 0.94);
+  background-color: var(--color-alora-linen);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 8px 24px rgba(11, 29, 58, 0.11);
 }
 
@@ -658,8 +656,13 @@ input[type="number"] {
   }
 }
 
-/* Global mobile auto-zoom prevention (Item 5 — preserves WCAG pinch-to-zoom) */
+/* Global mobile auto-zoom prevention (Item 5 — preserves WCAG pinch-to-zoom) & pull overscroll containment */
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
@@ -912,197 +915,70 @@ input[type="number"] {
 }
 
 /* ============================================================================
-   VIEWPORT LAYOUT MODES (R14 Items 8 & 9 — Default vs Option B vs Option C)
+   LOCKED VIEWPORT LAYOUT B — FULLSCREEN (1920px Desktop Guard & Notch Safe Area)
    ============================================================================ */
+.alora-app-shell-root,
+.alora-login-shell {
+  min-height: 100dvh;
+}
+
+.alora-topbar-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.alora-bottom-bar-clearance {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 .alora-shell-container {
   width: 100%;
-  max-width: 80rem;
+  max-width: 120rem;
   margin-inline: auto;
-  padding-inline: 0.75rem;
+  padding-left: max(0.75rem, calc(env(safe-area-inset-left, 0px) + 0.5rem));
+  padding-right: max(0.75rem, calc(env(safe-area-inset-right, 0px) + 0.5rem));
 }
 
 @media (min-width: 640px) {
   .alora-shell-container {
-    padding-inline: 1.5rem;
+    padding-left: max(1.25rem, calc(env(safe-area-inset-left, 0px) + 0.75rem));
+    padding-right: max(1.25rem, calc(env(safe-area-inset-right, 0px) + 0.75rem));
   }
 }
 
-.alora-login-card {
-  max-width: 64rem;
+@media (min-width: 1024px) {
+  .alora-shell-container {
+    padding-left: max(1.75rem, calc(env(safe-area-inset-left, 0px) + 1rem));
+    padding-right: max(1.75rem, calc(env(safe-area-inset-right, 0px) + 1rem));
+  }
 }
 
-/* Option B — Penuh Layar (Full-Bleed with 1920px Desktop Guard & Notch Padding) */
-html[data-alora-layout-mode="option_b"] .alora-app-shell-root,
-html[data-alora-layout-mode="option_b"] .alora-login-shell {
+@media (min-width: 1536px) {
+  .alora-shell-container {
+    padding-left: max(2.25rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
+    padding-right: max(2.25rem, calc(env(safe-area-inset-right, 0px) + 1.25rem));
+  }
+}
+
+.alora-login-shell {
   min-height: 100dvh;
-}
-
-html[data-alora-layout-mode="option_b"] .alora-topbar-safe-top {
-  padding-top: env(safe-area-inset-top, 0px);
-}
-
-html[data-alora-layout-mode="option_b"] .alora-bottom-bar-clearance {
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-}
-
-html[data-alora-layout-mode="option_b"] .alora-login-shell {
   padding-top: max(1rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
   padding-bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
   padding-left: max(1rem, calc(env(safe-area-inset-left, 0px) + 0.75rem));
   padding-right: max(1rem, calc(env(safe-area-inset-right, 0px) + 0.75rem));
 }
 
-html[data-alora-layout-mode="option_b"] .alora-login-card {
+.alora-login-card {
   max-width: 76rem;
 }
 
-html[data-alora-layout-mode="option_b"] .alora-shell-container {
-  max-width: 120rem;
-  padding-left: max(0.75rem, calc(env(safe-area-inset-left, 0px) + 0.5rem));
-  padding-right: max(0.75rem, calc(env(safe-area-inset-right, 0px) + 0.5rem));
+/* Fix #11b — Dynamic Deep Navy pull-to-refresh root backdrop */
+html[data-alora-pull-navy="true"],
+html[data-alora-pull-navy="true"] body {
+  background-color: var(--color-alora-navy) !important;
 }
 
-@media (min-width: 640px) {
-  html[data-alora-layout-mode="option_b"] .alora-shell-container {
-    padding-left: max(1.25rem, calc(env(safe-area-inset-left, 0px) + 0.75rem));
-    padding-right: max(1.25rem, calc(env(safe-area-inset-right, 0px) + 0.75rem));
-  }
-}
-
-@media (min-width: 1024px) {
-  html[data-alora-layout-mode="option_b"] .alora-shell-container {
-    padding-left: max(1.75rem, calc(env(safe-area-inset-left, 0px) + 1rem));
-    padding-right: max(1.75rem, calc(env(safe-area-inset-right, 0px) + 1rem));
-  }
-}
-
-@media (min-width: 1536px) {
-  html[data-alora-layout-mode="option_b"] .alora-shell-container {
-    padding-left: max(2.25rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
-    padding-right: max(2.25rem, calc(env(safe-area-inset-right, 0px) + 1.25rem));
-  }
-}
-
-/* Option C — Hybrid 1600px + Warm Daylight #F5E6D0 Canvas + Deep Navy Safari/PWA Frame */
-html[data-alora-layout-mode="option_c"],
-html[data-alora-layout-mode="option_c"] body {
-  background-color: var(--color-alora-navy);
-}
-
-html[data-alora-layout-mode="option_c"] .alora-canvas-atelier {
-  background-color: #F5E6D0;
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(11, 29, 58, 0.022) 1px, transparent 0),
-    radial-gradient(65% 50% at 8% 0%, rgba(11, 29, 58, 0.028), transparent 70%),
-    radial-gradient(60% 48% at 92% 0%, rgba(181, 137, 90, 0.048), transparent 70%),
-    linear-gradient(180deg, #F9F0E2 0%, #F5E6D0 50%, #EEDDC4 100%);
-  background-size:
-    24px 24px,
-    100% 100%,
-    100% 100%,
-    100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
-}
-
-@supports (background: linear-gradient(in oklab, #F9F0E2, #EEDDC4)) {
-  html[data-alora-layout-mode="option_c"] .alora-canvas-atelier {
-    background-image:
-      radial-gradient(circle at 1px 1px, rgba(11, 29, 58, 0.022) 1px, transparent 0),
-      radial-gradient(65% 50% at 8% 0%, rgba(11, 29, 58, 0.028), transparent 70%),
-      radial-gradient(60% 48% at 92% 0%, rgba(181, 137, 90, 0.048), transparent 70%),
-      linear-gradient(180deg in oklab, #F9F0E2 0%, #F5E6D0 50%, #EEDDC4 100%);
-  }
-}
-
-html[data-alora-layout-mode="option_c"] .alora-app-shell-root {
-  min-height: 100dvh;
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-}
-
-html[data-alora-layout-mode="option_c"] .alora-login-shell {
-  min-height: 100dvh;
-  padding-top: max(1rem, calc(0.375rem + env(safe-area-inset-top, 0px) + 0.75rem));
-  padding-bottom: max(1rem, calc(0.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem));
-  padding-left: max(1rem, calc(env(safe-area-inset-left, 0px) + 0.75rem));
-  padding-right: max(1rem, calc(env(safe-area-inset-right, 0px) + 0.75rem));
-}
-
-html[data-alora-layout-mode="option_c"] .alora-login-card {
-  max-width: 72rem;
-}
-
-html[data-alora-layout-mode="option_c"] .alora-topbar-safe-top {
-  padding-top: env(safe-area-inset-top, 0px);
-}
-
-html[data-alora-layout-mode="option_c"] .alora-shell-container {
-  max-width: 100rem;
-  padding-left: max(0.75rem, calc(env(safe-area-inset-left, 0px) + 0.5rem));
-  padding-right: max(0.75rem, calc(env(safe-area-inset-right, 0px) + 0.5rem));
-}
-
-@media (min-width: 640px) {
-  html[data-alora-layout-mode="option_c"] .alora-shell-container {
-    padding-left: max(1.25rem, calc(env(safe-area-inset-left, 0px) + 0.75rem));
-    padding-right: max(1.25rem, calc(env(safe-area-inset-right, 0px) + 0.75rem));
-  }
-}
-
-@media (min-width: 1024px) {
-  html[data-alora-layout-mode="option_c"] .alora-shell-container {
-    padding-left: max(1.75rem, calc(env(safe-area-inset-left, 0px) + 1rem));
-    padding-right: max(1.75rem, calc(env(safe-area-inset-right, 0px) + 1rem));
-  }
-}
-
-@media (min-width: 1536px) {
-  html[data-alora-layout-mode="option_c"] .alora-shell-container {
-    padding-left: max(2.25rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
-    padding-right: max(2.25rem, calc(env(safe-area-inset-right, 0px) + 1.25rem));
-  }
-}
-
-.alora-bottom-navy-anchor {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 35;
-  height: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-  background-color: var(--color-alora-navy);
-  border-top: 1px solid rgba(212, 175, 122, 0.45);
-  box-shadow: 0 -1px 3px rgba(6, 16, 34, 0.16);
-  pointer-events: none;
-}
-
-.alora-bottom-navy-anchor::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-  height: 100vh;
-  background-color: #0B1D3A;
-  pointer-events: none;
-}
-
-.alora-top-navy-crown {
-  position: fixed;
-  inset-inline: 0;
-  top: 0;
-  z-index: 35;
-  height: calc(0.375rem + env(safe-area-inset-top, 0px));
-  background-color: var(--color-alora-navy);
-  border-bottom: 1px solid rgba(212, 175, 122, 0.42);
-  pointer-events: none;
-}
-
-.alora-top-navy-crown::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: 100%;
-  height: 100vh;
-  background-color: #0B1D3A;
-  pointer-events: none;
+[data-pull-root-active="true"] + .alora-vt-header .alora-topbar-safe-top {
+  padding-top: 0px;
 }
 
 /* Browser & Accessibility Fallbacks */
@@ -1121,10 +997,6 @@ html[data-alora-layout-mode="option_c"] .alora-shell-container {
 @media (prefers-reduced-transparency: reduce) {
   .alora-canvas-atelier {
     background: var(--color-alora-stone) !important;
-    background-image: none !important;
-  }
-  html[data-alora-layout-mode="option_c"] .alora-canvas-atelier {
-    background: #F5E6D0 !important;
     background-image: none !important;
   }
   .alora-glass-dark {
@@ -1148,8 +1020,7 @@ html[data-alora-layout-mode="option_c"] .alora-shell-container {
 }
 
 @media (forced-colors: active) {
-  .alora-canvas-atelier,
-  html[data-alora-layout-mode="option_c"] .alora-canvas-atelier {
+  .alora-canvas-atelier {
     background: Canvas !important;
     color: CanvasText !important;
     background-image: none !important;
@@ -1219,13 +1090,12 @@ html[data-alora-layout-mode="option_c"] .alora-shell-container {
     print-color-adjust: exact;
   }
 
-  html[data-alora-layout-mode="option_c"],
-  html[data-alora-layout-mode="option_c"] body {
+  html[data-alora-pull-navy="true"],
+  html[data-alora-pull-navy="true"] body {
     background: #FFFFFF !important;
   }
 
-  .alora-canvas-atelier,
-  html[data-alora-layout-mode="option_c"] .alora-canvas-atelier {
+  .alora-canvas-atelier {
     background: #FFFFFF !important;
     background-image: none !important;
   }
@@ -1257,9 +1127,7 @@ html[data-alora-layout-mode="option_c"] .alora-shell-container {
   .alora-subtab-fade-left,
   .alora-subtab-fade-right,
   .alora-subtab-chevron,
-  .alora-pull-refresh-icon,
-  .alora-bottom-navy-anchor,
-  .alora-top-navy-crown {
+  .alora-pull-refresh-icon {
     display: none !important;
     animation: none !important;
     transition: none !important;

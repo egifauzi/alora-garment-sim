@@ -41,23 +41,20 @@ function createDeferred<T>(): Deferred<T> {
   return { promise, resolve, reject };
 }
 
-interface MockViewTransition {
-  ready: Promise<void>;
-  finished: Promise<void>;
-  updateCallbackDone: Promise<void>;
-  skipTransition: () => void;
-}
-
-function createMockDoc(
-  startViewTransition?: (cb: () => void) => MockViewTransition
-): { doc: Document; dataset: Record<string, string | undefined> } {
+function createMockDoc(): {
+  doc: Document;
+  dataset: Record<string, string | undefined>;
+  startViewTransitionSpy: ReturnType<typeof vi.fn>;
+} {
   const dataset: Record<string, string | undefined> = {};
-  const docLike: {
-    documentElement: { dataset: Record<string, string | undefined> };
-    startViewTransition?: (cb: () => void) => MockViewTransition;
-  } = { documentElement: { dataset } };
-  if (startViewTransition) docLike.startViewTransition = startViewTransition;
-  return { doc: docLike as unknown as Document, dataset };
+  const startViewTransitionSpy = vi.fn(() => {
+    throw new Error('Root View Transitions must remain retired (Fix #10)');
+  });
+  const docLike = {
+    documentElement: { dataset },
+    startViewTransition: startViewTransitionSpy,
+  };
+  return { doc: docLike as unknown as Document, dataset, startViewTransitionSpy };
 }
 
 function createMockWindow(): { win: Window; scrollCalls: Array<unknown> } {
@@ -70,22 +67,13 @@ function createMockWindow(): { win: Window; scrollCalls: Array<unknown> } {
   return { win: winLike as unknown as Window, scrollCalls };
 }
 
-function makeVt(ready = Promise.resolve(), finished = Promise.resolve()): MockViewTransition {
-  return {
-    ready,
-    finished,
-    updateCallbackDone: Promise.resolve(),
-    skipTransition: () => undefined,
-  };
-}
-
 afterEach(() => {
   cleanupModuleTransition(null);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-describe('WS2 Zero-Flicker Module Transitions', () => {
+describe('WS2 + R15 Fix #10 Live-DOM Stationary Header Module Transitions', () => {
   describe('1. Single-Driver Law (PageTransitionStage)', () => {
     it('omits .alora-page-enter when transitionMode is "none" or "vt"', () => {
       const noneHtml = renderToStaticMarkup(
@@ -158,20 +146,11 @@ describe('WS2 Zero-Flicker Module Transitions', () => {
     });
   });
 
-  describe('3. runModuleTransition (VT, Preload Gate, navSeq, AbortError, CSS Fallback)', () => {
-    it('runs VT synchronously when cached, scrolls instantly in callback, and clears data-alora-vt', async () => {
+  describe('3. runModuleTransition (Live-DOM CSS Only, Preload Gate, navSeq, Instant Top Scroll)', () => {
+    it('commits directly with "css", NEVER calls doc.startViewTransition, NEVER sets dataset.aloraVt, and scrolls instantly to top', async () => {
       let currentTab: NavTabId = 'dashboard';
       const commits: Array<{ tab: NavTabId; mode: TransitionMode }> = [];
-      const order: string[] = [];
-      const finished = createDeferred<void>();
-
-      const { doc, dataset } = createMockDoc((cb) => {
-        expect(dataset.aloraVt).toBe('1');
-        order.push('vt-start');
-        cb();
-        order.push('vt-done');
-        return makeVt(Promise.resolve(), finished.promise);
-      });
+      const { doc, dataset, startViewTransitionSpy } = createMockDoc();
       const { win, scrollCalls } = createMockWindow();
 
       await runModuleTransition({
@@ -180,38 +159,25 @@ describe('WS2 Zero-Flicker Module Transitions', () => {
         commitTab: (tab, mode) => {
           currentTab = tab;
           commits.push({ tab, mode });
-          order.push(`commit:${tab}:${mode}`);
         },
         getLoaded: () => () => null,
-        flush: (fn) => {
-          order.push('flushSync');
-          fn();
-        },
         doc,
         win,
       });
 
-      expect(commits).toEqual([{ tab: 'gudang_kain', mode: 'vt' }]);
-      expect(order).toEqual(['vt-start', 'flushSync', 'commit:gudang_kain:vt', 'vt-done']);
-      expect(scrollCalls).toEqual([{ top: 0, left: 0, behavior: 'instant' }]);
-      expect(dataset.aloraVt).toBe('1');
-
-      finished.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+      expect(startViewTransitionSpy).not.toHaveBeenCalled();
       expect(dataset.aloraVt).toBeUndefined();
+      expect(commits).toEqual([{ tab: 'gudang_kain', mode: 'css' }]);
+      expect(scrollCalls).toEqual([{ top: 0, left: 0, behavior: 'instant' }]);
     });
 
-    it('awaits uncached module before VT and discards stale clicks via navSeq', async () => {
+    it('preloads uncached modules before committing "css" and discards stale clicks via navSeq', async () => {
       let currentTab: NavTabId = 'dashboard';
       const commits: Array<{ tab: NavTabId; mode: TransitionMode }> = [];
       const slowA = createDeferred<void>();
       const fastB = createDeferred<void>();
-      const { doc } = createMockDoc((cb) => {
-        cb();
-        return makeVt();
-      });
-      const { win } = createMockWindow();
+      const { doc, dataset, startViewTransitionSpy } = createMockDoc();
+      const { win, scrollCalls } = createMockWindow();
 
       const p1 = runModuleTransition({
         nextTab: 'gudang_kain',
@@ -222,7 +188,6 @@ describe('WS2 Zero-Flicker Module Transitions', () => {
         },
         getLoaded: () => null,
         loadModule: () => slowA.promise,
-        flush: (fn) => fn(),
         doc,
         win,
       });
@@ -238,122 +203,61 @@ describe('WS2 Zero-Flicker Module Transitions', () => {
         },
         getLoaded: () => null,
         loadModule: () => fastB.promise,
-        flush: (fn) => fn(),
         doc,
         win,
       });
 
       fastB.resolve();
       await p2;
-      expect(commits).toEqual([{ tab: 'gudang_jadi', mode: 'vt' }]);
+      expect(commits).toEqual([{ tab: 'gudang_jadi', mode: 'css' }]);
 
       slowA.resolve();
       await p1;
-      expect(commits).toEqual([{ tab: 'gudang_jadi', mode: 'vt' }]);
-    });
-
-    it('handles rapid-click AbortError safely without clearing active VT attribute prematurely', async () => {
-      let currentTab: NavTabId = 'dashboard';
-      const commits: Array<{ tab: NavTabId; mode: TransitionMode }> = [];
-      const vt1Ready = createDeferred<void>();
-      const vt1Finished = createDeferred<void>();
-      const vt2Finished = createDeferred<void>();
-      let callIdx = 0;
-
-      const { doc, dataset } = createMockDoc((cb) => {
-        callIdx += 1;
-        cb();
-        return callIdx === 1
-          ? makeVt(vt1Ready.promise, vt1Finished.promise)
-          : makeVt(Promise.resolve(), vt2Finished.promise);
-      });
-      const { win } = createMockWindow();
-
-      const run = (nextTab: NavTabId) =>
-        runModuleTransition({
-          nextTab,
-          getCurrentTab: () => currentTab,
-          commitTab: (tab, mode) => {
-            currentTab = tab;
-            commits.push({ tab, mode });
-          },
-          getLoaded: () => () => null,
-          flush: (fn) => fn(),
-          doc,
-          win,
-        });
-
-      await run('gudang_kain');
-      await run('laporan_valuasi');
-
-      const abortErr = new DOMException('Transition was skipped', 'AbortError');
-      vt1Ready.reject(abortErr);
-      vt1Finished.reject(abortErr);
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(dataset.aloraVt).toBe('1');
-      expect(commits).toEqual([
-        { tab: 'gudang_kain', mode: 'vt' },
-        { tab: 'laporan_valuasi', mode: 'vt' },
-      ]);
-
-      vt2Finished.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+      expect(commits).toEqual([{ tab: 'gudang_jadi', mode: 'css' }]);
+      expect(startViewTransitionSpy).not.toHaveBeenCalled();
       expect(dataset.aloraVt).toBeUndefined();
+      expect(scrollCalls).toEqual([{ top: 0, left: 0, behavior: 'instant' }]);
     });
 
-    it('falls back cleanly to "css" mode when VT is unavailable or throws', async () => {
+    it('skips no-op clicks on the active tab and handles failed module loads cleanly', async () => {
       let currentTab: NavTabId = 'dashboard';
       const commits: Array<{ tab: NavTabId; mode: TransitionMode }> = [];
-      const { doc: noVtDoc } = createMockDoc();
+      const { doc, startViewTransitionSpy } = createMockDoc();
       const { win, scrollCalls } = createMockWindow();
 
       await runModuleTransition({
-        nextTab: 'gudang_kain',
+        nextTab: 'dashboard',
         getCurrentTab: () => currentTab,
         commitTab: (tab, mode) => {
           currentTab = tab;
           commits.push({ tab, mode });
         },
         getLoaded: () => () => null,
-        flush: (fn) => fn(),
-        doc: noVtDoc,
+        doc,
         win,
-      });
-
-      expect(commits).toEqual([{ tab: 'gudang_kain', mode: 'css' }]);
-      expect(scrollCalls).toHaveLength(1);
-
-      const { doc: throwingDoc, dataset } = createMockDoc(() => {
-        throw new Error('VT unsupported');
       });
 
       await runModuleTransition({
-        nextTab: 'gudang_jadi',
+        nextTab: 'laporan_valuasi',
         getCurrentTab: () => currentTab,
         commitTab: (tab, mode) => {
           currentTab = tab;
           commits.push({ tab, mode });
         },
-        getLoaded: () => () => null,
-        flush: (fn) => fn(),
-        doc: throwingDoc,
+        getLoaded: () => null,
+        loadModule: () => Promise.reject(new Error('chunk failed')),
+        doc,
         win,
       });
 
-      expect(commits).toEqual([
-        { tab: 'gudang_kain', mode: 'css' },
-        { tab: 'gudang_jadi', mode: 'css' },
-      ]);
-      expect(dataset.aloraVt).toBeUndefined();
+      expect(commits).toEqual([]);
+      expect(scrollCalls).toEqual([]);
+      expect(startViewTransitionSpy).not.toHaveBeenCalled();
     });
   });
 
-  describe('4. Static Regression Guards (No <PageLoader /> or data-vt-active)', () => {
-    it('verifies <PageLoader, data-vt-active, and old alora-module VT are completely gone', async () => {
+  describe('4. Static Regression Guards (Retired Root VT & Zero Flicker)', () => {
+    it('verifies pageTransition.css has zero view-transition-name or ::view-transition rules and preserves reduced-motion/print', async () => {
       const fs = await importNodeBuiltin<NodeFsModule>('node:fs');
       const path = await importNodeBuiltin<NodePathModule>('node:path');
       const url = await importNodeBuiltin<NodeUrlModule>('node:url');
@@ -368,13 +272,15 @@ describe('WS2 Zero-Flicker Module Transitions', () => {
       expect(appSrc).not.toContain('PageLoader');
       expect(cssSrc).not.toContain('data-vt-active');
       expect(cssSrc).not.toContain('alora-module');
+      expect(cssSrc).not.toContain('view-transition-name');
+      expect(cssSrc).not.toContain('::view-transition-old(alora-header)');
+      expect(cssSrc).not.toContain('::view-transition');
+      expect(cssSrc).not.toContain('option_c');
       expect(shellSrc).not.toContain('vtActive');
       expect(shellSrc).not.toContain('data-vt-active');
 
-      expect(cssSrc).toContain("html[data-alora-vt='1'] .alora-vt-header");
-      expect(cssSrc).toContain("html[data-alora-vt='1'] .alora-vt-dev");
-      expect(cssSrc).toContain('::view-transition-old(root)');
-      expect(cssSrc).toContain('::view-transition-new(root)');
+      expect(cssSrc).toContain('translate3d(0, 8px, 0)');
+      expect(cssSrc).toContain('animation: aloraPageEnter 180ms var(--ease-out-atelier) backwards;');
       expect(cssSrc).toContain('@media (prefers-reduced-motion: reduce)');
       expect(cssSrc).toContain('@media print');
 

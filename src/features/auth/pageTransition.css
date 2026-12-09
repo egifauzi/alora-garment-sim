@@ -1,48 +1,19 @@
 /* ============================================================================
-   ALORA MODULE PAGE TRANSITION (Single-Driver Law: Root VT OR CSS Fallback)
-   VT Exit: 160ms ease-in | VT Enter: 240ms ease-out | CSS Fallback: 220ms ease-out
-   GPU-only properties: transform & opacity. Pinned chrome avoids top-layer bleed.
+   ALORA MODULE PAGE TRANSITION (Fix #10 — Live-DOM Stationary Header)
+   GPU-only content arrival: 180ms var(--ease-out-atelier) on <PageTransitionStage>.
+   Root View Transitions retired so sticky <TopNavHeader> stays stationary in live DOM.
+   Shared motion tokens: var(--duration-enter), var(--duration-page-in),
+   var(--duration-page-out), var(--ease-out-atelier), var(--ease-in-atelier).
    ============================================================================ */
 
 @keyframes aloraPageEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.996);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes aloraVtOut {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -5px, 0);
-  }
-}
-
-@keyframes aloraVtIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.996);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes aloraFadeOnlyOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
   }
 }
 
@@ -55,79 +26,13 @@
   }
 }
 
-/* Attached strictly when transitionMode === 'css' (never alongside View Transitions) */
 .alora-page-enter {
-  animation: aloraPageEnter var(--duration-enter) var(--ease-out-atelier) backwards;
-}
-
-/* Active only while View Transition runs — pins chrome above transitioning viewport */
-html[data-alora-vt='1'] .alora-vt-header {
-  view-transition-name: alora-header;
-}
-
-html[data-alora-vt='1'] .alora-vt-dev {
-  view-transition-name: alora-dev-panel;
-}
-
-::view-transition {
-  background: var(--color-alora-stone);
-}
-
-html[data-alora-layout-mode='option_c']::view-transition {
-  background: #F5E6D0;
-}
-
-::view-transition-group(alora-header) {
-  animation: none;
-  z-index: 10;
-}
-
-::view-transition-old(alora-header) {
-  display: none;
-}
-
-::view-transition-new(alora-header) {
-  animation: none;
-}
-
-::view-transition-group(alora-dev-panel) {
-  animation: none;
-  z-index: 20;
-}
-
-::view-transition-old(alora-dev-panel) {
-  display: none;
-}
-
-::view-transition-new(alora-dev-panel) {
-  animation: none;
-}
-
-::view-transition-group(root) {
-  animation: none;
-}
-
-::view-transition-old(root) {
-  animation: aloraVtOut var(--duration-page-out) var(--ease-in-atelier) both;
-}
-
-::view-transition-new(root) {
-  animation: aloraVtIn var(--duration-page-in) var(--ease-out-atelier) both;
+  animation: aloraPageEnter 180ms var(--ease-out-atelier) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .alora-page-enter {
     animation: aloraFadeOnlyIn 120ms ease-out backwards;
-    transform: none !important;
-  }
-
-  ::view-transition-old(root) {
-    animation: aloraFadeOnlyOut 120ms ease-out both;
-    transform: none !important;
-  }
-
-  ::view-transition-new(root) {
-    animation: aloraFadeOnlyIn 120ms ease-out both;
     transform: none !important;
   }
 }
@@ -139,6 +44,5 @@ html[data-alora-layout-mode='option_c']::view-transition {
   .alora-vt-dev {
     animation: none !important;
     transform: none !important;
-    view-transition-name: none !important;
   }
 }
