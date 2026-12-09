@@ -6,6 +6,7 @@ import {
   getInventoryCategoryIconUri,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
@@ -13,7 +14,6 @@ import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryTxType } from '../../types';
 import {
   canViewFinancials,
-  formatDateWib,
   formatQty,
   formatRp,
   hasRoleCapability,
@@ -157,6 +157,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
           <table className="w-full border-collapse text-left alora-type-table tabular-nums">
             <thead className="sticky top-0 z-10 bg-alora-navy">
               <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                <th className="py-3 px-4">Tanggal</th>
                 <th className="py-3 px-4">Waktu</th>
                 <th className="py-3 px-4">Nama &amp; Kode Barang</th>
                 <th className="py-3 px-4">{onlyOpname ? 'Selisih (+/-)' : 'Jenis Mutasi'}</th>
@@ -171,7 +172,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
             <tbody className="divide-y divide-alora-border">
               {visibleTxs.length === 0 ? (
                 <tr>
-                  <td colSpan={showFinancials ? 7 : 6} className="p-4">
+                  <td colSpan={showFinancials ? 8 : 7} className="p-4">
                     {onlyOpname ? (
                       baseTxs.length > 0 ? (
                         <EmptyState
@@ -214,9 +215,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
 
                   return (
                     <tr key={tx.id} className="hover:bg-alora-linen">
-                      <td className="py-3 px-4 text-xs tabular-nums text-[#334155]">
-                        {formatDateWib(tx.createdAt, true)}
-                      </td>
+                      <LogTimestampCells iso={tx.createdAt} className="py-3 px-4" />
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           <EntityThumbnail

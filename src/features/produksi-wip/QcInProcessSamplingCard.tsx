@@ -11,13 +11,14 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { formatDateWib } from '../../utils/formatters';
 import {
   buildSpkMotifSwatchStack,
   EmptyState,
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
 } from '../../components/shared';
 import { QcInProcessFormModal } from './QcInProcessFormModal';
@@ -180,34 +181,30 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
             <div className="divide-y divide-alora-border md:hidden">
               {visibleRows.map(({ entry, spk, mdl, mtf, wrk, motifStack }) => (
                 <div key={entry.id} className="space-y-2 p-4 text-xs">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <EntityThumbnail
-                        src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
-                        fallbackSrc={mtf?.photoUrl}
-                        alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? entry.spkMotifId}
-                        secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
-                        secondaryAlt={mtf?.motifName}
-                        secondaryItems={motifStack}
-                        fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
-                        size="sm"
-                      />
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
-                          <span className="truncate font-semibold text-[#14171A]">
-                            {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
-                          </span>
-                        </div>
-                        <div className="text-[#334155]">
-                          {wrk ? `${wrk.fullName} (${wrk.mandorGroup})` : 'Tanpa tautan penjahit'}
-                        </div>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <EntityThumbnail
+                      src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                      fallbackSrc={mtf?.photoUrl}
+                      alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? entry.spkMotifId}
+                      secondarySrc={mdl?.samplePhotoUrl ? mtf?.photoUrl : undefined}
+                      secondaryAlt={mtf?.motifName}
+                      secondaryItems={motifStack}
+                      fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
+                        <span className="truncate font-semibold text-[#14171A]">
+                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
+                        </span>
+                      </div>
+                      <div className="text-[#334155]">
+                        {wrk ? `${wrk.fullName} (${wrk.mandorGroup})` : 'Tanpa tautan penjahit'}
                       </div>
                     </div>
-                    <span className="shrink-0 tabular-nums text-[#334155]">
-                      {formatDateWib(entry.inspectedAt, true)}
-                    </span>
                   </div>
+                  <LogTimestampGrid iso={entry.inspectedAt} />
                   <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                     <span className="font-bold text-[#14171A]">{entry.sampledPcs} Pcs</span>
                     <StatusBadge label={`${entry.passedPcs} OK`} tone="success" size="sm" />
@@ -230,6 +227,7 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
               <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th scope="col" className="px-4 py-2.5">Tanggal</th>
                     <th scope="col" className="px-4 py-2.5">Waktu</th>
                     <th scope="col" className="px-4 py-2.5">SPK &amp; Motif</th>
                     <th scope="col" className="px-4 py-2.5">Penjahit / Garapan</th>
@@ -242,9 +240,7 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
                 <tbody className="divide-y divide-alora-border">
                   {visibleRows.map(({ entry, spk, mdl, mtf, sa, wrk, motifStack }) => (
                     <tr key={entry.id} className="hover:bg-alora-linen">
-                      <td className="px-4 py-2.5 text-[#334155]">
-                        {formatDateWib(entry.inspectedAt, true)}
-                      </td>
+                      <LogTimestampCells iso={entry.inspectedAt} className="px-4 py-2.5" />
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <EntityThumbnail

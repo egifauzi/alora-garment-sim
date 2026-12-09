@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw, X } from 'lucide-react';
 import { redactFinancialAuditSummary } from '../../services/auditLogSync';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { canViewFinancials } from '../../utils/formatters';
+import { LogTimestampGrid } from './LogTimestampPair';
 import { StatusBadge } from './StatusBadge';
 
 export const AuditSyncAlertBanner: React.FC = () => {
@@ -120,6 +121,7 @@ export const AuditSyncAlertBanner: React.FC = () => {
                 <p className="break-words leading-snug text-alora-muted">
                   {redactFinancialAuditSummary(item.entry.summary, showFinancials)}
                 </p>
+                <LogTimestampGrid iso={item.entry.createdAt} className="mt-1.5" />
               </div>
               <StatusBadge
                 label={item.status === 'failed' ? 'Gagal Sinkron' : 'Menunggu Sinkron'}

@@ -44,6 +44,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     spkMotifs,
     scanInFabricRolls,
     scanOutRollsToSpk,
+    afterServerConfirm,
   } = useAloraStore();
 
   const activeSpks = useMemo(
@@ -155,7 +156,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
       receivingLocation,
     });
     onNotify(res.ok, res.message);
-    if (res.ok) setScanInOpen(false);
+    if (res.ok) afterServerConfirm(() => setScanInOpen(false));
   };
 
   const handleCommitScanOut = (qrCodes: string[]) => {
@@ -180,7 +181,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.`
         : res.message;
     onNotify(res.ok, msg);
-    if (res.ok) setScanOutOpen(false);
+    if (res.ok) afterServerConfirm(() => setScanOutOpen(false));
   };
 
   const handleConfirmOverTarget = (reason: string) => {
@@ -196,8 +197,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         : res.message;
     onNotify(res.ok, msg);
     if (res.ok) {
-      setPendingOverTargetQrs([]);
-      setOverTargetDetails([]);
+      afterServerConfirm(() => {
+        setPendingOverTargetQrs([]);
+        setOverTargetDetails([]);
+      });
     }
   };
 

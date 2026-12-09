@@ -2,6 +2,7 @@ import React, { useId, useMemo } from 'react';
 import {
   AloraSelect,
   type AloraSelectOption,
+  AtelierChoiceCard,
   EntityThumbnail,
   getInventoryCategoryIconUri,
   NumericInput,
@@ -123,32 +124,24 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             Tujuan Pemakaian Barang
           </div>
           <div
-            role="group"
+            role="radiogroup"
             aria-labelledby={allocationLabelId}
-            className="grid grid-cols-2 gap-2.5"
+            className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
-            <button
-              type="button"
-              onClick={() => onChangeAllocationTarget('spk')}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left font-semibold transition ${
-                allocationTarget === 'spk'
-                  ? 'border-alora-navy bg-alora-navy text-white'
-                  : 'border-alora-border-strong bg-alora-linen text-[#334155]'
-              }`}
-            >
-              Alokasi Seri SPK
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeAllocationTarget('umum')}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left font-semibold transition ${
-                allocationTarget === 'umum'
-                  ? 'border-alora-navy bg-alora-navy text-white'
-                  : 'border-alora-border-strong bg-alora-linen text-[#334155]'
-              }`}
-            >
-              Umum / Lantai Jahit
-            </button>
+            <AtelierChoiceCard
+              mode="radio"
+              selected={allocationTarget === 'spk'}
+              onSelect={() => onChangeAllocationTarget('spk')}
+              label="Alokasi Seri SPK"
+              className="w-full"
+            />
+            <AtelierChoiceCard
+              mode="radio"
+              selected={allocationTarget === 'umum'}
+              onSelect={() => onChangeAllocationTarget('umum')}
+              label="Umum / Lantai Jahit"
+              className="w-full"
+            />
           </div>
         </div>
       ) : null}

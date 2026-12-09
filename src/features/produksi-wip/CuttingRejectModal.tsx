@@ -4,6 +4,7 @@ import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../..
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { ConfirmDialog, EntityThumbnail, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { describeFabricRollState, padRollNum } from '../gudang-kain/fabricUiHelpers';
 
 export interface CuttingRejectModalProps {
@@ -21,6 +22,7 @@ export interface CuttingRejectModalProps {
     defectReason: string;
   }) => ActionResult<FabricRoll>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 const DEFECT_PRESETS = ['Belang', 'Sobek Pabrik', 'Cacat Cetak', 'Noda Oli Tenun'];
@@ -36,7 +38,10 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
   onSelectRollForReject,
   onFlagDefectiveRoll,
   onFeedback,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const [yardReturned, setYardReturned] = useState<number>(0);
   const [defectCategory, setDefectCategory] = useState<string>('Belang');
   const [customNote, setCustomNote] = useState<string>('');
@@ -118,7 +123,17 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
       defectReason: finalReason,
     });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) onSelectRollForReject(null);
+    if (res.ok) {
+      const finalize = () => onSelectRollForReject(null);
+      if (confirmServer) {
+        confirmServer(finalize, (msg) => {
+          setLocalError(msg);
+          onFeedback({ ok: false, text: msg });
+        });
+      } else {
+        finalize();
+      }
+    }
   };
 
   return (

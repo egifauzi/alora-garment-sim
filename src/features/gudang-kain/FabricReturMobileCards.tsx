@@ -1,13 +1,13 @@
 import React from 'react';
 import { CheckCircle2, FileText, Printer, Truck } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, LogTimestampGrid, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
   SuratJalanRetur,
   UserProfile,
 } from '../../types';
-import { formatDateWib, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
+import { formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import {
   SETTLEMENT_LABELS,
   SJ_RETUR_STATUS_META,
@@ -265,13 +265,12 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                   <div className="text-sm font-bold text-[#14171A]">
                     {sj.supplierName}
                   </div>
-                  <div className="text-xs tabular-nums text-[#334155]">
-                    {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
-                  </div>
                 </div>
               </div>
               <StatusBadge label={stMeta.label} tone={stMeta.tone} />
             </div>
+
+            <LogTimestampGrid iso={sj.shippedAt ?? sj.createdAt} />
 
             <div className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs tabular-nums">
               <span className="font-bold text-[#14171A]">

@@ -16,6 +16,7 @@ import type {
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
@@ -57,13 +58,17 @@ export interface TabBagiGarapanKancingProps {
   }) => ActionResult<ButtoningAssignment>;
   onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   canWrite, spks, spkMotifs, models, fabricMotifs, workers,
   sewingAssignments, buttoningAssignments, qcInProcessLogs, qcInspections,
   onOpenWorkerModal, onAssignSewing, onTransferSewing, onAssignButtoning, onRecordQcInProcessLog, onFeedback,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const activeTailors = useMemo(
     () => workers.filter((w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')),
     [workers]
@@ -145,7 +150,10 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       notes: sewNotes.trim() || undefined,
     });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) setSewNotes('');
+    if (res.ok) {
+      if (confirmServer) confirmServer(() => setSewNotes(''), (msg) => onFeedback({ ok: false, text: msg }));
+      else setSewNotes('');
+    }
   };
 
   return (
@@ -362,6 +370,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           qcInspections={qcInspections}
           onTransferSewing={onTransferSewing}
           onFeedback={onFeedback}
+          afterServerConfirm={confirmServer}
           onClose={() => setTransferSource(null)}
         />
       )}

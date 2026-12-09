@@ -1,6 +1,7 @@
 import React, { useId, useMemo, useReducer } from 'react';
-import { Check, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { AtelierChoiceCard } from './AtelierChoiceCard';
 import { ListLoadMoreBar } from './ListLoadMoreBar';
 import { SelectOptionThumb } from './SelectOptionThumb';
 import { StatusBadge } from './StatusBadge';
@@ -149,9 +150,9 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
         </div>
       </div>
 
-      <div className="max-h-56 divide-y divide-alora-border overflow-y-auto">
+      <div className="alora-choice-group max-h-56 space-y-1.5 overflow-y-auto rounded-none border-0">
         {visibleItems.length === 0 ? (
-          <div className="px-3.5 py-5 text-center text-xs text-alora-muted">
+          <div className="rounded-xl bg-white px-3.5 py-5 text-center text-xs text-alora-muted">
             {items.length === 0
               ? (emptyText ?? 'Tidak ada item tersedia untuk dipilih.')
               : 'Tidak ada item yang cocok dengan pencarian.'}
@@ -170,54 +171,37 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
             };
 
             return (
-              <button
+              <AtelierChoiceCard
                 key={item.qrCode}
-                type="button"
-                aria-pressed={toggleable ? isPicked : undefined}
-                onClick={handlePress}
-                className={`flex min-h-11 w-full items-center justify-between gap-2.5 px-3.5 py-2 text-left text-xs transition-colors ${
-                  isPicked
-                    ? 'bg-alora-gold-muted/65 hover:bg-alora-gold-muted'
-                    : 'bg-white hover:bg-alora-linen'
-                }`}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  {toggleable ? (
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                        isPicked
-                          ? 'border-alora-navy bg-alora-navy text-white'
-                          : 'border-alora-border-strong bg-white'
-                      }`}
-                    >
-                      {isPicked ? <Check className="h-3 w-3" /> : null}
+                mode={toggleable ? 'toggle' : 'radio'}
+                selected={isPicked}
+                onSelect={handlePress}
+                className="w-full"
+                label={
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    {hasThumb ? <SelectOptionThumb option={item} size="lg" /> : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="shrink-0 font-mono font-bold text-alora-navy">
+                          {item.qrCode}
+                        </span>
+                        <span aria-hidden="true" className="text-alora-passive">•</span>
+                        <span className="whitespace-normal break-words font-medium text-[#14171A]">
+                          {item.title}
+                        </span>
+                      </span>
                     </span>
-                  ) : null}
-                  {hasThumb ? <SelectOptionThumb option={item} size="lg" /> : null}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="shrink-0 font-mono font-bold text-alora-navy">
-                        {item.qrCode}
-                      </span>
-                      <span aria-hidden="true" className="text-alora-passive">•</span>
-                      <span className="truncate font-medium text-[#14171A]">
-                        {item.title}
-                      </span>
-                    </div>
-                    {item.subtitle ? (
-                      <div className="mt-0.5 truncate text-xs text-alora-muted">
-                        {item.subtitle}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-                {item.metaRight ? (
-                  <span className="shrink-0 text-xs font-bold tabular-nums text-alora-navy">
-                    {item.metaRight}
                   </span>
-                ) : null}
-              </button>
+                }
+                subtitle={item.subtitle}
+                badge={
+                  item.metaRight ? (
+                    <span className="text-xs font-bold tabular-nums text-alora-navy">
+                      {item.metaRight}
+                    </span>
+                  ) : undefined
+                }
+              />
             );
           })
         )}

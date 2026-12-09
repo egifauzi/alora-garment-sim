@@ -9,6 +9,7 @@ import type {
   ProductionSpk,
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, ReadOnlyTag, StatusBadge } from '../../components/shared';
 import type { AloraSelectOption } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
@@ -37,6 +38,7 @@ export interface CreateSpkFormCardProps {
   onCreateSpk: (payload: CreateSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onCreatedSuccess?: () => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
@@ -52,7 +54,10 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   onCreateSpk,
   onFeedback,
   onCreatedSuccess,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const activeModels = useMemo(() => models.filter((m) => m.isActive), [models]);
   const activeMotifs = useMemo(() => fabricMotifs.filter((m) => m.isActive), [fabricMotifs]);
   const initialState = useMemo(
@@ -207,8 +212,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      resetFormToDefaults();
-      if (onCreatedSuccess) onCreatedSuccess();
+      const finalize = () => { resetFormToDefaults(); onCreatedSuccess?.(); };
+      if (confirmServer) confirmServer(finalize, (msg) => onFeedback({ ok: false, text: msg }));
+      else finalize();
     }
   };
 

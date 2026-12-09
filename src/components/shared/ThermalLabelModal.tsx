@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useReactToPrint } from 'react-to-print';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
+import { AtelierChoiceCard } from './AtelierChoiceCard';
 
 export type ThermalLabelPreset = '40x30' | '50x30';
 
@@ -91,28 +92,22 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3 text-xs sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-[#14171A]">Ukuran Stiker:</span>
-            <button
-              type="button"
-              onClick={() => setPreset('40x30')}
-              className={`min-h-11 rounded-xl border px-3 py-1.5 font-medium tabular-nums transition-colors ${
-                preset === '40x30'
-                  ? 'border-alora-navy bg-alora-navy text-white'
-                  : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
-              }`}
+            <div
+              role="radiogroup"
+              aria-label="Ukuran Stiker"
+              className="alora-choice-group flex flex-wrap items-center gap-1.5"
             >
-              40 x 30 mm
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreset('50x30')}
-              className={`min-h-11 rounded-xl border px-3 py-1.5 font-medium tabular-nums transition-colors ${
-                preset === '50x30'
-                  ? 'border-alora-navy bg-alora-navy text-white'
-                  : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
-              }`}
-            >
-              50 x 30 mm
-            </button>
+              <AtelierChoiceCard
+                selected={preset === '40x30'}
+                onSelect={() => setPreset('40x30')}
+                label={<span className="tabular-nums">40 x 30 mm</span>}
+              />
+              <AtelierChoiceCard
+                selected={preset === '50x30'}
+                onSelect={() => setPreset('50x30')}
+                label={<span className="tabular-nums">50 x 30 mm</span>}
+              />
+            </div>
           </div>
 
           {hasFgNotice && (

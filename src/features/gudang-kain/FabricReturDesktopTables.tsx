@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Printer, Truck } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, LogTimestampCells, StatusBadge } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -188,6 +188,8 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
         <thead className="sticky top-0 z-10 bg-alora-navy">
           <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
             <th className="py-3 px-4">No. Surat Jalan</th>
+            <th className="py-3 px-4">Tanggal</th>
+            <th className="py-3 px-4">Waktu</th>
             <th className="py-3 px-4">Supplier</th>
             <th className="py-3 px-4 text-right">Total Diretur</th>
             {showFinancials ? <th className="py-3 px-4 text-right">Catatan Kas / Fisik</th> : null}
@@ -199,7 +201,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
         <tbody className="divide-y divide-alora-border">
           {suratJalans.length === 0 ? (
             <tr>
-              <td colSpan={(showFinancials ? 6 : 5) + (showActionColumn ? 1 : 0)} className="p-4">
+              <td colSpan={(showFinancials ? 8 : 7) + (showActionColumn ? 1 : 0)} className="p-4">
                 <EmptyState
                   title={
                     isFiltered
@@ -254,12 +256,10 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     ) : null}
                     <div className="min-w-0">
                       <div className="font-mono text-xs font-bold text-[#14171A]">{sj.sjNumber}</div>
-                      <div className="text-xs text-[#334155]">
-                        {formatDateWib(sj.shippedAt ?? sj.createdAt, true)}
-                      </div>
                     </div>
                   </div>
                 </td>
+                <LogTimestampCells iso={sj.shippedAt ?? sj.createdAt} className="py-3 px-4" />
                 <td className="py-3 px-4">
                   <div className="font-semibold text-[#14171A]">{sj.supplierName}</div>
                   {sj.notes ? <div className="text-xs text-[#334155]">{sj.notes}</div> : null}

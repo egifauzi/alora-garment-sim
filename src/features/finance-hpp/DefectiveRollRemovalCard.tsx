@@ -1,8 +1,8 @@
 import React from 'react';
 import { FileMinus2 } from 'lucide-react';
-import { EmptyState, StatusBadge } from '../../components/shared';
+import { EmptyState, LogTimestampCells, LogTimestampGrid, StatusBadge } from '../../components/shared';
 import type { DefectiveRollRemovalEvent, FabricRollStatus, UserProfile } from '../../types';
-import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { formatQty, formatRp } from '../../utils/formatters';
 
 interface DefectiveRollRemovalCardProps {
   events: readonly DefectiveRollRemovalEvent[];
@@ -70,13 +70,14 @@ export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> =
                   <div className="font-semibold text-[#14171A]">{ev.motifName}</div>
                   <div className="text-[#334155]">
                     {ev.supplierName}
-                    {ev.spkCode ? ` • ${ev.spkCode}` : ''} • {formatDateWib(ev.removedAt)}
+                    {ev.spkCode ? ` • ${ev.spkCode}` : ''}
                   </div>
                 </div>
                 <span className="shrink-0 font-bold tabular-nums text-alora-danger">
                   {formatRp(ev.removedValueRp, currentUser)}
                 </span>
               </div>
+              <LogTimestampGrid iso={ev.removedAt} />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-alora-border pt-1.5 tabular-nums text-[#334155]">
                 <span>
                   {formatQty(ev.yardRemoved, 'yd')} dari {formatQty(ev.yardInitial, 'yd')}
@@ -93,6 +94,8 @@ export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> =
             <thead>
               <tr className="border-b border-alora-gold/30 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                 <th className="px-4 py-2.5">QR Roll</th>
+                <th className="px-4 py-2.5">Tanggal</th>
+                <th className="px-4 py-2.5">Waktu</th>
                 <th className="px-4 py-2.5">Motif &amp; Supplier</th>
                 <th className="px-4 py-2.5">SPK</th>
                 <th className="px-4 py-2.5 text-right">Yard</th>
@@ -105,8 +108,8 @@ export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> =
                 <tr key={ev.rollId} className="hover:bg-alora-linen">
                   <td className="px-4 py-2.5">
                     <div className="font-bold tabular-nums text-alora-navy">{ev.qrCode}</div>
-                    <div className="text-xs text-[#334155]">{formatDateWib(ev.removedAt)}</div>
                   </td>
+                  <LogTimestampCells iso={ev.removedAt} className="px-4 py-2.5" />
                   <td className="px-4 py-2.5">
                     <div className="font-semibold text-[#14171A]">{ev.motifName}</div>
                     <div className="text-xs text-[#334155]">

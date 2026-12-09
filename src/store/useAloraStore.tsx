@@ -6,7 +6,8 @@ import { runModuleTransition, type TransitionMode } from '../features/auth/modul
 import { useAuditLogSyncController, type AuditRpcTransport } from '../services/auditLogSync';
 import { createSupabaseDemoLedgerTransport, useDemoLedgerSyncController } from '../services/demoLedgerSync';
 import type {
-  CloudLedgerNotice, CloudResetActionResult, DemoLedgerPresetTarget, DemoLedgerStatus, DemoLedgerTransport,
+  CloudLedgerNotice, CloudMutationOutcome, CloudResetActionResult, DemoLedgerPresetTarget,
+  DemoLedgerStatus, DemoLedgerTransport,
 } from '../services/demoLedgerTypes';
 import { supabase } from '../services/supabaseClient';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
@@ -16,6 +17,7 @@ import { matchHybridUserLogin } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { wrapActionsWithCloudGuard } from './guardCloudStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
+import { runAfterServerConfirmation } from './serverConfirmGate';
 import {
   applyDatasetSwapTransition, DEV_SESSION_KEY, hydrateAloraState, loadPersistedDevSession,
   loadPersistedPreset, loadPersistedState, loadPersistedUserId, PRESET_STORAGE_KEY,
@@ -42,6 +44,7 @@ export interface AloraStoreLiveValue extends AloraStoreContextValue {
   reloadCloudLedger: () => Promise<boolean>;
   requestCloudDatasetReset: (targetPreset: DemoLedgerPresetTarget, resetKey: string) => Promise<CloudResetActionResult>;
   dismissCloudNotice: () => void;
+  afterServerConfirm: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export interface AloraStoreProviderProps {
@@ -77,6 +80,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   activeTabRef.current = activeTab;
   const datasetRef = useRef<AloraDataset>(dataset);
   datasetRef.current = dataset;
+  const lastCommitPromiseRef = useRef<Promise<CloudMutationOutcome> | null>(null);
 
   const {
     isAuditSyncActive, auditSyncQueue, auditSyncPendingCount, auditSyncFailedCount,
@@ -183,16 +187,32 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
         const actor = { name: actorUser?.fullName ?? 'Staf Alora', role: actorUser?.role ?? ('owner' as UserRole) };
         const actionLabel = newlyAdded[0]?.actionCode ?? 'LEDGER_UPDATE';
         const unsavedSummary = newlyAdded.map((e) => e.summary).join(' • ') || 'Perubahan data operasional';
-        void commitCloudMutation(next, actor, actionLabel, unsavedSummary, () => {
+        const pending = commitCloudMutation(next, actor, actionLabel, unsavedSummary, () => {
           if (newlyAdded.length > 0) enqueueAuditLogs([...newlyAdded].reverse());
+        });
+        lastCommitPromiseRef.current = pending;
+        void pending.finally(() => {
+          if (lastCommitPromiseRef.current === pending) lastCommitPromiseRef.current = null;
         });
         return;
       }
+      lastCommitPromiseRef.current = null;
       datasetRef.current = next;
       setDataset(next);
       if (newlyAdded.length > 0) enqueueAuditLogs([...newlyAdded].reverse());
     },
     [isCloudLedgerActive, commitCloudMutation, enqueueAuditLogs]
+  );
+
+  const afterServerConfirm = useCallback(
+    (onConfirmed: () => void, onRejected?: (message: string) => void) => {
+      runAfterServerConfirmation(
+        isCloudLedgerActive ? lastCommitPromiseRef.current : null,
+        onConfirmed,
+        onRejected
+      );
+    },
+    [isCloudLedgerActive]
   );
 
   const loginWithCredentials = useCallback(
@@ -308,7 +328,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
       isCloudLedgerActive, cloudStatus, cloudVersion, cloudResetEpoch,
       cloudUpdatedByName, cloudUpdatedAt, cloudNotice, reloadCloudLedger,
-      requestCloudDatasetReset, dismissCloudNotice, valuationReport, getValuationByPeriod, getPayrollSummary,
+      requestCloudDatasetReset, dismissCloudNotice, afterServerConfirm,
+      valuationReport, getValuationByPeriod, getPayrollSummary,
     }),
     [
       dataset, bound, currentUser, isDevToolsEnabled, isDevSession, splashReplayCount, activeTab,
@@ -320,7 +341,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       auditSyncLastError, retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
       isCloudLedgerActive, cloudStatus, cloudVersion, cloudResetEpoch,
       cloudUpdatedByName, cloudUpdatedAt, cloudNotice, reloadCloudLedger,
-      requestCloudDatasetReset, dismissCloudNotice, valuationReport, getValuationByPeriod, getPayrollSummary,
+      requestCloudDatasetReset, dismissCloudNotice, afterServerConfirm,
+      valuationReport, getValuationByPeriod, getPayrollSummary,
     ]
   );
 

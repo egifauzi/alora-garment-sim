@@ -4,6 +4,8 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
@@ -15,7 +17,7 @@ import type {
   ProductionSpk,
   SpkMotifItem,
 } from '../../types';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatQty } from '../../utils/formatters';
 import { FG_LIST_PAGE_STEP, filterOutboundLogs } from './fgUiHelpers';
 
 interface FgOutboundHistoryTableProps {
@@ -156,14 +158,16 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
+                  <div className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
                     <div className="font-semibold text-[#14171A]">
                       Tujuan: {out.destination}
                     </div>
-                    <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
-                      {formatDateWib(out.shippedAt, true)}
-                    </div>
                   </div>
+                  <LogTimestampGrid
+                    iso={out.shippedAt}
+                    dateLabel="Tanggal Kirim"
+                    timeLabel="Waktu"
+                  />
                 </div>
               );
             })}
@@ -174,7 +178,8 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
           <table className="w-full border-collapse text-left alora-type-table tabular-nums">
             <thead className="sticky top-0 z-10 bg-alora-navy">
               <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                <th className="py-3 px-4">Waktu Kirim</th>
+                <th className="py-3 px-4">Tanggal Kirim</th>
+                <th className="py-3 px-4">Waktu</th>
                 <th className="py-3 px-4">Batch &amp; SPK</th>
                 <th className="py-3 px-4">Model &amp; Motif</th>
                 <th className="py-3 px-4">Grade</th>
@@ -186,7 +191,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
             <tbody className="divide-y divide-alora-border">
               {visibleLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-4">
+                  <td colSpan={8} className="p-4">
                     <EmptyState title={emptyTitle} description={emptyDescription} />
                   </td>
                 </tr>
@@ -200,9 +205,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
 
                   return (
                     <tr key={out.id} className="hover:bg-alora-linen">
-                      <td className="py-3 px-4 text-xs tabular-nums text-[#334155]">
-                        {formatDateWib(out.shippedAt, true)}
-                      </td>
+                      <LogTimestampCells iso={out.shippedAt} className="py-3 px-4" />
                       <td className="py-3 px-4">
                         <div className="font-mono font-bold text-[#14171A]">
                           {batch?.batchQr ?? out.batchId}

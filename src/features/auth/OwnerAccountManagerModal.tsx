@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AlertCircle, Check, Eye, EyeOff, KeyRound, Plus, UserCog, UserPlus, X } from 'lucide-react';
-import { AloraSelect } from '../../components/shared';
+import { AlertCircle, Eye, EyeOff, KeyRound, UserCog, UserPlus, X } from 'lucide-react';
+import { AloraSelect, AtelierChoiceCard } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, UserProfile, UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 
@@ -37,6 +38,7 @@ const EXTRA_CAPABILITY_OPTIONS: Array<{ role: UserRole; label: string }> = [
 export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> = ({
   request, onClose, onCreateUser, onUpdateIdentity, onResetPin, onSuccess,
 }) => {
+  const store = useOptionalAloraStore();
   const titleId = useId();
   const extraCapsLabelId = useId();
   const [fullName, setFullName] = useState('');
@@ -46,11 +48,13 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
   const [pinCode, setPinCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
     if (!request) return;
     setErrorMsg(null);
+    setIsConfirming(false);
     setShowPin(false);
     setPinCode('');
     if (request.mode === 'create') {
@@ -86,6 +90,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isConfirming) return;
     setErrorMsg(null);
     const res: ActionResult<unknown> =
       request.mode === 'create'
@@ -98,8 +103,20 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
       setErrorMsg(res.message);
       return;
     }
-    onSuccess(res);
-    onClose();
+    const finalize = () => {
+      setIsConfirming(false);
+      onSuccess(res);
+      onClose();
+    };
+    if (store?.afterServerConfirm) {
+      setIsConfirming(true);
+      store.afterServerConfirm(finalize, (msg) => {
+        setIsConfirming(false);
+        setErrorMsg(msg);
+      });
+    } else {
+      finalize();
+    }
   };
 
   const headerMeta =
@@ -243,24 +260,21 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
 
               <div>
                 <div id={extraCapsLabelId} className="mb-1.5 text-xs font-semibold text-[#14171A]">Wewenang Tambahan (Opsional)</div>
-                <div role="group" aria-labelledby={extraCapsLabelId} className="flex flex-wrap gap-1.5">
+                <div
+                  role="group"
+                  aria-labelledby={extraCapsLabelId}
+                  className="alora-choice-group grid grid-cols-1 gap-1.5 sm:grid-cols-2"
+                >
                   {EXTRA_CAPABILITY_OPTIONS.filter((opt) => opt.role !== role).map((opt) => {
                     const checked = extraCaps.includes(opt.role);
                     return (
-                      <button
+                      <AtelierChoiceCard
                         key={opt.role}
-                        type="button"
-                        aria-pressed={checked}
-                        onClick={() => toggleExtra(opt.role)}
-                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                          checked
-                            ? 'border-alora-navy bg-alora-navy text-white'
-                            : 'border-alora-border-strong bg-white text-[#343A40] hover:bg-alora-linen'
-                        }`}
-                      >
-                        {checked ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                        <span>{opt.label}</span>
-                      </button>
+                        mode="toggle"
+                        selected={checked}
+                        onSelect={() => toggleExtra(opt.role)}
+                        label={opt.label}
+                      />
                     );
                   })}
                 </div>
@@ -315,9 +329,10 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
             </button>
             <button
               type="submit"
-              className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              disabled={isConfirming}
+              className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {headerMeta.submitLabel}
+              {isConfirming ? 'Menyimpan ke Server...' : headerMeta.submitLabel}
             </button>
           </div>
         </form>

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertCircle, Edit3, X } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, UserProfile } from '../../types';
 import { formatRp } from '../../utils/formatters';
 
@@ -26,6 +27,7 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
   target, currentUser, onCorrect, onFeedback, onClose,
 }) => {
   const titleId = useId();
+  const store = useOptionalAloraStore();
   const [newPriceRp, setNewPriceRp] = useState<number | null>(null);
   const [reason, setReason] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -73,7 +75,8 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
       return;
     }
     onFeedback(res);
-    onClose();
+    if (store?.afterServerConfirm) store.afterServerConfirm(onClose);
+    else onClose();
   };
 
   const confirmDetails = [

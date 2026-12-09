@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, CheckCircle2, Layers, Printer, UserPlus, Users, Wallet, X } from 'lucide-react';
-import { FeedbackBanner, MetricCard } from '../../components/shared';
+import { FeedbackBanner, HorizontalScrollSlider, MetricCard } from '../../components/shared';
 import { buildPayrollRangeSummary } from '../../domain/payrollEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { canActorManagePayroll } from '../../store/adminAndPayrollHelpers';
@@ -29,6 +29,7 @@ export const PayrollBoronganPage: React.FC = () => {
     currentUser, users, companySettings, workers, spks, spkMotifs, models, fabricMotifs,
     sewingAssignments, qcInspections, pieceRateLedger, payrollRuns, getPayrollSummary,
     adjustPieceRateLedgerRow, commitPayrollRun, upsertWorker, updateCompanySettings, navigateToTab,
+    afterServerConfirm,
   } = useAloraStore();
 
   const initialDates = useMemo(() => computeInitialPayrollDates(pieceRateLedger), [pieceRateLedger]);
@@ -146,8 +147,14 @@ export const PayrollBoronganPage: React.FC = () => {
   const handleConfirmCommitPayroll = () => {
     const res = commitPayrollRun({ fromDate, toDate, notes: runNotes.trim() || undefined });
     setFeedback(res);
-    setConfirmCommitOpen(false);
-    if (res.ok) setRunNotes('');
+    if (res.ok) {
+      afterServerConfirm(() => {
+        setConfirmCommitOpen(false);
+        setRunNotes('');
+      });
+    } else {
+      setConfirmCommitOpen(false);
+    }
   };
 
   const handleStartRejectDeduction = (payload: RejectDeductionLaunchPayload) => {
@@ -222,11 +229,16 @@ export const PayrollBoronganPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-alora-border bg-alora-linen p-1 text-xs">
+            <HorizontalScrollSlider
+              ariaLabel="Pilihan rentang cepat payroll"
+              fadeBg="linen"
+              className="max-w-full rounded-xl border border-alora-border bg-alora-linen"
+              trackClassName="no-scrollbar flex items-center gap-1 overflow-x-auto p-1 text-xs"
+            >
               <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">Semua Belum Lunas</button>
               <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">7 Hari</button>
               <button type="button" onClick={() => applyQuickRange('month')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">Bulan Ini</button>
-            </div>
+            </HorizontalScrollSlider>
 
             <label htmlFor="payroll-include-paid" className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">
               <input
@@ -296,7 +308,7 @@ export const PayrollBoronganPage: React.FC = () => {
             onCancel={() => setShowAddWorker(false)}
             onDone={(res) => {
               setFeedback(res);
-              if (res.ok) setShowAddWorker(false);
+              if (res.ok) afterServerConfirm(() => setShowAddWorker(false));
             }}
           />
         )}

@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { NumericInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { RepeatOrderResolution } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { padRollNum } from './fabricUiHelpers';
@@ -15,6 +16,7 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
   onClose,
 }) => {
   const idPrefix = useId();
+  const store = useOptionalAloraStore();
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
@@ -24,10 +26,14 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
     e.preventDefault();
     const res = onAdd(code, name, desc || undefined);
     if (res.ok) {
-      setFormError(null);
-      setCode('');
-      setName('');
-      setDesc('');
+      const clearForm = () => {
+        setFormError(null);
+        setCode('');
+        setName('');
+        setDesc('');
+      };
+      if (store?.afterServerConfirm) store.afterServerConfirm(clearForm);
+      else clearForm();
     } else {
       setFormError(res.message);
     }

@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDownToLine, QrCode } from 'lucide-react';
 import {
+  AtelierChoiceCard,
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampGrid,
   StatusBadge,
 } from '../../components/shared';
 import type { FabricMotif, FabricRoll, ProductionSpk } from '../../types';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatQty } from '../../utils/formatters';
 import {
   GUDANG_LIST_PAGE_STEP,
   filterPendingOrKarantinaRolls,
@@ -87,56 +89,30 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
           <div
             role="radiogroup"
             aria-label="Jenis penerimaan scan masuk roll kain"
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2"
+            className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2"
           >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={entryType === 'supplier_receipt'}
-              onClick={() => {
+            <AtelierChoiceCard
+              mode="radio"
+              selected={entryType === 'supplier_receipt'}
+              onSelect={() => {
                 onChangeEntryType('supplier_receipt');
                 setVisibleLimit(GUDANG_LIST_PAGE_STEP);
               }}
-              className={`min-h-11 w-full whitespace-normal break-words rounded-xl border px-3 py-2 text-left text-xs font-semibold leading-snug transition ${
-                entryType === 'supplier_receipt'
-                  ? 'border-alora-navy bg-alora-navy text-white'
-                  : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
-              }`}
-            >
-              <div className="whitespace-normal break-words leading-snug">Terima barang dari supplier</div>
-              <div
-                className={`mt-0.5 whitespace-normal break-words text-xs leading-snug tabular-nums ${
-                  entryType === 'supplier_receipt' ? 'text-alora-gold-light' : 'text-[#526071]'
-                }`}
-              >
-                {pendingScanInRolls.length} Roll baru
-              </div>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={entryType === 'return_from_gelar'}
-              onClick={() => {
+              label="Terima barang dari supplier"
+              subtitle={`${pendingScanInRolls.length} Roll baru`}
+              className="w-full"
+            />
+            <AtelierChoiceCard
+              mode="radio"
+              selected={entryType === 'return_from_gelar'}
+              onSelect={() => {
                 onChangeEntryType('return_from_gelar');
                 setVisibleLimit(GUDANG_LIST_PAGE_STEP);
               }}
-              className={`min-h-11 w-full whitespace-normal break-words rounded-xl border px-3 py-2 text-left text-xs font-semibold leading-snug transition ${
-                entryType === 'return_from_gelar'
-                  ? 'border-alora-navy bg-alora-navy text-white'
-                  : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
-              }`}
-            >
-              <div className="whitespace-normal break-words leading-snug">
-                Pengembalian dari meja gelar (motif lain satu SPK cacat)
-              </div>
-              <div
-                className={`mt-0.5 whitespace-normal break-words text-xs leading-snug tabular-nums ${
-                  entryType === 'return_from_gelar' ? 'text-alora-gold-light' : 'text-[#526071]'
-                }`}
-              >
-                {returnFromGelarRolls.length} Roll menunggu kembali
-              </div>
-            </button>
+              label="Pengembalian dari meja gelar (motif lain satu SPK cacat)"
+              subtitle={`${returnFromGelarRolls.length} Roll menunggu kembali`}
+              className="w-full"
+            />
           </div>
         ) : null}
 
@@ -257,9 +233,12 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                             {roll.returnToRackReason || 'Pengembalian dari meja gelar'}
                           </div>
                         ) : (
-                          <div className="text-xs tabular-nums text-[#334155]">
-                            Terima {formatDateWib(roll.receivedAt, true)}
-                          </div>
+                          <LogTimestampGrid
+                            iso={roll.receivedAt}
+                            dateLabel="Tanggal Terima"
+                            timeLabel="Waktu"
+                            className="mt-1.5"
+                          />
                         )}
                       </div>
                     </div>

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, PackageSearch } from 'lucide-react';
 import type { MinStockAlert } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, getInventoryCategoryIconUri, HorizontalScrollSlider, StatusBadge } from '../../components/shared';
 
 export interface MinStockBannerDrawerProps {
   alerts: MinStockAlert[];
@@ -195,11 +195,18 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
 
       {inlineExpanded && (
         <div className="border-t border-alora-border">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-alora-border bg-alora-linen px-4 py-2">
+          <HorizontalScrollSlider
+            ariaLabel="Filter kategori stok menipis"
+            activeKey={sourceFilter}
+            fadeBg="linen"
+            className="border-b border-alora-border bg-alora-linen"
+            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 py-2"
+          >
             {filterButtons.map((fb) => (
               <button
                 key={fb.id}
                 type="button"
+                data-active={sourceFilter === fb.id ? 'true' : undefined}
                 onClick={() => setSourceFilter(fb.id)}
                 className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                   sourceFilter === fb.id
@@ -210,7 +217,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 {fb.label} <span className="tabular-nums">({fb.count})</span>
               </button>
             ))}
-          </div>
+          </HorizontalScrollSlider>
           <div className="max-h-96 overflow-y-auto">{renderAlertList()}</div>
         </div>
       )}

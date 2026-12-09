@@ -8,7 +8,7 @@ import type {
   ProductionSpk,
   SpkMotifItem,
 } from '../../types';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatQty } from '../../utils/formatters';
 import {
   type BadgeTone,
   buildSpkMotifSwatchStack,
@@ -16,6 +16,8 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -199,6 +201,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                       {formatQty(batch.initialPcs, 'Pcs')}
                     </span>
                   </div>
+                  <LogTimestampGrid iso={batch.createdAt} />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
@@ -222,6 +225,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
               <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th scope="col" className="px-4 py-2.5">Tanggal</th>
                     <th scope="col" className="px-4 py-2.5">Waktu</th>
                     <th scope="col" className="px-4 py-2.5">QR Batch &amp; SPK</th>
                     <th scope="col" className="px-4 py-2.5">Model &amp; Motif</th>
@@ -233,9 +237,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                 <tbody className="divide-y divide-alora-border">
                   {visibleRows.map(({ batch, spk, mdl, mtf, motifStack, stMeta }) => (
                     <tr key={batch.id} className="hover:bg-alora-linen">
-                      <td className="px-4 py-2.5 text-[#334155]">
-                        {formatDateWib(batch.createdAt, true)}
-                      </td>
+                      <LogTimestampCells iso={batch.createdAt} className="px-4 py-2.5" />
                       <td className="px-4 py-2.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge label={batch.batchQr} tone="neutral" size="sm" mono />

@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuditSyncAlertBanner, CloudLedgerAlertBanner } from '../../components/shared';
+import {
+  AuditSyncAlertBanner,
+  CloudLedgerAlertBanner,
+  MobilePullToRefresh,
+} from '../../components/shared';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
@@ -96,6 +100,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         onOpenQuickQr={() => setQuickQrOpen(true)}
         onLogout={logout}
       />
+      <MobilePullToRefresh />
 
       <div className="no-print mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 empty:hidden">
         <CloudLedgerAlertBanner />

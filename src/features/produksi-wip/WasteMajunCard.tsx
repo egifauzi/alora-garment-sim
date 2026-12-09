@@ -10,6 +10,7 @@ import type {
   WasteLog,
 } from '../../types';
 import { canViewFinancials, formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
   AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, type AloraSelectOption,
 } from '../../components/shared';
@@ -46,6 +47,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
   canWrite, currentUser, spks, models, spkMotifs, fabricMotifs, wasteLogs,
   initialWasteSpkId = '', initialQuery = '', onLogWasteMajun, onMarkWasteSold, onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
   const showFinancialColumn = canViewFinancials(currentUser);
 
   const [wasteWeightKg, setWasteWeightKg] = useState<number | null>(null);
@@ -114,8 +116,9 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setWasteWeightKg(null);
-      setWasteNotes('');
+      const finalize = () => { setWasteWeightKg(null); setWasteNotes(''); };
+      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback({ ok: false, text: msg }));
+      else finalize();
     }
   };
 

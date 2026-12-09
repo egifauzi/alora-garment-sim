@@ -51,6 +51,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     fgBatches,
     fgUnits,
     scanInFgBatchOrUnits,
+    afterServerConfirm,
   } = useAloraStore();
 
   const [search, setSearch] = useState('');
@@ -196,7 +197,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
       rackLocation: rackInput.trim() || scanTargetBatch.rackLocation,
     });
     onNotify(res.ok, res.message);
-    if (res.ok) setScanTargetBatch(null);
+    if (res.ok) afterServerConfirm(() => setScanTargetBatch(null));
   };
 
   const handleOpenScanIn = useCallback((batch: FinishedGoodsBatch) => {

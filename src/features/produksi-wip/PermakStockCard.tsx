@@ -18,6 +18,7 @@ import {
   type AloraSelectOption,
 } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   buildSpkThumbnailOptions,
@@ -58,6 +59,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
   onLogPermakManual,
   onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
   const [modalOpen, setModalOpen] = useState(defaultModalOpen);
   const [motifId, setMotifId] = useState(fabricMotifs[0]?.id ?? '');
   const [meters, setMeters] = useState<number>(1);
@@ -148,8 +150,9 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setModalOpen(false);
-      setNotes('');
+      const finalize = () => { setModalOpen(false); setNotes(''); };
+      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback({ ok: false, text: msg }));
+      else finalize();
     }
   };
 

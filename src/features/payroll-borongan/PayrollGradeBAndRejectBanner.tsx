@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Save, SlidersHorizontal } from 'lucide-react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, LogTimestampGrid, StatusBadge } from '../../components/shared';
 import { parseGradeBPercentInput, validateGradeBRuleDrafts, type GradeBRuleFieldKey } from '../../domain/qcGradeBHelper';
 import type {
   ActionResult, CompanySettings, FabricMotif, MasterModel, PieceRateLedgerRow,
   ProductionSpk, QcInspection, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
-import { formatDateTimeSecondsWib } from '../../utils/formatters';
 
 export interface RejectDeductionLaunchPayload {
   qc: QcInspection;
@@ -216,9 +215,9 @@ export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBanner
                         <StatusBadge label={`Reject ${rejectPcs} Pcs`} tone="danger" size="sm" />
                       </div>
                       <div className="mt-0.5 text-[#334155]">
-                        {model?.modelName ?? '-'} — {motif?.motifName ?? '-'} •{' '}
-                        <span className="tabular-nums">{formatDateTimeSecondsWib(qc.inspectedAt)}</span>
+                        {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
                       </div>
+                      <LogTimestampGrid iso={qc.inspectedAt} className="mt-1.5" />
                       {qc.rejectReasonNote && (
                         <div className="mt-0.5 font-medium text-alora-danger-ink">Catatan Reject: {qc.rejectReasonNote}</div>
                       )}

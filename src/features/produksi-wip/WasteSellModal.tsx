@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import type { ActionResult, WasteLog } from '../../types';
 import { formatQty, toWibDateKey } from '../../utils/formatters';
 import { ConfirmDialog, NumericInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 export interface WasteSellModalProps {
   sellingWaste: WasteLog | null;
@@ -14,6 +15,7 @@ export interface WasteSellModalProps {
     buyerNotes?: string;
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const WasteSellModal: React.FC<WasteSellModalProps> = ({
@@ -21,7 +23,10 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
   onClose,
   onMarkWasteSold,
   onFeedback,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const [soldDate, setSoldDate] = useState<string>(() => toWibDateKey(new Date()));
   const [soldAmountRp, setSoldAmountRp] = useState<number>(0);
   const [soldBuyerNotes, setSoldBuyerNotes] = useState<string>('');
@@ -46,7 +51,10 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
       buyerNotes: soldBuyerNotes.trim() || undefined,
     });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) onClose();
+    if (res.ok) {
+      if (confirmServer) confirmServer(onClose, (msg) => onFeedback({ ok: false, text: msg }));
+      else onClose();
+    }
   };
 
   return (

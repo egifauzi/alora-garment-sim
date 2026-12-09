@@ -85,6 +85,10 @@ export type CloudResetActionResult =
   | { ok: true; message: string; version: number; resetEpoch: number; preset: SimulationPreset }
   | { ok: false; code: 'INVALID_RESET_KEY' | 'NETWORK_ERROR' | 'CONSERVATION_DRIFT'; message: string };
 
+export type CloudMutationOutcome =
+  | { confirmed: true; version: number }
+  | { confirmed: false; code: string; message: string };
+
 export interface CloudLedgerActor {
   name: string;
   role: UserRole;
@@ -108,7 +112,7 @@ export interface DemoLedgerSyncController extends DemoLedgerSessionState {
     actionLabel: string,
     unsavedSummary: string,
     onConfirmedAudit?: () => void
-  ) => Promise<void>;
+  ) => Promise<CloudMutationOutcome>;
   reloadCloudLedger: () => Promise<boolean>;
   requestCloudDatasetReset: (
     targetPreset: DemoLedgerPresetTarget,

@@ -8,13 +8,14 @@ import type {
   ProductionSpk,
   SpkMotifItem,
 } from '../../types';
-import { formatDateWib } from '../../utils/formatters';
 import {
   buildSpkMotifSwatchStack,
   EmptyState,
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -185,57 +186,60 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
 
                 return (
-                  <div key={b.id} className="flex items-center justify-between gap-3 p-4 text-xs">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <EntityThumbnail
-                        src={mdl?.samplePhotoUrl}
-                        alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
-                        secondarySrc={mtf?.photoUrl}
-                        secondaryAlt={mtf?.motifName}
-                        secondaryItems={motifStack}
-                        fallbackCode={mdl?.modelCode}
-                        size="md"
-                      />
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
-                          <StatusBadge
-                            label={`Grade ${b.grade}`}
-                            tone={b.grade === 'A' ? 'success' : 'warning'}
-                          />
-                        </div>
-                        <div className="text-[#334155]">
-                          <span className="font-mono font-semibold text-alora-navy">
-                            {spk?.spkCode}
-                          </span>{' '}
-                          — {mtf?.motifName}
-                        </div>
-                        <div className="text-xs tabular-nums text-[#334155]">
-                          {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'}{' '}
-                          • <span className="font-mono">{b.rackLocation}</span>
+                  <div key={b.id} className="space-y-2.5 p-4 text-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <EntityThumbnail
+                          src={mdl?.samplePhotoUrl}
+                          alt={mdl?.modelName ?? spk?.spkCode ?? b.batchQr}
+                          secondarySrc={mtf?.photoUrl}
+                          secondaryAlt={mtf?.motifName}
+                          secondaryItems={motifStack}
+                          fallbackCode={mdl?.modelCode}
+                          size="md"
+                        />
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
+                            <StatusBadge
+                              label={`Grade ${b.grade}`}
+                              tone={b.grade === 'A' ? 'success' : 'warning'}
+                            />
+                          </div>
+                          <div className="text-[#334155]">
+                            <span className="font-mono font-semibold text-alora-navy">
+                              {spk?.spkCode}
+                            </span>{' '}
+                            — {mtf?.motifName}
+                          </div>
+                          <div className="text-xs tabular-nums text-[#334155]">
+                            {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'}{' '}
+                            • <span className="font-mono">{b.rackLocation}</span>
+                          </div>
                         </div>
                       </div>
+                      {canPrintQr ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onPrintLabels(
+                              buildThermalLabelsForBatch({
+                                batch: b,
+                                units: batchUnits,
+                                spks,
+                                spkMotifs,
+                                models,
+                                fabricMotifs,
+                              }),
+                            )
+                          }
+                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                        >
+                          <Printer className="h-3.5 w-3.5" /> Label QR
+                        </button>
+                      ) : null}
                     </div>
-                    {canPrintQr ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onPrintLabels(
-                            buildThermalLabelsForBatch({
-                              batch: b,
-                              units: batchUnits,
-                              spks,
-                              spkMotifs,
-                              models,
-                              fabricMotifs,
-                            }),
-                          )
-                        }
-                        className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
-                      >
-                        <Printer className="h-3.5 w-3.5" /> Label QR
-                      </button>
-                    ) : null}
+                    <LogTimestampGrid iso={b.createdAt} />
                   </div>
                 );
               })}
@@ -245,6 +249,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th className="px-4 py-2.5">Tanggal</th>
                     <th className="px-4 py-2.5">Waktu</th>
                     <th className="px-4 py-2.5">QR Batch</th>
                     <th className="px-4 py-2.5">SPK &amp; Motif</th>
@@ -272,9 +277,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
 
                     return (
                       <tr key={b.id} className="hover:bg-alora-linen">
-                        <td className="px-4 py-2.5 tabular-nums text-[#334155]">
-                          {formatDateWib(b.createdAt, true)}
-                        </td>
+                        <LogTimestampCells iso={b.createdAt} className="px-4 py-2.5" />
                         <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
                           <span className="font-mono text-xs font-bold">{b.batchQr}</span>{' '}
                           <StatusBadge

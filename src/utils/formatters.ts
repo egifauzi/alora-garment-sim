@@ -224,6 +224,33 @@ export function formatDateTimeSecondsWib(isoString?: string): string {
   return `${get('day')} ${get('month')} ${get('year')}, ${hour}:${minute}:${second} WIB`;
 }
 
+export function formatDateTimePartsWib(isoString?: string): { date: string; time: string } {
+  if (!isoString) return { date: '-', time: '-' };
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return { date: isoString, time: '—' };
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: WIB_TIMEZONE,
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  const date = `${get('day')} ${get('month')} ${get('year')}`;
+  if (!/T\d{2}:\d{2}/.test(isoString)) {
+    return { date, time: '—' };
+  }
+  const rawHour = get('hour');
+  const hour = rawHour === '24' ? '00' : rawHour.padStart(2, '0');
+  const minute = get('minute').padStart(2, '0');
+  const second = get('second').padStart(2, '0');
+  return { date, time: `${hour}:${minute}:${second} WIB` };
+}
+
 export function formatSpkPausedDaysBadge(pausedAt?: string, nowIso?: string): string | null {
   if (!pausedAt) return null;
   const pausedMs = new Date(pausedAt).getTime();

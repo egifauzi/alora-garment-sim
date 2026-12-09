@@ -12,6 +12,7 @@ import type {
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 const SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
 
@@ -45,6 +46,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   onSaveCuttingBreakdown,
   onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
   const [drafts, setDrafts] = useState<Record<string, MotifMatrixDraft>>({});
   const [pendingConfirmMotif, setPendingConfirmMotif] = useState<SpkMotifItem | null>(null);
 
@@ -82,9 +84,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
       sizeCutBreakdown: draft.sizes,
       permakMetersAdded: draft.permakMetersAdded > 0 ? draft.permakMetersAdded : undefined,
     });
+    const targetMotifId = pendingConfirmMotif.id;
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setDrafts((prev) => ({ ...prev, [pendingConfirmMotif.id]: { ...draft, permakMetersAdded: 0 } }));
+      const finalize = () => setDrafts((prev) => ({ ...prev, [targetMotifId]: { ...draft, permakMetersAdded: 0 } }));
+      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback({ ok: false, text: msg }));
+      else finalize();
     }
   };
 

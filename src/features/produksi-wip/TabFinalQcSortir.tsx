@@ -5,6 +5,7 @@ import type {
   MasterModel, PieceRateLedgerRow, ProductionSpk, QcInspection, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
 import type { RecordQcInspectionPayload } from '../../store/storeTypes';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -29,13 +30,17 @@ export interface TabFinalQcSortirProps {
   onResolveCustomerReturnQc: (params: { returnId: string; finalGrade: GarmentGrade }) => ActionResult;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, workers,
   sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks,
   customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const inspectableRows = useMemo(
     () => sortQcQueueRows(sewingAssignments.map((sa) => ({ assignment: sa, uninspectedPcs: getUninspectedAssignmentPcs(sa, qcInspections) }))),
     [sewingAssignments, qcInspections]
@@ -152,8 +157,12 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     });
     if (res.ok) {
       const summary = buildFinalQcSavedSummary(draft, uninspectedCap);
-      resetDraftInputs();
-      setInlineSavedSummary(summary);
+      const finalize = () => {
+        resetDraftInputs();
+        setInlineSavedSummary(summary);
+      };
+      if (confirmServer) confirmServer(finalize, (msg) => onFeedback({ ok: false, text: msg }));
+      else finalize();
     }
     onFeedback({ ok: res.ok, text: res.message });
   };

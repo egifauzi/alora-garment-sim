@@ -27,6 +27,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
     fgUnits,
     outboundLogs,
     recordFgOutbound,
+    afterServerConfirm,
   } = useAloraStore();
 
   const readyBatches = useMemo(
@@ -169,10 +170,12 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
     });
     onNotify(res.ok, res.message);
     if (res.ok) {
-      setStagedUnitQrs([]);
-      setBatchQty(1);
-      setChannelNote('');
-      setClearanceMode(false);
+      afterServerConfirm(() => {
+        setStagedUnitQrs([]);
+        setBatchQty(1);
+        setChannelNote('');
+        setClearanceMode(false);
+      });
     }
   };
 

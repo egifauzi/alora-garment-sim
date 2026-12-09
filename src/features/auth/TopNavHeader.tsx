@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Lock, LogOut, QrCode, Settings, ShieldCheck } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
+import { HorizontalScrollSlider } from '../../components/shared';
 import type { CompanySettings, MinStockAlert, NavTabId, UserProfile, UserRole } from '../../types';
 import {
   ROLE_PERMISSIONS,
@@ -106,6 +107,10 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
 
   return (
     <header ref={headerRef} className="alora-vt-header no-print sticky top-0 z-30">
+      <div
+        aria-hidden="true"
+        className="no-print pointer-events-none absolute inset-x-0 bottom-full h-[100vh] bg-alora-navy"
+      />
       {/* Row 1: Deep Navy Atelier Brand & Actions */}
       <div
         data-alora-topbar-navy="true"
@@ -212,50 +217,53 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
       {/* Row 2: Frosted Warm Linen Horizontal Touch-Scrollable Tab Bar */}
       <div className="alora-glass-linen relative border-b border-alora-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-1.5 sm:px-6">
-          <div className="relative min-w-0 flex-1">
-            <nav
-              aria-label="Navigasi Modul"
-              className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 pr-6 md:flex-wrap md:overflow-x-visible md:pr-0"
-            >
-              {visibleTabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const badgeCount = getBadgeForTab(tab.id);
+          <HorizontalScrollSlider
+            as="nav"
+            ariaLabel="Navigasi Modul"
+            className="flex-1"
+            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 pr-6 md:flex-wrap md:overflow-x-visible md:pr-0"
+            activeKey={activeTab}
+            leftTestId="topnav-chevron-left"
+            rightTestId="topnav-chevron-right"
+            leftAriaLabel="Geser menu modul ke kiri"
+            rightAriaLabel="Geser menu modul ke kanan"
+            chevronHideClass="md:hidden"
+            fadeBg="linen"
+          >
+            {visibleTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              const badgeCount = getBadgeForTab(tab.id);
 
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => onSelectTab(tab.id)}
-                    onPointerEnter={() => onPrefetchTab?.(tab.id)}
-                    onFocus={() => onPrefetchTab?.(tab.id)}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
-                      isActive
-                        ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
-                        : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    {badgeCount > 0 && (
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
-                          isActive
-                            ? 'bg-alora-gold text-alora-navy-dark'
-                            : 'bg-alora-danger-badge text-alora-danger-ink'
-                        }`}
-                      >
-                        {badgeCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-alora-linen to-transparent md:hidden"
-            />
-          </div>
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => onSelectTab(tab.id)}
+                  onPointerEnter={() => onPrefetchTab?.(tab.id)}
+                  onFocus={() => onPrefetchTab?.(tab.id)}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                    isActive
+                      ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
+                      : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {badgeCount > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
+                        isActive
+                          ? 'bg-alora-gold text-alora-navy-dark'
+                          : 'bg-alora-danger-badge text-alora-danger-ink'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </HorizontalScrollSlider>
 
           <div className="hidden shrink-0 items-center gap-1.5 xl:flex">
             <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none tabular-nums text-alora-navy">

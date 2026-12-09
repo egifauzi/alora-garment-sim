@@ -55,6 +55,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
     removeMotifFromSpk,
     cancelSpk,
     resumePausedSpk,
+    afterServerConfirm,
   } = useAloraStore();
 
   const canWriteSpk = hasRoleCapability(currentUser, 'koordinator_produksi');
@@ -234,6 +235,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
             onOpenNewModelModal={openAddModel}
             onCreateSpk={createMultiMotifSpk}
             onFeedback={setFeedback}
+            afterServerConfirm={afterServerConfirm}
             onCreatedSuccess={() => {
               setSubTab('daftar_spk');
               setSubTabRevealSeq((s) => s + 1);
@@ -338,6 +340,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           initialEditModel={editingModel}
           onUpsertModel={upsertMasterModel}
           onSavedModel={(mdl) => setNewlySavedModelId(mdl.id)}
+          afterServerConfirm={afterServerConfirm}
           onClose={() => setModelModalOpen(false)}
         />
       )}

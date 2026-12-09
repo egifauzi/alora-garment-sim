@@ -28,7 +28,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 }) => {
   const {
     currentUser, fabricMotifs, fabricRolls, suratJalanReturs,
-    createSuratJalanRetur, updateSuratJalanReturStatus,
+    createSuratJalanRetur, updateSuratJalanReturStatus, afterServerConfirm,
   } = useAloraStore();
 
   const showFinancials = canViewFinancials(currentUser);
@@ -128,9 +128,12 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     });
     onNotify(res.ok, res.message);
     if (res.ok && res.data) {
-      setSelectedRollIds([]);
-      setSjNotes('');
-      setPrintSj(res.data);
+      const savedSj = res.data;
+      afterServerConfirm(() => {
+        setSelectedRollIds([]);
+        setSjNotes('');
+        setPrintSj(savedSj);
+      });
     }
   };
 
@@ -345,7 +348,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
                 status: 'dikirim_ke_supplier',
               });
               onNotify(res.ok, res.message);
-              setShipTarget(null);
+              if (res.ok) afterServerConfirm(() => setShipTarget(null));
             }}
             onCancel={() => setShipTarget(null)}
           />
@@ -364,7 +367,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
               settlementAmountRp,
             });
             onNotify(res.ok, res.message);
-            setSettleTarget(null);
+            if (res.ok) afterServerConfirm(() => setSettleTarget(null));
           }}
           onClose={() => setSettleTarget(null)}
         />

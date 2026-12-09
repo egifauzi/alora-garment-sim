@@ -38,7 +38,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const {
     inventoryItems, spks, spkMotifs, fabricMotifs, models,
     storageQuota, storageQuotaExceeded,
-    addInventoryItem, editInventoryItem, recordInventoryTransaction,
+    addInventoryItem, editInventoryItem, recordInventoryTransaction, afterServerConfirm,
   } = useAloraStore();
 
   const activeSpks = useMemo(() => spks.filter((s) => s.status !== 'cancelled'), [spks]);
@@ -184,7 +184,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       }
       setFormError(null);
       onNotify(true, res.message);
-      onClose();
+      afterServerConfirm(onClose);
       return;
     }
     if (modal.kind === 'edit_item') {
@@ -204,7 +204,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       }
       setFormError(null);
       onNotify(true, res.message);
-      onClose();
+      afterServerConfirm(onClose);
       return;
     }
     const { txType, item } = modal;
@@ -229,7 +229,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     }
     setFormError(null);
     onNotify(true, res.message);
-    onClose();
+    afterServerConfirm(onClose);
   };
 
   const opnameDelta = modal.kind === 'tx' && modal.txType === 'opname' ? qty - modal.item.currentStock : 0;

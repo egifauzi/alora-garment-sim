@@ -38,15 +38,26 @@ export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
 
+  const isCloudLedgerActive = Boolean(store?.isCloudLedgerActive);
+  const isCloudSaveInFlight =
+    isCloudLedgerActive && (store?.cloudStatus === 'saving' || store?.cloudStatus === 'booting');
+  const hasCloudSaveFailure =
+    isCloudLedgerActive &&
+    (store?.cloudStatus === 'conflict' ||
+      store?.cloudStatus === 'offline_error' ||
+      (store?.cloudNotice != null && store.cloudNotice.kind !== 'remote_update_while_editing'));
+
   const isAuditSyncActive = Boolean(store?.isAuditSyncActive);
   const isAuditSyncInFlight = isAuditSyncActive && (store?.auditSyncPendingCount ?? 0) > 0;
   const hasAuditSyncFailure =
     isAuditSyncActive &&
     (store?.auditSyncLastError !== null || (store?.auditSyncFailedCount ?? 0) > 0);
-  const shouldSuppressGreenToast = isOk && (isAuditSyncInFlight || hasAuditSyncFailure);
+  const shouldSuppressGreenToast =
+    isOk &&
+    (isCloudSaveInFlight || hasCloudSaveFailure || isAuditSyncInFlight || hasAuditSyncFailure);
 
   useEffect(() => {
-    if (isOk && hasAuditSyncFailure && feedback && displayText) {
+    if (isOk && (hasCloudSaveFailure || hasAuditSyncFailure) && feedback && displayText) {
       onDismissRef.current();
       return undefined;
     }
@@ -59,7 +70,15 @@ export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({
       effectiveAutoHideMs,
       getOnDismiss: () => onDismissRef.current,
     });
-  }, [feedback, displayText, effectiveAutoHideMs, isOk, hasAuditSyncFailure, shouldSuppressGreenToast]);
+  }, [
+    feedback,
+    displayText,
+    effectiveAutoHideMs,
+    isOk,
+    hasCloudSaveFailure,
+    hasAuditSyncFailure,
+    shouldSuppressGreenToast,
+  ]);
 
   if (!feedback || !displayText || shouldSuppressGreenToast) return null;
 

@@ -13,6 +13,7 @@ import type {
   UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
 import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem } from '../../types';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
 import {
   AloraSelect,
@@ -61,6 +62,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
   initialEditingMotifId = null,
   initialCancelFormOpen = false,
 }) => {
+  const store = useOptionalAloraStore();
   const instanceId = useId();
   const [addFormOpen, setAddFormOpen] = useState(initialAddFormOpen);
   const [addFormSeq, setAddFormSeq] = useState(0);
@@ -130,7 +132,10 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
       targetRolls: Math.max(1, Math.floor(addTargetRolls)),
     });
     onFeedback?.({ ok: res.ok, text: res.message });
-    if (res.ok) setAddFormOpen(false);
+    if (res.ok) {
+      if (store?.afterServerConfirm) store.afterServerConfirm(() => setAddFormOpen(false), (msg) => onFeedback?.({ ok: false, text: msg }));
+      else setAddFormOpen(false);
+    }
   };
 
   const handleConfirmRemove = () => {
@@ -157,9 +162,9 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
     const res = onCancelSpk({ spkId: spk.id, cancelReason: cancelReason.trim() });
     onFeedback?.({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setCancelFormOpen(false);
-      setCancelReason('');
-      setCancelError(null);
+      const finalize = () => { setCancelFormOpen(false); setCancelReason(''); setCancelError(null); };
+      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback?.({ ok: false, text: msg }));
+      else finalize();
     }
   };
 

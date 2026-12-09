@@ -297,8 +297,9 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
 
     expect(html).toContain('Aktivitas Terbaru Pabrik');
     expect(html).toContain('grid-cols-1 lg:grid-cols-2');
-    expect(html).toContain('07 Des 2026, 08:30:45 WIB');
-    expect(html).toContain('07 Des 2026, 13:42:19 WIB');
+    expect(html).toContain('07 Des 2026');
+    expect(html).toContain('08:30:45 WIB');
+    expect(html).toContain('13:42:19 WIB');
     const hhmmssMatches = html.match(/\d{2}:\d{2}:\d{2}\s+WIB/g) ?? [];
     expect(hhmmssMatches).toHaveLength(2);
   });

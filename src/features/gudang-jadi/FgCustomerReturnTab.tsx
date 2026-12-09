@@ -5,11 +5,13 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatQty } from '../../utils/formatters';
 import { FgCustomerReturnFormCard } from './FgCustomerReturnFormCard';
 import { FG_LIST_PAGE_STEP, filterCustomerReturns } from './fgUiHelpers';
 
@@ -31,6 +33,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
     outboundLogs,
     customerReturns,
     logCustomerReturn,
+    afterServerConfirm,
   } = useAloraStore();
 
   const shippedBatches = useMemo(
@@ -121,7 +124,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
       reason,
     });
     onNotify(res.ok, res.message);
-    if (res.ok) setQtyPcs(1);
+    if (res.ok) afterServerConfirm(() => setQtyPcs(1));
   };
 
   const emptyTitle =
@@ -228,6 +231,11 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                         {formatQty(cr.qtyPcs, 'Pcs')}
                       </span>
                     </div>
+                    <LogTimestampGrid
+                      iso={cr.returnedAt}
+                      dateLabel="Tanggal Retur"
+                      timeLabel="Waktu"
+                    />
                     <div className="flex items-center justify-between rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
                       <span className="text-[#334155]">{cr.reason}</span>
                       {cr.status === 'pending_qc' ? (
@@ -246,7 +254,8 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
             <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead className="sticky top-0 z-10 bg-alora-navy">
                 <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                  <th className="py-3 px-4">Waktu Retur</th>
+                  <th className="py-3 px-4">Tanggal Retur</th>
+                  <th className="py-3 px-4">Waktu</th>
                   <th className="py-3 px-4">Batch &amp; SPK</th>
                   <th className="py-3 px-4">Model &amp; Motif</th>
                   <th className="py-3 px-4 text-right">Jumlah</th>
@@ -258,7 +267,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
               <tbody className="divide-y divide-alora-border">
                 {visibleReturns.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-4">
+                    <td colSpan={8} className="p-4">
                       <EmptyState title={emptyTitle} description={emptyDesc} />
                     </td>
                   </tr>
@@ -278,9 +287,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
 
                     return (
                       <tr key={cr.id} className="hover:bg-alora-linen">
-                        <td className="py-3 px-4 text-xs tabular-nums text-[#334155]">
-                          {formatDateWib(cr.returnedAt, true)}
-                        </td>
+                        <LogTimestampCells iso={cr.returnedAt} className="py-3 px-4" />
                         <td className="py-3 px-4">
                           <div className="font-mono font-bold text-[#14171A]">
                             {batch?.batchQr ?? cr.batchId}

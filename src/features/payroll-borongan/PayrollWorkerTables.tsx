@@ -13,6 +13,7 @@ import type {
   WorkerPayrollSummary,
 } from '../../types';
 import type { AdjustPieceRateLedgerRowPayload } from '../../store/storeTypes';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
 import { PayrollWorkerDesktopTable } from './PayrollWorkerDesktopTable';
 import { WorkerMobileLedgerCards, type PayrollRowDraft } from './WorkerMobileLedgerCards';
@@ -243,6 +244,7 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
   tailors, buttoners, spks, spkMotifs, models, fabricMotifs, currentUser, companySettings, initialSearch = '',
   pendingEditDraft, onConsumePendingEditDraft, onAdjustRow, onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
   const [draft, setDraft] = useState<PayrollRowDraft | null>(null);
 
   useEffect(() => {
@@ -300,7 +302,10 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
       linkedRejectQcId: draft.linkedRejectQcId,
     });
     onFeedback(res);
-    if (res.ok) setDraft(null);
+    if (res.ok) {
+      if (store?.afterServerConfirm) store.afterServerConfirm(() => setDraft(null));
+      else setDraft(null);
+    }
   };
 
   const shared = { draft, spkMap, spkMotifMap, modelMap, motifMap, currentUser, companySettings, initialSearch, onBeginEdit: beginEdit, onChangeDraft: setDraft, onSaveEdit: saveEdit };

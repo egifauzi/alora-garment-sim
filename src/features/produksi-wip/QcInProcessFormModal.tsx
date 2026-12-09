@@ -12,6 +12,7 @@ import type {
   Worker,
 } from '../../types';
 import { AloraSelect, NumericInput, type AloraSelectOption } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 const ACTION_PRESET_OPTIONS: AloraSelectOption[] = [
   { value: 'Sesuai standar — lanjut jahit', label: 'Sesuai standar — lanjut jahit' },
@@ -31,12 +32,15 @@ export interface QcInProcessFormModalProps {
   onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onClose: () => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
   open, spks, spkMotifs, models, fabricMotifs, workers, sewingAssignments,
-  onRecordQcInProcessLog, onFeedback, onClose,
+  onRecordQcInProcessLog, onFeedback, onClose, afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const titleId = useId();
   const [spkMotifId, setSpkMotifId] = useState<string>(spkMotifs[0]?.id ?? '');
   const [sewingAssignmentId, setSewingAssignmentId] = useState<string>(
@@ -157,7 +161,10 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
       notes: notes.trim() || undefined,
     });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) onClose();
+    if (res.ok) {
+      if (confirmServer) confirmServer(onClose, (msg) => onFeedback({ ok: false, text: msg }));
+      else onClose();
+    }
   };
 
   const totalChecked = passedPcs + defectPcs;

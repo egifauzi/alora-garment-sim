@@ -7,9 +7,9 @@ import { hydrateAloraDatasetObject, PRESET_STORAGE_KEY, STORAGE_KEY } from '../s
 import type { AloraDataset, SimulationPreset } from '../store/storeTypes';
 import type { UserRole } from '../types';
 import type {
-  CloudLedgerActor, CloudLedgerNotice, CloudResetActionResult, DemoLedgerMeta, DemoLedgerPresetTarget,
-  DemoLedgerResetResult, DemoLedgerSaveResult, DemoLedgerSessionState, DemoLedgerSnapshot,
-  DemoLedgerSyncController, DemoLedgerTransport,
+  CloudLedgerActor, CloudLedgerNotice, CloudMutationOutcome, CloudResetActionResult, DemoLedgerMeta,
+  DemoLedgerPresetTarget, DemoLedgerResetResult, DemoLedgerSaveResult, DemoLedgerSessionState,
+  DemoLedgerSnapshot, DemoLedgerSyncController, DemoLedgerTransport,
 } from './demoLedgerTypes';
 import { supabase } from './supabaseClient';
 
@@ -190,16 +190,17 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
   const commitMutation = async (
     nextDataset: AloraDataset, actor: CloudLedgerActor, actionLabel: string,
     unsavedSummary: string, onConfirmedAudit?: () => void
-  ): Promise<void> => {
+  ): Promise<CloudMutationOutcome> => {
     if (!assertZeroConservationDrift(nextDataset).ok) {
+      const msg = 'Perubahan dibatalkan otomatis karena melanggar konsistensi neraca (selisih bukan Rp 0).';
       options.onApplyDatasetOnly(confirmedDataset);
       setState({
         cloudNotice: {
           kind: 'conservation_refused', title: 'Penyimpanan Ditolak — Ketidakseimbangan Neraca',
-          message: 'Perubahan dibatalkan otomatis karena melanggar konsistensi neraca (selisih bukan Rp 0).', unsavedSummary,
+          message: msg, unsavedSummary,
         },
       });
-      return;
+      return { confirmed: false, code: 'CONSERVATION_DRIFT', message: msg };
     }
     options.onApplyDatasetOnly(nextDataset);
     setState({ cloudStatus: 'saving', cloudNotice: null });
@@ -212,38 +213,40 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
     } catch (err) {
       res = { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : undefined };
     }
-    if (disposed) return;
+    if (disposed) return { confirmed: false, code: 'DISPOSED', message: 'Sesi sinkronisasi telah ditutup.' };
     if (res.ok && res.code === 'SAVED') {
       confirmedDataset = nextDataset;
       setState({ cloudStatus: 'synced', cloudVersion: res.version, cloudResetEpoch: res.resetEpoch, cloudUpdatedByName: actor.name, cloudUpdatedAt: res.updatedAt, cloudNotice: null });
       onConfirmedAudit?.();
-      return;
+      return { confirmed: true, version: res.version };
     }
     options.onApplyDatasetOnly(confirmedDataset);
     if (!res.ok && (res.code === 'VERSION_CONFLICT' || res.code === 'RESET_EPOCH_CHANGED')) {
       const isReset = res.code === 'RESET_EPOCH_CHANGED';
+      const msg = isReset
+        ? 'Dataset bersama di server baru saja direset pengelola demo. Muat ulang data terbaru terlebih dahulu; catatan ketikan terakhir Anda ditampilkan di bawah.'
+        : 'Pengguna lain baru saja menyimpan perubahan lebih dahulu di server. Muat ulang data terbaru lalu ulangi input Anda agar tidak saling menimpa.';
       setState({
         cloudStatus: 'conflict',
         cloudNotice: {
           kind: isReset ? 'reset_epoch_changed' : 'version_conflict',
           title: isReset ? 'Dataset Demo Baru Saja Direset Pengelola' : 'Data Terbaru Tersedia dari Pengguna Lain',
-          message: isReset
-            ? 'Dataset bersama di server baru saja direset pengelola demo. Muat ulang data terbaru terlebih dahulu; catatan ketikan terakhir Anda ditampilkan di bawah.'
-            : 'Pengguna lain baru saja menyimpan perubahan lebih dahulu di server. Muat ulang data terbaru lalu ulangi input Anda agar tidak saling menimpa.',
+          message: msg,
           unsavedSummary, updatedByName: res.updatedByName, lastActionLabel: res.lastActionLabel,
           remoteVersion: res.currentVersion, remoteResetEpoch: res.currentResetEpoch, remotePreset: res.currentPreset, updatedAt: res.updatedAt,
         },
       });
-      return;
+      return { confirmed: false, code: res.code, message: msg };
     }
+    const errMsg = 'Koneksi ke Supabase terputus saat menyimpan. Perubahan dikembalikan dan tidak disimpan secara lokal agar buku besar bersama tetap konsisten.';
     setState({
       cloudStatus: 'offline_error',
       cloudNotice: {
         kind: 'offline_refused', title: 'Gagal Menyimpan ke Server Supabase',
-        message: 'Koneksi ke Supabase terputus saat menyimpan. Perubahan dikembalikan dan tidak disimpan secara lokal agar buku besar bersama tetap konsisten.',
-        unsavedSummary,
+        message: errMsg, unsavedSummary,
       },
     });
+    return { confirmed: false, code: res.ok ? 'NETWORK_ERROR' : res.code, message: errMsg };
   };
 
   const requestReset = async (targetPreset: DemoLedgerPresetTarget, resetKey: string, actorName: string): Promise<CloudResetActionResult> => {
@@ -349,8 +352,8 @@ export function useDemoLedgerSyncController(options: UseDemoLedgerSyncOptions): 
 
   const getSyncSaveBlockReason = useCallback(() => (session ? session.getSyncSaveBlockReason() : null), [session]);
   const commitCloudMutation = useCallback(
-    (next: AloraDataset, actor: CloudLedgerActor, actionLabel: string, unsavedSummary: string, onConfirmedAudit?: () => void) =>
-      session ? session.commitMutation(next, actor, actionLabel, unsavedSummary, onConfirmedAudit) : Promise.resolve(), [session]);
+    (next: AloraDataset, actor: CloudLedgerActor, actionLabel: string, unsavedSummary: string, onConfirmedAudit?: () => void): Promise<CloudMutationOutcome> =>
+      session ? session.commitMutation(next, actor, actionLabel, unsavedSummary, onConfirmedAudit) : Promise.resolve({ confirmed: true, version: 0 }), [session]);
   const reloadCloudLedger = useCallback(() => (session ? session.reload() : Promise.resolve(false)), [session]);
   const requestCloudDatasetReset = useCallback(
     (targetPreset: DemoLedgerPresetTarget, resetKey: string, actorName: string): Promise<CloudResetActionResult> =>

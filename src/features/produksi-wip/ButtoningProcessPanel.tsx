@@ -15,7 +15,7 @@ import type {
 } from '../../types';
 import { buildButtonMotifSelectOptions } from '../../domain/buttoningFifoEngine';
 import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type AloraSelectOption } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -236,29 +236,19 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               ) : null}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setBtnMode('combined')}
-                className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                  btnMode === 'combined'
-                    ? 'border-alora-navy bg-alora-navy text-white'
-                    : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
-                }`}
-              >
-                1 Operator Gabungan
-              </button>
-              <button
-                type="button"
-                onClick={() => setBtnMode('split')}
-                className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                  btnMode === 'split'
-                    ? 'border-alora-navy bg-alora-navy text-white'
-                    : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
-                }`}
-              >
-                2 Operator (Lubang &amp; Pasang)
-              </button>
+            <div role="radiogroup" aria-label="Mode Operator Kancing" className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <AtelierChoiceCard
+                mode="radio"
+                selected={btnMode === 'combined'}
+                onSelect={() => setBtnMode('combined')}
+                label="1 Operator Gabungan"
+              />
+              <AtelierChoiceCard
+                mode="radio"
+                selected={btnMode === 'split'}
+                onSelect={() => setBtnMode('split')}
+                label="2 Operator (Lubang & Pasang)"
+              />
             </div>
 
             {btnMode === 'combined' ? (

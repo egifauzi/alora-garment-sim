@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import type { ActionResult, Worker, WorkerType } from '../../types';
 import { AloraSelect } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import {
@@ -33,6 +34,7 @@ export interface MasterPekerjaModalProps {
   }) => ActionResult<Worker>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onClose: () => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
@@ -44,7 +46,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   onUpsertWorker,
   onFeedback,
   onClose,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const initialEditing = initialEditingWorkerId
     ? workers.find((w) => w.id === initialEditingWorkerId)
     : undefined;
@@ -152,16 +157,30 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
       phone,
       isActive,
     });
-    setLocalFeedback({ ok: res.ok, text: res.message });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const saved = res.data;
-      const nextList = saved
-        ? editingId
-          ? workers.map((w) => (w.id === saved.id ? saved : w))
-          : [...workers, saved]
-        : workers;
+    if (!res.ok) {
+      setLocalFeedback({ ok: false, text: res.message });
+      onFeedback({ ok: false, text: res.message });
+      return;
+    }
+    setLocalFeedback(null);
+    onFeedback({ ok: true, text: res.message });
+    const saved = res.data;
+    const nextList = saved
+      ? editingId
+        ? workers.map((w) => (w.id === saved.id ? saved : w))
+        : [...workers, saved]
+      : workers;
+    const finalize = () => {
+      setLocalFeedback({ ok: true, text: res.message });
       loadWorker(undefined, nextList);
+    };
+    if (confirmServer) {
+      confirmServer(finalize, (msg) => {
+        setLocalFeedback({ ok: false, text: msg });
+        onFeedback({ ok: false, text: msg });
+      });
+    } else {
+      finalize();
     }
   };
 

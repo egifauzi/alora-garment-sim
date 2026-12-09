@@ -3,7 +3,8 @@ import { ImagePlus, Layers, Trash2, X } from 'lucide-react';
 import type { ActionResult, ClosureType, MasterModel } from '../../types';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import { compressImageFile } from '../../utils/imageCompressor';
-import { ConfirmDialog, NumericInput } from '../../components/shared';
+import { AtelierChoiceCard, ConfirmDialog, NumericInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { CLOSURE_LABEL } from './ModelCatalogPanel';
 
 export { CLOSURE_LABEL } from './ModelCatalogPanel';
@@ -28,6 +29,7 @@ export interface PhysicalModelModalProps {
   onUpsertModel: (payload: UpsertModelPayload) => ActionResult<MasterModel>;
   onSavedModel?: (model: MasterModel) => void;
   onClose: () => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
@@ -38,7 +40,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   onUpsertModel,
   onSavedModel,
   onClose,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [modelCode, setModelCode] = useState('');
   const [modelName, setModelName] = useState('');
@@ -48,7 +53,8 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   const [closureType, setClosureType] = useState<ClosureType>('button');
   const [titikKancing, setTitikKancing] = useState<number>(5);
   const [compressing, setCompressing] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: false; text: string } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const codeInputRef = useRef<HTMLInputElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -56,6 +62,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   const loadModelIntoForm = (target?: MasterModel | null) => {
     setFeedback(null);
     setPhotoInfo(null);
+    setIsConfirming(false);
     if (!target) {
       setEditingId(undefined);
       setModelCode(`MDL-${String(models.length + 1).padStart(3, '0')}`);
@@ -142,6 +149,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
   const handleConfirmSave = () => {
     setConfirmOpen(false);
+    if (isConfirming) return;
     const existing = editingId ? models.find((m) => m.id === editingId) : undefined;
     const res = onUpsertModel({
       id: existing?.id,
@@ -161,8 +169,20 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
       setFeedback({ ok: false, text: res.message });
       return;
     }
-    if (res.data && onSavedModel) onSavedModel(res.data);
-    onClose();
+    const finalize = () => {
+      setIsConfirming(false);
+      if (res.data && onSavedModel) onSavedModel(res.data);
+      onClose();
+    };
+    if (confirmServer) {
+      setIsConfirming(true);
+      confirmServer(finalize, (msg) => {
+        setIsConfirming(false);
+        setFeedback({ ok: false, text: msg });
+      });
+    } else {
+      finalize();
+    }
   };
 
   return (
@@ -193,8 +213,8 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
         <form onSubmit={handleRequestSubmit} autoComplete="off" className="space-y-3.5 overflow-y-auto p-5">
           {feedback && (
             <div
-              role={feedback.ok ? 'status' : 'alert'}
-              className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${feedback.ok ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink' : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'}`}
+              role="alert"
+              className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink"
             >
               {feedback.text}
             </div>
@@ -258,21 +278,16 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
           <div>
             <div id="physical-model-closure-group" className="mb-1 block text-xs font-semibold text-[#14171A]">Tipe Bukaan</div>
-            <div role="group" aria-labelledby="physical-model-closure-group" className="grid grid-cols-3 gap-2">
+            <div role="radiogroup" aria-labelledby="physical-model-closure-group" className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-3">
               {CLOSURE_OPTIONS.map((opt) => (
-                <button
+                <AtelierChoiceCard
                   key={opt.value}
-                  type="button"
+                  mode="radio"
                   disabled={!canWrite}
-                  onClick={() => handleClosureSelect(opt.value)}
-                  className={`min-h-11 rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
-                    closureType === opt.value
-                      ? 'border-alora-navy bg-alora-navy text-white'
-                      : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
+                  selected={closureType === opt.value}
+                  onSelect={() => handleClosureSelect(opt.value)}
+                  label={opt.label}
+                />
               ))}
             </div>
           </div>
@@ -336,8 +351,8 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
                 Batal
               </button>
-              <button type="submit" className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-                Simpan Model
+              <button type="submit" disabled={isConfirming} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-55">
+                {isConfirming ? 'Menyimpan...' : 'Simpan Model'}
               </button>
             </div>
           )}

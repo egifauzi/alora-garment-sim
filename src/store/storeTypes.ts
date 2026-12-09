@@ -154,6 +154,7 @@ export interface AloraStoreContextValue extends AloraDataset {
   simulationPreset?: SimulationPreset;
   datasetEpoch?: number;
   loadSimulationDataset?: (preset: SimulationPresetId) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
   resetSimulationData: () => void;
   clearAllOperationalData: () => void;
   replaySplashScreen: () => void;

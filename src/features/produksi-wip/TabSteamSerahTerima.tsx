@@ -15,11 +15,13 @@ import type {
 } from '../../types';
 import {
   AloraSelect,
+  AtelierChoiceCard,
   buildSpkMotifSwatchStack,
   ConfirmDialog,
   NumericInput,
   type ThermalLabelItem,
 } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import {
   buildThermalLabelsForBatch,
@@ -52,6 +54,7 @@ export interface TabSteamSerahTerimaProps {
   }) => ActionResult<{ batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }>;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 const SIZE_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'XL'];
@@ -59,7 +62,10 @@ const SIZE_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'X
 export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, qcInspections,
   steamEntries, fgBatches, fgUnits, initialQueueQuery, onRecordSteamHandover, onPrintThermalLabels, onFeedback,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const motifSteamRows = useMemo<MotifSteamQueueRow[]>(() => {
     return spkMotifs.map((sm) => {
       const spk = spks.find((s) => s.id === sm.spkId);
@@ -137,16 +143,20 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     });
     onFeedback({ ok: res.ok, text: res.message });
     if (res.ok && res.data) {
-      onPrintThermalLabels(
-        buildThermalLabelsForBatch({
-          batch: res.data.batch,
-          units: res.data.units,
-          spks,
-          spkMotifs,
-          models,
-          fabricMotifs,
-        }),
-      );
+      const labelItems = buildThermalLabelsForBatch({
+        batch: res.data.batch,
+        units: res.data.units,
+        spks,
+        spkMotifs,
+        models,
+        fabricMotifs,
+      });
+      const finalize = () => onPrintThermalLabels(labelItems);
+      if (confirmServer) {
+        confirmServer(finalize, (msg) => onFeedback({ ok: false, text: msg }));
+      } else {
+        finalize();
+      }
     }
   };
 
@@ -222,43 +232,23 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                 <div id="steam-tracking-mode-group" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Mode QR Gudang Jadi
                 </div>
-                <div role="group" aria-labelledby="steam-tracking-mode-group" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setTrackingMode('batch')}
-                    className={`min-h-14 rounded-xl border p-3 text-left text-xs transition ${
-                      trackingMode === 'batch'
-                        ? 'border-alora-navy bg-alora-navy text-white'
-                        : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
-                    }`}
-                  >
-                    <div className="font-bold">Per-Batch (Karung / PO)</div>
-                    <div
-                      className={`mt-0.5 text-xs ${
-                        trackingMode === 'batch' ? 'text-white/80' : 'text-[#334155]'
-                      }`}
-                    >
-                      1 QR Master Batch
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackingMode('per_pcs')}
-                    className={`min-h-14 rounded-xl border p-3 text-left text-xs transition ${
-                      trackingMode === 'per_pcs'
-                        ? 'border-alora-navy bg-alora-navy text-white'
-                        : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
-                    }`}
-                  >
-                    <div className="font-bold">Per-Pcs (Polybag)</div>
-                    <div
-                      className={`mt-0.5 text-xs ${
-                        trackingMode === 'per_pcs' ? 'text-white/80' : 'text-[#334155]'
-                      }`}
-                    >
-                      QR unik tiap pcs
-                    </div>
-                  </button>
+                <div role="radiogroup" aria-labelledby="steam-tracking-mode-group" className="alora-choice-group grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <AtelierChoiceCard
+                    mode="radio"
+                    selected={trackingMode === 'batch'}
+                    onSelect={() => setTrackingMode('batch')}
+                    label="Per-Batch (Karung / PO)"
+                    subtitle="1 QR Master Batch"
+                    className="min-h-14"
+                  />
+                  <AtelierChoiceCard
+                    mode="radio"
+                    selected={trackingMode === 'per_pcs'}
+                    onSelect={() => setTrackingMode('per_pcs')}
+                    label="Per-Pcs (Polybag)"
+                    subtitle="QR unik tiap pcs"
+                    className="min-h-14"
+                  />
                 </div>
               </div>
 

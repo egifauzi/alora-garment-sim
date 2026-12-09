@@ -3,6 +3,7 @@ import { AlertTriangle, Camera, CheckCircle2, Info, QrCode, X } from 'lucide-rea
 import { ConfirmDialog, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
 import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { padRollNum } from '../gudang-kain/fabricUiHelpers';
@@ -35,6 +36,7 @@ export interface GelarBatchScanModalProps {
   ) => ActionResult<{ processedCount: number; paused: boolean }>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onClose: () => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
@@ -49,7 +51,10 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
   onSubmitGelarBatchInspection,
   onFeedback,
   onClose,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const [entries, setEntries] = useState<GelarDraftEntry[]>([]);
   const [qrInput, setQrInput] = useState('');
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
@@ -157,7 +162,9 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
     setConfirmOpen(false);
     const res = onSubmitGelarBatchInspection({ spkId: activeSpk.id, items: buildGelarInspectionItems(entries) });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) onClose();
+    if (!res.ok) return;
+    if (confirmServer) confirmServer(onClose, (msg) => { setLocalError(msg); onFeedback({ ok: false, text: msg }); });
+    else onClose();
   };
 
   return (

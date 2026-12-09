@@ -4,6 +4,7 @@ import {
   EmptyState,
   EntityThumbnail,
   getInventoryCategoryIconUri,
+  LogTimestampGrid,
   StatusBadge,
 } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
@@ -15,7 +16,7 @@ import type {
   ProductionSpk,
   UserProfile,
 } from '../../types';
-import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { formatQty, formatRp } from '../../utils/formatters';
 import type { InventoryModalMode } from './InventoryActionModal';
 
 export const CATEGORY_LABELS: Record<InventoryCategory, string> = {
@@ -283,7 +284,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                     {item?.name ?? tx.itemId}
                   </div>
                   <div className="text-xs tabular-nums text-[#334155]">
-                    <span className="font-mono">{item?.skuCode}</span> • {formatDateWib(tx.createdAt, true)}
+                    <span className="font-mono">{item?.skuCode}</span>
                   </div>
                 </div>
               </div>
@@ -298,6 +299,8 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                 {formatQty(tx.qty, item?.unit)}
               </span>
             </div>
+
+            <LogTimestampGrid iso={tx.createdAt} />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
               <div className="flex items-center gap-1.5">

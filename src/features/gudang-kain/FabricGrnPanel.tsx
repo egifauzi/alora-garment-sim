@@ -20,7 +20,7 @@ interface FabricGrnPanelProps {
 export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrintRolls }) => {
   const {
     currentUser, fabricTypes, fabricMotifs, fabricRolls,
-    addFabricType, deleteFabricType, setFabricTypeActive, receiveFabricRolls,
+    addFabricType, deleteFabricType, setFabricTypeActive, receiveFabricRolls, afterServerConfirm,
   } = useAloraStore();
 
   const activeFabricTypes = useMemo(() => fabricTypes.filter((t) => t.isActive !== false), [fabricTypes]);
@@ -153,14 +153,17 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
 
     onNotify(res.ok, res.message);
     if (res.ok && res.data) {
-      setLastSaved(res.data);
-      setMotifName('');
-      setColorVariant('');
-      setPricePerYardRp(0);
-      setPendingFinance(!canViewFinancials(currentUser));
-      setForceNewLot(false);
-      setRollYards([null]);
-      onPrintRolls(res.data.rolls, res.data.motif);
+      const saved = res.data;
+      afterServerConfirm(() => {
+        setLastSaved(saved);
+        setMotifName('');
+        setColorVariant('');
+        setPricePerYardRp(0);
+        setPendingFinance(!canViewFinancials(currentUser));
+        setForceNewLot(false);
+        setRollYards([null]);
+        onPrintRolls(saved.rolls, saved.motif);
+      });
     }
   };
 
@@ -210,8 +213,11 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
                   const res = addFabricType(code, name, desc);
                   onNotify(res.ok, res.message);
                   if (res.ok && res.data) {
-                    setFabricTypeId(res.data.id);
-                    setShowNewType(false);
+                    const newTypeId = res.data.id;
+                    afterServerConfirm(() => {
+                      setFabricTypeId(newTypeId);
+                      setShowNewType(false);
+                    });
                   }
                   return res;
                 }}

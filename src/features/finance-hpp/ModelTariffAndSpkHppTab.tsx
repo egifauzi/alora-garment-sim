@@ -7,6 +7,7 @@ import {
   useFilterScopedLimit,
 } from '../../components/shared';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type {
   ActionResult,
@@ -63,6 +64,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   onFeedback,
   initialSearch = '',
 }) => {
+  const store = useOptionalAloraStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addingNew, setAddingNew] = useState(false);
   const [editorRevealSeq, setEditorRevealSeq] = useState(0);
@@ -144,7 +146,10 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
     });
     onFeedback(res);
     setConfirmSave(false);
-    if (res.ok) cancelEditor();
+    if (res.ok) {
+      if (store?.afterServerConfirm) store.afterServerConfirm(cancelEditor);
+      else cancelEditor();
+    }
   };
 
   return (

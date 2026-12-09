@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Archive, Layers, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, FabricMotif, FabricType } from '../../types';
 import { NewFabricTypeForm } from './FabricGrnRollEditor';
 
@@ -20,6 +21,8 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
   onAddFabricType, onNotify, onClose,
 }) => {
   const titleId = useId();
+  const store = useOptionalAloraStore();
+  const runConfirmed = (fn: () => void) => (store?.afterServerConfirm ? store.afterServerConfirm(fn) : fn());
   const [blockedAlert, setBlockedAlert] = useState<{ type: FabricType; message: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FabricType | null>(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
@@ -54,7 +57,7 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
   const toggleActive = (ft: FabricType, isActive: boolean) => {
     const res = onSetFabricTypeActive(ft.id, isActive);
     onNotify(res.ok, res.message);
-    if (res.ok && blockedAlert?.type.id === ft.id) setBlockedAlert(null);
+    if (res.ok && blockedAlert?.type.id === ft.id) runConfirmed(() => setBlockedAlert(null));
   };
 
   const handleRequestDelete = (ft: FabricType, usedCount: number) => {
@@ -71,7 +74,8 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
     if (!deleteTarget) return;
     const res = onDeleteFabricType(deleteTarget.id);
     onNotify(res.ok, res.message);
-    setDeleteTarget(null);
+    if (res.ok) runConfirmed(() => setDeleteTarget(null));
+    else setDeleteTarget(null);
   };
 
   return (
@@ -109,7 +113,7 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
               onAdd={(code, name, desc) => {
                 const res = onAddFabricType(code, name, desc);
                 onNotify(res.ok, res.message);
-                if (res.ok) { setShowQuickAdd(false); setBlockedAlert(null); }
+                if (res.ok) runConfirmed(() => { setShowQuickAdd(false); setBlockedAlert(null); });
                 return res;
               }}
               onClose={() => setShowQuickAdd(false)}

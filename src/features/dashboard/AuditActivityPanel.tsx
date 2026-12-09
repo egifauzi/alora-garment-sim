@@ -1,10 +1,10 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
-import { EmptyState, StatusBadge } from '../../components/shared';
+import { EmptyState, LogTimestampGrid, StatusBadge } from '../../components/shared';
 import { redactFinancialAuditSummary, type AuditSyncStatus } from '../../services/auditLogSync';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { AuditLogEntry } from '../../types';
-import { ROLE_PERMISSIONS, formatDateTimeSecondsWib } from '../../utils/formatters';
+import { ROLE_PERMISSIONS } from '../../utils/formatters';
 
 interface AuditActivityPanelProps {
   auditLogs: AuditLogEntry[];
@@ -68,26 +68,22 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
             return (
               <div
                 key={log.id}
-                className="min-w-0 space-y-1 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r"
+                className="min-w-0 space-y-2 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold text-[#14171A]">{log.actorName}</span>
-                    <StatusBadge
-                      label={ROLE_PERMISSIONS[log.actorRole]?.shortBadge ?? log.actorRole}
-                      tone="neutral"
-                    />
-                    {syncStatus === 'failed' && (
-                      <StatusBadge label="Gagal Sinkron" tone="danger" size="sm" />
-                    )}
-                    {syncStatus === 'pending' && (
-                      <StatusBadge label="Menunggu Sinkron" tone="warning" size="sm" />
-                    )}
-                  </div>
-                  <span className="text-xs tabular-nums text-[#334155]">
-                    {formatDateTimeSecondsWib(log.createdAt)}
-                  </span>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="truncate text-xs font-semibold text-[#14171A]">{log.actorName}</span>
+                  <StatusBadge
+                    label={ROLE_PERMISSIONS[log.actorRole]?.shortBadge ?? log.actorRole}
+                    tone="neutral"
+                  />
+                  {syncStatus === 'failed' && (
+                    <StatusBadge label="Gagal Sinkron" tone="danger" size="sm" />
+                  )}
+                  {syncStatus === 'pending' && (
+                    <StatusBadge label="Menunggu Sinkron" tone="warning" size="sm" />
+                  )}
                 </div>
+                <LogTimestampGrid iso={log.createdAt} />
                 <p className="break-words text-xs leading-relaxed text-[#334155]">
                   {renderSummary(log.summary)}
                 </p>

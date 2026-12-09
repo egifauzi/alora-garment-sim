@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2 } from 'lucide-react';
 import {
   AloraSelect,
+  AtelierChoiceCard,
   EntityThumbnail,
   NumericInput,
   type AloraSelectOption,
@@ -187,25 +188,17 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
         </button>
       </div>
 
-      <div role="radiogroup" aria-label={`Keputusan roll ${roll.qrCode}`} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        {DISPOSITION_OPTIONS.map((opt) => {
-          const active = entry.disposition === opt.value;
-          const activeCls = opt.tone === 'danger' ? 'border-alora-danger bg-alora-danger text-white' : 'border-alora-navy bg-alora-navy text-white';
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => handleSelectDisposition(opt.value)}
-              className={`min-h-10 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
-                active ? activeCls : 'border-alora-border-strong bg-alora-linen text-[#14171A] hover:bg-white'
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
+      <div role="radiogroup" aria-label={`Keputusan roll ${roll.qrCode}`} className="alora-choice-group grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {DISPOSITION_OPTIONS.map((opt) => (
+          <AtelierChoiceCard
+            key={opt.value}
+            mode="radio"
+            tone={opt.tone === 'danger' ? 'danger' : 'default'}
+            selected={entry.disposition === opt.value}
+            onSelect={() => handleSelectDisposition(opt.value)}
+            label={opt.label}
+          />
+        ))}
       </div>
 
       {entry.disposition === 'defective_return_supplier' ? (

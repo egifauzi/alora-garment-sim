@@ -658,6 +658,58 @@ input[type="number"] {
   }
 }
 
+/* Global mobile auto-zoom prevention (Item 5 — preserves WCAG pinch-to-zoom) */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Atelier Choice Group & Card (Item 6 — distinct from solid #0B1D3A primary CTA) */
+.alora-choice-group {
+  border-radius: 0.875rem;
+  border: 1px solid var(--color-alora-border);
+  background: var(--color-alora-linen);
+  padding: 0.375rem;
+}
+
+.alora-choice-card {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1.5px solid var(--color-alora-border-strong);
+  color: #334155;
+  transition:
+    transform var(--duration-micro) var(--ease-out-atelier),
+    background-color var(--duration-micro) var(--ease-standard),
+    border-color var(--duration-micro) var(--ease-standard),
+    color var(--duration-micro) var(--ease-standard),
+    box-shadow var(--duration-micro) var(--ease-standard);
+}
+
+.alora-choice-card:hover:not(:disabled) {
+  background: #FFFFFF;
+  color: #14171A;
+}
+
+.alora-choice-card[data-selected="true"] {
+  background: #FFFFFF;
+  border-color: var(--color-alora-gold);
+  box-shadow: 0 2px 6px rgba(11, 29, 58, 0.08), inset 0 0 0 0.5px var(--color-alora-gold);
+  color: #14171A;
+}
+
+.alora-choice-card[data-selected="true"][data-tone="danger"] {
+  background: var(--color-alora-danger-soft);
+  border-color: var(--color-alora-danger);
+  box-shadow: 0 2px 6px rgba(158, 59, 46, 0.08), inset 0 0 0 0.5px var(--color-alora-danger);
+  color: var(--color-alora-danger-ink);
+}
+
+.alora-pull-refresh-icon {
+  transition: transform var(--duration-micro) var(--ease-out-atelier);
+}
+
 .alora-subtab-shell {
   position: relative;
   border-radius: 0.75rem;
@@ -944,13 +996,19 @@ input[type="number"] {
   .alora-subtab-btn,
   .alora-subtab-btn:not(:disabled):active,
   .alora-subtab-chevron,
+  .alora-choice-card,
+  .alora-choice-card:not(:disabled):active,
+  .alora-pull-refresh-icon,
   button:not(:disabled):active {
     transform: none !important;
   }
 
   .alora-chevron,
-  .alora-subtab-chevron {
+  .alora-subtab-chevron,
+  .alora-choice-card,
+  .alora-pull-refresh-icon {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -973,6 +1031,7 @@ input[type="number"] {
   .alora-toast-enter,
   .alora-select-popover,
   .alora-card-interactive,
+  .alora-choice-card,
   .alora-chevron,
   .alora-loadmore-summary,
   .alora-loadmore-btn-pulse,
@@ -984,6 +1043,7 @@ input[type="number"] {
     transform: none !important;
     opacity: 1 !important;
     outline: none !important;
+    box-shadow: none !important;
   }
 
   .alora-scroll-filament,
@@ -991,7 +1051,8 @@ input[type="number"] {
   .alora-data-load-bar::after,
   .alora-subtab-fade-left,
   .alora-subtab-fade-right,
-  .alora-subtab-chevron {
+  .alora-subtab-chevron,
+  .alora-pull-refresh-icon {
     display: none !important;
     animation: none !important;
     transition: none !important;

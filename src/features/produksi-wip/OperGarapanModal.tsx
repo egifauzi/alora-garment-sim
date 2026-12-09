@@ -11,6 +11,7 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
 import { AloraSelect, ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 export interface OperGarapanModalProps {
   sourceAssignment: SewingAssignment | null;
@@ -27,6 +28,7 @@ export interface OperGarapanModalProps {
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   onClose: () => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
@@ -39,7 +41,10 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   onTransferSewing,
   onFeedback,
   onClose,
+  afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
   const tailors = workers.filter(
     (w) =>
       w.isActive &&
@@ -81,7 +86,10 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
       notes: notes.trim() || undefined,
     });
     onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) onClose();
+    if (res.ok) {
+      if (confirmServer) confirmServer(onClose, (msg) => onFeedback({ ok: false, text: msg }));
+      else onClose();
+    }
   };
 
   return (

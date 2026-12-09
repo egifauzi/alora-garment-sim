@@ -71,6 +71,7 @@ export interface TabMejaGelarCuttingProps {
     buyerNotes?: string;
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
@@ -91,6 +92,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   onLogWasteMajun,
   onMarkWasteSold,
   onFeedback,
+  afterServerConfirm,
 }) => {
   const activeCuttingSpks = useMemo(
     () => spks.filter((s) => s.status !== 'cancelled'),
@@ -352,6 +354,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
             onSelectRollForReject={setSelectedRejectRoll}
             onFlagDefectiveRoll={onFlagDefectiveRoll}
             onFeedback={onFeedback}
+            afterServerConfirm={afterServerConfirm}
           />
           {onSubmitGelarBatchInspection ? (
             <GelarBatchScanModal
@@ -365,6 +368,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               fabricRolls={fabricRolls}
               onSubmitGelarBatchInspection={onSubmitGelarBatchInspection}
               onFeedback={onFeedback}
+              afterServerConfirm={afterServerConfirm}
               onClose={() => setGelarModalOpen(false)}
             />
           ) : null}

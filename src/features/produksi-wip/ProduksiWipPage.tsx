@@ -73,6 +73,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     recordQcInspection,
     resolveCustomerReturnQc,
     recordSteamHandover,
+    afterServerConfirm,
   } = useAloraStore();
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
@@ -280,6 +281,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             onLogWasteMajun={logWasteMajun}
             onMarkWasteSold={markWasteSold}
             onFeedback={setFeedback}
+            afterServerConfirm={afterServerConfirm}
           />
         )}
 
@@ -301,6 +303,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             onAssignButtoning={assignButtoningWork}
             onRecordQcInProcessLog={recordQcInProcessLog}
             onFeedback={setFeedback}
+            afterServerConfirm={afterServerConfirm}
           />
         )}
 
@@ -323,6 +326,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             onResolveCustomerReturnQc={resolveCustomerReturnQc}
             onPrintThermalLabels={setThermalLabelItems}
             onFeedback={setFeedback}
+            afterServerConfirm={afterServerConfirm}
           />
         )}
 
@@ -341,6 +345,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             onRecordSteamHandover={recordSteamHandover}
             onPrintThermalLabels={setThermalLabelItems}
             onFeedback={setFeedback}
+            afterServerConfirm={afterServerConfirm}
           />
         )}
       </div>
@@ -352,6 +357,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
         onUpsertWorker={upsertWorker}
         onFeedback={setFeedback}
         onClose={() => setWorkerModalOpen(false)}
+        afterServerConfirm={afterServerConfirm}
       />
 
       {canPrintFloorQr && (

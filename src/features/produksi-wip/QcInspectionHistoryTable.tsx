@@ -14,10 +14,12 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
 } from '../../components/shared';
 import { formatQcGradeBBreakdownLabel } from '../../domain/qcGradeBHelper';
-import { formatDateTimeSecondsWib, formatQty } from '../../utils/formatters';
+import { formatQty } from '../../utils/formatters';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -141,31 +143,27 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                 const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
                 const gradeBLabel = formatQcGradeBBreakdownLabel(q);
                 return (
-                  <div key={q.id} className="space-y-1.5 p-4 text-xs">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <EntityThumbnail
-                          src={mtf?.photoUrl}
-                          alt={mtf?.motifName ?? spk?.spkCode ?? ''}
-                          fallbackCode={mtf?.motifCode}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold text-[#14171A]">
-                            <span className="font-mono font-bold text-alora-navy">
-                              {spk?.spkCode}
-                            </span>{' '}
-                            — {mtf?.motifName}
-                          </div>
-                          <div className="font-medium text-[#14171A]">
-                            {wrk?.fullName ?? '-'}
-                          </div>
+                  <div key={q.id} className="space-y-2 p-4 text-xs">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <EntityThumbnail
+                        src={mtf?.photoUrl}
+                        alt={mtf?.motifName ?? spk?.spkCode ?? ''}
+                        fallbackCode={mtf?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold text-[#14171A]">
+                          <span className="font-mono font-bold text-alora-navy">
+                            {spk?.spkCode}
+                          </span>{' '}
+                          — {mtf?.motifName}
+                        </div>
+                        <div className="font-medium text-[#14171A]">
+                          {wrk?.fullName ?? '-'}
                         </div>
                       </div>
-                      <span className="shrink-0 text-xs tabular-nums text-[#334155]">
-                        {formatDateTimeSecondsWib(q.inspectedAt)}
-                      </span>
                     </div>
+                    <LogTimestampGrid iso={q.inspectedAt} />
                     <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                       <span className="font-bold text-alora-success">
                         Grade A: {q.passedGradeAPcs}
@@ -200,6 +198,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
+                    <th className="px-4 py-2.5">Tanggal</th>
                     <th className="px-4 py-2.5">Waktu</th>
                     <th className="px-4 py-2.5">SPK &amp; Motif</th>
                     <th className="px-4 py-2.5">Penjahit</th>
@@ -222,9 +221,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
 
                     return (
                       <tr key={q.id} className="hover:bg-alora-linen">
-                        <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-[#334155]">
-                          {formatDateTimeSecondsWib(q.inspectedAt)}
-                        </td>
+                        <LogTimestampCells iso={q.inspectedAt} className="px-4 py-2.5" />
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
                             <EntityThumbnail

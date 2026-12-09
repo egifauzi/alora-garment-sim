@@ -11,6 +11,7 @@ import {
   useFilterScopedLimit,
 } from '../../components/shared';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   ActionResult,
   FabricMotif,
@@ -57,6 +58,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   fabricTypes = [], suratJalanReturs = [], currentUser, pendingRollRevealSeq = 0, printOpen, onClosePrint,
   onSettleRollPrice, onCorrectRollPrice, onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
   const pendingSectionRef = useRef<HTMLElement | null>(null);
   useFormRevealAndFocus({
     targetRef: pendingSectionRef,
@@ -101,8 +103,20 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
 
   const handleConfirmSettlePrice = () => {
     if (!pendingSettlement) return;
-    onFeedback(onSettleRollPrice(pendingSettlement.rollIds, pendingSettlement.pricePerYardRp));
+    const { groupKey, rollIds, pricePerYardRp } = pendingSettlement;
+    const res = onSettleRollPrice(rollIds, pricePerYardRp);
+    onFeedback(res);
     setPendingSettlement(null);
+    if (res.ok) {
+      const clearPriceInput = () =>
+        setPriceInputs((prev) => {
+          const next = { ...prev };
+          delete next[groupKey];
+          return next;
+        });
+      if (store?.afterServerConfirm) store.afterServerConfirm(clearPriceInput);
+      else clearPriceInput();
+    }
   };
 
   return (

@@ -5,10 +5,13 @@ import {
   EmptyState,
   ListLoadMoreBar,
   ListSearchBar,
+  LogTimestampCells,
+  LogTimestampGrid,
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
 
@@ -37,6 +40,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
   onCancel,
   onDone,
 }) => {
+  const store = useOptionalAloraStore();
   const [workerType, setWorkerType] = useState<WorkerType>('penjahit_internal');
   const [workerCode, setWorkerCode] = useState(() =>
     suggestNextWorkerCode(workers, 'penjahit_internal')
@@ -59,10 +63,14 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
     onDone(res);
     if (res.ok) {
       const nextList = res.data ? [...workers, res.data] : workers;
-      setWorkerCode(suggestNextWorkerCode(nextList, workerType));
-      setCodeManuallyEdited(false);
-      setWorkerName('');
-      setWorkerPhone('');
+      const resetForm = () => {
+        setWorkerCode(suggestNextWorkerCode(nextList, workerType));
+        setCodeManuallyEdited(false);
+        setWorkerName('');
+        setWorkerPhone('');
+      };
+      if (store?.afterServerConfirm) store.afterServerConfirm(resetForm);
+      else resetForm();
     }
   };
 
@@ -270,9 +278,10 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                         </span>
                       </div>
                       {run.notes && <div className="text-xs text-[#334155]">{run.notes}</div>}
+                      <LogTimestampGrid iso={run.paidAt} dateLabel="Tanggal Bayar" timeLabel="Waktu" />
                       <div className="flex items-center justify-between border-t border-alora-border pt-2">
-                        <span className="text-xs tabular-nums text-[#334155]">
-                          {run.paidBy} • {formatDateWib(run.paidAt, true)}
+                        <span className="text-xs text-[#334155]">
+                          {run.paidBy}
                         </span>
                         <button
                           type="button"
@@ -296,6 +305,8 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                         <th className="px-4 py-2.5 text-right">Sub-Total Kancing</th>
                         <th className="px-4 py-2.5 text-right">Total Dibayar</th>
                         <th className="px-4 py-2.5">Otorisasi</th>
+                        <th className="px-4 py-2.5">Tanggal Bayar</th>
+                        <th className="px-4 py-2.5">Waktu</th>
                         <th className="px-4 py-2.5 text-right">Cetak Ulang</th>
                       </tr>
                     </thead>
@@ -330,10 +341,10 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                           <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success-ink">
                             {formatRp(run.grandTotalRp, currentUser)}
                           </td>
-                          <td className="px-4 py-2.5 text-xs tabular-nums text-[#334155]">
-                            <div>{run.paidBy}</div>
-                            <div>{formatDateWib(run.paidAt, true)} WIB</div>
+                          <td className="px-4 py-2.5 text-xs text-[#334155]">
+                            {run.paidBy}
                           </td>
+                          <LogTimestampCells iso={run.paidAt} className="px-4 py-2.5" />
                           <td className="px-4 py-2.5 text-right">
                             <button
                               type="button"
