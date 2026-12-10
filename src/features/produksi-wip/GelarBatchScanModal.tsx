@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Info, QrCode, X } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
-import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
+import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidScanner';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
@@ -202,7 +202,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                   <button type="button" onClick={() => { if (!qrInput.trim()) return; ingestQrCode(qrInput); setQrInput(''); }} className="min-h-11 flex-1 rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">
                     Tambah QR
                   </button>
-                  <button type="button" onClick={() => setCameraModalOpen(true)} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone sm:flex-none">
+                  <button type="button" onClick={() => { primeScanAudio(); setCameraModalOpen(true); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone sm:flex-none">
                     <Camera className="h-4 w-4" />
                     <span>Kamera / Pilih QR</span>
                   </button>
@@ -251,7 +251,10 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                         <button
                           key={roll.id}
                           type="button"
-                          onClick={() => addRollById(roll, counts.defective > 0 ? 'return_to_rack' : 'defective_return_supplier')}
+                          onClick={() => {
+                            if (!selectedIds.has(roll.id)) playScanTone('success');
+                            addRollById(roll, counts.defective > 0 ? 'return_to_rack' : 'defective_return_supplier');
+                          }}
                           className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-2.5 py-2 text-left text-xs hover:border-alora-navy"
                         >
                           <div className="flex min-w-0 items-center gap-2">

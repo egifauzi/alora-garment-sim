@@ -1,47 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { normalizeQrPayload } from '../utils/formatters';
-
-let sharedAudioCtx: AudioContext | null = null;
-
-export function playScanTone(kind: 'success' | 'error'): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
-    if (sharedAudioCtx.state === 'suspended') {
-      void sharedAudioCtx.resume();
-    }
-
-    const osc = sharedAudioCtx.createOscillator();
-    const gain = sharedAudioCtx.createGain();
-    const now = sharedAudioCtx.currentTime;
-
-    if (kind === 'success') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.connect(gain);
-      gain.connect(sharedAudioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.09);
-    } else {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, now);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(gain);
-      gain.connect(sharedAudioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.18);
-    }
-  } catch {
-    // Ignore audio context restriction if browser blocks autoplay
-  }
-}
+export { playScanTone, primeScanAudio, type ScanToneKind } from '../utils/scanAudio';
 
 export interface UseHidScannerOptions {
   enabled: boolean;

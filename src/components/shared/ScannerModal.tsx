@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Camera, Check, QrCode, X } from 'lucide-react';
-import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
+import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { ScannerSelectableList, type ScannerSelectableItem } from './ScannerSelectableList';
 import {
@@ -24,6 +24,7 @@ export interface ScannerModalProps {
   title: string;
   subtitle?: string;
   mode?: 'staged_batch' | 'single';
+  deferSingleSuccessTone?: boolean;
   expectedCount?: number;
   selectedLabel?: string;
   validateCode?: (qrCode: string) => StagedScanValidation;
@@ -40,8 +41,9 @@ interface StagedEntry {
 }
 
 export const ScannerModal: React.FC<ScannerModalProps> = ({
-  open, title, subtitle, mode = 'staged_batch', expectedCount, selectedLabel = 'Roll Terpilih',
-  validateCode, selectableItems, selectableEmptyText, initialStagedCodes, onCommitBatch, onClose,
+  open, title, subtitle, mode = 'staged_batch', deferSingleSuccessTone = false,
+  expectedCount, selectedLabel = 'Roll Terpilih', validateCode, selectableItems,
+  selectableEmptyText, initialStagedCodes, onCommitBatch, onClose,
 }) => {
   const scanInputId = useId();
   const [inputValue, setInputValue] = useState('');
@@ -72,6 +74,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    primeScanAudio();
     setInputValue('');
     const initialEntries = (initialStagedCodes ?? []).map((raw) => {
       const qrCode = normalizeQrPayload(raw);
@@ -129,7 +132,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
         setFeedback({ ok: false, text: check.errorMessage || `QR ${code} tidak valid.` });
         return;
       }
-      playScanTone('success');
+      if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone('success');
       if (mode === 'single') {
         onCommitBatch([code]);
         return;
@@ -139,7 +142,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       return;
     }
 
-    playScanTone('success');
+    if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone('success');
     if (mode === 'single') {
       onCommitBatch([code]);
       return;
@@ -225,7 +228,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => { cameraLatchRef.current = null; setCameraOpen((v) => !v); }}
+                onClick={() => { primeScanAudio(); cameraLatchRef.current = null; setCameraOpen((v) => !v); }}
                 className="inline-flex min-h-11 sm:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone sm:flex-none"
               >
                 <Camera className="h-4 w-4" />

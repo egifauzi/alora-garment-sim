@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, QrCode, RotateCcw, X } from 'lucide-react';
 import { EntityThumbnail, getInventoryCategoryIconUri, ScannerModal, StatusBadge } from '../../components/shared';
+import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
   FabricRollStatus,
@@ -139,6 +140,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
         ],
       });
+      playScanTone('success');
       return;
     }
 
@@ -187,6 +189,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC', intent: prodIntent },
         ],
       });
+      playScanTone('success');
       return;
     }
 
@@ -207,9 +210,11 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           { tab: 'aksesoris_sparepart', label: 'Buka Aksesoris', intent: { subTab: 'daftar_barang' } },
         ],
       });
+      playScanTone('success');
       return;
     }
 
+    playScanTone('error');
     setScannedResult(null);
     setNotFoundCode(clean);
   };
@@ -225,6 +230,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       <ScannerModal
         open={open}
         mode="single"
+        deferSingleSuccessTone
         title="Scan QR Cepat Lintas Gudang"
         subtitle="Pindai stiker QR Roll Kain, Barang Jadi, atau kode SKU Aksesoris"
         onCommitBatch={(codes) => {
@@ -315,6 +321,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             <button
               type="button"
               onClick={() => {
+                primeScanAudio();
                 setScannedResult(null);
                 setNotFoundCode(null);
               }}
