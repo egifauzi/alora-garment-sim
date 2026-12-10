@@ -360,7 +360,7 @@ input[type="number"] {
 @keyframes aloraSurfaceEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
@@ -426,7 +426,7 @@ input[type="number"] {
 }
 
 .alora-surface-enter {
-  animation: aloraSurfaceEnter 360ms var(--ease-couture) backwards;
+  animation: aloraSurfaceEnter 240ms var(--ease-out-atelier) backwards;
 }
 
 .alora-data-load-bar {
@@ -477,37 +477,90 @@ input[type="number"] {
     transform var(--duration-atelier-scroll) var(--ease-couture);
 }
 
-@keyframes aloraRevealArrive {
-  from {
-    opacity: 0.92;
-    transform: translate3d(0, 4px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-[data-alora-reveal-target="true"],
-[data-alora-revealed="true"] {
+[data-alora-reveal-target="true"] {
   scroll-margin-top: 8rem;
 }
 
 @media (min-width: 640px) {
-  [data-alora-reveal-target="true"],
-  [data-alora-revealed="true"] {
+  [data-alora-reveal-target="true"] {
     scroll-margin-top: 6.75rem;
   }
 }
 
-[data-alora-revealed="true"] {
-  outline: 2px solid #B5895A;
-  outline-offset: 3px;
+.alora-metric-card {
+  position: relative;
+  transition:
+    transform 180ms var(--ease-out-atelier),
+    border-color 160ms var(--ease-standard),
+    background-color 160ms var(--ease-standard);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-alora-revealed="true"] {
-    animation: aloraRevealArrive var(--duration-page-in) var(--ease-out-atelier);
+.alora-metric-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 10px 24px -6px rgba(11, 29, 58, 0.1),
+    0 2px 6px rgba(181, 137, 90, 0.08);
+  transition: opacity 180ms var(--ease-out-atelier);
+}
+
+.alora-metric-icon {
+  transition:
+    transform 180ms var(--ease-out-atelier),
+    color 160ms var(--ease-standard);
+}
+
+.alora-metric-card-interactive:active {
+  transform: translate3d(0, 0, 0) scale(0.988);
+}
+
+:where(main, [role="dialog"]) button.bg-alora-navy:not(:disabled):not([role="tab"]):not([role="switch"]):active {
+  transform: translate3d(0, 0, 0) scale(0.982);
+}
+
+:where(main, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  transition:
+    border-color 140ms var(--ease-standard),
+    background-color 140ms var(--ease-standard),
+    box-shadow 140ms var(--ease-standard);
+}
+
+:where(main, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([readonly]), select, textarea):focus {
+  box-shadow: 0 0 0 3px rgba(11, 29, 58, 0.07);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .alora-metric-card-interactive:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: var(--color-alora-gold);
+  }
+
+  .alora-metric-card-interactive:hover::after {
+    opacity: 1;
+  }
+
+  .alora-metric-card:hover .alora-metric-icon {
+    transform: translate3d(0, -1px, 0) scale(1.07);
+    color: var(--color-alora-navy);
+  }
+
+  :where(main, [role="dialog"]) button.bg-alora-navy:not(:disabled):not([role="tab"]):not([role="switch"]):hover {
+    transform: translate3d(0, -1px, 0);
+    box-shadow:
+      0 6px 16px -4px rgba(11, 29, 58, 0.22),
+      inset 0 1px 0 rgba(212, 175, 122, 0.25);
+  }
+
+  .alora-subtab-btn:hover:not([data-active='true']) > svg {
+    transform: translate3d(0, -0.5px, 0) scale(1.06);
+  }
+
+  tbody tr {
+    transition: background-color 140ms var(--ease-standard);
   }
 }
 
@@ -532,7 +585,7 @@ input[type="number"] {
 }
 
 .alora-stagger > * {
-  animation: aloraSurfaceEnter 360ms var(--ease-couture) backwards;
+  animation: aloraSurfaceEnter 280ms var(--ease-out-atelier) backwards;
 }
 
 .alora-stagger > :nth-child(1) { animation-delay: 0ms; }
@@ -756,6 +809,7 @@ input[type="number"] {
 .alora-subtab-btn > svg {
   display: none;
   flex-shrink: 0;
+  transition: transform var(--duration-micro) var(--ease-out-atelier);
 }
 
 .alora-subtab-label {
@@ -855,6 +909,17 @@ input[type="number"] {
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+@keyframes aloraGoldFilamentIn {
+  from {
+    opacity: 0.35;
+    transform: scaleX(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
 .alora-subtab-btn[data-active='true']::before {
   content: "";
   position: absolute;
@@ -869,6 +934,8 @@ input[type="number"] {
     rgba(181, 137, 90, 0.72) 50%,
     transparent 100%
   );
+  transform-origin: center;
+  animation: aloraGoldFilamentIn 220ms var(--ease-out-atelier) both;
   pointer-events: none;
 }
 
@@ -915,7 +982,7 @@ input[type="number"] {
 }
 
 /* ============================================================================
-   LOCKED VIEWPORT LAYOUT B — FULLSCREEN (1920px Desktop Guard & Notch Safe Area)
+   LOCKED VIEWPORT LAYOUT B — FULLSCREEN (96rem Desktop Frame & Notch Safe Area)
    ============================================================================ */
 .alora-app-shell-root,
 .alora-login-shell {
@@ -932,7 +999,7 @@ input[type="number"] {
 
 .alora-shell-container {
   width: 100%;
-  max-width: 120rem;
+  max-width: 96rem;
   margin-inline: auto;
   padding-left: max(0.75rem, calc(env(safe-area-inset-left, 0px) + 0.5rem));
   padding-right: max(0.75rem, calc(env(safe-area-inset-right, 0px) + 0.5rem));
@@ -947,15 +1014,22 @@ input[type="number"] {
 
 @media (min-width: 1024px) {
   .alora-shell-container {
-    padding-left: max(1.75rem, calc(env(safe-area-inset-left, 0px) + 1rem));
-    padding-right: max(1.75rem, calc(env(safe-area-inset-right, 0px) + 1rem));
+    padding-left: max(2rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
+    padding-right: max(2rem, calc(env(safe-area-inset-right, 0px) + 1.25rem));
+  }
+}
+
+@media (min-width: 1280px) {
+  .alora-shell-container {
+    padding-left: max(clamp(2.5rem, 4.2vw, 4rem), calc(env(safe-area-inset-left, 0px) + 1.5rem));
+    padding-right: max(clamp(2.5rem, 4.2vw, 4rem), calc(env(safe-area-inset-right, 0px) + 1.5rem));
   }
 }
 
 @media (min-width: 1536px) {
   .alora-shell-container {
-    padding-left: max(2.25rem, calc(env(safe-area-inset-left, 0px) + 1.25rem));
-    padding-right: max(2.25rem, calc(env(safe-area-inset-right, 0px) + 1.25rem));
+    padding-left: max(4rem, calc(env(safe-area-inset-left, 0px) + 1.5rem));
+    padding-right: max(4rem, calc(env(safe-area-inset-right, 0px) + 1.5rem));
   }
 }
 
@@ -1035,17 +1109,20 @@ html[data-alora-pull-navy="true"] body {
   .alora-select-popover,
   .alora-scrim-frost,
   .alora-loadmore-summary,
-  .alora-loadmore-btn-pulse,
-  [data-alora-revealed="true"] {
+  .alora-loadmore-btn-pulse {
     animation: aloraFadeOnly 120ms ease-out backwards !important;
     animation-delay: 0ms !important;
     transform: none !important;
   }
 
-  .alora-data-load-bar::after {
+  .alora-data-load-bar::after,
+  .alora-subtab-btn[data-active='true']::before {
     animation: none !important;
-    opacity: 0 !important;
     transform: none !important;
+  }
+
+  .alora-data-load-bar::after {
+    opacity: 0 !important;
   }
 
   [data-alora-scroll-reveal="pending"],
@@ -1062,8 +1139,15 @@ html[data-alora-pull-navy="true"] body {
   .alora-card-interactive,
   .alora-card-interactive:hover,
   .alora-card-interactive:active,
+  .alora-metric-card,
+  .alora-metric-card::after,
+  .alora-metric-card-interactive,
+  .alora-metric-card-interactive:hover,
+  .alora-metric-card-interactive:active,
+  .alora-metric-icon,
   .alora-glass-dark-interactive:hover,
   .alora-subtab-btn,
+  .alora-subtab-btn > svg,
   .alora-subtab-btn:not(:disabled):active,
   .alora-subtab-chevron,
   .alora-choice-card,
@@ -1076,7 +1160,11 @@ html[data-alora-pull-navy="true"] body {
   .alora-chevron,
   .alora-subtab-chevron,
   .alora-choice-card,
-  .alora-pull-refresh-icon {
+  .alora-pull-refresh-icon,
+  .alora-metric-card,
+  .alora-metric-card::after,
+  .alora-metric-icon,
+  .alora-subtab-btn > svg {
     transition: none !important;
     animation: none !important;
   }
@@ -1106,11 +1194,13 @@ html[data-alora-pull-navy="true"] body {
   .alora-toast-enter,
   .alora-select-popover,
   .alora-card-interactive,
+  .alora-metric-card,
+  .alora-metric-card::after,
+  .alora-metric-icon,
   .alora-choice-card,
   .alora-chevron,
   .alora-loadmore-summary,
   .alora-loadmore-btn-pulse,
-  [data-alora-revealed="true"],
   [data-alora-scroll-reveal="pending"],
   [data-alora-scroll-reveal="visible"] {
     animation: none !important;

@@ -113,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <main
         id="alora-main-content"
         ref={mainRef}
-        className="relative alora-shell-container flex-1 pt-4 sm:pt-6 pb-4 sm:pb-6"
+        className="relative alora-shell-container flex-1 pt-4 sm:pt-6 pb-4 sm:pb-6 lg:pt-7 lg:pb-9"
       >
         {shimmerSeq > 0 ? (
           <div

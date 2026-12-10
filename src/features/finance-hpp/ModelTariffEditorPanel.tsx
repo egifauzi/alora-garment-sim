@@ -80,7 +80,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         <div>
           <label htmlFor="alora-tariff-model-code" className="mb-1 block text-xs font-semibold text-[#14171A]">Kode Model</label>
           <input
@@ -193,7 +193,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
         </div>
       </div>
 
-      <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <div>
           <label htmlFor="alora-tariff-sewing-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Jahit Internal / Pcs (Rp)

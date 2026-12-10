@@ -100,8 +100,6 @@ export function useFormRevealAndFocus(options: FormRevealOptions): void {
     const reducedMotion = prefersReducedMotionNow();
     const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
     let settleTimer: number | undefined;
-    let highlightTimer: number | undefined;
-    let revealedEl: HTMLElement | null = null;
 
     const rafId = window.requestAnimationFrame(() => {
       settleTimer = window.setTimeout(() => {
@@ -118,9 +116,6 @@ export function useFormRevealAndFocus(options: FormRevealOptions): void {
         }
         void waitForScrollCompletion(container ?? window, scrollCallResult, reducedMotion).then(() => {
           if (cancelled) return;
-          revealedEl = el;
-          el.setAttribute('data-alora-revealed', 'true');
-          highlightTimer = window.setTimeout(() => el.removeAttribute('data-alora-revealed'), 950);
           if (cfg.focusFirstField !== false) {
             findFirstRevealableField(el, cfg.firstFieldSelector ?? DEFAULT_REVEAL_FIELD_SELECTOR)?.focus({ preventScroll: true });
           }
@@ -132,8 +127,6 @@ export function useFormRevealAndFocus(options: FormRevealOptions): void {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
       if (settleTimer !== undefined) window.clearTimeout(settleTimer);
-      if (highlightTimer !== undefined) window.clearTimeout(highlightTimer);
-      revealedEl?.removeAttribute('data-alora-revealed');
     };
   }, [revealSeq]);
 }

@@ -191,7 +191,7 @@ export const DashboardPage: React.FC = () => {
         onNavigateTab={navigateToTab}
       />
 
-      <section className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 lg:gap-4">
         <MetricCard
           label="Roll Kain Ready"
           value={`${stats.readyRollCount} Roll`}

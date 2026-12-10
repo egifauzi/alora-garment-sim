@@ -211,7 +211,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
         />
       </section>
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="Total Pcs Terkirim"
           value={formatQty(totalShippedPcs, 'pcs')}

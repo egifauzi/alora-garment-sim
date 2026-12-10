@@ -49,14 +49,11 @@ export const LaporanValuasiPage: React.FC = () => {
 
   const [subTab, setSubTab] = useState<ValuationSubTab>('rekonsiliasi_aset');
   const [pendingRollRevealSeq, setPendingRollRevealSeq] = useState(0);
-  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const [subTabRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
 
-  useFormRevealAndFocus({
-    targetRef: subTabPanelRef,
-    revealSeq: subTabRevealSeq,
-  });
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
 
   useEffect(() => {
     if (navIntent?.tab !== 'laporan_valuasi') return;
@@ -66,7 +63,6 @@ export const LaporanValuasiPage: React.FC = () => {
       setPendingRollRevealSeq((prev) => prev + 1);
     } else if (nextSubTab) {
       setSubTab(nextSubTab);
-      setSubTabRevealSeq((prev) => prev + 1);
     }
     clearNavIntent();
   }, [navIntent, clearNavIntent]);
@@ -110,7 +106,6 @@ export const LaporanValuasiPage: React.FC = () => {
 
   const handleSelectSubTab = (nextTab: ValuationSubTab) => {
     setSubTab(nextTab);
-    setSubTabRevealSeq((prev) => prev + 1);
   };
 
   const tabItems: ReadonlyArray<AloraSubTabItem<ValuationSubTab>> = (
@@ -140,7 +135,7 @@ export const LaporanValuasiPage: React.FC = () => {
   const wipAndFgRp = displayBuckets.wipAssetRp + displayBuckets.fgAssetRp;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <span className="alora-type-overline">Keuangan &amp; HPP Produksi</span>
@@ -167,7 +162,7 @@ export const LaporanValuasiPage: React.FC = () => {
       </div>
 
       {/* Top-Level Financial KPI Strip */}
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="Total Aset Pabrik"
           value={formatRp(displayBuckets.totalFactoryAssetRp, currentUser)}

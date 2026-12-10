@@ -79,7 +79,7 @@ function extractTriggerMarkup(html: string, marker: string): string {
 }
 
 describe('Wave 2 Pattern Sweep — spk-koordinator & produksi-wip (Family A + B + C)', () => {
-  it('1. S01 + S02: SpkKoordinatorPage keeps persistent toggle button, renders CreateSpkFormCard above alerts & KPIs on buat_spk, and includes Tutup Form control', () => {
+  it('1. S01 + S02 + R16 #14: SpkKoordinatorPage keeps persistent toggle button, keeps AloraSubTabBar above CreateSpkFormCard on buat_spk, and includes Tutup Form control', () => {
     const kaya = createRichDemoAloraState();
     const koord = kaya.users.find((u) => u.role === 'koordinator_produksi')!;
 
@@ -100,12 +100,14 @@ describe('Wave 2 Pattern Sweep — spk-koordinator & produksi-wip (Family A + B 
     expect(buatHtml).toContain('Tutup Form');
     expect(buatHtml).not.toContain('order-first');
 
-    const formIdx = buatHtml.indexOf('id="alora-create-spk-panel"');
     const minStockIdx = buatHtml.indexOf('Peringatan Stok Minimum');
     const kpiIdx = buatHtml.indexOf('SPK Aktif');
-    expect(formIdx).toBeGreaterThan(-1);
-    expect(minStockIdx).toBeGreaterThan(formIdx);
-    expect(kpiIdx).toBeGreaterThan(formIdx);
+    const subTabIdx = buatHtml.indexOf('alora-subtab-shell');
+    const formIdx = buatHtml.indexOf('id="alora-create-spk-panel"');
+    expect(minStockIdx).toBeGreaterThan(-1);
+    expect(kpiIdx).toBeGreaterThan(minStockIdx);
+    expect(subTabIdx).toBeGreaterThan(kpiIdx);
+    expect(formIdx).toBeGreaterThan(subTabIdx);
 
     const cardHtml = renderToStaticMarkup(
       React.createElement(CreateSpkFormCard, {

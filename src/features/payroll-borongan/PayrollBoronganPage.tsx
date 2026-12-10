@@ -338,7 +338,7 @@ export const PayrollBoronganPage: React.FC = () => {
         </div>
       </section>
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard label="Pekerja Aktif Periode Ini" value={`${activeWorkerIds.size} Orang`} sublabel={`${visibleSummary.tailors.length} jahit/CMT • ${visibleSummary.buttoners.length} op. kancing`} accent="navy" icon={<Users className="h-4 w-4" />} />
         <MetricCard label="Total Pcs Lolos QC" value={formatQty(totalTailorPcs, 'pcs')} sublabel="Baju lolos pemeriksaan QC" accent="emerald" icon={<CheckCircle2 className="h-4 w-4" />} />
         <MetricCard label="Total Titik Kancing" value={formatQty(totalButtonPoints, 'titik')} sublabel="Akumulasi Pcs x Titik Kancing" accent="navy" icon={<Layers className="h-4 w-4" />} />

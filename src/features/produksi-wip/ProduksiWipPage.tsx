@@ -79,7 +79,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
   const [subTab, setSubTab] = useState<FloorSubTab>(initialSubTab ?? 'cutting');
-  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const [subTabRevealSeq] = useState(0);
   const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
   const [buttoningRevealSeq, setButtoningRevealSeq] = useState(0);
   const subTabRevealRef = useRef<HTMLDivElement | null>(null);
@@ -88,7 +88,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const [workerModalOpen, setWorkerModalOpen] = useState(false);
   const [thermalLabelItems, setThermalLabelItems] = useState<ThermalLabelItem[] | null>(null);
 
-  useFormRevealAndFocus({ targetRef: subTabRevealRef, revealSeq: subTabRevealSeq });
+  useFormRevealAndFocus({ targetRef: subTabRevealRef, revealSeq: subTabRevealSeq, focusFirstField: false });
   useFormRevealAndFocus({ targetRef: buttoningTargetRef, revealSeq: buttoningRevealSeq });
 
   useEffect(() => {
@@ -96,11 +96,8 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     if (navIntent.focusSection === 'buttoning') {
       setSubTab('sewing_button');
       setFocusButtoningSeq((seq) => seq + 1);
-    } else {
-      if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
-        setSubTab(navIntent.subTab as FloorSubTab);
-      }
-      setSubTabRevealSeq((seq) => seq + 1);
+    } else if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
+      setSubTab(navIntent.subTab as FloorSubTab);
     }
     clearNavIntent();
   }, [navIntent, clearNavIntent]);
@@ -145,7 +142,6 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const handleSelectSubTab = (nextTab: FloorSubTab) => {
     setSubTab(nextTab);
     setFeedback(null);
-    setSubTabRevealSeq((seq) => seq + 1);
   };
 
   const renderCountBadge = (count: number, active: boolean) =>
@@ -190,7 +186,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       {/* Concise Atelier Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
         <div>
@@ -208,13 +204,14 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       </div>
 
       {/* Physical Floor KPI Strip */}
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6 lg:gap-4">
         <MetricCard
           label="Meja Gelar"
           value={`${floorMetrics.rollsAtCutting} Roll`}
           sublabel="Siap potong"
           accent="navy"
           icon={<Scissors className="h-4 w-4" />}
+          className="lg:col-span-2"
           onClick={() => handleSelectSubTab('cutting')}
         />
         <MetricCard
@@ -223,6 +220,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="Belum dibagi jahit"
           accent="neutral"
           icon={<Shirt className="h-4 w-4" />}
+          className="lg:col-span-2"
           onClick={() => handleSelectSubTab('sewing_button')}
         />
         <MetricCard
@@ -231,6 +229,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="WIP penjahit / kancing"
           accent="gold"
           icon={<ShieldCheck className="h-4 w-4" />}
+          className="lg:col-span-2"
           onClick={() => handleSelectSubTab('final_qc')}
         />
         <MetricCard
@@ -239,6 +238,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="Lolos QC Grade A"
           accent="emerald"
           icon={<Flame className="h-4 w-4" />}
+          className="lg:col-span-3"
           onClick={() => handleSelectSubTab('steam_fg')}
         />
         <MetricCard
@@ -247,7 +247,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           sublabel="Menunggu QC"
           accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'neutral'}
           icon={<RotateCcw className="h-4 w-4" />}
-          className="col-span-2 lg:col-span-1"
+          className="col-span-2 lg:col-span-3"
           onClick={() => handleSelectSubTab('final_qc')}
         />
       </div>

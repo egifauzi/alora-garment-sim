@@ -98,7 +98,7 @@ describe('Wave 2 Substage 2.1 — Shared Pattern-Sweep Primitives (Family A + Fa
     }
   });
 
-  it('verifies src/index.css arrival outline, scroll-margin-top, reduced-motion, and print rules', async () => {
+  it('verifies src/index.css reveal target scroll-margin-top, zero brown reveal outline, reduced-motion, and print rules', async () => {
     const [fs, path, url] = await Promise.all([
       importBuiltin<NodeFs>('node:fs'),
       importBuiltin<NodePath>('node:path'),
@@ -108,10 +108,10 @@ describe('Wave 2 Substage 2.1 — Shared Pattern-Sweep Primitives (Family A + Fa
     const css = fs.readFileSync(path.resolve(here, '..', '..', 'index.css'), 'utf8');
 
     expect(css).toContain('[data-alora-reveal-target="true"]');
-    expect(css).toContain('[data-alora-revealed="true"]');
     expect(css).toContain('scroll-margin-top: 6.75rem;');
-    expect(css).toContain('outline: 2px solid #B5895A;');
-    expect(css).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(css).not.toContain('[data-alora-revealed="true"]');
+    expect(css).not.toContain('outline: 2px solid #B5895A;');
+    expect(css).not.toContain('aloraRevealArrive');
     expect(css).toContain('outline: none !important;');
   });
 

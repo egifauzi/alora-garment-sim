@@ -58,7 +58,7 @@ export const GudangJadiPage: React.FC = () => {
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
   const [focusScanInSeq, setFocusScanInSeq] = useState(0);
   const [focusOutboundSeq, setFocusOutboundSeq] = useState(0);
-  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const [subTabRevealSeq] = useState(0);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
@@ -70,23 +70,19 @@ export const GudangJadiPage: React.FC = () => {
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
 
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq });
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
 
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_jadi') return;
-    let shouldReveal = false;
     if (
       navIntent.subTab &&
       VALID_GUDANG_JADI_SUBTABS.has(navIntent.subTab as GudangJadiSubTab)
     ) {
       setSubTab(navIntent.subTab as GudangJadiSubTab);
-      shouldReveal = true;
     }
     if (navIntent.openScanner === 'fg_scan_in' && canWrite) {
       setSubTab('scan_masuk_uap');
       setAutoOpenScanInSeq((prev) => prev + 1);
-    } else if (shouldReveal) {
-      setSubTabRevealSeq((prev) => prev + 1);
     }
     clearNavIntent();
   }, [navIntent, canWrite, clearNavIntent]);
@@ -163,7 +159,6 @@ export const GudangJadiPage: React.FC = () => {
 
   const handleSelectSubTab = (nextTab: GudangJadiSubTab) => {
     setSubTab(nextTab);
-    setSubTabRevealSeq((prev) => prev + 1);
   };
 
   const subTabItems: ReadonlyArray<AloraSubTabItem<GudangJadiSubTab>> = [
@@ -198,7 +193,7 @@ export const GudangJadiPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
@@ -244,7 +239,7 @@ export const GudangJadiPage: React.FC = () => {
       </div>
 
       {/* KPI Strip */}
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="Siap Jual Grade A"
           value={formatQty(stats.gradeAPcs, 'Pcs')}
@@ -299,7 +294,7 @@ export const GudangJadiPage: React.FC = () => {
         ariaLabel="Sub-menu Gudang Barang Jadi"
       />
 
-      <div ref={subTabPanelRef} className="scroll-mt-28">
+      <div key={subTab} ref={subTabPanelRef} className="alora-surface-enter scroll-mt-28">
         {subTab === 'stok_ready' ? (
           <FgStockScanInTab
             viewMode="ready_stock"
@@ -325,19 +320,15 @@ export const GudangJadiPage: React.FC = () => {
         ) : null}
 
         {subTab === 'pengiriman' ? (
-          <div key="pengiriman" className="alora-surface-enter">
-            <FgOutboundTab
-              canWrite={canWrite}
-              focusPanelSeq={focusOutboundSeq}
-              onNotify={handleNotify}
-            />
-          </div>
+          <FgOutboundTab
+            canWrite={canWrite}
+            focusPanelSeq={focusOutboundSeq}
+            onNotify={handleNotify}
+          />
         ) : null}
 
         {subTab === 'retur_pelanggan' ? (
-          <div key="retur_pelanggan" className="alora-surface-enter">
-            <FgCustomerReturnTab canWrite={canWrite} onNotify={handleNotify} />
-          </div>
+          <FgCustomerReturnTab canWrite={canWrite} onNotify={handleNotify} />
         ) : null}
       </div>
 

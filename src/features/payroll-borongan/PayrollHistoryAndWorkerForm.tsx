@@ -97,7 +97,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         )}
       </div>
 
-      <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         <div>
           <label htmlFor="alora-quick-worker-code" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Kode Pekerja

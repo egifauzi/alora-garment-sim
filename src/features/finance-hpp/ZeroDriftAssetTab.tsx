@@ -296,13 +296,14 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         currentUser={currentUser}
       />
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6 lg:gap-4">
         <MetricCard
           label="Kebutuhan Umum Lantai"
           value={formatRp(report.unallocatedFloorSuppliesRp, currentUser)}
           sublabel="Jarum, oli & perlengkapan rutin"
           accent="neutral"
           icon={<Wrench className="h-4 w-4" />}
+          className="lg:col-span-2"
         />
         <MetricCard
           label="Penjualan Perca / Majun"
@@ -310,6 +311,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           sublabel={`Terjual ${formatQty(soldWasteKg, 'kg')} • Sisa ${formatQty(storedWasteKg, 'kg')}`}
           accent="emerald"
           icon={<Recycle className="h-4 w-4" />}
+          className="lg:col-span-2"
         />
         <MetricCard
           label="Uang Masuk Refund Supplier"
@@ -317,6 +319,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           sublabel="Kas masuk pengembalian dana retur"
           accent={report.supplierRefundReceivedRp > 0 ? 'emerald' : 'neutral'}
           icon={<Banknote className="h-4 w-4" />}
+          className="lg:col-span-2"
         />
         <MetricCard
           label="Upah QC Belum Dibayar"
@@ -324,6 +327,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           sublabel="Siap direkap pada menu Payroll"
           accent={report.unpaidPayrollLiabilityRp > 0 ? 'gold' : 'neutral'}
           icon={<Wallet className="h-4 w-4" />}
+          className="lg:col-span-3"
         />
         <MetricCard
           label="Upah QC Sudah Lunas"
@@ -331,6 +335,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           sublabel="Terkunci pada riwayat pembayaran"
           accent="navy"
           icon={<CheckCircle2 className="h-4 w-4" />}
+          className="lg:col-span-3"
         />
       </div>
 

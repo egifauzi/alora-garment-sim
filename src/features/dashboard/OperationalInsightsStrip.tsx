@@ -67,6 +67,8 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
     );
   }
 
+  const desktopColsClass = insights.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
+
   return (
     <section className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -78,7 +80,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
         </span>
       </div>
 
-      <div className="alora-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`alora-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${desktopColsClass} lg:gap-4`}>
         {insights.map((card) => {
           const meta = SEVERITY_META[card.severity];
           const Icon = meta.Icon;

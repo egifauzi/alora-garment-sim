@@ -49,7 +49,7 @@ export const GudangKainPage: React.FC = () => {
   const [scanInTriggerSeq, setScanInTriggerSeq] = useState(0);
   const [focusScanPanelSeq, setFocusScanPanelSeq] = useState(0);
   const [focusScanOutSeq, setFocusScanOutSeq] = useState(0);
-  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const [subTabRevealSeq] = useState(0);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
     null
@@ -61,20 +61,16 @@ export const GudangKainPage: React.FC = () => {
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
 
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq });
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
 
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_kain') return;
-    let shouldReveal = false;
     if (navIntent.subTab && VALID_SUBTABS.has(navIntent.subTab as GudangKainSubTab)) {
       setSubTab(navIntent.subTab as GudangKainSubTab);
-      shouldReveal = true;
     }
     if (navIntent.openScanner === 'fabric_scan_in' && canWrite) {
       setSubTab('scan_spk');
       setScanInTriggerSeq((seq) => seq + 1);
-    } else if (shouldReveal) {
-      setSubTabRevealSeq((seq) => seq + 1);
     }
     clearNavIntent();
   }, [navIntent, canWrite, clearNavIntent]);
@@ -121,7 +117,6 @@ export const GudangKainPage: React.FC = () => {
   const handleSelectSubTab = (nextTab: GudangKainSubTab) => {
     setScanInTriggerSeq(0);
     setSubTab(nextTab);
-    setSubTabRevealSeq((seq) => seq + 1);
   };
 
   const pendingScanSpkCount = stats.pendingCount + stats.returnFromGelarCount;
@@ -156,7 +151,7 @@ export const GudangKainPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
@@ -203,7 +198,7 @@ export const GudangKainPage: React.FC = () => {
       </div>
 
       {/* KPI Strip */}
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="Roll Tersedia di Rak"
           value={`${stats.inStockCount} Roll`}

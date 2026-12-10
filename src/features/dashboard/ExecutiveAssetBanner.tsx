@@ -131,7 +131,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       </div>
 
       {/* 4 Frosted Atelier Glass Asset Pillars */}
-      <div className="alora-stagger relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="alora-stagger relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 lg:gap-3.5">
         {pillars.map((pillar) => {
           const canJump = p.allowedTabs.includes(pillar.targetTab);
           const inner = (

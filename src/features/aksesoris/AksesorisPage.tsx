@@ -52,7 +52,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
-  const [subTabRevealSeq, setSubTabRevealSeq] = useState(0);
+  const [subTabRevealSeq] = useState(0);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState(initialSearch ?? '');
   const [catFilter, setCatFilter] = useState<InventoryCategory | 'ALL'>('ALL');
@@ -65,7 +65,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   const showFinancials = canViewFinancials(currentUser);
   const showQuotaAboveWorkspace = storageQuotaExceeded || storageQuota.usagePercent >= 80;
 
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq });
+  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
 
   useEffect(() => {
     if (navIntent?.tab !== 'aksesoris_sparepart') return;
@@ -74,7 +74,6 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
       VALID_AKSESORIS_SUBTABS.has(navIntent.subTab as AksesorisSubTab)
     ) {
       setSubTab(navIntent.subTab as AksesorisSubTab);
-      setSubTabRevealSeq((seq) => seq + 1);
     }
     clearNavIntent();
   }, [navIntent, clearNavIntent]);
@@ -127,7 +126,6 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
   const handleSelectSubTab = (nextTab: AksesorisSubTab) => {
     setSubTab(nextTab);
-    setSubTabRevealSeq((seq) => seq + 1);
   };
 
   const subTabItems: ReadonlyArray<AloraSubTabItem<AksesorisSubTab>> = [
@@ -149,7 +147,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
           <span className="alora-type-overline">Gudang Pendukung Produksi</span>
@@ -177,7 +175,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         )}
       </div>
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="Total Jenis Barang"
           value={`${inventoryItems.length} Item`}

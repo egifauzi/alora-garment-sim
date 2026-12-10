@@ -189,7 +189,7 @@ describe('R15 — Permanent Layout B Lock, Fix #10 (Live-DOM Nav), Fix #11a (Dyn
 
     expect(css).toContain('--color-alora-stone: #EAE6DD;');
     expect(css).toContain('linear-gradient(180deg in oklab, #EFECE4 0%, #EAE6DD 48%, #E6E2D8 100%)');
-    expect(css).toContain('max-width: 120rem;');
+    expect(css).toContain('max-width: 96rem;');
     expect(css).toContain('max-width: 76rem;');
     expect(css).toContain('env(safe-area-inset-top, 0px)');
     expect(css).toContain('env(safe-area-inset-bottom, 0px)');

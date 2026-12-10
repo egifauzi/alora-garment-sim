@@ -57,19 +57,19 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     : {};
 
   const interactiveClass = onClick
-    ? ' cursor-pointer hover:bg-alora-linen/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alora-gold'
+    ? ' alora-metric-card-interactive cursor-pointer hover:bg-alora-linen/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alora-gold'
     : '';
 
   return (
     <div
       {...interactiveProps}
-      className={`rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs transition-colors duration-150 hover:border-alora-border-strong sm:p-5 ${ACCENT_BAR[accent]}${interactiveClass} ${className}`}
+      className={`alora-metric-card rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs transition-colors duration-150 hover:border-alora-border-strong sm:p-5 ${ACCENT_BAR[accent]}${interactiveClass} ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium tracking-[0.01em] text-alora-passive">
           {label}
         </span>
-        {icon && <span className="shrink-0 text-alora-passive">{icon}</span>}
+        {icon && <span className="alora-metric-icon shrink-0 text-alora-passive">{icon}</span>}
       </div>
       <div className="alora-type-kpi font-display mt-2 break-words tabular-nums text-[#14171A]">
         {value}
