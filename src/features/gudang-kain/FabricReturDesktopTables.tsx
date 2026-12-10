@@ -279,8 +279,8 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     {SETTLEMENT_LABELS[sj.settlementType]}
                   </div>
                   <div className="mt-1.5 flex flex-col items-start gap-1">
-                    <StatusBadge label={stages.gudang.summary} tone={stages.gudang.tone} size="sm" />
-                    <StatusBadge label={stages.finance.summary} tone={stages.finance.tone} size="sm" />
+                    <StatusBadge wrap label={stages.gudang.summary} tone={stages.gudang.tone} size="sm" />
+                    <StatusBadge wrap label={stages.finance.summary} tone={stages.finance.tone} size="sm" />
                   </div>
                 </td>
                 <td className="py-3 px-4">

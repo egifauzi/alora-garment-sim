@@ -221,7 +221,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             as="nav"
             ariaLabel="Navigasi Modul"
             className="flex-1"
-            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 pr-6 md:flex-wrap md:overflow-x-visible md:pr-0"
+            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 md:flex-wrap md:overflow-x-visible md:pr-0"
             activeKey={activeTab}
             leftTestId="topnav-chevron-left"
             rightTestId="topnav-chevron-right"
@@ -242,7 +242,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                   onClick={() => onSelectTab(tab.id)}
                   onPointerEnter={() => onPrefetchTab?.(tab.id)}
                   onFocus={() => onPrefetchTab?.(tab.id)}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                  className={`inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:px-3.5 md:flex-none ${
                     isActive
                       ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
                       : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'

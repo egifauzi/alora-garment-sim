@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, FileText, Printer, Truck } from 'lucide-react';
-import { EmptyState, EntityThumbnail, LogTimestampGrid, StatusBadge } from '../../components/shared';
+import { EmptyState, EntityThumbnail, LogTimestampGrid, StatusBadge, type BadgeTone } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -14,6 +14,16 @@ import {
   deriveSjReturStageInfo,
   padRollNum,
 } from './fabricUiHelpers';
+
+const STAGE_BLOCK_TONE: Record<BadgeTone, string> = {
+  neutral: 'border-alora-neutral-border bg-alora-neutral-bg text-alora-neutral-ink',
+  navy: 'border-alora-navy bg-alora-navy text-white',
+  gold: 'border-[#B5895A]/65 bg-[#F2E4D0] text-[#5C3A16]',
+  success: 'border-alora-success-border bg-alora-success-badge text-alora-success-ink',
+  warning: 'border-alora-warning-border bg-alora-warning-badge text-alora-warning-ink',
+  danger: 'border-alora-danger-border bg-alora-danger-badge text-alora-danger-ink',
+  info: 'border-alora-info-border bg-alora-info-badge text-alora-info-ink',
+};
 
 interface KarantinaMobileListProps {
   rolls: FabricRoll[];
@@ -111,14 +121,14 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
                 fallbackCode={motif?.motifCode}
                 size="sm"
               />
-              <div>
+              <div className="min-w-0">
                 <div className="text-xs font-bold text-[#14171A]">
                   <span className="font-mono">{roll.qrCode}</span> • <span className="tabular-nums">{padRollNum(roll.rollNumber)}</span>
                 </div>
-                <div className="text-sm font-bold text-[#14171A]">
+                <div className="break-words text-sm font-bold text-[#14171A]">
                   {motif?.motifName ?? roll.motifId} ({motif?.colorVariant})
                 </div>
-                <div className="text-xs text-[#334155]">{roll.supplierName}</div>
+                <div className="break-words text-xs text-[#334155]">{roll.supplierName}</div>
               </div>
             </>
           );
@@ -127,13 +137,13 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
             <div key={roll.id} className="space-y-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
                 {canWrite ? (
-                  <label htmlFor={checkboxId} className="flex items-start gap-2.5">
+                  <label htmlFor={checkboxId} className="flex min-w-0 items-start gap-2.5">
                     {headerContent}
                   </label>
                 ) : (
-                  <div className="flex items-start gap-2.5">{headerContent}</div>
+                  <div className="flex min-w-0 items-start gap-2.5">{headerContent}</div>
                 )}
-                <span className="text-sm font-bold tabular-nums text-alora-danger">
+                <span className="shrink-0 text-sm font-bold tabular-nums text-alora-danger">
                   {formatQty(roll.yardReturned, 'Yd')}
                 </span>
               </div>
@@ -281,9 +291,20 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
               </span>
             </div>
 
-            <div className="flex flex-col items-start gap-1">
-              <StatusBadge label={stages.gudang.summary} tone={stages.gudang.tone} size="sm" />
-              <StatusBadge label={stages.finance.summary} tone={stages.finance.tone} size="sm" />
+            <div className="w-full space-y-1.5" data-testid="sj-retur-mobile-stages">
+              {[stages.gudang, stages.finance].map((stage) => (
+                <div
+                  key={stage.heading}
+                  className={`w-full max-w-full rounded-lg border px-2.5 py-1.5 text-xs leading-snug whitespace-normal break-words ${STAGE_BLOCK_TONE[stage.tone]}`}
+                >
+                  <div className="font-semibold">{stage.heading}</div>
+                  {stage.actorMeta ? (
+                    <div className="mt-0.5 font-medium tabular-nums opacity-95">
+                      {stage.actorMeta}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
             </div>
 
             {showFinancials ? (

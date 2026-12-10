@@ -48,17 +48,19 @@ export const LogTimestampGrid: React.FC<LogTimestampGridProps> = ({
 }) => {
   const parts = formatDateTimePartsWib(iso);
   return (
-    <div
-      data-testid="log-timestamp-grid"
-      className={`grid grid-cols-2 gap-2 rounded-lg border border-alora-divider bg-alora-linen/75 px-2.5 py-1.5 text-xs tabular-nums ${className}`.trim()}
-    >
-      <div className="min-w-0">
-        <span className="block text-xs font-medium text-alora-muted">{dateLabel}</span>
-        <span className="block whitespace-nowrap font-semibold text-[#14171A]">{parts.date}</span>
-      </div>
-      <div className="min-w-0 border-l border-alora-divider pl-2">
-        <span className="block text-xs font-medium text-alora-muted">{timeLabel}</span>
-        <span className="block whitespace-nowrap font-medium text-[#334155]">{parts.time}</span>
+    <div className={`alora-timestamp-container ${className}`.trim()}>
+      <div
+        data-testid="log-timestamp-grid"
+        className="alora-timestamp-grid rounded-lg border border-alora-divider bg-alora-linen/75 px-2.5 py-1.5 text-xs tabular-nums"
+      >
+        <div className="min-w-0">
+          <span className="block text-xs font-medium text-alora-muted">{dateLabel}</span>
+          <span className="block break-words font-semibold text-[#14171A]">{parts.date}</span>
+        </div>
+        <div className="alora-timestamp-time-col min-w-0">
+          <span className="block text-xs font-medium text-alora-muted">{timeLabel}</span>
+          <span className="block break-words font-medium text-[#334155]">{parts.time}</span>
+        </div>
       </div>
     </div>
   );

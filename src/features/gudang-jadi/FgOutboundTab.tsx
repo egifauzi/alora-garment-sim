@@ -237,6 +237,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         mode="staged_batch"
         validateCode={validateOutboundUnit}
         selectableItems={selectableOutboundUnits}
+        initialStagedCodes={stagedUnitQrs}
         onCommitBatch={(qrs) => {
           setScannerOpen(false);
           setStagedUnitQrs(qrs);

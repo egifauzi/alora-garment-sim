@@ -266,7 +266,9 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     complete: () => settleEmblem(), error: () => { setLottieFailed(true); settleEmblem(); },
   }), [reducedMotion, settleEmblem]);
 
-  const handleSkip = useCallback(() => {
+  const handleSkip = useCallback((e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     if (exitingRef.current || completedRef.current) return;
     exitingRef.current = true; clearTimers(false); triggerExit();
     if (timersRef.current.skip !== null) window.clearTimeout(timersRef.current.skip);
@@ -294,6 +296,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
       aria-label="Layar Pembuka Alora Garment"
       data-splash-transition-effect={activeEffect}
       data-splash-exiting={exiting ? 'true' : 'false'}
+      onPointerDown={(e) => { e.stopPropagation(); }}
       onClick={handleSkip}
       className={`pointer-events-auto fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden text-white ${exiting ? 'cursor-default' : 'cursor-pointer'} ${rootExitClass}`.trim()}
     >

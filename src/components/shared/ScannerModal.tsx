@@ -2,10 +2,11 @@ import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from 're
 import { AlertCircle, Camera, Check, QrCode, X } from 'lucide-react';
 import { playScanTone, useHidScanner } from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { ScannerSelectableList, type ScannerSelectableItem } from './ScannerSelectableList';
 import {
-  ScannerSelectableList,
-  type ScannerSelectableItem,
-} from './ScannerSelectableList';
+  clearCameraLatchForCode, evaluateCameraScanGate,
+  type CameraPresenceLatchState, type ScanInputSource,
+} from './scannerCameraLatch';
 import { SelectOptionThumb } from './SelectOptionThumb';
 
 export type { ScannerSelectableItem };
@@ -39,18 +40,8 @@ interface StagedEntry {
 }
 
 export const ScannerModal: React.FC<ScannerModalProps> = ({
-  open,
-  title,
-  subtitle,
-  mode = 'staged_batch',
-  expectedCount,
-  selectedLabel = 'Roll Terpilih',
-  validateCode,
-  selectableItems,
-  selectableEmptyText,
-  initialStagedCodes,
-  onCommitBatch,
-  onClose,
+  open, title, subtitle, mode = 'staged_batch', expectedCount, selectedLabel = 'Roll Terpilih',
+  validateCode, selectableItems, selectableEmptyText, initialStagedCodes, onCommitBatch, onClose,
 }) => {
   const scanInputId = useId();
   const [inputValue, setInputValue] = useState('');
@@ -64,6 +55,14 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [openSession, setOpenSession] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const stagedRef = useRef<StagedEntry[]>(staged);
+  const cameraLatchRef = useRef<CameraPresenceLatchState | null>(null);
+
+  const commitStaged = (nextOrUpdater: StagedEntry[] | ((prev: StagedEntry[]) => StagedEntry[])) => {
+    const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(stagedRef.current) : nextOrUpdater;
+    stagedRef.current = next;
+    setStaged(next);
+  };
 
   const stagedQrs = useMemo(() => new Set(staged.map((s) => s.qrCode)), [staged]);
   const selectableByQr = useMemo(
@@ -74,12 +73,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setInputValue('');
-    setStaged(
-      (initialStagedCodes ?? []).map((raw) => {
-        const qrCode = normalizeQrPayload(raw);
-        return { qrCode, label: qrCode };
-      }),
-    );
+    const initialEntries = (initialStagedCodes ?? []).map((raw) => {
+      const qrCode = normalizeQrPayload(raw);
+      return { qrCode, label: qrCode };
+    });
+    stagedRef.current = initialEntries;
+    setStaged(initialEntries);
+    cameraLatchRef.current = null;
     setFeedback(null);
     setCameraOpen(false);
     setOpenSession((prev) => prev + 1);
@@ -98,27 +98,25 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  const handleIngestCode = (raw: string) => {
-    const code = normalizeQrPayload(raw);
-    if (!code) return;
+  const handleIngestCode = (raw: string, source: ScanInputSource = 'manual') => {
+    const gate = evaluateCameraScanGate(cameraLatchRef.current, raw, source);
+    cameraLatchRef.current = gate.nextLatch;
+    if (!gate.shouldProcess) return;
+    const code = gate.normalizedCode;
 
-    if (staged.some((s) => s.qrCode === code)) {
+    if (stagedRef.current.some((s) => s.qrCode === code)) {
       playScanTone('error');
       setFeedback({ ok: false, text: `${code} sudah ada di daftar terpilih.` });
       return;
     }
 
-    if (expectedCount && staged.length >= expectedCount) {
+    if (expectedCount && stagedRef.current.length >= expectedCount) {
       playScanTone('error');
       setFeedback({ ok: false, text: `Jumlah pilihan sudah mencapai batas (${expectedCount} QR).` });
       return;
@@ -136,7 +134,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
         onCommitBatch([code]);
         return;
       }
-      setStaged((prev) => [...prev, { qrCode: code, label: check.label ?? 'Terverifikasi' }]);
+      commitStaged((prev) => [...prev, { qrCode: code, label: check.label ?? 'Terverifikasi' }]);
       setFeedback({ ok: true, text: `Dipilih: ${code}` });
       return;
     }
@@ -146,25 +144,23 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       onCommitBatch([code]);
       return;
     }
-    setStaged((prev) => [...prev, { qrCode: code, label: 'Siap diproses' }]);
+    commitStaged((prev) => [...prev, { qrCode: code, label: 'Siap diproses' }]);
     setFeedback({ ok: true, text: `Dipilih: ${code}` });
   };
 
   const handleToggleCode = (raw: string) => {
     const code = normalizeQrPayload(raw);
     if (!code) return;
-    if (staged.some((s) => s.qrCode === code)) {
-      setStaged((prev) => prev.filter((item) => item.qrCode !== code));
+    if (stagedRef.current.some((s) => s.qrCode === code)) {
+      cameraLatchRef.current = clearCameraLatchForCode(cameraLatchRef.current, code);
+      commitStaged((prev) => prev.filter((item) => item.qrCode !== code));
       setFeedback({ ok: true, text: `Dibatalkan: ${code}` });
       return;
     }
-    handleIngestCode(code);
+    handleIngestCode(code, 'list');
   };
 
-  useHidScanner({
-    enabled: open,
-    onScanCode: handleIngestCode,
-  });
+  useHidScanner({ enabled: open, onScanCode: (code) => handleIngestCode(code, 'hid') });
 
   if (!open) return null;
 
@@ -202,7 +198,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             onSubmit={(e) => {
               e.preventDefault();
               if (!inputValue.trim()) return;
-              handleIngestCode(inputValue);
+              handleIngestCode(inputValue, 'manual');
               setInputValue('');
             }}
             className="flex flex-col gap-2 sm:flex-row"
@@ -224,15 +220,12 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               className="min-h-11 sm:min-h-10 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:font-sans placeholder:normal-case focus:border-alora-navy focus:outline-none"
             />
             <div className="flex gap-2">
-              <button
-                type="submit"
-                className="min-h-11 sm:min-h-10 flex-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none"
-              >
+              <button type="submit" className="min-h-11 sm:min-h-10 flex-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">
                 Tambah
               </button>
               <button
                 type="button"
-                onClick={() => setCameraOpen((v) => !v)}
+                onClick={() => { cameraLatchRef.current = null; setCameraOpen((v) => !v); }}
                 className="inline-flex min-h-11 sm:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone sm:flex-none"
               >
                 <Camera className="h-4 w-4" />
@@ -250,7 +243,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               }
             >
               <LazyQrCamera
-                onDetected={handleIngestCode}
+                onDetected={(raw) => handleIngestCode(raw, 'camera')}
                 onCameraError={(msg) => setFeedback({ ok: false, text: msg })}
               />
             </Suspense>
@@ -261,19 +254,19 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-center gap-1.5 px-1 text-xs font-medium text-alora-success-ink"
+                className="flex items-start gap-1.5 px-1 text-xs font-medium text-alora-success-ink"
               >
-                <Check className="h-3.5 w-3.5 shrink-0 text-alora-success" aria-hidden="true" />
-                <span className="truncate">{feedback.text}</span>
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-success" aria-hidden="true" />
+                <span className="min-w-0 break-words">{feedback.text}</span>
               </div>
             ) : (
               <div
                 role="alert"
                 aria-live="assertive"
-                className="flex items-center gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink"
+                className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
-                <span>{feedback.text}</span>
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+                <span className="min-w-0 break-words">{feedback.text}</span>
               </div>
             )
           ) : null}
@@ -285,7 +278,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               stagedQrs={stagedQrs}
               emptyText={selectableEmptyText}
               toggleable={mode === 'staged_batch'}
-              onSelect={handleIngestCode}
+              onSelect={(qr) => handleIngestCode(qr, 'list')}
               onToggle={handleToggleCode}
             />
           ) : null}
@@ -304,7 +297,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setStaged([]);
+                      cameraLatchRef.current = null;
+                      commitStaged([]);
                       setFeedback(null);
                     }}
                     className="text-xs font-semibold text-alora-danger-ink hover:underline"
@@ -338,9 +332,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                         <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
                         <button
                           type="button"
-                          onClick={() =>
-                            setStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode))
-                          }
+                          onClick={() => {
+                            cameraLatchRef.current = clearCameraLatchForCode(
+                              cameraLatchRef.current,
+                              item.qrCode,
+                            );
+                            commitStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode));
+                          }}
                           className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger"
                           aria-label={`Batal pilih ${item.qrCode}`}
                         >

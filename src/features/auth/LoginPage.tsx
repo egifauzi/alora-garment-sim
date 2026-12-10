@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle, ArrowRight, Eye, EyeOff, Layers, Lock, Phone, QrCode, ShieldCheck, User,
 } from 'lucide-react';
@@ -6,19 +6,74 @@ import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
 import { useAloraStore } from '../../store/useAloraStore';
 import { useBrowserChromeSync } from './browserChromeSync';
+import { blurActiveFormControl } from './quietBootLock';
 
-export const LoginPage: React.FC = () => {
+export interface LoginPageProps {
+  quietBoot?: boolean;
+  splashActive?: boolean;
+}
+
+export const LoginPage: React.FC<LoginPageProps> = ({
+  quietBoot = false,
+  splashActive = false,
+}) => {
   const { companySettings, loginWithCredentials } = useAloraStore();
   const [identifier, setIdentifier] = useState('');
   const [pinOrPassword, setPinOrPassword] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [credentialsArmed, setCredentialsArmed] = useState(!quietBoot);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const pinInputRef = useRef<HTMLInputElement | null>(null);
+  const tabArmedRef = useRef(false);
 
   useBrowserChromeSync();
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  const armCredentials = useCallback(() => {
+    if (!quietBoot || splashActive) return;
+    if (emailInputRef.current) {
+      emailInputRef.current.readOnly = false;
+      emailInputRef.current.setAttribute('autocomplete', 'username');
+    }
+    if (pinInputRef.current) {
+      pinInputRef.current.readOnly = false;
+      pinInputRef.current.type = showPin ? 'text' : 'password';
+      pinInputRef.current.setAttribute('autocomplete', 'current-password');
+    }
+    setCredentialsArmed(true);
+  }, [quietBoot, splashActive, showPin]);
+
+  useEffect(() => {
+    if (!quietBoot) {
+      setCredentialsArmed(true);
+      return;
+    }
+    if (splashActive) {
+      blurActiveFormControl();
+      if (identifier === '' && pinOrPassword === '') {
+        tabArmedRef.current = false;
+        setCredentialsArmed(false);
+      }
+    }
+  }, [quietBoot, splashActive, identifier, pinOrPassword]);
+
+  useEffect(() => {
+    if (!quietBoot || splashActive || credentialsArmed || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        tabArmedRef.current = true;
+        armCredentials();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [quietBoot, splashActive, credentialsArmed, armCredentials]);
+
+  const isDisarmed = quietBoot && (splashActive || !credentialsArmed);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +95,11 @@ export const LoginPage: React.FC = () => {
   const secondaryBrandLine = brandWords.slice(1).join(' ');
 
   return (
-    <div className="alora-canvas-atelier alora-login-shell flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+    <div
+      inert={splashActive ? true : undefined}
+      data-splash-inert={splashActive ? 'true' : undefined}
+      className="alora-canvas-atelier alora-login-shell flex min-h-screen flex-col justify-center bg-alora-stone px-4 py-4 sm:px-6 sm:py-8 lg:px-8"
+    >
       <div
         data-testid="login-surface-card"
         className="alora-surface-enter alora-login-card mx-auto grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-sm lg:grid-cols-12"
@@ -189,15 +248,22 @@ export const LoginPage: React.FC = () => {
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071] sm:left-3.5" />
                   <input
+                    ref={emailInputRef}
                     id="alora-login-email"
                     name="username"
                     type="text"
                     inputMode="email"
                     required
+                    readOnly={isDisarmed || undefined}
+                    tabIndex={splashActive ? -1 : undefined}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
+                    onPointerDown={quietBoot ? armCredentials : undefined}
+                    onTouchStart={quietBoot ? armCredentials : undefined}
+                    onMouseDown={quietBoot ? armCredentials : undefined}
+                    onFocus={quietBoot ? (e) => { if (splashActive) { e.currentTarget.blur(); return; } if (tabArmedRef.current) armCredentials(); } : undefined}
                     placeholder="cth: gudang atau nama@aloragarment.id"
-                    autoComplete="username"
+                    autoComplete={isDisarmed ? 'off' : 'username'}
                     autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -216,18 +282,26 @@ export const LoginPage: React.FC = () => {
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071] sm:left-3.5" />
                   <input
+                    ref={pinInputRef}
                     id="alora-login-pin"
                     name="pinCode"
-                    type={showPin ? 'text' : 'password'}
+                    type={showPin || (isDisarmed && pinOrPassword.length === 0) ? 'text' : 'password'}
                     required
+                    readOnly={isDisarmed || undefined}
+                    tabIndex={splashActive ? -1 : undefined}
                     value={pinOrPassword}
                     onChange={(e) => setPinOrPassword(e.target.value)}
+                    onPointerDown={quietBoot ? armCredentials : undefined}
+                    onTouchStart={quietBoot ? armCredentials : undefined}
+                    onMouseDown={quietBoot ? armCredentials : undefined}
+                    onFocus={quietBoot ? (e) => { if (splashActive) { e.currentTarget.blur(); return; } if (tabArmedRef.current) armCredentials(); } : undefined}
                     placeholder="Masukkan PIN atau kata sandi"
-                    autoComplete="current-password"
+                    autoComplete={isDisarmed ? 'off' : 'current-password'}
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-12 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:placeholder:text-sm"
                   />
                   <button
                     type="button"
+                    tabIndex={splashActive ? -1 : undefined}
                     onClick={() => setShowPin((prev) => !prev)}
                     className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#526071] hover:bg-alora-stone hover:text-[#14171A]"
                     aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
@@ -239,6 +313,7 @@ export const LoginPage: React.FC = () => {
 
               <button
                 type="submit"
+                tabIndex={splashActive ? -1 : undefined}
                 className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-sm font-semibold text-alora-linen transition-colors hover:bg-alora-navy-light"
               >
                 <span>Masuk ke Sistem</span>

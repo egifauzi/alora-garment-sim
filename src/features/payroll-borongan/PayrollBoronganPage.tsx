@@ -232,12 +232,12 @@ export const PayrollBoronganPage: React.FC = () => {
             <HorizontalScrollSlider
               ariaLabel="Pilihan rentang cepat payroll"
               fadeBg="linen"
-              className="max-w-full rounded-xl border border-alora-border bg-alora-linen"
+              className="w-full max-w-full rounded-xl border border-alora-border bg-alora-linen sm:w-auto"
               trackClassName="no-scrollbar flex items-center gap-1 overflow-x-auto p-1 text-xs"
             >
-              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">Semua Belum Lunas</button>
-              <button type="button" onClick={() => applyQuickRange('7d')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">7 Hari</button>
-              <button type="button" onClick={() => applyQuickRange('month')} className="min-h-11 shrink-0 rounded-lg px-2.5 py-1 font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10">Bulan Ini</button>
+              <button type="button" onClick={() => applyQuickRange('unpaid_all')} className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-1 text-center font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10 sm:flex-none">Semua Belum Lunas</button>
+              <button type="button" onClick={() => applyQuickRange('7d')} className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-1 text-center font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10 sm:flex-none">7 Hari</button>
+              <button type="button" onClick={() => applyQuickRange('month')} className="inline-flex min-h-11 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-1 text-center font-semibold text-alora-muted transition-colors duration-150 hover:bg-white hover:text-[#14171A] sm:min-h-10 sm:flex-none">Bulan Ini</button>
             </HorizontalScrollSlider>
 
             <label htmlFor="payroll-include-paid" className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-[#14171A]">

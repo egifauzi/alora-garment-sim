@@ -129,6 +129,8 @@ export function describeFabricRollState(
 export interface SjStageDetail {
   done: boolean;
   tone: BadgeTone;
+  heading: string;
+  actorMeta: string | null;
   summary: string;
 }
 
@@ -144,29 +146,39 @@ export function deriveSjReturStageInfo(sj: SuratJalanRetur): {
 
   const gudangActor = sj.shippedBy || 'Admin Gudang';
   const gudangDate = sj.shippedAt ? formatDateWib(sj.shippedAt, true) : null;
+  const gudangMeta = `${gudangActor}${gudangDate ? ` · ${gudangDate}` : ''}`;
   const gudang: SjStageDetail = stage1Done
     ? {
         done: true,
         tone: 'success',
-        summary: `Gudang: Selesai Dikirim · ${gudangActor}${gudangDate ? ` · ${gudangDate}` : ''}`,
+        heading: 'Gudang: Selesai Dikirim',
+        actorMeta: gudangMeta,
+        summary: `Gudang: Selesai Dikirim · ${gudangMeta}`,
       }
     : {
         done: false,
         tone: 'warning',
+        heading: 'Gudang: Belum Dikirim',
+        actorMeta: null,
         summary: 'Gudang: Belum Dikirim',
       };
 
   const finActor = sj.settledBy || 'Admin Finance';
   const finDate = sj.settledAt ? formatDateWib(sj.settledAt, true) : null;
+  const finMeta = `${finActor}${finDate ? ` · ${finDate}` : ''}`;
   const finance: SjStageDetail = stage2Done
     ? {
         done: true,
         tone: 'success',
-        summary: `Finance: Selesai Penyelesaian · ${finActor}${finDate ? ` · ${finDate}` : ''}`,
+        heading: 'Finance: Selesai Penyelesaian',
+        actorMeta: finMeta,
+        summary: `Finance: Selesai Penyelesaian · ${finMeta}`,
       }
     : {
         done: false,
         tone: stage1Done ? 'warning' : 'neutral',
+        heading: 'Finance: Menunggu',
+        actorMeta: null,
         summary: 'Finance: Menunggu',
       };
 

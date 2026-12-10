@@ -8,18 +8,11 @@ import type { ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk,
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { padRollNum } from '../gudang-kain/fabricUiHelpers';
 import {
-  GelarBatchRollCard,
-  OFFICIAL_RETURN_RULES,
-  buildGelarInspectionItems,
-  countGelarDispositions,
-  createGelarDraftEntry,
-  validateGelarEntries,
-  type GelarDraftEntry,
+  GelarBatchRollCard, OFFICIAL_RETURN_RULES, buildGelarInspectionItems,
+  countGelarDispositions, createGelarDraftEntry, validateGelarEntries, type GelarDraftEntry,
 } from './GelarBatchRollCard';
 import {
-  buildGelarRedirectOptionsByMotif,
-  buildGelarSelectableScannerItems,
-  computeGelarRedirectOverTargetMap,
+  buildGelarRedirectOptionsByMotif, buildGelarSelectableScannerItems, computeGelarRedirectOverTargetMap,
 } from './produksiListHelpers';
 
 export interface GelarBatchScanModalProps {
@@ -40,18 +33,8 @@ export interface GelarBatchScanModalProps {
 }
 
 export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
-  open,
-  canWrite,
-  activeSpk,
-  spks,
-  spkMotifs,
-  models,
-  fabricMotifs,
-  fabricRolls,
-  onSubmitGelarBatchInspection,
-  onFeedback,
-  onClose,
-  afterServerConfirm,
+  open, canWrite, activeSpk, spks, spkMotifs, models, fabricMotifs, fabricRolls,
+  onSubmitGelarBatchInspection, onFeedback, onClose, afterServerConfirm,
 }) => {
   const store = useOptionalAloraStore();
   const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
@@ -128,8 +111,13 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
   );
 
   const selectableScannerItems = useMemo(
-    () => buildGelarSelectableScannerItems(unassignedRolls, motifMap),
-    [unassignedRolls, motifMap]
+    () => buildGelarSelectableScannerItems(eligibleRolls, motifMap),
+    [eligibleRolls, motifMap]
+  );
+
+  const stagedScannerQrs = useMemo(
+    () => entries.map((e) => rollMap.get(e.rollId)?.qrCode ?? '').filter(Boolean),
+    [entries, rollMap]
   );
 
   if (!open || !activeSpk) return null;
@@ -186,12 +174,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Tutup modal scan hasil gelar"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
-            >
+            <button type="button" onClick={onClose} aria-label="Tutup modal scan hasil gelar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -216,22 +199,10 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                   className="min-h-11 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs uppercase tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
                 <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!qrInput.trim()) return;
-                      ingestQrCode(qrInput);
-                      setQrInput('');
-                    }}
-                    className="min-h-11 flex-1 rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none"
-                  >
+                  <button type="button" onClick={() => { if (!qrInput.trim()) return; ingestQrCode(qrInput); setQrInput(''); }} className="min-h-11 flex-1 rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">
                     Tambah QR
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setCameraModalOpen(true)}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone sm:flex-none"
-                  >
+                  <button type="button" onClick={() => setCameraModalOpen(true)} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone sm:flex-none">
                     <Camera className="h-4 w-4" />
                     <span>Kamera / Pilih QR</span>
                   </button>
@@ -250,16 +221,10 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" />
                     <div>
                       <div className="font-semibold">Ada roll cacat di SPK ini — kembalikan roll utuh lainnya ke rak gudang?</div>
-                      <p className="mt-0.5 text-alora-warning-ink/90">
-                        Tersisa {unassignedRolls.length} roll utuh yang belum dipilih di {activeSpk.spkCode}.
-                      </p>
+                      <p className="mt-0.5 text-alora-warning-ink/90">Tersisa {unassignedRolls.length} roll utuh yang belum dipilih di {activeSpk.spkCode}.</p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleMarkRemainingToRack}
-                    className="min-h-10 shrink-0 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                  >
+                  <button type="button" onClick={handleMarkRemainingToRack} className="min-h-10 shrink-0 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
                     Ya, Tandai Roll Lain Dikembalikan ke Rak
                   </button>
                 </div>
@@ -359,6 +324,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
         subtitle="Pindai atau pilih roll utuh dari meja gelar untuk dimasukkan ke daftar hasil gelar"
         mode="staged_batch"
         selectableItems={selectableScannerItems}
+        initialStagedCodes={stagedScannerQrs}
         selectableEmptyText="Tidak ada roll utuh tersisa pada SPK ini."
         validateCode={(qr) => {
           const found = eligibleRolls.find((r) => normalizeQrPayload(r.qrCode) === normalizeQrPayload(qr));
@@ -367,7 +333,26 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
           return { valid: true, label: `${motif?.motifName ?? found.motifId} (${found.yardInitial} yd)` };
         }}
         onCommitBatch={(codes) => {
-          for (const code of codes) ingestQrCode(code);
+          const nextQrSet = new Set(codes.map(normalizeQrPayload).filter(Boolean));
+          setLocalError(null);
+          setEntries((prev) => {
+            const kept = prev.filter((e) => {
+              const r = rollMap.get(e.rollId);
+              return r ? nextQrSet.has(normalizeQrPayload(r.qrCode)) : false;
+            });
+            const keptIds = new Set(kept.map((e) => e.rollId));
+            let hasDefect = kept.some((e) => e.disposition === 'defective_return_supplier');
+            const additions: GelarDraftEntry[] = [];
+            for (const qr of nextQrSet) {
+              const found = eligibleRolls.find((r) => normalizeQrPayload(r.qrCode) === qr);
+              if (!found || keptIds.has(found.id)) continue;
+              keptIds.add(found.id);
+              const disp: GelarDraftEntry['disposition'] = hasDefect ? 'return_to_rack' : 'defective_return_supplier';
+              if (disp === 'defective_return_supplier') hasDefect = true;
+              additions.push(createGelarDraftEntry(found, disp));
+            }
+            return [...kept, ...additions];
+          });
           setCameraModalOpen(false);
         }}
         onClose={() => setCameraModalOpen(false)}

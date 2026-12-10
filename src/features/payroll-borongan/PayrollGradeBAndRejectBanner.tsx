@@ -198,30 +198,32 @@ export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBanner
                   key={qc.id}
                   className="flex flex-col gap-3 rounded-xl border border-alora-danger-border bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <EntityThumbnail
-                      src={model?.samplePhotoUrl}
-                      fallbackSrc={motif?.photoUrl}
-                      secondarySrc={model?.samplePhotoUrl ? motif?.photoUrl : undefined}
-                      secondaryAlt={motif?.motifName}
-                      alt={model?.modelName ?? spkCode}
-                      fallbackCode={model?.modelCode ?? motif?.motifCode}
-                      size="sm"
-                    />
-                    <div className="min-w-0 text-xs">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-bold text-[#14171A]">{workerName}</span>
-                        <span className="font-semibold tabular-nums text-alora-navy">{spkCode}</span>
-                        <StatusBadge label={`Reject ${rejectPcs} Pcs`} tone="danger" size="sm" />
+                  <div className="min-w-0 flex-1 space-y-2 text-xs">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <EntityThumbnail
+                        src={model?.samplePhotoUrl}
+                        fallbackSrc={motif?.photoUrl}
+                        secondarySrc={model?.samplePhotoUrl ? motif?.photoUrl : undefined}
+                        secondaryAlt={motif?.motifName}
+                        alt={model?.modelName ?? spkCode}
+                        fallbackCode={model?.modelCode ?? motif?.motifCode}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-[#14171A]">{workerName}</span>
+                          <span className="font-semibold tabular-nums text-alora-navy">{spkCode}</span>
+                          <StatusBadge label={`Reject ${rejectPcs} Pcs`} tone="danger" size="sm" />
+                        </div>
+                        <div className="mt-0.5 break-words text-[#334155]">
+                          {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[#334155]">
-                        {model?.modelName ?? '-'} — {motif?.motifName ?? '-'}
-                      </div>
-                      <LogTimestampGrid iso={qc.inspectedAt} className="mt-1.5" />
-                      {qc.rejectReasonNote && (
-                        <div className="mt-0.5 font-medium text-alora-danger-ink">Catatan Reject: {qc.rejectReasonNote}</div>
-                      )}
                     </div>
+                    <LogTimestampGrid iso={qc.inspectedAt} />
+                    {qc.rejectReasonNote && (
+                      <div className="break-words font-medium text-alora-danger-ink">Catatan Reject: {qc.rejectReasonNote}</div>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {!hasUnpaidRow && <span className="text-xs text-[#526071]">Belum ada baris belum lunas</span>}

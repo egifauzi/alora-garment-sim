@@ -3,6 +3,7 @@ import { CloudLedgerAlertBanner } from './components/shared';
 import { AppShell } from './features/auth/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { getLoadedModule } from './features/auth/moduleRegistry';
+import { useQuietBootSplashLock } from './features/auth/quietBootLock';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { AloraStoreProvider, useAloraStore } from './store/useAloraStore';
 import type { NavTabId } from './types';
@@ -15,6 +16,7 @@ const AuthenticatedRouter: React.FC = () => {
     currentUser, activeTab, datasetEpoch, companySettings, splashReplayCount,
     isCloudLedgerActive, cloudStatus, cloudNotice,
   } = useAloraStore();
+  const { splashBlocking, handleSplashComplete } = useQuietBootSplashLock(!currentUser, splashReplayCount);
 
   if (!currentUser) {
     return (
@@ -24,6 +26,7 @@ const AuthenticatedRouter: React.FC = () => {
             oncePerSession={false}
             replayTrigger={splashReplayCount}
             destinationContext="login"
+            onComplete={handleSplashComplete}
           />
         </Suspense>
         {isCloudLedgerActive && (cloudStatus === 'offline_error' || cloudNotice) && (
@@ -31,30 +34,20 @@ const AuthenticatedRouter: React.FC = () => {
             <CloudLedgerAlertBanner />
           </div>
         )}
-        <LoginPage />
+        <LoginPage quietBoot splashActive={splashBlocking} />
       </>
     );
   }
 
-  const allowedTabs = getEffectiveAllowedTabs(
-    currentUser,
-    companySettings.enablePayrollModule
-  ).filter((tab) => (tab === 'pengaturan' ? currentUser.role === 'owner' : true));
-
-  const safeTab: NavTabId = allowedTabs.includes(activeTab)
-    ? activeTab
-    : (allowedTabs[0] ?? 'dashboard');
-
+  const allowedTabs = getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule)
+    .filter((tab) => (tab === 'pengaturan' ? currentUser.role === 'owner' : true));
+  const safeTab: NavTabId = allowedTabs.includes(activeTab) ? activeTab : (allowedTabs[0] ?? 'dashboard');
   const ActivePage = getLoadedModule(safeTab) ?? DashboardPage;
 
   return (
     <>
       <Suspense fallback={<div className="fixed inset-0 z-[100] bg-alora-navy" />}>
-        <AloraSplashScreen
-          oncePerSession={false}
-          replayTrigger={splashReplayCount}
-          destinationContext="app"
-        />
+        <AloraSplashScreen oncePerSession={false} replayTrigger={splashReplayCount} destinationContext="app" />
       </Suspense>
       <AppShell>
         <ActivePage key={`${safeTab}-${datasetEpoch}`} />

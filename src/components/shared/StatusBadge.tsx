@@ -17,6 +17,7 @@ export interface StatusBadgeProps {
   tone?: BadgeTone;
   size?: BadgeSize;
   mono?: boolean;
+  wrap?: boolean;
   className?: string;
 }
 
@@ -40,11 +41,19 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   tone = 'neutral',
   size = 'md',
   mono = false,
+  wrap = false,
   className = '',
 }) => {
+  const allowWrap = wrap || label.length > 24;
+  const layoutClasses = wrap
+    ? 'max-w-full whitespace-normal break-words text-left'
+    : allowWrap
+      ? 'max-w-[11rem] whitespace-normal break-words text-left sm:max-w-full sm:shrink-0 sm:whitespace-nowrap'
+      : 'max-w-full shrink-0 whitespace-nowrap';
+
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border font-semibold leading-tight tracking-[0.01em] tabular-nums ${SIZE_CLASSES[size]} ${
+      className={`inline-flex items-center rounded-md border font-semibold leading-tight tracking-[0.01em] tabular-nums ${layoutClasses} ${SIZE_CLASSES[size]} ${
         mono ? 'font-mono' : ''
       } ${TONE_CLASSES[tone]} ${className}`}
     >
@@ -67,7 +76,7 @@ export const ReadOnlyTag: React.FC<ReadOnlyTagProps> = ({
   return (
     <span
       title={title}
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-alora-border bg-alora-linen px-2.5 py-0.5 text-xs font-medium leading-tight text-alora-passive ${className}`}
+      className={`inline-flex max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-alora-border bg-alora-linen px-2.5 py-0.5 text-xs font-medium leading-tight text-alora-passive ${className}`}
     >
       <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{label}</span>

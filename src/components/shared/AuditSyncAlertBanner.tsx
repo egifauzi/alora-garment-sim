@@ -109,25 +109,27 @@ export const AuditSyncAlertBanner: React.FC = () => {
           {visibleItems.map((item) => (
             <li
               key={item.entry.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-danger-border/60 bg-white px-3 py-2 text-xs text-[#14171A]"
+              className="space-y-2 rounded-xl border border-alora-danger-border/60 bg-white px-3 py-2 text-xs text-[#14171A]"
             >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-[#14171A]">{item.entry.actorName}</span>
-                  <span className="rounded bg-alora-linen px-1.5 py-0.5 text-xs font-medium text-alora-navy">
-                    {item.entry.actionCode}
-                  </span>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-[#14171A]">{item.entry.actorName}</span>
+                    <span className="rounded bg-alora-linen px-1.5 py-0.5 text-xs font-medium text-alora-navy">
+                      {item.entry.actionCode}
+                    </span>
+                  </div>
+                  <p className="break-words leading-snug text-alora-muted">
+                    {redactFinancialAuditSummary(item.entry.summary, showFinancials)}
+                  </p>
                 </div>
-                <p className="break-words leading-snug text-alora-muted">
-                  {redactFinancialAuditSummary(item.entry.summary, showFinancials)}
-                </p>
-                <LogTimestampGrid iso={item.entry.createdAt} className="mt-1.5" />
+                <StatusBadge
+                  label={item.status === 'failed' ? 'Gagal Sinkron' : 'Menunggu Sinkron'}
+                  tone={item.status === 'failed' ? 'danger' : 'warning'}
+                  size="sm"
+                />
               </div>
-              <StatusBadge
-                label={item.status === 'failed' ? 'Gagal Sinkron' : 'Menunggu Sinkron'}
-                tone={item.status === 'failed' ? 'danger' : 'warning'}
-                size="sm"
-              />
+              <LogTimestampGrid iso={item.entry.createdAt} />
             </li>
           ))}
           {auditSyncQueue.length > visibleItems.length && (

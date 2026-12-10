@@ -206,45 +206,43 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                   ? spkMap?.get(roll.previousSpkIdBeforeReturn)
                   : undefined;
                 return (
-                  <div
-                    key={roll.id}
-                    className="flex items-center justify-between gap-3 p-3.5 text-xs"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <EntityThumbnail
-                        src={motif?.photoUrl}
-                        alt={motif?.motifName ?? roll.motifId}
-                        fallbackCode={motif?.motifCode}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#14171A]">
-                          <span className="font-mono">{roll.qrCode}</span>{' '}
-                          <span className="tabular-nums text-alora-navy">
-                            ({padRollNum(roll.rollNumber)})
-                          </span>
-                        </div>
-                        <div className="mt-0.5 font-medium text-[#14171A]">
-                          {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
-                        </div>
-                        {entryType === 'return_from_gelar' ? (
-                          <div className="mt-0.5 text-xs text-[#334155]">
-                            {originSpk ? `Asal ${originSpk.spkCode} • ` : ''}
-                            {roll.returnToRackReason || 'Pengembalian dari meja gelar'}
+                  <div key={roll.id} className="space-y-2 p-3.5 text-xs">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <EntityThumbnail
+                          src={motif?.photoUrl}
+                          alt={motif?.motifName ?? roll.motifId}
+                          fallbackCode={motif?.motifCode}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#14171A]">
+                            <span className="font-mono">{roll.qrCode}</span>{' '}
+                            <span className="tabular-nums text-alora-navy">
+                              ({padRollNum(roll.rollNumber)})
+                            </span>
                           </div>
-                        ) : (
-                          <LogTimestampGrid
-                            iso={roll.receivedAt}
-                            dateLabel="Tanggal Terima"
-                            timeLabel="Waktu"
-                            className="mt-1.5"
-                          />
-                        )}
+                          <div className="mt-0.5 break-words font-medium text-[#14171A]">
+                            {motif?.motifName ?? roll.motifId} • {motif?.colorVariant}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right text-sm font-bold tabular-nums text-alora-navy">
+                        {formatQty(roll.yardInitial, 'Yd')}
                       </div>
                     </div>
-                    <div className="text-right text-sm font-bold tabular-nums text-alora-navy">
-                      {formatQty(roll.yardInitial, 'Yd')}
-                    </div>
+                    {entryType === 'return_from_gelar' ? (
+                      <div className="break-words text-xs text-[#334155]">
+                        {originSpk ? `Asal ${originSpk.spkCode} • ` : ''}
+                        {roll.returnToRackReason || 'Pengembalian dari meja gelar'}
+                      </div>
+                    ) : (
+                      <LogTimestampGrid
+                        iso={roll.receivedAt}
+                        dateLabel="Tanggal Terima"
+                        timeLabel="Waktu"
+                      />
+                    )}
                   </div>
                 );
               })

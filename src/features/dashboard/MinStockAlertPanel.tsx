@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import { EmptyState, EntityThumbnail, getInventoryCategoryIconUri, StatusBadge } from '../../components/shared';
+import {
+  EmptyState,
+  EntityThumbnail,
+  getInventoryCategoryIconUri,
+  HorizontalScrollSlider,
+  StatusBadge,
+} from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type { MinStockAlert, NavIntent, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
@@ -72,11 +78,18 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-alora-border bg-white p-1 text-xs tabular-nums">
+        <HorizontalScrollSlider
+          ariaLabel="Filter peringatan stok minimum"
+          activeKey={filter}
+          fadeBg="white"
+          className="w-full rounded-xl border border-alora-border bg-white sm:w-auto"
+          trackClassName="alora-segmented-filter-track p-1 text-xs tabular-nums"
+        >
           <button
             type="button"
+            data-active={filter === 'all' ? 'true' : undefined}
             onClick={() => setFilter('all')}
-            className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
               filter === 'all'
                 ? 'bg-alora-navy text-white'
                 : 'text-[#334155] hover:bg-alora-linen'
@@ -86,8 +99,9 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </button>
           <button
             type="button"
+            data-active={filter === 'kain' ? 'true' : undefined}
             onClick={() => setFilter('kain')}
-            className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
               filter === 'kain'
                 ? 'bg-alora-navy text-white'
                 : 'text-[#334155] hover:bg-alora-linen'
@@ -97,8 +111,9 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           </button>
           <button
             type="button"
+            data-active={filter === 'non_kain' ? 'true' : undefined}
             onClick={() => setFilter('non_kain')}
-            className={`min-h-11 sm:min-h-10 shrink-0 rounded-lg px-3 py-1 font-semibold transition-colors ${
+            className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
               filter === 'non_kain'
                 ? 'bg-alora-navy text-white'
                 : 'text-[#334155] hover:bg-alora-linen'
@@ -106,7 +121,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           >
             Aksesoris &amp; Part ({nonFabricCount})
           </button>
-        </div>
+        </HorizontalScrollSlider>
       </div>
 
       {filteredAlerts.length === 0 ? (
