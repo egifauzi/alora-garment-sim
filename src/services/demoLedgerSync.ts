@@ -358,7 +358,7 @@ export function useDemoLedgerSyncController(options: UseDemoLedgerSyncOptions): 
   const requestCloudDatasetReset = useCallback(
     (targetPreset: DemoLedgerPresetTarget, resetKey: string, actorName: string): Promise<CloudResetActionResult> =>
       session ? session.requestReset(targetPreset, resetKey, actorName)
-        : Promise.resolve({ ok: false, code: 'NETWORK_ERROR', message: 'Mode buku besar bersama Supabase tidak aktif.' }), [session]);
+        : Promise.resolve({ ok: false, code: 'NETWORK_ERROR', message: 'Sinkronisasi buku besar bersama Supabase tidak aktif.' }), [session]);
   const dismissCloudNotice = useCallback(() => session?.dismissNotice(), [session]);
 
   return { isCloudLedgerActive, ...state, getSyncSaveBlockReason, commitCloudMutation, reloadCloudLedger, requestCloudDatasetReset, dismissCloudNotice };

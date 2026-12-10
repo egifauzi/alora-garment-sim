@@ -329,7 +329,7 @@ export function validateFgOutbound(params: {
   if (normalized.length !== params.qtyPcs) {
     return {
       ok: false,
-      message: `Mode Per-Pcs wajib scan QR polybag sejumlah ${params.qtyPcs} Pcs (baru di-scan ${normalized.length} QR).`,
+      message: `Pelacakan Per-Pcs wajib scan QR polybag sejumlah ${params.qtyPcs} Pcs (baru di-scan ${normalized.length} QR).`,
     };
   }
 

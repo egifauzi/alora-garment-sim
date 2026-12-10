@@ -114,8 +114,8 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
           <StatusBadge
             label={
               selectedBatch.trackingMode === 'per_pcs'
-                ? 'Mode Per Pcs (Wajib Scan Polybag)'
-                : 'Mode Per Batch (Input Jumlah)'
+                ? 'Pelacakan Per-Pcs (Wajib Scan Polybag)'
+                : 'Pelacakan Per-Batch (Input Jumlah)'
             }
             tone={selectedBatch.trackingMode === 'per_pcs' ? 'gold' : 'navy'}
           />

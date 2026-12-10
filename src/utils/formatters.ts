@@ -123,6 +123,15 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissionSpec> = {
   },
 };
 
+export const ROLE_DOMAIN_BADGE: Record<UserRole, string> = {
+  owner: 'Valuasi & Tata Kelola',
+  admin_finance: 'Valuasi, HPP & Payroll',
+  koordinator_produksi: 'Kendali SPK & Alur',
+  admin_gudang: 'Logistik Kain & FG',
+  admin_produksi: 'Lantai Produksi & QC',
+  admin_inventory: 'Stok Aksesoris & Part',
+};
+
 export function hasRoleCapability(user: UserProfile | null, target: UserRole): boolean {
   if (!user || !user.isActive) return false;
   return user.role === target || user.extraCapabilities.includes(target);
@@ -130,8 +139,16 @@ export function hasRoleCapability(user: UserProfile | null, target: UserRole): b
 
 export function canViewFinancials(roleOrUser: UserRole | UserProfile | null): boolean {
   if (!roleOrUser) return false;
-  const role = typeof roleOrUser === 'string' ? roleOrUser : roleOrUser.role;
-  return ROLE_PERMISSIONS[role].canViewFinancials;
+  if (typeof roleOrUser === 'string') return ROLE_PERMISSIONS[roleOrUser].canViewFinancials;
+  if (roleOrUser.isActive === false) return false;
+  return (
+    ROLE_PERMISSIONS[roleOrUser.role].canViewFinancials ||
+    (roleOrUser.extraCapabilities ?? []).some((cap) => ROLE_PERMISSIONS[cap].canViewFinancials)
+  );
+}
+
+export function canViewWasteMajunNominal(user: UserProfile | null): boolean {
+  return canViewFinancials(user) || hasRoleCapability(user, 'admin_produksi');
 }
 
 export function getEffectiveAllowedTabs(

@@ -70,7 +70,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
           <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
             <th className="py-3 px-4">Kode Batch &amp; SPK</th>
             <th className="py-3 px-4">Model &amp; Motif</th>
-            <th className="py-3 px-4">Grade &amp; Mode</th>
+            <th className="py-3 px-4">Grade &amp; Pelacakan</th>
             <th className="py-3 px-4">Rak &amp; Ukuran</th>
             <th className="py-3 px-4 text-right">Siap Jual / Awal</th>
             <th className="py-3 px-4">Status</th>
@@ -96,7 +96,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   description={
                     viewMode === 'scan_in'
                       ? 'Batch baru dari serah terima Tempat Uap akan muncul di antrean ini.'
-                      : 'Ubah kata kunci pencarian, filter grade, atau mode pelacakan QR.'
+                      : 'Ubah kata kunci pencarian, filter grade, atau skema pelacakan QR.'
                   }
                 />
               </td>

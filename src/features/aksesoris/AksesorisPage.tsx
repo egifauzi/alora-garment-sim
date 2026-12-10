@@ -9,9 +9,9 @@ import {
   FeedbackBanner,
   getInventoryCategoryIconUri,
   MetricCard,
-  ReadOnlyTag,
   StatusBadge,
 } from '../../components/shared';
+import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryCategory } from '../../types';
@@ -44,6 +44,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
     currentUser,
     navIntent,
     clearNavIntent,
+    navigateToTab,
     inventoryItems,
     inventoryTransactions,
     valuationReport,
@@ -63,6 +64,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
   const canWrite = hasRoleCapability(currentUser, 'admin_inventory');
   const showFinancials = canViewFinancials(currentUser);
+  const headerMeta = useMemo(() => getModuleRoleHeaderMeta('aksesoris_sparepart', currentUser), [currentUser]);
   const showQuotaAboveWorkspace = storageQuotaExceeded || storageQuota.usagePercent >= 80;
 
   useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
@@ -142,23 +144,19 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           />
         ) : undefined,
     },
-    { id: 'mutasi', label: 'Mutasi Masuk/Keluar' },
-    { id: 'opname', label: 'Stock Opname' },
+    { id: 'mutasi', label: canWrite ? 'Mutasi Masuk/Keluar' : 'Riwayat Mutasi' },
+    { id: 'opname', label: canWrite ? 'Stock Opname' : 'Riwayat Opname' },
   ];
 
   return (
     <div className="space-y-5 lg:space-y-6">
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
-          <span className="alora-type-overline">Gudang Pendukung Produksi</span>
-          <h1 className="alora-type-heading mt-0.5">
-            Persediaan Aksesoris, Label &amp; Sparepart Mesin
-          </h1>
-          <p className="alora-type-caption mt-1">
-            Pemantauan stok minimum, alokasi seri SPK, retur sisa produksi, dan penyesuaian stock opname.
-          </p>
+          <span className="alora-type-overline">{headerMeta.overline}</span>
+          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+          <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
-        {canWrite ? (
+        {canWrite && (
           <button
             type="button"
             onClick={() => setModal({ kind: 'add_item' })}
@@ -167,11 +165,6 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             <Plus className="h-4 w-4 text-alora-gold" />
             <span>Tambah Barang Baru</span>
           </button>
-        ) : (
-          <ReadOnlyTag
-            title="Input khusus Admin Inventory"
-            className="self-start sm:self-start"
-          />
         )}
       </div>
 
@@ -207,6 +200,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             sublabel="Nilai persediaan gudang"
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
+            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
           />
         ) : (
           <MetricCard
@@ -215,6 +209,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             sublabel="Alokasi seri produksi"
             accent="emerald"
             icon={<ClipboardList className="h-4 w-4" />}
+            onClick={() => handleSelectSubTab('mutasi')}
           />
         )}
       </div>

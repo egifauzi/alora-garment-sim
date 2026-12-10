@@ -316,7 +316,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
           )}
 
           <p className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs text-alora-muted">
-            Mode lokal: kredensial tersimpan di perangkat ini dan skema identitas siap disambungkan ke Supabase Auth.
+            Penyimpanan perangkat lokal aktif: kredensial tersimpan di perangkat ini dan skema identitas siap disambungkan ke Supabase Auth.
           </p>
 
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">

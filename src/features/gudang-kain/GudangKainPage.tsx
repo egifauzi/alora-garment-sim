@@ -5,11 +5,11 @@ import {
   type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
-  ReadOnlyTag,
   StatusBadge,
   ThermalLabelModal,
 } from '../../components/shared';
 import type { ThermalLabelItem } from '../../components/shared';
+import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll } from '../../types';
@@ -43,9 +43,11 @@ export const GudangKainPage: React.FC = () => {
     valuationReport,
     navIntent,
     clearNavIntent,
+    navigateToTab,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
+  const [externalSpkId, setExternalSpkId] = useState<string | undefined>(undefined);
   const [scanInTriggerSeq, setScanInTriggerSeq] = useState(0);
   const [focusScanPanelSeq, setFocusScanPanelSeq] = useState(0);
   const [focusScanOutSeq, setFocusScanOutSeq] = useState(0);
@@ -60,20 +62,33 @@ export const GudangKainPage: React.FC = () => {
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
+  const showSpkRackTab =
+    canWrite || hasRoleCapability(currentUser, 'owner') || hasRoleCapability(currentUser, 'koordinator_produksi');
+  const headerMeta = useMemo(() => getModuleRoleHeaderMeta('gudang_kain', currentUser), [currentUser]);
 
   useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
 
   useEffect(() => {
+    if (!showSpkRackTab && subTab === 'scan_spk') setSubTab('stok_masuk');
+  }, [showSpkRackTab, subTab]);
+
+  useEffect(() => {
     if (navIntent?.tab !== 'gudang_kain') return;
     if (navIntent.subTab && VALID_SUBTABS.has(navIntent.subTab as GudangKainSubTab)) {
-      setSubTab(navIntent.subTab as GudangKainSubTab);
+      const requested = navIntent.subTab as GudangKainSubTab;
+      setSubTab(requested === 'scan_spk' && !showSpkRackTab ? 'stok_masuk' : requested);
+    }
+    if (navIntent.spkId) setExternalSpkId(navIntent.spkId);
+    if (navIntent.focusSection === 'scan_out_spk' && showSpkRackTab) {
+      setSubTab('scan_spk');
+      setFocusScanOutSeq((seq) => seq + 1);
     }
     if (navIntent.openScanner === 'fabric_scan_in' && canWrite) {
       setSubTab('scan_spk');
       setScanInTriggerSeq((seq) => seq + 1);
     }
     clearNavIntent();
-  }, [navIntent, canWrite, clearNavIntent]);
+  }, [navIntent, canWrite, showSpkRackTab, clearNavIntent]);
 
   const handleNotify = useCallback((ok: boolean, text: string) => {
     setBanner({ ok, text });
@@ -122,30 +137,24 @@ export const GudangKainPage: React.FC = () => {
   const pendingScanSpkCount = stats.pendingCount + stats.returnFromGelarCount;
   const subTabItems: ReadonlyArray<AloraSubTabItem<GudangKainSubTab>> = [
     { id: 'stok_masuk', label: 'Stok & Kain Masuk' },
-    {
-      id: 'scan_spk',
-      label: 'Scan ke Cutting (SPK)',
-      badge:
-        pendingScanSpkCount > 0 ? (
-          <StatusBadge
-            label={String(pendingScanSpkCount)}
-            tone="warning"
-            size="sm"
-            className="alora-subtab-badge"
-          />
-        ) : undefined,
-    },
+    ...(showSpkRackTab
+      ? [
+          {
+            id: 'scan_spk' as const,
+            label: canWrite ? 'Scan ke Cutting (SPK)' : 'Kesiapan Kain SPK',
+            badge:
+              pendingScanSpkCount > 0 ? (
+                <StatusBadge label={String(pendingScanSpkCount)} tone="warning" size="sm" className="alora-subtab-badge" />
+              ) : undefined,
+          },
+        ]
+      : []),
     {
       id: 'retur_supplier',
       label: 'Retur Supplier',
       badge:
         stats.karantinaCount > 0 ? (
-          <StatusBadge
-            label={String(stats.karantinaCount)}
-            tone="danger"
-            size="sm"
-            className="alora-subtab-badge"
-          />
+          <StatusBadge label={String(stats.karantinaCount)} tone="danger" size="sm" className="alora-subtab-badge" />
         ) : undefined,
     },
   ];
@@ -155,46 +164,38 @@ export const GudangKainPage: React.FC = () => {
       {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
-          <span className="alora-type-overline">Gudang bahan baku</span>
-          <h1 className="alora-type-heading mt-0.5">
-            Persediaan Kain Roll &amp; Distribusi Cutting
-          </h1>
-          <p className="alora-type-caption mt-1">
-            Penerimaan kain roll, pemindaian QR ke meja gelar, dan retur supplier
-          </p>
+          <span className="alora-type-overline">{headerMeta.overline}</span>
+          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+          <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
-        <div className="flex flex-wrap shrink-0 items-center gap-2 self-start">
-          {canWrite ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setScanInTriggerSeq(0);
-                  setSubTab('scan_spk');
-                  setFocusScanOutSeq((seq) => seq + 1);
-                }}
-                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
-              >
-                <ArrowUpRight className="h-4 w-4 text-alora-navy" />
-                <span>Ke Scan Keluar SPK</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setScanInTriggerSeq(0);
-                  setSubTab('scan_spk');
-                  setFocusScanPanelSeq((seq) => seq + 1);
-                }}
-                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-              >
-                <QrCode className="h-4 w-4 text-alora-gold" />
-                <span>Ke Panel Scan Roll</span>
-              </button>
-            </>
-          ) : (
-            <ReadOnlyTag title="Input khusus Admin Gudang" />
-          )}
-        </div>
+        {canWrite && (
+          <div className="flex flex-wrap shrink-0 items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={() => {
+                setScanInTriggerSeq(0);
+                setSubTab('scan_spk');
+                setFocusScanOutSeq((seq) => seq + 1);
+              }}
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+            >
+              <ArrowUpRight className="h-4 w-4 text-alora-navy" />
+              <span>Ke Scan Keluar SPK</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setScanInTriggerSeq(0);
+                setSubTab('scan_spk');
+                setFocusScanPanelSeq((seq) => seq + 1);
+              }}
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            >
+              <QrCode className="h-4 w-4 text-alora-gold" />
+              <span>Ke Panel Scan Roll</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* KPI Strip */}
@@ -213,7 +214,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.pendingYards, 'Yard')} baru tiba`}
           accent={stats.pendingCount > 0 ? 'gold' : 'neutral'}
           icon={<Clock className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('scan_spk')}
+          onClick={showSpkRackTab ? () => handleSelectSubTab('scan_spk') : undefined}
         />
         <MetricCard
           label="Karantina Retur"
@@ -230,6 +231,7 @@ export const GudangKainPage: React.FC = () => {
             sublabel="Berdasarkan harga beli roll"
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
+            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
           />
         ) : (
           <MetricCard
@@ -238,6 +240,7 @@ export const GudangKainPage: React.FC = () => {
             sublabel="Di bawah batas minimum"
             accent={stats.kainAlertCount > 0 ? 'danger' : 'emerald'}
             icon={<AlertTriangle className="h-4 w-4" />}
+            onClick={() => handleSelectSubTab('stok_masuk')}
           />
         )}
       </div>
@@ -266,13 +269,14 @@ export const GudangKainPage: React.FC = () => {
           </div>
         ) : null}
 
-        {subTab === 'scan_spk' ? (
+        {subTab === 'scan_spk' && showSpkRackTab ? (
           <FabricScanSpkTab
             canWrite={canWrite}
             onNotify={handleNotify}
             autoOpenScanInSeq={scanInTriggerSeq}
             focusPanelSeq={focusScanPanelSeq}
             focusScanOutSeq={focusScanOutSeq}
+            selectedSpkIdExternal={externalSpkId}
           />
         ) : null}
 

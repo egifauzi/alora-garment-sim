@@ -1,21 +1,33 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, Boxes, CheckCircle2, ClipboardCheck, Layers, RotateCcw, Scissors } from 'lucide-react';
+import { AlertTriangle, Boxes, ClipboardCheck, Layers, RotateCcw, Scissors } from 'lucide-react';
 import { MetricCard } from '../../components/shared';
 import { buildOperationalInsights } from '../../domain/operationalInsights';
+import {
+  buildRoleWorkspaceHome,
+  buildWarehouseSpkMonitorRows,
+  filterMinStockAlertsForViewer,
+} from '../../domain/roleWorkspaceBlueprint';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
-import { canViewFinancials, formatQty, getEffectiveAllowedTabs } from '../../utils/formatters';
+import {
+  canViewFinancials,
+  formatQty,
+  getEffectiveAllowedTabs,
+  hasRoleCapability,
+} from '../../utils/formatters';
 import { ExecutiveAssetBanner } from './ExecutiveAssetBanner';
 import { MinStockAlertPanel } from './MinStockAlertPanel';
 import { OperationalInsightsStrip } from './OperationalInsightsStrip';
 import { ProductionFlowInfographic } from './ProductionFlowInfographic';
+import { RoleWorkspaceHomeSection } from './RoleWorkspaceHomeSection';
 import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
+import { WarehouseSpkMonitorPanel } from './WarehouseSpkMonitorPanel';
 
 export const DashboardPage: React.FC = () => {
   const {
-    currentUser, companySettings, models, workers, fabricMotifs, fabricRolls, spks, spkMotifs,
-    sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-    fgBatches, outboundLogs, inventoryItems, pieceRateLedger,
+    currentUser, companySettings, models, workers, fabricMotifs, fabricRolls, suratJalanReturs,
+    spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
+    fgBatches, fgUnits, customerReturns, outboundLogs, inventoryItems, pieceRateLedger,
     auditLogs, minStockAlerts, valuationReport, navigateToTab,
   } = useAloraStore();
 
@@ -99,6 +111,75 @@ export const DashboardPage: React.FC = () => {
     [valuationReport]
   );
 
+  const isWarehouseOperator = hasRoleCapability(currentUser, 'admin_gudang');
+  const canSeeMinStockPanel =
+    allowedTabs.includes('gudang_kain') || allowedTabs.includes('aksesoris_sparepart');
+
+  const scopedAlerts = useMemo(
+    () => filterMinStockAlertsForViewer(minStockAlerts, allowedTabs),
+    [minStockAlerts, allowedTabs]
+  );
+
+  const roleHome = useMemo(
+    () =>
+      buildRoleWorkspaceHome({
+        viewer: currentUser,
+        allowedTabs,
+        enablePayrollModule: companySettings.enablePayrollModule,
+        fabricRolls,
+        suratJalanReturs,
+        spks,
+        spkMotifs,
+        models,
+        sewingAssignments,
+        qcInspections,
+        steamEntries,
+        fgBatches,
+        fgUnits,
+        customerReturns,
+        inventoryItems,
+        minStockAlerts: scopedAlerts,
+        pieceRateLedger,
+        valuationReport,
+      }),
+    [
+      currentUser, allowedTabs, companySettings.enablePayrollModule, fabricRolls,
+      suratJalanReturs, spks, spkMotifs, models, sewingAssignments, qcInspections,
+      steamEntries, fgBatches, fgUnits, customerReturns, inventoryItems, scopedAlerts,
+      pieceRateLedger, valuationReport,
+    ]
+  );
+
+  const warehouseSpkRows = useMemo(
+    () =>
+      isWarehouseOperator
+        ? buildWarehouseSpkMonitorRows({
+            spks,
+            spkMotifs,
+            models,
+            fabricMotifs,
+            fabricRolls,
+            fgBatches,
+            fgUnits,
+          })
+        : [],
+    [isWarehouseOperator, spks, spkMotifs, models, fabricMotifs, fabricRolls, fgBatches, fgUnits]
+  );
+
+  const criticalMetricCount = canSeeMinStockPanel ? scopedAlerts.length : minStockAlerts.length;
+  const criticalMetricJump = canSeeMinStockPanel
+    ? () => {
+        const hasFabricAlert = scopedAlerts.some((a) => a.source === 'kain');
+        if (hasFabricAlert && allowedTabs.includes('gudang_kain')) {
+          navigateToTab('gudang_kain', { subTab: 'stok_masuk' });
+        } else if (allowedTabs.includes('aksesoris_sparepart')) {
+          navigateToTab('aksesoris_sparepart', { subTab: 'daftar_barang' });
+        } else {
+          navigateToTab('gudang_kain', { subTab: 'stok_masuk' });
+        }
+      }
+    : undefined;
+
   const readyRollSublabel = useMemo(() => {
     const extras: string[] = [];
     if (stats.pendingScanRolls > 0) extras.push(`+${stats.pendingScanRolls} belum scan`);
@@ -116,7 +197,7 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="min-w-0 space-y-6">
-      {showFinancials ? (
+      {showFinancials && (
         <ExecutiveAssetBanner
           companyName={companySettings.companyName}
           currentUser={currentUser}
@@ -140,34 +221,22 @@ export const DashboardPage: React.FC = () => {
           unitBalanced={stats.unitBalanced}
           onNavigateTab={navigateToTab}
         />
-      ) : (
-        <section className="relative overflow-hidden rounded-2xl border border-alora-gold/35 bg-alora-navy p-5 text-white">
-          <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-              <pattern id="aloraOpsBannerWeave" width="36" height="36" patternUnits="userSpaceOnUse">
-                <path d="M0 18H36M18 0V36" stroke="#D4AF7A" strokeWidth="0.6" />
-                <circle cx="18" cy="18" r="1.4" fill="#B5895A" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#aloraOpsBannerWeave)" />
-          </svg>
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="alora-type-overline text-alora-gold-light">
-                Pantauan alur unit lintas divisi
-              </div>
-              <h2 className="font-display mt-1 text-xl font-bold tracking-[-0.02em] text-alora-linen sm:text-2xl">
-                Ringkasan Produksi &amp; Persediaan Fisik
-              </h2>
-            </div>
-            {stats.unitBalanced && (
-              <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-alora-success-on-dark">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Alur Unit Seimbang</span>
-              </span>
-            )}
-          </div>
-        </section>
+      )}
+
+      <RoleWorkspaceHomeSection
+        model={roleHome}
+        showHeroBanner={!showFinancials}
+        unitBalanced={stats.unitBalanced}
+        onNavigateTab={navigateToTab}
+      />
+
+      {isWarehouseOperator && (
+        <WarehouseSpkMonitorPanel
+          rows={warehouseSpkRows}
+          spkMotifs={spkMotifs}
+          fabricMotifs={fabricMotifs}
+          onNavigateTab={navigateToTab}
+        />
       )}
 
       <OperationalInsightsStrip insights={insights} onNavigateTab={navigateToTab} />
@@ -198,6 +267,11 @@ export const DashboardPage: React.FC = () => {
           sublabel={readyRollSublabel}
           accent="navy"
           icon={<Layers className="h-4 w-4" />}
+          onClick={
+            allowedTabs.includes('gudang_kain')
+              ? () => navigateToTab('gudang_kain', { subTab: 'stok_masuk' })
+              : undefined
+          }
         />
         <MetricCard
           label="Karantina Retur"
@@ -205,6 +279,11 @@ export const DashboardPage: React.FC = () => {
           sublabel={`${formatQty(stats.quarantineYards, 'yd')} kain cacat`}
           accent={stats.quarantineRollCount > 0 ? 'danger' : 'neutral'}
           icon={<RotateCcw className="h-4 w-4" />}
+          onClick={
+            allowedTabs.includes('gudang_kain')
+              ? () => navigateToTab('gudang_kain', { subTab: 'retur_supplier' })
+              : undefined
+          }
         />
         <MetricCard
           label="SPK Aktif"
@@ -212,6 +291,11 @@ export const DashboardPage: React.FC = () => {
           sublabel={`Total ${spks.length} seri produksi`}
           accent="navy"
           icon={<ClipboardCheck className="h-4 w-4" />}
+          onClick={
+            allowedTabs.includes('perencanaan_spk')
+              ? () => navigateToTab('perencanaan_spk', { subTab: 'daftar_spk' })
+              : undefined
+          }
         />
         <MetricCard
           label="Pcs WIP Lantai"
@@ -219,6 +303,11 @@ export const DashboardPage: React.FC = () => {
           sublabel="Jahit, kancing, QC & uap"
           accent="gold"
           icon={<Scissors className="h-4 w-4" />}
+          onClick={
+            allowedTabs.includes('produksi_cutting_jahit')
+              ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button' })
+              : undefined
+          }
         />
         <MetricCard
           label="Ready Gudang Jadi"
@@ -226,17 +315,29 @@ export const DashboardPage: React.FC = () => {
           sublabel={`Grade A: ${stats.fgGradeA} • B: ${stats.fgGradeB}`}
           accent="emerald"
           icon={<Boxes className="h-4 w-4" />}
+          onClick={
+            allowedTabs.includes('gudang_jadi')
+              ? () => navigateToTab('gudang_jadi', { subTab: 'stok_ready' })
+              : undefined
+          }
         />
         <MetricCard
           label="Stok Kritis"
-          value={`${minStockAlerts.length} Item`}
-          sublabel={minStockAlerts.length > 0 ? 'Perlu belanja ulang' : 'Stok mencukupi'}
-          accent={minStockAlerts.length > 0 ? 'danger' : 'emerald'}
+          value={`${criticalMetricCount} Item`}
+          sublabel={criticalMetricCount > 0 ? 'Perlu belanja ulang' : 'Stok mencukupi'}
+          accent={criticalMetricCount > 0 ? 'danger' : 'emerald'}
           icon={<AlertTriangle className="h-4 w-4" />}
+          onClick={criticalMetricJump}
         />
       </section>
 
-      <MinStockAlertPanel alerts={minStockAlerts} allowedTabs={allowedTabs} onNavigateTab={navigateToTab} />
+      {canSeeMinStockPanel && (
+        <MinStockAlertPanel
+          alerts={scopedAlerts}
+          allowedTabs={allowedTabs}
+          onNavigateTab={navigateToTab}
+        />
+      )}
 
       <SpkPipelineAndAuditPanel
         spks={spks}

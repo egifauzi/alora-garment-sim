@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, ReadOnlyTag, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type { AloraSelectOption } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 import {
@@ -260,9 +260,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               </button>
             )}
           </div>
-        ) : (
-          <ReadOnlyTag title="Penerbitan SPK khusus Koordinator Produksi" />
-        )}
+        ) : null}
       </div>
 
       {!canWrite ? (

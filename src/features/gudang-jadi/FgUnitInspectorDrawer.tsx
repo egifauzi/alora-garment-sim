@@ -121,8 +121,8 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
           className="min-w-0 font-medium"
         >
           <option value="ALL">Per Batch &amp; Per Pcs</option>
-          <option value="batch">Mode Per Batch (Karung)</option>
-          <option value="per_pcs">Mode Per Pcs (Polybag)</option>
+          <option value="batch">Pelacakan Per-Batch (Karung)</option>
+          <option value="per_pcs">Pelacakan Per-Pcs (Polybag)</option>
         </AloraSelect>
       </div>
 

@@ -236,7 +236,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               ) : null}
             </div>
 
-            <div role="radiogroup" aria-label="Mode Operator Kancing" className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div role="radiogroup" aria-label="Skema Operator Kancing" className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-2">
               <AtelierChoiceCard
                 mode="radio"
                 selected={btnMode === 'combined'}
@@ -342,7 +342,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
         title="Catat Masuk Proses Kancing?"
         description="Pekerjaan lubang dan pasang kancing dicatat sesuai jumlah titik model."
         details={[
-          { label: 'Mode', value: btnMode === 'combined' ? '1 Operator Gabungan' : '2 Operator (Lubang & Pasang)' },
+          { label: 'Skema Operator', value: btnMode === 'combined' ? '1 Operator Gabungan' : '2 Operator (Lubang & Pasang)' },
           { label: 'Jumlah Baju', value: `${btnQtyPcs} Pcs` },
           { label: 'Total Titik', value: `${totalTitikPreview} Titik` },
         ]}

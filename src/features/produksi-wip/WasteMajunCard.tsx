@@ -9,7 +9,7 @@ import type {
   UserProfile,
   WasteLog,
 } from '../../types';
-import { canViewFinancials, formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { canViewWasteMajunNominal, formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
   AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, type AloraSelectOption,
@@ -48,7 +48,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
   initialWasteSpkId = '', initialQuery = '', onLogWasteMajun, onMarkWasteSold, onFeedback,
 }) => {
   const store = useOptionalAloraStore();
-  const showFinancialColumn = canViewFinancials(currentUser);
+  const showFinancialColumn = canViewWasteMajunNominal(currentUser);
 
   const [wasteWeightKg, setWasteWeightKg] = useState<number | null>(null);
   const [wasteSpkId, setWasteSpkId] = useState<string>(initialWasteSpkId);
@@ -249,7 +249,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                           )}
                           {showFinancialColumn && w.status === 'sold' && (
                             <span className="font-semibold tabular-nums text-[#14171A]">
-                              {formatRp(w.soldAmountRp, currentUser)}
+                              {formatRp(w.soldAmountRp)}
                             </span>
                           )}
                         </div>
@@ -320,7 +320,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                         </td>
                         {showFinancialColumn && (
                           <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#14171A]">
-                            {w.status === 'sold' ? formatRp(w.soldAmountRp, currentUser) : '—'}
+                            {w.status === 'sold' ? formatRp(w.soldAmountRp) : '—'}
                           </td>
                         )}
                         {canWrite && (

@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
-import { Lock, LogOut, QrCode, Settings, ShieldCheck } from 'lucide-react';
+import { LogOut, QrCode, Settings, ShieldCheck } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
 import { HorizontalScrollSlider } from '../../components/shared';
 import type { CompanySettings, MinStockAlert, NavTabId, UserProfile, UserRole } from '../../types';
 import {
+  ROLE_DOMAIN_BADGE,
   ROLE_PERMISSIONS,
+  canViewFinancials,
   getEffectiveAllowedTabs,
   hasRoleCapability,
 } from '../../utils/formatters';
@@ -39,6 +41,8 @@ const CORE_TABS: CoreTabMeta[] = [
 ];
 
 const SCAN_CAPABLE_ROLES: UserRole[] = [
+  'owner',
+  'koordinator_produksi',
   'admin_gudang',
   'admin_produksi',
   'admin_inventory',
@@ -96,7 +100,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
 
   const getBadgeForTab = (tabId: NavTabId): number => {
     if (!canSeeStockAlerts) return 0;
-    if (tabId === 'dashboard') return minStockAlerts.length;
+    if (tabId === 'dashboard') {
+      return (
+        (allowedSet.has('gudang_kain') ? fabricAlerts : 0) +
+        (allowedSet.has('aksesoris_sparepart') ? accAlerts : 0)
+      );
+    }
     if (tabId === 'gudang_kain') return fabricAlerts;
     if (tabId === 'aksesoris_sparepart') return accAlerts;
     return 0;
@@ -160,11 +169,14 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             {canScanQuick && (
               <button
                 type="button"
+                aria-label="Scan QR Cepat"
                 onClick={onOpenQuickQr}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-alora-gold/45 bg-alora-navy-light px-2.5 py-1.5 text-xs font-semibold text-alora-linen transition-colors hover:border-alora-gold sm:px-3"
+                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-gold/45 bg-alora-navy-light text-xs font-semibold text-alora-linen transition-colors hover:border-alora-gold sm:w-auto sm:px-3 ${
+                  isOwner ? 'h-11 w-11' : 'px-2.5 py-1.5'
+                }`}
               >
-                <QrCode className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
-                <span className="sm:hidden">Scan QR</span>
+                <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light sm:h-3.5 sm:w-3.5" />
+                {!isOwner && <span className="sm:hidden">Scan QR</span>}
                 <span className="hidden sm:inline">Scan QR Cepat</span>
               </button>
             )}
@@ -266,20 +278,25 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           </HorizontalScrollSlider>
 
           <div className="hidden shrink-0 items-center gap-1.5 xl:flex">
-            <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none tabular-nums text-alora-navy">
-              {currentUser.extraCapabilities.length > 0
-                ? `${roleSpec.shortBadge} +${currentUser.extraCapabilities.length}`
-                : roleSpec.shortBadge}
+            <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none text-alora-navy">
+              {roleSpec.shortBadge}
             </span>
-            {roleSpec.canViewFinancials ? (
+            {currentUser.extraCapabilities.map((cap) => (
+              <span
+                key={cap}
+                className="inline-flex items-center rounded-lg border border-alora-gold/45 bg-alora-gold-muted px-2 py-1 text-xs font-semibold leading-none text-alora-gold-ink"
+              >
+                + {ROLE_PERMISSIONS[cap].shortBadge}
+              </span>
+            ))}
+            {canViewFinancials(currentUser) ? (
               <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold leading-none text-alora-success-ink">
                 <ShieldCheck className="h-3 w-3 text-alora-success" />
                 <span>Akses Finansial</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold leading-none text-alora-gold-ink">
-                <Lock className="h-3 w-3" />
-                <span>Mode Operasional</span>
+              <span className="inline-flex items-center rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold leading-none text-alora-gold-ink">
+                <span>{ROLE_DOMAIN_BADGE[currentUser.role]}</span>
               </span>
             )}
           </div>

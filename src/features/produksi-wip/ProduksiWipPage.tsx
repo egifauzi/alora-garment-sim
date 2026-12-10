@@ -4,6 +4,7 @@ import {
   getRemainingSewingQuota,
   getUninspectedAssignmentPcs,
 } from '../../domain/quotaGuards';
+import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
@@ -12,7 +13,6 @@ import {
   type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
-  ReadOnlyTag,
   ThermalLabelModal,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -78,6 +78,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
+  const headerMeta = useMemo(() => getModuleRoleHeaderMeta('produksi_cutting_jahit', currentUser), [currentUser]);
   const [subTab, setSubTab] = useState<FloorSubTab>(initialSubTab ?? 'cutting');
   const [subTabRevealSeq] = useState(0);
   const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
@@ -190,17 +191,10 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       {/* Concise Atelier Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
         <div>
-          <span className="alora-type-overline">Lantai Produksi &amp; WIP</span>
-          <h1 className="alora-type-heading mt-0.5">
-            Produksi &amp; Kontrol Kualitas (QC)
-          </h1>
-          <p className="alora-type-caption mt-1">
-            Kontrol kuota fisik produksi dari meja gelar hingga serah terima barang jadi
-          </p>
+          <span className="alora-type-overline">{headerMeta.overline}</span>
+          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+          <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
-        {!canWriteFloor ? (
-          <ReadOnlyTag title="Input khusus Admin Produksi" />
-        ) : null}
       </div>
 
       {/* Physical Floor KPI Strip */}

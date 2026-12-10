@@ -85,7 +85,7 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
       </div>
 
       <div className="flex-1 space-y-4 p-5">
-        {onChangeEntryType ? (
+        {onChangeEntryType && canWrite ? (
           <div
             role="radiogroup"
             aria-label="Jenis penerimaan scan masuk roll kain"
@@ -113,6 +113,31 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
               subtitle={`${returnFromGelarRolls.length} Roll menunggu kembali`}
               className="w-full"
             />
+          </div>
+        ) : onChangeEntryType ? (
+          <div role="tablist" aria-label="Filter antrean roll menunggu scan masuk" className="grid grid-cols-2 gap-1.5 rounded-xl border border-alora-border bg-alora-linen p-1 text-xs">
+            {(
+              [
+                ['supplier_receipt', `Kedatangan Supplier (${pendingScanInRolls.length})`],
+                ['return_from_gelar', `Pengembalian Gelar (${returnFromGelarRolls.length})`],
+              ] as const
+            ).map(([typeKey, label]) => (
+              <button
+                key={typeKey}
+                type="button"
+                role="tab"
+                aria-selected={entryType === typeKey}
+                onClick={() => {
+                  onChangeEntryType(typeKey);
+                  setVisibleLimit(GUDANG_LIST_PAGE_STEP);
+                }}
+                className={`min-h-10 rounded-lg px-2.5 py-1.5 font-semibold transition-colors ${
+                  entryType === typeKey ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         ) : null}
 

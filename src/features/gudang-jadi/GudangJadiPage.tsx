@@ -5,11 +5,11 @@ import {
   type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
-  ReadOnlyTag,
   StatusBadge,
   ThermalLabelModal,
 } from '../../components/shared';
 import type { ThermalLabelItem } from '../../components/shared';
+import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -43,6 +43,7 @@ export const GudangJadiPage: React.FC = () => {
     currentUser,
     navIntent,
     clearNavIntent,
+    navigateToTab,
     models,
     fabricMotifs,
     spks,
@@ -69,6 +70,7 @@ export const GudangJadiPage: React.FC = () => {
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
+  const headerMeta = useMemo(() => getModuleRoleHeaderMeta('gudang_jadi', currentUser), [currentUser]);
 
   useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
 
@@ -165,7 +167,7 @@ export const GudangJadiPage: React.FC = () => {
     { id: 'stok_ready', label: 'Stok Siap Jual' },
     {
       id: 'scan_masuk_uap',
-      label: 'Scan Masuk (Uap)',
+      label: canWrite ? 'Scan Masuk (Uap)' : 'Antrean Pasca Uap',
       badge:
         stats.totalPendingScanIn > 0 ? (
           <StatusBadge
@@ -176,7 +178,7 @@ export const GudangJadiPage: React.FC = () => {
           />
         ) : undefined,
     },
-    { id: 'pengiriman', label: 'Pengiriman' },
+    { id: 'pengiriman', label: canWrite ? 'Pengiriman' : 'Riwayat Pengiriman' },
     {
       id: 'retur_pelanggan',
       label: 'Retur Pelanggan',
@@ -197,15 +199,11 @@ export const GudangJadiPage: React.FC = () => {
       {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
-          <span className="alora-type-overline">Gudang Barang Jadi</span>
-          <h1 className="alora-type-heading mt-0.5">
-            Persediaan Siap Jual (Per Batch &amp; Per Pcs)
-          </h1>
-          <p className="alora-type-caption mt-1">
-            Stok siap kirim per karung &amp; polybag, scan masuk pasca uap, pengiriman, dan retur pelanggan.
-          </p>
+          <span className="alora-type-overline">{headerMeta.overline}</span>
+          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+          <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
-        {canWrite ? (
+        {canWrite && (
           <div className="flex flex-wrap gap-2 sm:self-center">
             <button
               type="button"
@@ -230,11 +228,6 @@ export const GudangJadiPage: React.FC = () => {
               <span>Ke Form Pengiriman</span>
             </button>
           </div>
-        ) : (
-          <ReadOnlyTag
-            title="Input khusus Admin Gudang"
-            className="self-start sm:self-start"
-          />
         )}
       </div>
 
@@ -271,6 +264,7 @@ export const GudangJadiPage: React.FC = () => {
             sublabel="Total Grade A & Grade B"
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
+            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
           />
         ) : (
           <MetricCard

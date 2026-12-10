@@ -33,17 +33,43 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
 }) => {
   const [filter, setFilter] = useState<SourceFilter>('all');
 
-  const fabricCount = useMemo(
-    () => alerts.filter((a) => a.source === 'kain').length,
-    [alerts]
+  const canSeeFabric = allowedTabs.includes('gudang_kain');
+  const canSeeAcc = allowedTabs.includes('aksesoris_sparepart');
+  const showFilterSlider = canSeeFabric && canSeeAcc;
+  const effectiveFilter: SourceFilter = showFilterSlider
+    ? filter
+    : canSeeFabric
+      ? 'kain'
+      : 'non_kain';
+
+  const scopedAlerts = useMemo(
+    () => alerts.filter((a) => (a.source === 'kain' ? canSeeFabric : canSeeAcc)),
+    [alerts, canSeeFabric, canSeeAcc]
   );
-  const nonFabricCount = alerts.length - fabricCount;
+
+  const fabricCount = useMemo(
+    () => scopedAlerts.filter((a) => a.source === 'kain').length,
+    [scopedAlerts]
+  );
+  const nonFabricCount = scopedAlerts.length - fabricCount;
 
   const filteredAlerts = useMemo(() => {
-    if (filter === 'kain') return alerts.filter((a) => a.source === 'kain');
-    if (filter === 'non_kain') return alerts.filter((a) => a.source !== 'kain');
-    return alerts;
-  }, [alerts, filter]);
+    if (effectiveFilter === 'kain') return scopedAlerts.filter((a) => a.source === 'kain');
+    if (effectiveFilter === 'non_kain') return scopedAlerts.filter((a) => a.source !== 'kain');
+    return scopedAlerts;
+  }, [scopedAlerts, effectiveFilter]);
+
+  const subtitleText = showFilterSlider
+    ? 'Motif kain dan bahan pembantu yang menyentuh batas pengaman gudang.'
+    : canSeeFabric
+      ? 'Motif kain roll yang menyentuh batas pengaman Gudang Kain.'
+      : 'Stok aksesoris, kemasan, dan sparepart yang menyentuh batas minimum.';
+
+  const emptyDescText = showFilterSlider
+    ? 'Seluruh motif kain dan stok aksesoris berada di atas batas minimum.'
+    : canSeeFabric
+      ? 'Seluruh motif kain di Gudang Kain berada di atas batas minimum.'
+      : 'Seluruh stok aksesoris, kemasan, dan sparepart berada di atas batas minimum.';
 
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
@@ -51,12 +77,12 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
         <div className="flex min-w-0 items-center gap-2.5">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-              alerts.length > 0
+              scopedAlerts.length > 0
                 ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning'
                 : 'border-alora-success-border bg-alora-success-soft text-alora-success'
             }`}
           >
-            {alerts.length > 0 ? (
+            {scopedAlerts.length > 0 ? (
               <AlertTriangle className="h-4 w-4" />
             ) : (
               <CheckCircle2 className="h-4 w-4" />
@@ -68,60 +94,62 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                 Peringatan Stok Minimum
               </h2>
               <StatusBadge
-                label={alerts.length > 0 ? `${alerts.length} Perlu Belanja` : 'Stok Aman'}
-                tone={alerts.length > 0 ? 'warning' : 'success'}
+                label={scopedAlerts.length > 0 ? `${scopedAlerts.length} Perlu Belanja` : 'Stok Aman'}
+                tone={scopedAlerts.length > 0 ? 'warning' : 'success'}
               />
             </div>
             <p className="alora-type-caption mt-0.5">
-              Motif kain dan bahan pembantu yang menyentuh batas pengaman gudang.
+              {subtitleText}
             </p>
           </div>
         </div>
 
-        <HorizontalScrollSlider
-          ariaLabel="Filter peringatan stok minimum"
-          activeKey={filter}
-          fadeBg="white"
-          className="w-full rounded-xl border border-alora-border bg-white sm:w-auto"
-          trackClassName="alora-segmented-filter-track p-1 text-xs tabular-nums"
-        >
-          <button
-            type="button"
-            data-active={filter === 'all' ? 'true' : undefined}
-            onClick={() => setFilter('all')}
-            className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
-              filter === 'all'
-                ? 'bg-alora-navy text-white'
-                : 'text-[#334155] hover:bg-alora-linen'
-            }`}
+        {showFilterSlider && (
+          <HorizontalScrollSlider
+            ariaLabel="Filter peringatan stok minimum"
+            activeKey={filter}
+            fadeBg="white"
+            className="w-full rounded-xl border border-alora-border bg-white sm:w-auto"
+            trackClassName="alora-segmented-filter-track p-1 text-xs tabular-nums"
           >
-            Semua ({alerts.length})
-          </button>
-          <button
-            type="button"
-            data-active={filter === 'kain' ? 'true' : undefined}
-            onClick={() => setFilter('kain')}
-            className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
-              filter === 'kain'
-                ? 'bg-alora-navy text-white'
-                : 'text-[#334155] hover:bg-alora-linen'
-            }`}
-          >
-            Kain ({fabricCount})
-          </button>
-          <button
-            type="button"
-            data-active={filter === 'non_kain' ? 'true' : undefined}
-            onClick={() => setFilter('non_kain')}
-            className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
-              filter === 'non_kain'
-                ? 'bg-alora-navy text-white'
-                : 'text-[#334155] hover:bg-alora-linen'
-            }`}
-          >
-            Aksesoris &amp; Part ({nonFabricCount})
-          </button>
-        </HorizontalScrollSlider>
+            <button
+              type="button"
+              data-active={filter === 'all' ? 'true' : undefined}
+              onClick={() => setFilter('all')}
+              className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
+                filter === 'all'
+                  ? 'bg-alora-navy text-white'
+                  : 'text-[#334155] hover:bg-alora-linen'
+              }`}
+            >
+              Semua ({scopedAlerts.length})
+            </button>
+            <button
+              type="button"
+              data-active={filter === 'kain' ? 'true' : undefined}
+              onClick={() => setFilter('kain')}
+              className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
+                filter === 'kain'
+                  ? 'bg-alora-navy text-white'
+                  : 'text-[#334155] hover:bg-alora-linen'
+              }`}
+            >
+              Kain ({fabricCount})
+            </button>
+            <button
+              type="button"
+              data-active={filter === 'non_kain' ? 'true' : undefined}
+              onClick={() => setFilter('non_kain')}
+              className={`inline-flex min-h-11 sm:min-h-10 flex-1 sm:flex-none shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-semibold transition-colors ${
+                filter === 'non_kain'
+                  ? 'bg-alora-navy text-white'
+                  : 'text-[#334155] hover:bg-alora-linen'
+              }`}
+            >
+              Aksesoris &amp; Part ({nonFabricCount})
+            </button>
+          </HorizontalScrollSlider>
+        )}
       </div>
 
       {filteredAlerts.length === 0 ? (
@@ -129,7 +157,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
           <EmptyState
             icon={<CheckCircle2 className="h-5 w-5 text-alora-success" />}
             title="Stok Dalam Batas Aman"
-            description="Seluruh motif kain dan stok aksesoris berada di atas batas minimum."
+            description={emptyDescText}
           />
         </div>
       ) : (
@@ -267,7 +295,7 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                         -{formatQty(alert.deficitQty, alert.unit)}
                       </td>
                       <td className="px-3 py-2.5 text-right">
-                        {canJump ? (
+                        {canJump && (
                           <button
                             type="button"
                             onClick={() => onNavigateTab(targetTab, targetIntent)}
@@ -276,8 +304,6 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                             <span>{alert.source === 'kain' ? 'Gudang Kain' : 'Aksesoris'}</span>
                             <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                           </button>
-                        ) : (
-                          <span className="text-xs text-[#334155]">Info Gudang</span>
                         )}
                       </td>
                     </tr>

@@ -10,7 +10,7 @@ import {
   type CameraPresenceLatchState,
 } from '../../components/shared/scannerCameraLatch';
 import { ScannerModal } from '../../components/shared/ScannerModal';
-import { ReadOnlyTag, StatusBadge } from '../../components/shared/StatusBadge';
+import { StatusBadge } from '../../components/shared/StatusBadge';
 import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
 import { LoginPage } from '../../features/auth/LoginPage';
 import { blurActiveFormControl, POST_SPLASH_SHIELD_MS } from '../../features/auth/quietBootLock';
@@ -158,9 +158,6 @@ describe('R17 Regression Guards — Findings #16 (Camera Latch), #17 (Mobile Lay
     expect(wrapHtml).toContain('whitespace-normal');
     expect(wrapHtml).toContain('break-words');
 
-    const readOnlyHtml = renderToStaticMarkup(React.createElement(ReadOnlyTag));
-    expect(readOnlyHtml).toContain('max-w-full');
-
     const kaya = createRichDemoAloraState();
     const gudang = kaya.users.find((u) => u.role === 'admin_gudang')!;
     const motifMap = new Map(kaya.fabricMotifs.map((m) => [m.id, m]));
@@ -258,7 +255,7 @@ describe('R17 Regression Guards — Findings #16 (Camera Latch), #17 (Mobile Lay
     const minStockHtml = renderToStaticMarkup(
       React.createElement(MinStockAlertPanel, {
         alerts,
-        allowedTabs: ['dashboard', 'gudang_kain', 'gudang_jadi'],
+        allowedTabs: ['dashboard', 'gudang_kain', 'gudang_jadi', 'aksesoris_sparepart'],
         onNavigateTab: () => undefined,
       }),
     );

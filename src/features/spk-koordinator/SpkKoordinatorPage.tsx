@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt, X } from 'lucide-react';
 import type { MasterModel } from '../../types';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useAloraStore } from '../../store/useAloraStore';
-import { formatQty, hasRoleCapability } from '../../utils/formatters';
+import { formatQty, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
 import {
   AloraSubTabBar,
   type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
-  ReadOnlyTag,
 } from '../../components/shared';
 import { MinStockBannerDrawer } from './MinStockBannerDrawer';
 import { ModelCatalogPanel } from './ModelCatalogPanel';
@@ -26,6 +26,7 @@ export interface SpkKoordinatorPageProps {
 export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialSubTab }) => {
   const {
     currentUser,
+    companySettings,
     models,
     fabricTypes,
     fabricMotifs,
@@ -48,6 +49,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
     datasetEpoch,
     navIntent,
     clearNavIntent,
+    navigateToTab,
     upsertMasterModel,
     createMultiMotifSpk,
     addMotifToSpk,
@@ -59,6 +61,11 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
   } = useAloraStore();
 
   const canWriteSpk = hasRoleCapability(currentUser, 'koordinator_produksi');
+  const headerMeta = useMemo(() => getModuleRoleHeaderMeta('perencanaan_spk', currentUser), [currentUser]);
+  const canOpenFloor = useMemo(
+    () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule).includes('produksi_cutting_jahit'),
+    [currentUser, companySettings.enablePayrollModule],
+  );
 
   const [subTab, setSubTab] = useState<SpkSubTab>(() =>
     initialSubTab === 'buat_spk' && !canWriteSpk ? 'daftar_spk' : initialSubTab ?? 'daftar_spk',
@@ -165,19 +172,13 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
       {/* Atelier Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
         <div>
-          <h1 className="alora-type-heading">
-            Perencanaan SPK &amp; Model
-          </h1>
-          <p className="alora-type-caption mt-0.5">
-            SPK Cutting multi-motif, katalog model fisik &amp; pantauan kuantitas produksi
-          </p>
+          <span className="alora-type-overline">{headerMeta.overline}</span>
+          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+          <p className="alora-type-caption mt-0.5">{headerMeta.subtitle}</p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {!canWriteSpk && (
-            <ReadOnlyTag title="Input SPK & Model khusus Koordinator Produksi" />
-          )}
-          {canWriteSpk && (
+        {canWriteSpk && (
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               aria-expanded={subTab === 'buat_spk'}
@@ -207,8 +208,8 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
                 </>
               )}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <MinStockBannerDrawer alerts={minStockAlerts} />
@@ -229,6 +230,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel={`Jahit: ${formatQty(summary.totalSewnNet, 'Pcs')}`}
           accent="neutral"
           icon={<Scissors className="h-4 w-4" />}
+          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'cutting' }) : undefined}
         />
         <MetricCard
           label="WIP Lantai"
@@ -236,6 +238,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel="Sedang proses"
           accent="gold"
           icon={<Shirt className="h-4 w-4" />}
+          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button' }) : undefined}
         />
         <MetricCard
           label="Lolos QC A"
@@ -243,6 +246,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel={`Uap ${summary.totalSteamed} • Grade B ${summary.totalGradeB}`}
           accent="emerald"
           icon={<CheckCircle2 className="h-4 w-4" />}
+          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'final_qc' }) : undefined}
         />
       </div>
 

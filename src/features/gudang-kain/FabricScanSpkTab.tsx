@@ -27,6 +27,7 @@ interface FabricScanSpkTabProps {
   autoOpenScanInSeq?: number;
   focusPanelSeq?: number;
   focusScanOutSeq?: number;
+  selectedSpkIdExternal?: string;
 }
 
 export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
@@ -35,6 +36,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   autoOpenScanInSeq,
   focusPanelSeq,
   focusScanOutSeq,
+  selectedSpkIdExternal,
 }) => {
   const {
     fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
@@ -83,6 +85,12 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     firstFieldSelector: '#alora-scan-out-spk',
     onlyIfOutOfBand: false,
   });
+
+  useEffect(() => {
+    if (selectedSpkIdExternal && activeSpks.some((s) => s.id === selectedSpkIdExternal)) {
+      setSelectedSpkId(selectedSpkIdExternal);
+    }
+  }, [selectedSpkIdExternal, activeSpks]);
 
   useEffect(() => {
     if (activeSpks.length === 0) {
@@ -200,20 +208,22 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
 
   return (
     <div ref={panelRef} className="scroll-mt-24 space-y-4 rounded-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-4 py-2.5 shadow-2xs">
-        <span className="text-xs font-medium text-[#334155]">
-          Pilih panel pemindaian masuk rak atau distribusi kain keluar SPK:
-        </span>
-        <button
-          type="button"
-          aria-controls="alora-scan-out-spk-panel"
-          onClick={() => setLocalScanOutSeq((seq) => seq + 1)}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
-        >
-          <ArrowUpRight className="h-3.5 w-3.5 text-alora-gold-ink" />
-          <span>Ke Scan Keluar SPK</span>
-        </button>
-      </div>
+      {canWrite ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-4 py-2.5 shadow-2xs">
+          <span className="text-xs font-medium text-[#334155]">
+            Pilih panel pemindaian masuk rak atau distribusi kain keluar SPK:
+          </span>
+          <button
+            type="button"
+            aria-controls="alora-scan-out-spk-panel"
+            onClick={() => setLocalScanOutSeq((seq) => seq + 1)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+          >
+            <ArrowUpRight className="h-3.5 w-3.5 text-alora-gold-ink" />
+            <span>Ke Scan Keluar SPK</span>
+          </button>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <FabricScanInPanel

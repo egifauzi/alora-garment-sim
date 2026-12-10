@@ -1,0 +1,244 @@
+import type { InventoryItem, MasterModel, MinStockAlert, NavTabId } from '../types';
+import { formatRp } from '../utils/formatters';
+import type { ReconciledAssetDisplayBuckets } from './valuationEngine';
+import type { RoleWorklistCard, RoleWorkspaceHomeModel } from './roleWorkspaceHelpers';
+
+export interface ExecutiveHomeMetrics {
+  allowed: ReadonlySet<NavTabId>;
+  enablePayrollModule: boolean;
+  models: readonly MasterModel[];
+  pendingFinanceRolls: number;
+  pausedSpkCount: number;
+  unassignedKarantinaCount: number;
+  unsettledSjCount: number;
+  unpaidLedgerCount: number;
+  isZeroDrift: boolean;
+  buckets: ReconciledAssetDisplayBuckets;
+}
+
+export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceHomeModel {
+  const filterCards = (cards: RoleWorklistCard[]) =>
+    cards.filter((c) => m.allowed.has(c.targetTab));
+  const pendingSupplierReturnCount = m.unassignedKarantinaCount + m.unsettledSjCount;
+
+  return {
+    sectionOverline: 'Beranda Eksekutif • Pengawasan & Tata Kelola',
+    sectionHeading: 'Pantauan Pengecualian & Bukti Rekonsiliasi',
+    sectionSubheading:
+      'Klik kartu untuk langsung membuka rincian audit tanpa berpindah-pindah menu.',
+    heroOverline: 'Beranda Eksekutif',
+    heroTitle: 'Ringkasan Aset & Pengawasan Pabrik',
+    heroSubtitle:
+      'Valuasi persediaan, keseimbangan buku besar, serta antrean pengecualian lintas divisi.',
+    cards: filterCards([
+      {
+        id: 'exec-pending-roll-price',
+        stepTag: 'Verifikasi Faktur',
+        title: 'Harga Roll GRN Menunggu Nota',
+        metricBadge: m.pendingFinanceRolls > 0 ? `${m.pendingFinanceRolls} Roll` : 'Lengkap',
+        tone: m.pendingFinanceRolls > 0 ? 'danger' : 'success',
+        accent: m.pendingFinanceRolls > 0 ? 'danger' : 'emerald',
+        detail:
+          m.pendingFinanceRolls > 0
+            ? 'Roll kain baru tiba menunggu konfirmasi harga per yard agar valuasi HPP akurat.'
+            : 'Seluruh roll kain masuk telah memiliki harga faktur terkonfirmasi.',
+        actionLabel: 'Buka Harga Roll Pending',
+        targetTab: 'laporan_valuasi',
+        targetIntent: { subTab: 'rekonsiliasi_aset', focusSection: 'pending_roll_price' },
+      },
+      {
+        id: 'exec-paused-spk',
+        stepTag: 'Kendala Produksi',
+        title: 'SPK Ditunda (Kain Cacat)',
+        metricBadge: m.pausedSpkCount > 0 ? `${m.pausedSpkCount} SPK` : 'Lancar',
+        tone: m.pausedSpkCount > 0 ? 'warning' : 'success',
+        accent: m.pausedSpkCount > 0 ? 'warning' : 'emerald',
+        detail:
+          m.pausedSpkCount > 0
+            ? 'Seri SPK tertunda di Meja Gelar menunggu penggantian roll kain atau keputusan Koordinator.'
+            : 'Tidak ada SPK yang tertunda akibat temuan kain cacat di Meja Gelar.',
+        actionLabel: 'Pantau Daftar SPK',
+        targetTab: 'perencanaan_spk',
+        targetIntent: { subTab: 'daftar_spk' },
+      },
+      {
+        id: 'exec-supplier-return',
+        stepTag: 'Retur Supplier',
+        title: 'Karantina & Klaim Retur Supplier',
+        metricBadge:
+          pendingSupplierReturnCount > 0 ? `${pendingSupplierReturnCount} Antrean` : 'Tuntas',
+        tone: pendingSupplierReturnCount > 0 ? 'warning' : 'success',
+        accent: pendingSupplierReturnCount > 0 ? 'warning' : 'emerald',
+        detail: `${m.unassignedKarantinaCount} roll di Karantina Retur • ${m.unsettledSjCount} Surat Jalan Retur belum tuntas penyelesaian Finance.`,
+        actionLabel: 'Pantau Retur Supplier',
+        targetTab: 'gudang_kain',
+        targetIntent: { subTab: 'retur_supplier' },
+      },
+      {
+        id: 'exec-zero-drift',
+        stepTag: 'Konservasi Buku Besar',
+        title: 'Bukti Rekonsiliasi Zero-Drift',
+        metricBadge: m.isZeroDrift ? 'Selisih Rp 0' : 'Perlu Audit',
+        tone: m.isZeroDrift ? 'success' : 'danger',
+        accent: m.isZeroDrift ? 'emerald' : 'danger',
+        detail: `WIP ${formatRp(m.buckets.wipAssetRp)} + Barang Jadi ${formatRp(m.buckets.fgAssetRp)} + HPP Terkirim ${formatRp(m.buckets.shippedCogsRp)} seimbang penuh.`,
+        actionLabel: 'Buka Rekonsiliasi Aset',
+        targetTab: 'laporan_valuasi',
+        targetIntent: { subTab: 'rekonsiliasi_aset' },
+      },
+    ]),
+  };
+}
+
+export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHomeModel {
+  const filterCards = (cards: RoleWorklistCard[]) =>
+    cards.filter((c) => m.allowed.has(c.targetTab));
+
+  const payrollCard: RoleWorklistCard =
+    m.enablePayrollModule && m.allowed.has('payroll_borongan')
+      ? {
+          id: 'fin-payroll-queue',
+          stepTag: '03 • Payroll Borongan',
+          title: 'Upah Penjahit & Kompensasi QC',
+          metricBadge: m.unpaidLedgerCount > 0 ? `${m.unpaidLedgerCount} Item` : 'Lunas',
+          tone: m.unpaidLedgerCount > 0 ? 'gold' : 'success',
+          accent: m.unpaidLedgerCount > 0 ? 'gold' : 'emerald',
+          detail:
+            'Tinjau koreksi Grade B, potongan reject penjahit, dan proses pembayaran periode fleksibel.',
+          actionLabel: 'Buka Payroll Borongan',
+          targetTab: 'payroll_borongan',
+        }
+      : {
+          id: 'fin-model-tariffs',
+          stepTag: '03 • Master Tarif',
+          title: 'Tarif Jahit, Kancing & HPP Model',
+          metricBadge: `${m.models.filter((mo) => mo.isActive).length} Model`,
+          tone: 'navy',
+          accent: 'navy',
+          detail:
+            'Pastikan seluruh model aktif memiliki tarif borongan lengkap untuk perhitungan HPP.',
+          actionLabel: 'Buka HPP & Tarif Model',
+          targetTab: 'laporan_valuasi',
+          targetIntent: { subTab: 'hpp_tarif' },
+        };
+
+  return {
+    sectionOverline: 'Alur Kerja Keuangan & HPP',
+    sectionHeading: 'Tugas Prioritas Admin Finance',
+    sectionSubheading:
+      'Urutan kerja dari verifikasi harga nota kain, penyelesaian klaim retur, hingga rekonsiliasi buku besar.',
+    heroOverline: 'Pusat Keuangan & Valuasi',
+    heroTitle: 'Verifikasi Harga, HPP & Payroll Borongan',
+    heroSubtitle:
+      'Kendali penuh valuasi pabrik, penyelesaian retur supplier, dan rekonsiliasi Selisih Rp 0.',
+    cards: filterCards([
+      {
+        id: 'fin-pending-roll-price',
+        stepTag: '01 • Harga Nota GRN',
+        title: 'Roll Kain Menunggu Harga Faktur',
+        metricBadge: m.pendingFinanceRolls > 0 ? `${m.pendingFinanceRolls} Roll` : 'Lengkap',
+        tone: m.pendingFinanceRolls > 0 ? 'danger' : 'success',
+        accent: m.pendingFinanceRolls > 0 ? 'danger' : 'emerald',
+        detail:
+          'Lengkapi harga beli per yard dari faktur supplier untuk roll yang diterima Admin Gudang.',
+        actionLabel: 'Konfirmasi Harga Nota',
+        targetTab: 'laporan_valuasi',
+        targetIntent: { subTab: 'rekonsiliasi_aset', focusSection: 'pending_roll_price' },
+      },
+      {
+        id: 'fin-supplier-settle',
+        stepTag: '02 • Klaim Retur',
+        title: 'Penyelesaian Finansial Retur Supplier',
+        metricBadge: m.unsettledSjCount > 0 ? `${m.unsettledSjCount} SJ` : 'Tuntas',
+        tone: m.unsettledSjCount > 0 ? 'warning' : 'success',
+        accent: m.unsettledSjCount > 0 ? 'warning' : 'emerald',
+        detail:
+          'Catat penyelesaian Tahap 2 (Nota Kredit, Pengembalian Dana, atau Ganti Roll) untuk Surat Jalan Retur.',
+        actionLabel: 'Selesaikan Retur Supplier',
+        targetTab: 'gudang_kain',
+        targetIntent: { subTab: 'retur_supplier' },
+      },
+      payrollCard,
+      {
+        id: 'fin-zero-drift',
+        stepTag: '04 • Rekonsiliasi',
+        title: 'Bukti Rekonsiliasi Zero-Drift',
+        metricBadge: m.isZeroDrift ? 'Selisih Rp 0' : 'Perlu Audit',
+        tone: m.isZeroDrift ? 'success' : 'danger',
+        accent: m.isZeroDrift ? 'emerald' : 'danger',
+        detail: `Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)} terrekonsiliasi penuh tanpa selisih.`,
+        actionLabel: 'Buka Valuasi Persediaan',
+        targetTab: 'laporan_valuasi',
+        targetIntent: { subTab: 'rekonsiliasi_aset' },
+      },
+    ]),
+  };
+}
+
+export function buildInventoryRoleHome(params: {
+  allowed: ReadonlySet<NavTabId>;
+  activeSpkCount: number;
+  inventoryItems: readonly InventoryItem[];
+  minStockAlerts: readonly MinStockAlert[];
+}): RoleWorkspaceHomeModel {
+  const filterCards = (cards: RoleWorklistCard[]) =>
+    cards.filter((c) => params.allowed.has(c.targetTab));
+  const accAlerts = params.minStockAlerts.filter((a) => a.source !== 'kain').length;
+
+  return {
+    sectionOverline: 'Alur Kerja Gudang Bahan Pendukung',
+    sectionHeading: 'Antrean Aksesoris, Kemasan & Sparepart',
+    sectionSubheading:
+      'Pantau item stok menipis, salurkan aksesoris sesuai SPK aktif di bawah, dan jaga akurasi stock opname.',
+    heroOverline: 'Admin Inventory • Aksesoris & Sparepart',
+    heroTitle: 'Kendali Stok Aksesoris, Kemasan & Sparepart Mesin',
+    heroSubtitle:
+      'Kelola penerimaan stok masuk, distribusi ke SPK aktif atau pemakaian umum, retur SPK, dan stock opname.',
+    heroPrimaryAction: {
+      label: 'Catat Mutasi Barang',
+      targetTab: 'aksesoris_sparepart',
+      targetIntent: { subTab: 'mutasi' },
+    },
+    cards: filterCards([
+      {
+        id: 'inv-low-stock',
+        stepTag: '01 • Stok Kritis',
+        title: 'Aksesoris & Part di Bawah Minimum',
+        metricBadge: accAlerts > 0 ? `${accAlerts} Item` : 'Aman',
+        tone: accAlerts > 0 ? 'danger' : 'success',
+        accent: accAlerts > 0 ? 'danger' : 'emerald',
+        detail:
+          'Segera catat penerimaan stok masuk untuk benang, kancing, kemasan, atau jarum yang menipis.',
+        actionLabel: 'Lihat Daftar Barang',
+        targetTab: 'aksesoris_sparepart',
+        targetIntent: { subTab: 'daftar_barang' },
+      },
+      {
+        id: 'inv-spk-alloc',
+        stepTag: '02 • Distribusi SPK',
+        title: 'Alokasi Bahan ke SPK Aktif',
+        metricBadge: `${params.activeSpkCount} SPK Aktif`,
+        tone: 'navy',
+        accent: 'navy',
+        detail:
+          'Salurkan kancing, resleting, benang, dan polybag sesuai progres SPK yang sedang berjalan.',
+        actionLabel: 'Catat Keluar / Retur SPK',
+        targetTab: 'aksesoris_sparepart',
+        targetIntent: { subTab: 'mutasi' },
+      },
+      {
+        id: 'inv-opname',
+        stepTag: '03 • Akurasi Stok',
+        title: 'Verifikasi Fisik & Stock Opname',
+        metricBadge: `${params.inventoryItems.length} SKU`,
+        tone: 'gold',
+        accent: 'gold',
+        detail:
+          'Sesuaikan catatan sistem dengan hitungan fisik rak aksesoris, kemasan, dan sparepart.',
+        actionLabel: 'Buka Stock Opname',
+        targetTab: 'aksesoris_sparepart',
+        targetIntent: { subTab: 'opname' },
+      },
+    ]),
+  };
+}

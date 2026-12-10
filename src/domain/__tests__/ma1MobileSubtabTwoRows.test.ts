@@ -134,6 +134,7 @@ function estimateMobileTabWidthPx(tab: ParsedSubtab): number {
 }
 
 function renderModuleWithSession(
+  datasetJson: string,
   dataset: AloraDataset,
   preset: 'ringkas' | 'kaya',
   role: UserRole,
@@ -142,7 +143,7 @@ function renderModuleWithSession(
   const user = dataset.users.find((u) => u.role === role);
   if (!user) throw new Error(`Missing seed user for role ${role}`);
   const store = new Map<string, string>([
-    ['alora_garment_sim_v1', JSON.stringify(dataset)],
+    ['alora_garment_sim_v1', datasetJson],
     ['alora_garment_user_v1', user.id],
     ['alora_garment_preset_v1', preset],
   ]);
@@ -166,11 +167,21 @@ const MODULE_CASES: readonly ModuleCase[] = [
   },
   {
     name: 'GudangJadiPage (owner)', role: 'owner', element: () => React.createElement(GudangJadiPage),
+    expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Antrean Pasca Uap', 'Riwayat Pengiriman', 'Retur Pelanggan'],
+    expectedPeekTabLabel: 'Riwayat Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
+  },
+  {
+    name: 'GudangJadiPage (admin_gudang)', role: 'admin_gudang', element: () => React.createElement(GudangJadiPage),
     expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Scan Masuk (Uap)', 'Pengiriman', 'Retur Pelanggan'],
     expectedPeekTabLabel: 'Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
   },
   {
     name: 'GudangKainPage (owner)', role: 'owner', element: () => React.createElement(GudangKainPage),
+    expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Kesiapan Kain SPK', 'Retur Supplier'],
+    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['5', '3'],
+  },
+  {
+    name: 'GudangKainPage (admin_gudang)', role: 'admin_gudang', element: () => React.createElement(GudangKainPage),
     expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Scan ke Cutting (SPK)', 'Retur Supplier'],
     expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['5', '3'],
   },
@@ -186,6 +197,11 @@ const MODULE_CASES: readonly ModuleCase[] = [
   },
   {
     name: 'AksesorisPage (owner)', role: 'owner', element: () => React.createElement(AksesorisPage),
+    expectedTabCount: 3, expectedLabels: ['Daftar Barang', 'Riwayat Mutasi', 'Riwayat Opname'],
+    expectedPeekTabLabel: 'Riwayat Opname', expectedBadgesRingkas: ['2 Menipis'], expectedBadgesKaya: ['3 Menipis'],
+  },
+  {
+    name: 'AksesorisPage (admin_inventory)', role: 'admin_inventory', element: () => React.createElement(AksesorisPage),
     expectedTabCount: 3, expectedLabels: ['Daftar Barang', 'Mutasi Masuk/Keluar', 'Stock Opname'],
     expectedPeekTabLabel: 'Stock Opname', expectedBadgesRingkas: ['2 Menipis'], expectedBadgesKaya: ['3 Menipis'],
   },
@@ -279,8 +295,9 @@ describe('Workstream 4 — Uniform 1-Row Mobile Sub-Tab Slider, Natural Peek, Fa
     expect(VIEWPORT_375_TRACK_INNER_PX).toBe(341);
 
     for (const { preset, state } of datasets) {
+      const datasetJson = JSON.stringify(state);
       for (const mod of MODULE_CASES) {
-        const html = renderModuleWithSession(state, preset, mod.role, mod.element());
+        const html = renderModuleWithSession(datasetJson, state, preset, mod.role, mod.element());
         expect(html).toContain('alora-subtab-shell');
         const tabs = parseSubtabs(extractTablistHtml(html));
         expect(tabs.length).toBe(mod.expectedTabCount);
@@ -300,7 +317,7 @@ describe('Workstream 4 — Uniform 1-Row Mobile Sub-Tab Slider, Natural Peek, Fa
         }
       }
     }
-  });
+  }, 15_000);
 
   it('4. verifies dynamic edge-fade flags, active-tab auto-center clamping, and zero-risk optional MetricCard onClick', () => {
     expect(computeSubTabScrollFlags(0, 680, 520)).toEqual({ canScrollLeft: false, canScrollRight: false });

@@ -64,7 +64,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
       <div className="p-4 md:hidden">
         <EmptyState
           title="Tidak ada batch barang jadi sesuai filter saat ini."
-          description="Ubah kata kunci pencarian, filter grade, atau mode pelacakan QR."
+          description="Ubah kata kunci pencarian, filter grade, atau skema pelacakan QR."
         />
       </div>
     );

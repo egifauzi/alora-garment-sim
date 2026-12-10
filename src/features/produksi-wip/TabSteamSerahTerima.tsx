@@ -230,7 +230,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
 
               <div>
                 <div id="steam-tracking-mode-group" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                  Mode QR Gudang Jadi
+                  Pelacakan QR Gudang Jadi
                 </div>
                 <div role="radiogroup" aria-labelledby="steam-tracking-mode-group" className="alora-choice-group grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <AtelierChoiceCard
@@ -327,7 +327,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             },
             { label: 'Jumlah Uap', value: `${steamedPcs} Pcs` },
             {
-              label: 'Mode QR',
+              label: 'Pelacakan QR',
               value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung',
             },
             { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
