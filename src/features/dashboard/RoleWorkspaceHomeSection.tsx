@@ -1,13 +1,20 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, CheckCircle2, ClipboardList } from 'lucide-react';
 import { StatusBadge } from '../../components/shared';
 import type { RoleWorkspaceHomeModel } from '../../domain/roleWorkspaceBlueprint';
 import type { NavIntent, NavTabId } from '../../types';
+
+export interface SpkMonitorQuickJumpConfig {
+  spkCount: number;
+  targetId: string;
+  onJump: () => void;
+}
 
 export interface RoleWorkspaceHomeSectionProps {
   model: RoleWorkspaceHomeModel;
   showHeroBanner: boolean;
   unitBalanced: boolean;
+  spkMonitorQuickJump?: SpkMonitorQuickJumpConfig;
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
@@ -23,9 +30,11 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
   model,
   showHeroBanner,
   unitBalanced,
+  spkMonitorQuickJump,
   onNavigateTab,
 }) => {
   const gridColsClass = model.cards.length === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2';
+  const hasQuickJump = Boolean(spkMonitorQuickJump);
 
   return (
     <div className="space-y-5">
@@ -46,7 +55,19 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
           </svg>
           <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
+              {hasQuickJump ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
+                  {unitBalanced && (
+                    <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold leading-none text-alora-success-on-dark">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      <span>Alur Unit Seimbang</span>
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
+              )}
               <h1 className="font-display mt-1 text-xl font-bold tracking-[-0.02em] text-alora-linen sm:text-2xl">
                 {model.heroTitle}
               </h1>
@@ -54,12 +75,36 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                 {model.heroSubtitle}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
-              {unitBalanced && (
+            <div
+              className={
+                hasQuickJump
+                  ? 'flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
+                  : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
+              }
+            >
+              {!hasQuickJump && unitBalanced && (
                 <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-alora-success-on-dark">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Alur Unit Seimbang</span>
                 </span>
+              )}
+              {spkMonitorQuickJump && (
+                <button
+                  type="button"
+                  data-testid="jump-warehouse-spk-monitor"
+                  aria-controls={spkMonitorQuickJump.targetId}
+                  onClick={spkMonitorQuickJump.onJump}
+                  className="alora-glass-dark alora-glass-dark-interactive inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-alora-linen sm:w-auto sm:justify-center"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ClipboardList className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+                    <span>Lihat Monitor SPK</span>
+                    <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums text-alora-gold-light">
+                      {spkMonitorQuickJump.spkCount} SPK
+                    </span>
+                  </span>
+                  <ArrowDown className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+                </button>
               )}
               {model.heroPrimaryAction && (
                 <button
@@ -70,10 +115,12 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                       model.heroPrimaryAction!.targetIntent,
                     )
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alora-gold/60 bg-alora-gold px-4 py-2 text-xs font-bold text-alora-navy-dark transition-colors hover:bg-alora-gold-light"
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-alora-gold/60 bg-alora-gold px-4 py-2 text-xs font-bold text-alora-navy-dark transition-colors hover:bg-alora-gold-light ${
+                    hasQuickJump ? 'w-full justify-between sm:w-auto sm:justify-center' : ''
+                  }`}
                 >
                   <span>{model.heroPrimaryAction.label}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
               )}
             </div>
@@ -89,6 +136,19 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
               <h2 className="alora-type-subheading mt-0.5">{model.sectionHeading}</h2>
               <p className="alora-type-caption mt-0.5">{model.sectionSubheading}</p>
             </div>
+            {!showHeroBanner && spkMonitorQuickJump && (
+              <button
+                type="button"
+                data-testid="jump-warehouse-spk-monitor"
+                aria-controls={spkMonitorQuickJump.targetId}
+                onClick={spkMonitorQuickJump.onJump}
+                className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy shadow-2xs transition-colors hover:border-alora-navy hover:bg-alora-linen"
+              >
+                <ClipboardList className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
+                <span>Lihat Monitor SPK ({spkMonitorQuickJump.spkCount} SPK)</span>
+                <ArrowDown className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
+              </button>
+            )}
           </div>
 
           <div className={`alora-stagger grid grid-cols-1 gap-3.5 ${gridColsClass} lg:gap-4`}>

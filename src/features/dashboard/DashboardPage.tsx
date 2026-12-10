@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { AlertTriangle, Boxes, ClipboardCheck, Layers, RotateCcw, Scissors } from 'lucide-react';
 import { MetricCard } from '../../components/shared';
 import { buildOperationalInsights } from '../../domain/operationalInsights';
@@ -8,6 +8,10 @@ import {
   filterMinStockAlertsForViewer,
 } from '../../domain/roleWorkspaceBlueprint';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
+import {
+  prefersReducedMotionNow,
+  waitForScrollCompletion,
+} from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import {
   canViewFinancials,
@@ -166,6 +170,20 @@ export const DashboardPage: React.FC = () => {
     [isWarehouseOperator, spks, spkMotifs, models, fabricMotifs, fabricRolls, fgBatches, fgUnits]
   );
 
+  const spkMonitorRef = useRef<HTMLElement | null>(null);
+  const handleJumpToSpkMonitor = useCallback(() => {
+    const el = spkMonitorRef.current;
+    if (!el) return;
+    const reducedMotion = prefersReducedMotionNow();
+    const scrollResult = el.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    void waitForScrollCompletion(window, scrollResult, reducedMotion).then(() => {
+      el.focus({ preventScroll: true });
+    });
+  }, []);
+
   const criticalMetricCount = canSeeMinStockPanel ? scopedAlerts.length : minStockAlerts.length;
   const criticalMetricJump = canSeeMinStockPanel
     ? () => {
@@ -227,6 +245,15 @@ export const DashboardPage: React.FC = () => {
         model={roleHome}
         showHeroBanner={!showFinancials}
         unitBalanced={stats.unitBalanced}
+        spkMonitorQuickJump={
+          isWarehouseOperator
+            ? {
+                spkCount: warehouseSpkRows.length,
+                targetId: 'warehouse-spk-monitor',
+                onJump: handleJumpToSpkMonitor,
+              }
+            : undefined
+        }
         onNavigateTab={navigateToTab}
       />
 
@@ -235,6 +262,7 @@ export const DashboardPage: React.FC = () => {
           rows={warehouseSpkRows}
           spkMotifs={spkMotifs}
           fabricMotifs={fabricMotifs}
+          sectionRef={spkMonitorRef}
           onNavigateTab={navigateToTab}
         />
       )}

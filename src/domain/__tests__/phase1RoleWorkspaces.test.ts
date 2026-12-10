@@ -217,6 +217,7 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     // Admin Produksi STILL sees 0% HPP/Valuation on Dashboard & ModelCatalogPanel
     const prodDashHtml = renderAsRole(kaya, 'kaya', 'admin_produksi', React.createElement(DashboardPage));
     expect(prodDashHtml).toContain('Antrean 4 Tahap Produksi Hari Ini');
+    expect(prodDashHtml).not.toContain('jump-warehouse-spk-monitor');
     expect(prodDashHtml).not.toContain('Rp 77.145.819');
     expect(prodDashHtml).not.toContain('Valuasi');
 
@@ -244,10 +245,16 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     expect(ownerDash).toContain('data-role-card="exec-zero-drift"');
     expect(ownerDash).toContain('Selisih Rp 0');
     expect(ownerDash).not.toContain('warehouse-spk-monitor');
+    expect(ownerDash).not.toContain('jump-warehouse-spk-monitor');
 
-    // Admin Gudang gets 4-step worklist + Monitor Kebutuhan Kain & Barang Jadi per SPK (0% Rp)
+    // Admin Gudang gets 4-step worklist + above-the-fold quick-jump + Monitor SPK (0% Rp)
     const gudangDash = renderAsRole(kaya, 'kaya', 'admin_gudang', React.createElement(DashboardPage));
     expect(gudangDash).toContain('Alur Kerja Harian Admin Gudang');
+    expect(gudangDash).toContain('data-testid="jump-warehouse-spk-monitor"');
+    expect(gudangDash).toContain('aria-controls="warehouse-spk-monitor"');
+    expect(gudangDash).toContain('Lihat Monitor SPK');
+    expect(gudangDash).toContain('id="warehouse-spk-monitor"');
+    expect(gudangDash).toContain('scroll-mt-36');
     expect(gudangDash).toContain('data-testid="warehouse-spk-monitor"');
     expect(gudangDash).toContain('Monitor Kebutuhan Kain &amp; Barang Jadi per SPK');
     expect(gudangDash).toContain('Distribusi Kain SPK');
@@ -267,18 +274,21 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     });
     expect(spkMonitorRows.length).toBeGreaterThan(0);
 
-    // Admin Finance, Koordinator, Admin Inventory role-native homes
+    // Admin Finance, Koordinator, Admin Inventory role-native homes (no Gudang SPK quick-jump)
     const finDash = renderAsRole(kaya, 'kaya', 'admin_finance', React.createElement(DashboardPage));
     expect(finDash).toContain('Tugas Prioritas Admin Finance');
     expect(finDash).toContain('data-role-card="fin-zero-drift"');
+    expect(finDash).not.toContain('jump-warehouse-spk-monitor');
 
     const koordDash = renderAsRole(kaya, 'kaya', 'koordinator_produksi', React.createElement(DashboardPage));
     expect(koordDash).toContain('Pusat Perencanaan SPK &amp; Pantauan Fisik Produksi');
     expect(koordDash).toContain('Terbitkan SPK Baru');
+    expect(koordDash).not.toContain('jump-warehouse-spk-monitor');
 
     const invDash = renderAsRole(kaya, 'kaya', 'admin_inventory', React.createElement(DashboardPage));
     expect(invDash).toContain('Kendali Stok Aksesoris, Kemasan &amp; Sparepart Mesin');
     expect(invDash).not.toContain('Kain (');
+    expect(invDash).not.toContain('jump-warehouse-spk-monitor');
   }, 15_000);
 
   it('4. enforces Capability = Presence (zero dead controls) across TopNavHeader, GudangKainPage, FabricScanSpkTab & MinStockAlertPanel', () => {
