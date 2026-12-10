@@ -6,6 +6,8 @@ import { useAloraStore } from '../../store/useAloraStore';
 import { FgOutboundFormCard } from './FgOutboundFormCard';
 import { FgOutboundHistoryTable } from './FgOutboundHistoryTable';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
+import { normalizeQrPayload } from '../../utils/formatters';
+import { buildKnownQrCatalogSet, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
 interface FgOutboundTabProps {
   canWrite: boolean;
@@ -19,15 +21,8 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   onNotify,
 }) => {
   const {
-    models,
-    fabricMotifs,
-    spks,
-    spkMotifs,
-    fgBatches,
-    fgUnits,
-    outboundLogs,
-    recordFgOutbound,
-    afterServerConfirm,
+    models, fabricMotifs, fabricRolls, spks, spkMotifs,
+    fgBatches, fgUnits, inventoryItems, outboundLogs, recordFgOutbound, afterServerConfirm,
   } = useAloraStore();
 
   const readyBatches = useMemo(
@@ -109,22 +104,33 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
     return extra ? `${channel} — ${extra}` : channel;
   }, [channel, channelNote]);
 
+  const knownCatalogQrs = useMemo(
+    () => buildKnownQrCatalogSet({ fabricRolls, fgBatches, fgUnits, inventoryItems }),
+    [fabricRolls, fgBatches, fgUnits, inventoryItems],
+  );
+
   const validateOutboundUnit = (qrCode: string): StagedScanValidation => {
     if (!selectedBatch) {
-      return { valid: false, errorMessage: 'Pilih batch terlebih dahulu.' };
+      return { valid: false, failureKind: 'error', errorMessage: 'Pilih batch terlebih dahulu.' };
     }
+    const clean = normalizeQrPayload(qrCode);
     const unit = fgUnits.find(
-      (u) => u.batchId === selectedBatch.id && u.unitQr === qrCode
+      (u) => u.batchId === selectedBatch.id && normalizeQrPayload(u.unitQr) === clean
     );
     if (!unit) {
+      const isSwapped =
+        fgUnits.some((u) => normalizeQrPayload(u.unitQr) === clean) ||
+        isKnownCatalogQr(clean, knownCatalogQrs);
       return {
         valid: false,
+        failureKind: isSwapped ? 'wrong_item' : 'invalid_qr',
         errorMessage: `QR ${qrCode} tidak terdaftar pada batch ${selectedBatch.batchQr}.`,
       };
     }
     if (unit.status !== 'in_stock') {
       return {
         valid: false,
+        failureKind: 'wrong_item',
         errorMessage: `QR ${qrCode} sudah terkirim atau belum scan masuk.`,
       };
     }
@@ -235,6 +241,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         title={`Scan Pengiriman Polybag — ${selectedBatch?.batchQr ?? ''}`}
         subtitle={`Tujuan: ${fullDestination}`}
         mode="staged_batch"
+        successTone="scan_out_outbound"
         validateCode={validateOutboundUnit}
         selectableItems={selectableOutboundUnits}
         initialStagedCodes={stagedUnitQrs}

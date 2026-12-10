@@ -9,6 +9,7 @@ import {
   type AloraSelectOption,
 } from '../../components/shared';
 import type { FinishedGoodsUnit } from '../../types';
+import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 
 export const FG_OUTBOUND_UNIT_PAGE_STEP = 60;
 
@@ -88,6 +89,10 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
   );
 
   const handleToggle = (unitQr: string) => {
+    if (!selectedSet.has(unitQr)) {
+      primeScanAudio();
+      playScanTone('scan_out_outbound');
+    }
     const next = toggleSelectedUnitQr(activeSelectedQrs, unitQr);
     if (onChangeSelectedUnitQrs) onChangeSelectedUnitQrs(next);
     else setLocalSelectedQrs(next);

@@ -4,6 +4,7 @@ import { AloraSelect, ScannerModal, StatusBadge } from '../../components/shared'
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
+import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 import {
   buildScanInSelectableItems,
   buildScanOutSelectableItems,
@@ -36,15 +37,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   focusScanOutSeq,
 }) => {
   const {
-    fabricMotifs,
-    fabricRolls,
-    suratJalanReturs,
-    models,
-    spks,
-    spkMotifs,
-    scanInFabricRolls,
-    scanOutRollsToSpk,
-    afterServerConfirm,
+    fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
+    suratJalanReturs, models, spks, spkMotifs,
+    scanInFabricRolls, scanOutRollsToSpk, afterServerConfirm,
   } = useAloraStore();
 
   const activeSpks = useMemo(
@@ -136,18 +131,17 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     [fabricRolls, allowedSpkMotifIds, motifMap],
   );
 
+  const knownCatalogQrs = useMemo(
+    () => buildKnownQrCatalogSet({ fabricRolls, fgBatches, fgUnits, inventoryItems }),
+    [fabricRolls, fgBatches, fgUnits, inventoryItems],
+  );
+
   const validateScanIn = (qrCode: string) =>
-    validateFabricScanInRoll({ qrCode, entryType, rollByQr, motifMap, spks, suratJalanReturs });
+    validateFabricScanInRoll({ qrCode, entryType, rollByQr, motifMap, spks, suratJalanReturs, knownCatalogQrs });
 
   const validateScanOut = (qrCode: string) =>
     validateFabricScanOutRoll({
-      qrCode,
-      selectedSpk,
-      allowedSpkMotifIds,
-      rollByQr,
-      motifMap,
-      spks,
-      suratJalanReturs,
+      qrCode, selectedSpk, allowedSpkMotifIds, rollByQr, motifMap, spks, suratJalanReturs, knownCatalogQrs,
     });
 
   const handleCommitScanIn = (qrCodes: string[]) => {
@@ -342,6 +336,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             }
             subtitle={`Lokasi terima: ${receivingLocation || (entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain')} • Rak tujuan: ${rackTarget || 'Sesuai data awal'}`}
             mode="staged_batch"
+            successTone="scan_in"
             selectableItems={scanInSelectableItems}
             selectableEmptyText={
               entryType === 'return_from_gelar'
@@ -358,6 +353,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             title={`Scan Roll Kain ke ${selectedSpk?.spkCode ?? 'SPK'}`}
             subtitle="Scan label QR roll di rak atau roll utuh di Ruang Produksi sesuai motif SPK"
             mode="staged_batch"
+            successTone="scan_out_gelar"
             selectableItems={scanOutSelectableItems}
             selectableEmptyText="Tidak ada roll tersedia di rak atau ruang produksi untuk motif SPK ini."
             validateCode={validateScanOut}

@@ -6,6 +6,7 @@ import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
+import { buildKnownQrCatalogSet, validateGelarRollScan } from '../../utils/scanSoundClassifier';
 import { padRollNum } from '../gudang-kain/fabricUiHelpers';
 import {
   GelarBatchRollCard, OFFICIAL_RETURN_RULES, buildGelarInspectionItems,
@@ -76,23 +77,26 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
     setEntries((prev) => (prev.some((e) => e.rollId === roll.id) ? prev : [...prev, createGelarDraftEntry(roll, defaultDisp)]));
   };
 
+  const knownCatalogQrs = useMemo(
+    () => buildKnownQrCatalogSet({ fabricRolls, fgBatches: store?.fgBatches, fgUnits: store?.fgUnits, inventoryItems: store?.inventoryItems }),
+    [fabricRolls, store?.fgBatches, store?.fgUnits, store?.inventoryItems],
+  );
+
   const ingestQrCode = (raw: string) => {
     const clean = normalizeQrPayload(raw);
     if (!clean) return;
-    const found = eligibleRolls.find((r) => normalizeQrPayload(r.qrCode) === clean);
-    if (!found) {
-      playScanTone('error');
-      setLocalError(`QR ${clean} tidak ada di antrean roll utuh meja gelar ${activeSpk?.spkCode ?? ''}.`);
+    const check = validateGelarRollScan({
+      rawCode: clean, activeSpkCode: activeSpk?.spkCode, eligibleRolls,
+      allFabricRolls: fabricRolls, selectedIds, motifMap, spks, knownCatalogQrs,
+    });
+    if (!check.valid || !check.roll) {
+      playScanTone(check.failureKind ?? 'invalid_qr');
+      setLocalError(check.errorMessage ?? `QR ${clean} tidak valid.`);
       return;
     }
-    if (selectedIds.has(found.id)) {
-      playScanTone('error');
-      setLocalError(`Roll ${found.qrCode} sudah masuk daftar hasil gelar.`);
-      return;
-    }
-    playScanTone('success');
+    playScanTone('scan_out_gelar');
     const hasDefect = entries.some((e) => e.disposition === 'defective_return_supplier');
-    addRollById(found, hasDefect ? 'return_to_rack' : 'defective_return_supplier');
+    addRollById(check.roll, hasDefect ? 'return_to_rack' : 'defective_return_supplier');
   };
 
   useHidScanner({ enabled: open && !cameraModalOpen && !confirmOpen, onScanCode: ingestQrCode });
@@ -126,6 +130,8 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
   const showAutoPrompt = counts.defective > 0 && unassignedRolls.length > 0;
 
   const handleMarkRemainingToRack = () => {
+    primeScanAudio();
+    if (unassignedRolls.length > 0) playScanTone('scan_out_gelar');
     setLocalError(null);
     setEntries((prev) => {
       const existing = new Set(prev.map((e) => e.rollId));
@@ -252,7 +258,8 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                           key={roll.id}
                           type="button"
                           onClick={() => {
-                            if (!selectedIds.has(roll.id)) playScanTone('success');
+                            primeScanAudio();
+                            if (!selectedIds.has(roll.id)) playScanTone('scan_out_gelar');
                             addRollById(roll, counts.defective > 0 ? 'return_to_rack' : 'defective_return_supplier');
                           }}
                           className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-2.5 py-2 text-left text-xs hover:border-alora-navy"
@@ -326,15 +333,16 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
         title={`Pindai Roll Meja Gelar — ${activeSpk.spkCode}`}
         subtitle="Pindai atau pilih roll utuh dari meja gelar untuk dimasukkan ke daftar hasil gelar"
         mode="staged_batch"
+        successTone="scan_out_gelar"
         selectableItems={selectableScannerItems}
         initialStagedCodes={stagedScannerQrs}
         selectableEmptyText="Tidak ada roll utuh tersisa pada SPK ini."
-        validateCode={(qr) => {
-          const found = eligibleRolls.find((r) => normalizeQrPayload(r.qrCode) === normalizeQrPayload(qr));
-          if (!found) return { valid: false, errorMessage: `QR ${qr} bukan roll utuh aktif pada ${activeSpk.spkCode}.` };
-          const motif = motifMap.get(found.motifId);
-          return { valid: true, label: `${motif?.motifName ?? found.motifId} (${found.yardInitial} yd)` };
-        }}
+        validateCode={(qr) =>
+          validateGelarRollScan({
+            rawCode: qr, activeSpkCode: activeSpk.spkCode, eligibleRolls,
+            allFabricRolls: fabricRolls, motifMap, spks, knownCatalogQrs,
+          })
+        }
         onCommitBatch={(codes) => {
           const nextQrSet = new Set(codes.map(normalizeQrPayload).filter(Boolean));
           setLocalError(null);

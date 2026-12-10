@@ -140,7 +140,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
         ],
       });
-      playScanTone('success');
+      playScanTone('scan_inspect');
       return;
     }
 
@@ -189,7 +189,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC', intent: prodIntent },
         ],
       });
-      playScanTone('success');
+      playScanTone('scan_inspect');
       return;
     }
 
@@ -210,11 +210,11 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           { tab: 'aksesoris_sparepart', label: 'Buka Aksesoris', intent: { subTab: 'daftar_barang' } },
         ],
       });
-      playScanTone('success');
+      playScanTone('scan_inspect');
       return;
     }
 
-    playScanTone('error');
+    playScanTone('invalid_qr');
     setScannedResult(null);
     setNotFoundCode(clean);
   };

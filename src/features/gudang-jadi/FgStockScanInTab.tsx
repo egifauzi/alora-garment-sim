@@ -21,6 +21,7 @@ import {
   filterFgBatches,
   validateFgScanInCode,
 } from './fgUiHelpers';
+import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 
 interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
@@ -44,14 +45,8 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   onPrintUnits,
 }) => {
   const {
-    models,
-    fabricMotifs,
-    spks,
-    spkMotifs,
-    fgBatches,
-    fgUnits,
-    scanInFgBatchOrUnits,
-    afterServerConfirm,
+    models, fabricMotifs, fabricRolls, spks, spkMotifs,
+    fgBatches, fgUnits, inventoryItems, scanInFgBatchOrUnits, afterServerConfirm,
   } = useAloraStore();
 
   const [search, setSearch] = useState('');
@@ -147,8 +142,13 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const inspectSpkMotif = inspectBatch ? spkMotifMap.get(inspectBatch.spkMotifId) : undefined;
   const inspectMotif = inspectSpkMotif ? motifMap.get(inspectSpkMotif.motifId) : undefined;
 
+  const knownCatalogQrs = useMemo(
+    () => buildKnownQrCatalogSet({ fabricRolls, fgBatches, fgUnits, inventoryItems }),
+    [fabricRolls, fgBatches, fgUnits, inventoryItems],
+  );
+
   const validateScanInCode = (qrCode: string): StagedScanValidation =>
-    validateFgScanInCode(scanTargetBatch, fgUnits, qrCode);
+    validateFgScanInCode(scanTargetBatch, fgUnits, qrCode, knownCatalogQrs);
 
   const selectableScanInItems = useMemo<ScannerSelectableItem[]>(() => {
     if (!scanTargetBatch) return [];
@@ -350,6 +350,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
               : `Scan label QR polybag satuan ke Rak ${rackInput}`
           }
           mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
+          successTone="scan_in"
           validateCode={validateScanInCode}
           selectableItems={selectableScanInItems}
           onCommitBatch={handleCommitScanIn}

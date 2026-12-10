@@ -1,6 +1,9 @@
 import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Camera, Check, QrCode, X } from 'lucide-react';
-import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidScanner';
+import {
+  playScanTone, primeScanAudio, useHidScanner,
+  type ScanFailureEvent, type ScanSuccessEvent,
+} from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { ScannerSelectableList, type ScannerSelectableItem } from './ScannerSelectableList';
 import {
@@ -17,6 +20,7 @@ export interface StagedScanValidation {
   valid: boolean;
   label?: string;
   errorMessage?: string;
+  failureKind?: ScanFailureEvent;
 }
 
 export interface ScannerModalProps {
@@ -24,6 +28,7 @@ export interface ScannerModalProps {
   title: string;
   subtitle?: string;
   mode?: 'staged_batch' | 'single';
+  successTone?: ScanSuccessEvent;
   deferSingleSuccessTone?: boolean;
   expectedCount?: number;
   selectedLabel?: string;
@@ -41,7 +46,7 @@ interface StagedEntry {
 }
 
 export const ScannerModal: React.FC<ScannerModalProps> = ({
-  open, title, subtitle, mode = 'staged_batch', deferSingleSuccessTone = false,
+  open, title, subtitle, mode = 'staged_batch', successTone = 'scan_in', deferSingleSuccessTone = false,
   expectedCount, selectedLabel = 'Roll Terpilih', validateCode, selectableItems,
   selectableEmptyText, initialStagedCodes, onCommitBatch, onClose,
 }) => {
@@ -114,7 +119,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     const code = gate.normalizedCode;
 
     if (stagedRef.current.some((s) => s.qrCode === code)) {
-      playScanTone('error');
+      playScanTone('duplicate');
       setFeedback({ ok: false, text: `${code} sudah ada di daftar terpilih.` });
       return;
     }
@@ -128,11 +133,11 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     if (validateCode) {
       const check = validateCode(code);
       if (!check.valid) {
-        playScanTone('error');
+        playScanTone(check.failureKind ?? 'invalid_qr');
         setFeedback({ ok: false, text: check.errorMessage || `QR ${code} tidak valid.` });
         return;
       }
-      if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone('success');
+      if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone(successTone);
       if (mode === 'single') {
         onCommitBatch([code]);
         return;
@@ -142,7 +147,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       return;
     }
 
-    if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone('success');
+    if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone(successTone);
     if (mode === 'single') {
       onCommitBatch([code]);
       return;
@@ -247,7 +252,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             >
               <LazyQrCamera
                 onDetected={(raw) => handleIngestCode(raw, 'camera')}
-                onCameraError={(msg) => setFeedback({ ok: false, text: msg })}
+                onCameraError={(msg) => { playScanTone('error'); setFeedback({ ok: false, text: msg }); }}
               />
             </Suspense>
           ) : null}

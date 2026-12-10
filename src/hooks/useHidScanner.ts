@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { normalizeQrPayload } from '../utils/formatters';
-export { playScanTone, primeScanAudio, type ScanToneKind } from '../utils/scanAudio';
+export {
+  SCAN_TONE_PROFILES,
+  isPositiveScanEvent,
+  playScanTone,
+  primeScanAudio,
+  type ScanFailureEvent,
+  type ScanSoundEvent,
+  type ScanSuccessEvent,
+  type ScanToneKind,
+} from '../utils/scanAudio';
 
 export interface UseHidScannerOptions {
   enabled: boolean;

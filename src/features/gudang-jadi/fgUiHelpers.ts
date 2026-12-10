@@ -17,6 +17,8 @@ import type {
   ProductionSpk,
   SpkMotifItem,
 } from '../../types';
+import { normalizeQrPayload } from '../../utils/formatters';
+import { isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
 export const FG_LIST_PAGE_STEP = 25;
 
@@ -86,14 +88,20 @@ export function validateFgScanInCode(
   scanTargetBatch: FinishedGoodsBatch | null,
   fgUnits: readonly FinishedGoodsUnit[],
   qrCode: string,
+  knownCatalogQrs?: ReadonlySet<string>,
 ): StagedScanValidation {
   if (!scanTargetBatch) {
-    return { valid: false, errorMessage: 'Batch tujuan belum dipilih.' };
+    return { valid: false, failureKind: 'error', errorMessage: 'Batch tujuan belum dipilih.' };
   }
+  const clean = normalizeQrPayload(qrCode);
   if (scanTargetBatch.trackingMode === 'batch') {
-    if (qrCode !== scanTargetBatch.batchQr) {
+    if (clean !== normalizeQrPayload(scanTargetBatch.batchQr)) {
+      const isSwapped =
+        fgUnits.some((u) => normalizeQrPayload(u.unitQr) === clean) ||
+        isKnownCatalogQr(clean, knownCatalogQrs);
       return {
         valid: false,
+        failureKind: isSwapped ? 'wrong_item' : 'invalid_qr',
         errorMessage: `Kode QR tidak cocok dengan Batch (${scanTargetBatch.batchQr}).`,
       };
     }
@@ -104,17 +112,22 @@ export function validateFgScanInCode(
   }
 
   const unit = fgUnits.find(
-    (u) => u.batchId === scanTargetBatch.id && u.unitQr === qrCode,
+    (u) => u.batchId === scanTargetBatch.id && normalizeQrPayload(u.unitQr) === clean,
   );
   if (!unit) {
+    const isSwapped =
+      fgUnits.some((u) => normalizeQrPayload(u.unitQr) === clean) ||
+      isKnownCatalogQr(clean, knownCatalogQrs);
     return {
       valid: false,
+      failureKind: isSwapped ? 'wrong_item' : 'invalid_qr',
       errorMessage: `QR polybag ${qrCode} bukan milik batch ${scanTargetBatch.batchQr}.`,
     };
   }
   if (unit.status !== 'pending_scan_in') {
     return {
       valid: false,
+      failureKind: 'wrong_item',
       errorMessage: `Polybag ${qrCode} sudah di-scan sebelumnya.`,
     };
   }

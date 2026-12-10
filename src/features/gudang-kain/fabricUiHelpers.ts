@@ -18,6 +18,7 @@ import type {
   SuratJalanRetur,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
+import { classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
 export const GUDANG_LIST_PAGE_STEP = 25;
 
@@ -339,48 +340,49 @@ export function buildScanOutSelectableItems(
 }
 
 export function validateFabricScanInRoll(params: {
-  qrCode: string;
-  entryType: 'supplier_receipt' | 'return_from_gelar';
-  rollByQr: ReadonlyMap<string, FabricRoll>;
-  motifMap: ReadonlyMap<string, FabricMotif>;
-  spks: ProductionSpk[];
-  suratJalanReturs: SuratJalanRetur[];
+  qrCode: string; entryType: 'supplier_receipt' | 'return_from_gelar';
+  rollByQr: ReadonlyMap<string, FabricRoll>; motifMap: ReadonlyMap<string, FabricMotif>;
+  spks: ProductionSpk[]; suratJalanReturs: SuratJalanRetur[]; knownCatalogQrs?: ReadonlySet<string>;
 }): StagedScanValidation {
   const roll = params.rollByQr.get(params.qrCode);
-  if (!roll) return { valid: false, errorMessage: `Kode QR ${params.qrCode} tidak terdaftar.` };
+  if (!roll) {
+    const knownElsewhere = isKnownCatalogQr(params.qrCode, params.knownCatalogQrs);
+    return {
+      valid: false,
+      failureKind: classifyUnmatchedQrFailure(params.qrCode, params.knownCatalogQrs),
+      errorMessage: knownElsewhere ? `Kode QR ${params.qrCode} bukan Roll Kain Mentah.` : `Kode QR ${params.qrCode} tidak terdaftar.`,
+    };
+  }
   const expected = params.entryType === 'return_from_gelar' ? 'menunggu_kembali_rak' : 'pending_scan_in';
   if (roll.status !== expected) {
-    return { valid: false, errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
+    return { valid: false, failureKind: 'wrong_item', errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
   }
   const motif = params.motifMap.get(roll.motifId);
   return { valid: true, label: `${motif?.motifCode ?? roll.motifId} ${padRollNum(roll.rollNumber)} (${roll.yardInitial} Yd)` };
 }
 
 export function validateFabricScanOutRoll(params: {
-  qrCode: string;
-  selectedSpk: ProductionSpk | null;
-  allowedSpkMotifIds: ReadonlySet<string>;
-  rollByQr: ReadonlyMap<string, FabricRoll>;
-  motifMap: ReadonlyMap<string, FabricMotif>;
-  spks: ProductionSpk[];
-  suratJalanReturs: SuratJalanRetur[];
+  qrCode: string; selectedSpk: ProductionSpk | null; allowedSpkMotifIds: ReadonlySet<string>;
+  rollByQr: ReadonlyMap<string, FabricRoll>; motifMap: ReadonlyMap<string, FabricMotif>;
+  spks: ProductionSpk[]; suratJalanReturs: SuratJalanRetur[]; knownCatalogQrs?: ReadonlySet<string>;
 }): StagedScanValidation {
-  if (!params.selectedSpk) return { valid: false, errorMessage: 'Pilih SPK tujuan terlebih dahulu.' };
+  if (!params.selectedSpk) return { valid: false, failureKind: 'error', errorMessage: 'Pilih SPK tujuan terlebih dahulu.' };
   const roll = params.rollByQr.get(params.qrCode);
-  if (!roll) return { valid: false, errorMessage: `Kode QR ${params.qrCode} tidak ditemukan.` };
-  const canIssue =
-    roll.status === 'in_stock' ||
-    roll.status === 'menunggu_kembali_rak' ||
-    roll.status === 'ditahan_meja_gelar';
+  if (!roll) {
+    const knownElsewhere = isKnownCatalogQr(params.qrCode, params.knownCatalogQrs);
+    return {
+      valid: false,
+      failureKind: classifyUnmatchedQrFailure(params.qrCode, params.knownCatalogQrs),
+      errorMessage: knownElsewhere ? `Kode QR ${params.qrCode} bukan Roll Kain Mentah.` : `Kode QR ${params.qrCode} tidak ditemukan.`,
+    };
+  }
+  const canIssue = roll.status === 'in_stock' || roll.status === 'menunggu_kembali_rak' || roll.status === 'ditahan_meja_gelar';
   if (!canIssue) {
-    return { valid: false, errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
+    return { valid: false, failureKind: 'wrong_item', errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
   }
   if (!params.allowedSpkMotifIds.has(roll.motifId)) {
     const motif = params.motifMap.get(roll.motifId);
-    return {
-      valid: false,
-      errorMessage: `Motif ${motif?.motifName ?? roll.motifId} tidak termasuk dalam ${params.selectedSpk.spkCode}.`,
-    };
+    return { valid: false, failureKind: 'wrong_item', errorMessage: `Motif ${motif?.motifName ?? roll.motifId} tidak termasuk dalam ${params.selectedSpk.spkCode}.` };
   }
   const motif = params.motifMap.get(roll.motifId);
   const floorTag = roll.status !== 'in_stock' ? ' • Di Ruang Produksi' : '';

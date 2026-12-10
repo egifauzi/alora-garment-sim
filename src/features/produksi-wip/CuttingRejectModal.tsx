@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertOctagon, QrCode, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
+import { buildKnownQrCatalogSet, classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 import { ConfirmDialog, EntityThumbnail, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -57,12 +58,34 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
     }
   }, [selectedRoll]);
 
+  const knownCatalogQrs = useMemo(
+    () =>
+      buildKnownQrCatalogSet({
+        fabricRolls,
+        fgBatches: store?.fgBatches,
+        fgUnits: store?.fgUnits,
+        inventoryItems: store?.inventoryItems,
+      }),
+    [fabricRolls, store?.fgBatches, store?.fgUnits, store?.inventoryItems],
+  );
+
   const validateCuttingRollQr = (qrRaw: string) => {
     const qr = normalizeQrPayload(qrRaw);
-    const roll = fabricRolls.find((r) => r.qrCode === qr);
-    if (!roll) return { valid: false, errorMessage: `QR Roll ${qr} tidak terdaftar.` };
+    const roll = fabricRolls.find((r) => normalizeQrPayload(r.qrCode) === qr);
+    if (!roll) {
+      const swapped = isKnownCatalogQr(qr, knownCatalogQrs);
+      return {
+        valid: false,
+        failureKind: classifyUnmatchedQrFailure(qr, knownCatalogQrs),
+        errorMessage: swapped ? `Kode QR ${qr} bukan Roll Kain Mentah.` : `QR Roll ${qr} tidak terdaftar.`,
+      };
+    }
     if (roll.status !== 'issued_to_cutting' && roll.status !== 'consumed_in_spk') {
-      return { valid: false, errorMessage: describeFabricRollState(roll, spks, []) };
+      return {
+        valid: false,
+        failureKind: 'wrong_item' as const,
+        errorMessage: describeFabricRollState(roll, spks, []),
+      };
     }
     const mtf = fabricMotifs.find((m) => m.id === roll.motifId);
     return { valid: true, label: `${mtf?.motifName ?? roll.motifId} (${roll.yardInitial} yd)` };
@@ -143,6 +166,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
         title="Scan Kain Reject / Cacat Pabrik"
         subtitle="Khusus roll cacat di Meja Gelar (Kain Oke tidak perlu scan ulang)"
         mode="single"
+        successTone="scan_quarantine"
         validateCode={validateCuttingRollQr}
         selectableItems={selectableCuttingRolls}
         onCommitBatch={handleScannedSingle}
