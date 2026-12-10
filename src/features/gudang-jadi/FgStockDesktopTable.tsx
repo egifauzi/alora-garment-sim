@@ -76,9 +76,9 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
             <th className="py-3 px-4">Status</th>
             <th className="py-3 px-4 text-right">
               {canWrite
-                ? 'Label QR & Scan Masuk'
+                ? 'Cetak QR & Scan Masuk'
                 : canPrintQr
-                  ? 'Label QR & Rincian'
+                  ? 'Cetak QR & Rincian'
                   : 'Rincian Unit'}
             </th>
           </tr>
@@ -199,9 +199,9 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onPrintBatch(batch)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                           >
-                            <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                            <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                             <span>Cetak QR</span>
                           </button>
                         ) : !(canWrite && needsScanIn) ? (
@@ -213,10 +213,10 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                             <button
                               type="button"
                               onClick={() => onPrintUnits(batch, batchUnits)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                              className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                             >
-                              <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                              <span>QR ({batchUnits.length})</span>
+                              <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
+                              <span>Cetak QR ({batchUnits.length})</span>
                             </button>
                           ) : null}
                           <button

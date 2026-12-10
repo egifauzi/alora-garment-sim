@@ -259,6 +259,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
                     value={selectedQuickItem?.id ?? ''}
                     onChange={(e) => setQuickItemId(e.target.value)}
                     options={quickItemOptions}
+                    searchable
+                    searchPlaceholder="Cari SKU, nama aksesoris, atau part..."
                     showSelectedThumbnail
                     className="min-w-0 flex-1 font-semibold"
                   />

@@ -17,6 +17,7 @@ import type {
   SupplierSettlementType,
   SuratJalanRetur,
 } from '../../types';
+import { buildRichSpkSelectOption } from '../../domain/richSelectOptions';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
@@ -252,28 +253,22 @@ export function buildScanOutSpkOptions(
   modelMap: ReadonlyMap<string, MasterModel>,
   spkMotifs: readonly SpkMotifItem[],
   motifMap: ReadonlyMap<string, FabricMotif>,
+  fabricRolls?: readonly FabricRoll[],
 ): AloraSelectOption[] {
   if (activeSpks.length === 0) {
     return [{ value: '', label: '— Belum ada data tersedia —' }];
   }
   return [
     { value: '', label: '-- Pilih SPK --' },
-    ...activeSpks.map((spk) => {
-      const mdl = modelMap.get(spk.modelId);
-      const firstSm =
-        spkMotifs.find((sm) => sm.spkId === spk.id && motifMap.get(sm.motifId)?.photoUrl) ??
-        spkMotifs.find((sm) => sm.spkId === spk.id);
-      const firstMotif = firstSm ? motifMap.get(firstSm.motifId) : undefined;
-      return {
-        value: spk.id,
-        label: `${spk.spkCode} — ${mdl?.modelName ?? spk.modelId}`,
-        thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
-        thumbnailAlt: mdl?.modelName ?? firstMotif?.motifName ?? spk.spkCode,
-        thumbnailColorHint: mdl?.category || firstMotif?.colorVariant,
-        thumbnailInitials: mdl?.modelCode ?? firstMotif?.motifCode ?? spk.spkCode,
-        showThumbnail: true,
-      };
-    }),
+    ...activeSpks.map((spk) =>
+      buildRichSpkSelectOption({
+        spk,
+        model: modelMap.get(spk.modelId),
+        spkMotifs,
+        motifMap,
+        fabricRolls,
+      }),
+    ),
   ];
 }
 

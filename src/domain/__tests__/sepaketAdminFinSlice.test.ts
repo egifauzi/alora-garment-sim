@@ -205,7 +205,7 @@ describe('Sepaket Wave 2 Slice — Admin/Owner Guards, Aksesoris, SPK, Finance &
     expect(spkHtml.indexOf('type="search"')).toBeGreaterThan(-1);
     expect(spkHtml.indexOf('type="search"')).toBeLessThan(spkHtml.indexOf('max-h-[65vh]'));
     expect(spkHtml).toContain('Menampilkan 25 dari 28 SPK');
-    expect(spkHtml).toContain('Muat lebih banyak (+25)');
+    expect(spkHtml).toContain('Muat lebih banyak (+3)');
 
     const spkFilteredHtml = renderToStaticMarkup(
       React.createElement(SpkMonitoringTable, {

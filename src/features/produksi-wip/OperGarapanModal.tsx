@@ -148,6 +148,8 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
               aria-label="Penjahit atau CMT Tujuan"
               value={targetWorkerId}
               onChange={(e) => setTargetWorkerId(e.target.value)}
+              searchable
+              searchPlaceholder="Cari penjahit tujuan..."
               className="min-w-0 w-full font-semibold"
             >
               {tailors.length === 0 ? (

@@ -5,7 +5,9 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  OverflowMarqueePlaceholder,
   StatusBadge,
+  usePlaceholderOverflow,
 } from '../../components/shared';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import type {
@@ -61,6 +63,9 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
   totalCount,
 }) => {
   const searchInputId = useId();
+  const [searchFocused, setSearchFocused] = useState(false);
+  const FG_SEARCH_PLACEHOLDER = 'Cari Batch QR, SPK, model...';
+  const searchMarquee = usePlaceholderOverflow(FG_SEARCH_PLACEHOLDER, search, searchFocused);
   const countLabel =
     totalCount !== undefined
       ? shownCount !== undefined && (search.trim().length > 0 || shownCount !== totalCount)
@@ -85,11 +90,19 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
             ref={searchInputRef}
             type="search"
             value={search}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onChange={(e) => onChangeSearch(e.target.value)}
-            placeholder="Cari Batch QR, SPK, model..."
+            placeholder={FG_SEARCH_PLACEHOLDER}
             aria-label="Cari batch QR, SPK, atau model"
             autoComplete="off"
-            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none lg:w-60 [&::-webkit-search-cancel-button]:hidden"
+            className={`min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none lg:w-60 [&::-webkit-search-cancel-button]:hidden ${searchMarquee.inputMarqueeClass}`.trim()}
+          />
+          <OverflowMarqueePlaceholder
+            text={FG_SEARCH_PLACEHOLDER}
+            state={searchMarquee}
+            leftInsetClass="left-9"
+            rightInsetClass="right-8"
           />
           {search.length > 0 ? (
             <button

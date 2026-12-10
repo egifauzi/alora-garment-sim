@@ -118,7 +118,7 @@ describe('Sepaket Wave 2 Slice 1 — Gudang Kain & Gudang Jadi (B1, B2, B3, A1, 
     expect(html).toContain('md:max-h-80');
     expect(html.match(/ALR-PEND-[0-9]{3}/g) ?? []).toHaveLength(25);
     expect(html).toContain('Menampilkan 25 dari 32 Roll');
-    expect(html).toContain('Muat lebih banyak (+25)');
+    expect(html).toContain('Muat lebih banyak (+7)');
     expect(html.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
   });
 
@@ -145,15 +145,15 @@ describe('Sepaket Wave 2 Slice 1 — Gudang Kain & Gudang Jadi (B1, B2, B3, A1, 
     expect(gudangHtml).toContain('max-h-[65vh]');
     expect(gudangHtml).toContain('sticky top-0 z-10 bg-alora-navy');
     expect(gudangHtml).toContain('Menampilkan 25 dari 34 Roll');
-    expect(gudangHtml).toContain('Muat lebih banyak (+25)');
-    expect(gudangHtml).toContain('>Label</th>');
+    expect(gudangHtml).toContain('Muat lebih banyak (+9)');
+    expect(gudangHtml).toContain('>Cetak QR</th>');
 
     const koordHtml = renderWithStoreUser(
       richState,
       koord,
       React.createElement(FabricStockTable, { onPrintRolls: () => undefined }),
     );
-    expect(koordHtml).not.toContain('>Label</th>');
+    expect(koordHtml).not.toContain('>Cetak QR</th>');
     expect(koordHtml).not.toContain('Cetak QR');
   });
 
@@ -249,7 +249,7 @@ describe('Sepaket Wave 2 Slice 1 — Gudang Kain & Gudang Jadi (B1, B2, B3, A1, 
     expect(html).toContain('max-h-[60vh]');
     expect(html.match(/ALORA-FG-TEST-[0-9]{3}/g) ?? []).toHaveLength(60);
     expect(html).toContain('Menampilkan 60 dari 85 unit');
-    expect(html).toContain('Muat lebih banyak (+60)');
+    expect(html).toContain('Muat lebih banyak (+25)');
   });
 
   it('6. FgStockScanInTab, FgOutboundHistoryTable, and FgCustomerReturnTab enforce pinned search + 25/+25 caps + sticky thead', () => {
@@ -314,7 +314,7 @@ describe('Sepaket Wave 2 Slice 1 — Gudang Kain & Gudang Jadi (B1, B2, B3, A1, 
     expect(stockHtml).toContain('sticky top-0 z-10 bg-alora-navy');
     expect(stockHtml).toContain('Rincian Unit');
     expect(stockHtml).toContain('Menampilkan 25 dari 30 Batch');
-    expect(stockHtml).toContain('Muat lebih banyak (+25)');
+    expect(stockHtml).toContain('Muat lebih banyak (+5)');
 
     const spkMap = new Map(seed.spks.map((s) => [s.id, s]));
     const spkMotifMap = new Map(seed.spkMotifs.map((sm) => [sm.id, sm]));
@@ -336,7 +336,7 @@ describe('Sepaket Wave 2 Slice 1 — Gudang Kain & Gudang Jadi (B1, B2, B3, A1, 
     expect(outboundHtml).toContain('max-h-[65vh]');
     expect(outboundHtml).toContain('sticky top-0 z-10 bg-alora-navy');
     expect(outboundHtml).toContain('Menampilkan 25 dari 29 Kiriman');
-    expect(outboundHtml).toContain('Muat lebih banyak (+25)');
+    expect(outboundHtml).toContain('Muat lebih banyak (+4)');
 
     const returnHtml = renderWithStoreUser(
       dataset,
@@ -347,6 +347,6 @@ describe('Sepaket Wave 2 Slice 1 — Gudang Kain & Gudang Jadi (B1, B2, B3, A1, 
     expect(returnHtml).toContain('max-h-[65vh]');
     expect(returnHtml).toContain('sticky top-0 z-10 bg-alora-navy');
     expect(returnHtml).toContain('Menampilkan 25 dari 28 Retur');
-    expect(returnHtml).toContain('Muat lebih banyak (+25)');
+    expect(returnHtml).toContain('Muat lebih banyak (+3)');
   });
 });

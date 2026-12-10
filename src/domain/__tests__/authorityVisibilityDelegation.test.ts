@@ -189,7 +189,7 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
         onToggleInspect: () => undefined, onOpenScanIn: () => undefined,
       })
     );
-    expect(fgHtml).toContain('Label QR &amp; Scan Masuk');
+    expect(fgHtml).toContain('Cetak QR &amp; Scan Masuk');
     expect(fgHtml).toContain('<span>Scan Masuk</span>');
 
     const canWriteSpk = hasRoleCapability(koord, 'koordinator_produksi');

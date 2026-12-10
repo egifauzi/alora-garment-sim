@@ -1,4 +1,5 @@
 import type { AloraSelectOption, ScannerSelectableItem } from '../../components/shared';
+import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
 import type { FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { padRollNum } from '../gudang-kain/fabricUiHelpers';
@@ -82,21 +83,32 @@ export function buildSpkThumbnailOptions(params: {
     { value: '', label: emptyLabel },
     ...visibleSpks.map((s) => {
       const mdl = models?.find((m) => m.id === s.modelId);
+      const motifMap = fabricMotifs ? new Map(fabricMotifs.map((fm) => [fm.id, fm])) : undefined;
+      const motifSwatches =
+        spkMotifs && motifMap
+          ? buildSpkPreviewSwatches({ spkId: s.id, spkMotifs, motifMap })
+          : [];
       const firstSm = spkMotifs?.find((sm) => sm.spkId === s.id);
-      const firstMotif = firstSm ? fabricMotifs?.find((fm) => fm.id === firstSm.motifId) : undefined;
+      const firstMotif = firstSm ? motifMap?.get(firstSm.motifId) : undefined;
       const label =
         includeModelInLabel && (mdl?.modelName || s.modelId)
           ? `${s.spkCode} — ${mdl?.modelName ?? s.modelId}`
           : s.spkCode;
+      const motifNames = motifSwatches
+        .map((sw) => (sw.colorVariant ? `${sw.name} (${sw.colorVariant})` : sw.name))
+        .join(' • ');
       return {
         value: s.id,
         label,
-        sublabel: mdl?.category,
+        sublabel: motifNames || mdl?.category,
+        badge: motifSwatches.length > 0 ? `${motifSwatches.length} Motif` : undefined,
         thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
         thumbnailAlt: mdl?.modelName || firstMotif?.motifName || s.spkCode,
         thumbnailColorHint: firstMotif?.colorVariant ?? mdl?.category,
         thumbnailInitials: mdl?.modelCode ?? firstMotif?.motifCode ?? s.spkCode,
         showThumbnail: true,
+        motifSwatches: motifSwatches.length > 0 ? motifSwatches : undefined,
+        searchKeywords: [s.spkCode, mdl?.modelCode ?? '', mdl?.modelName ?? '', mdl?.category ?? '', s.notes ?? ''].join(' '),
       };
     }),
   ];

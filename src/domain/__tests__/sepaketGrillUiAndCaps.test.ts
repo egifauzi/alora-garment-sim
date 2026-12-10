@@ -163,7 +163,7 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
       }),
     );
     expect(nonSearchable65Html).toContain('Menampilkan 60 dari 65 item');
-    expect(nonSearchable65Html).toContain('Muat lebih banyak (+60)');
+    expect(nonSearchable65Html).toContain('Muat lebih banyak (+5)');
     expect(nonSearchable65Html).not.toContain('ketik untuk menyaring');
 
     const items75 = makeReal(75);
@@ -312,7 +312,7 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
     expect(outboundHtml).toContain('max-h-56');
     expect(outboundHtml).toContain('type="checkbox"');
     expect(outboundHtml.match(/ALR-POLY-[0-9]{3}/g) ?? []).toHaveLength(60);
-    expect(outboundHtml).toContain('Muat lebih banyak (+60)');
+    expect(outboundHtml).toContain('Muat lebih banyak (+15)');
 
     const pickerFilteredWithHiddenSelectionHtml = renderToStaticMarkup(
       React.createElement(FgOutboundUnitPicker, {
@@ -343,7 +343,7 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
     expect(rankHtml.indexOf('type="search"')).toBeLessThan(rankHtml.indexOf('max-h-[65vh]'));
     expect(rankHtml).toContain('sticky top-0 z-10 bg-alora-navy');
     expect(rankHtml).toContain('Menampilkan 25 dari 30 peringkat');
-    expect(rankHtml).toContain('Muat lebih banyak (+25)');
+    expect(rankHtml).toContain('Muat lebih banyak (+5)');
 
     const rankCatFilteredHtml = renderToStaticMarkup(
       React.createElement(BestSellerRankingCard, {

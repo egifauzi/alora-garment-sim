@@ -1,4 +1,5 @@
 import React from 'react';
+import type { PreviewSwatchItem } from './SwatchPreviewModal';
 
 export const ALORA_SELECT_AUTO_SEARCH_MIN = 12;
 export const ALORA_SELECT_PAGE_STEP = 60;
@@ -14,6 +15,8 @@ export interface AloraSelectOption {
   thumbnailColorHint?: string;
   thumbnailInitials?: string;
   showThumbnail?: boolean;
+  motifSwatches?: PreviewSwatchItem[];
+  searchKeywords?: string;
 }
 
 export interface AloraSelectChangeEvent {
@@ -59,7 +62,17 @@ export function filterAloraSelectOptions(
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) return [...items];
   return items.filter((opt) => {
-    const haystack = [opt.label, opt.sublabel ?? '', opt.badge ?? '', opt.value]
+    const swatchText = opt.motifSwatches
+      ? opt.motifSwatches.map((s) => `${s.code ?? ''} ${s.name} ${s.colorVariant ?? ''}`).join(' ')
+      : '';
+    const haystack = [
+      opt.label,
+      opt.sublabel ?? '',
+      opt.badge ?? '',
+      opt.searchKeywords ?? '',
+      swatchText,
+      opt.value,
+    ]
       .join(' ')
       .toLowerCase();
     return haystack.includes(trimmed);

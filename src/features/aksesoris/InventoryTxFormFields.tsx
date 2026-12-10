@@ -5,6 +5,7 @@ import {
   AtelierChoiceCard,
   EntityThumbnail,
   getInventoryCategoryIconUri,
+  MarqueeTextInput,
   NumericInput,
 } from '../../components/shared';
 import type {
@@ -157,6 +158,8 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             value={spkId}
             onChange={(e) => onChangeSpkId(e.target.value)}
             options={spkSelectOptions}
+            searchable
+            searchPlaceholder="Cari kode SPK atau model..."
             showSelectedThumbnail
             aria-label="Pilih Seri SPK Produksi"
             className="w-full min-w-0 font-medium"
@@ -229,7 +232,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
         <label htmlFor="inv-tx-notes" className="mb-1.5 block font-semibold text-[#14171A]">
           Catatan Mutasi
         </label>
-        <input
+        <MarqueeTextInput
           id="inv-tx-notes"
           name="mutationNotes"
           type="text"

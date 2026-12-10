@@ -73,11 +73,10 @@ describe('Paket Tindak Lanjut PT Bagian A — Visibility, Monitor Sub-Tabs, SJ R
         seed, allowed,
         React.createElement(FabricStockTable, { initialMotifFilter: 'mtf-polka-navy', onPrintRolls: () => undefined })
       );
-      expect(html).toContain('QR (1)');
-      expect(html).toContain('Cetak QR Motif (1)');
-      expect(html).toContain('>Label</th>');
+      expect(html).toContain('Cetak QR (1)');
+      expect(html).toContain('>Cetak QR</th>');
       expect(html).toContain('Cetak QR');
-      expect(html).toContain('Label QR');
+      expect(html).not.toContain('Label QR');
     }
 
     for (const blocked of [koord, finance, produksi, inventory]) {
@@ -85,9 +84,8 @@ describe('Paket Tindak Lanjut PT Bagian A — Visibility, Monitor Sub-Tabs, SJ R
         seed, blocked,
         React.createElement(FabricStockTable, { initialMotifFilter: 'mtf-polka-navy', onPrintRolls: () => undefined })
       );
-      expect(html).not.toContain('QR (1)');
-      expect(html).not.toContain('Cetak QR Motif');
-      expect(html).not.toContain('>Label</th>');
+      expect(html).not.toContain('Cetak QR (1)');
+      expect(html).not.toContain('>Cetak QR</th>');
       expect(html).not.toContain('Cetak QR');
       expect(html).not.toContain('Label QR');
       expect(html).toContain('ALR-R-000103');
@@ -101,8 +99,8 @@ describe('Paket Tindak Lanjut PT Bagian A — Visibility, Monitor Sub-Tabs, SJ R
       delegatedDataset, delegatedKoord,
       React.createElement(FabricStockTable, { initialMotifFilter: 'mtf-polka-navy', onPrintRolls: () => undefined })
     );
-    expect(delegatedHtml).toContain('Cetak QR Motif (1)');
-    expect(delegatedHtml).toContain('>Label</th>');
+    expect(delegatedHtml).toContain('Cetak QR (1)');
+    expect(delegatedHtml).toContain('>Cetak QR</th>');
   });
 
   it('PT-1 (2/4 & 3/4) Final QC Grade B & Steam History: QR print buttons & Stiker QR column render ONLY for Admin Produksi + Owner', () => {
@@ -136,19 +134,17 @@ describe('Paket Tindak Lanjut PT Bagian A — Visibility, Monitor Sub-Tabs, SJ R
       );
 
       if (actor.role === 'koordinator_produksi') {
-        expect(gradeBHtml).not.toContain('Cetak QR Grade B');
-        expect(gradeBHtml).not.toContain('>Stiker QR</th>');
+        expect(gradeBHtml).not.toContain('Cetak QR');
+        expect(gradeBHtml).not.toContain('>Cetak QR</th>');
         expect(gradeBHtml).toContain('Batch Grade B • Obral (1)');
-        expect(steamHistHtml).not.toContain('Label QR');
         expect(steamHistHtml).not.toContain('Cetak QR');
-        expect(steamHistHtml).not.toContain('>Stiker QR</th>');
+        expect(steamHistHtml).not.toContain('>Cetak QR</th>');
         expect(steamHistHtml).toContain('ALR-B-00101');
       } else {
-        expect(gradeBHtml).toContain('Cetak QR Grade B');
-        expect(gradeBHtml).toContain('>Stiker QR</th>');
-        expect(steamHistHtml).toContain('Label QR');
+        expect(gradeBHtml).toContain('Cetak QR');
+        expect(gradeBHtml).toContain('>Cetak QR</th>');
         expect(steamHistHtml).toContain('Cetak QR');
-        expect(steamHistHtml).toContain('>Stiker QR</th>');
+        expect(steamHistHtml).toContain('>Cetak QR</th>');
       }
     }
   });
@@ -185,27 +181,24 @@ describe('Paket Tindak Lanjut PT Bagian A — Visibility, Monitor Sub-Tabs, SJ R
     };
 
     const gudangFg = renderFg(gudang);
-    expect(gudangFg.desktop).toContain('Label QR &amp; Scan Masuk');
+    expect(gudangFg.desktop).toContain('Cetak QR &amp; Scan Masuk');
     expect(gudangFg.desktop).toContain('Cetak QR');
-    expect(gudangFg.desktop).toContain('QR (5)');
-    expect(gudangFg.mobile).toContain('Cetak Label');
-    expect(gudangFg.mobile).toContain('Label (5)');
+    expect(gudangFg.desktop).toContain('Cetak QR (5)');
+    expect(gudangFg.mobile).toContain('Cetak QR');
+    expect(gudangFg.mobile).toContain('Cetak QR (5)');
 
     const ownerFg = renderFg(owner);
-    expect(ownerFg.desktop).toContain('Label QR &amp; Rincian');
+    expect(ownerFg.desktop).toContain('Cetak QR &amp; Rincian');
     expect(ownerFg.desktop).toContain('Cetak QR');
-    expect(ownerFg.desktop).toContain('QR (5)');
-    expect(ownerFg.mobile).toContain('Cetak Label');
-    expect(ownerFg.mobile).toContain('Label (5)');
+    expect(ownerFg.desktop).toContain('Cetak QR (5)');
+    expect(ownerFg.mobile).toContain('Cetak QR');
+    expect(ownerFg.mobile).toContain('Cetak QR (5)');
 
     const koordFg = renderFg(koord);
     expect(koordFg.desktop).toContain('Rincian Unit');
-    expect(koordFg.desktop).not.toContain('Label QR');
     expect(koordFg.desktop).not.toContain('Cetak QR');
-    expect(koordFg.desktop).not.toContain('QR (5)');
     expect(koordFg.desktop).toContain('<span>Unit</span>');
-    expect(koordFg.mobile).not.toContain('Cetak Label');
-    expect(koordFg.mobile).not.toContain('Label (5)');
+    expect(koordFg.mobile).not.toContain('Cetak QR');
     expect(koordFg.mobile).toContain('<span>Rincian</span>');
     expect(koordFg.mobile).not.toContain('<div class="flex flex-wrap gap-2"></div>');
   });

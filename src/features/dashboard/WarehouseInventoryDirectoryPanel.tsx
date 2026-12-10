@@ -1,0 +1,351 @@
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, LayoutGrid, List, Warehouse } from 'lucide-react';
+import {
+  ListLoadMoreBar,
+  ListSearchBar,
+  StatusBadge,
+  SwatchPreviewModal,
+} from '../../components/shared';
+import {
+  buildWarehouseDirectoryItems,
+  filterWarehouseDirectoryItems,
+  type DirectoryCategory,
+  type DirectoryStockStatus,
+  type WarehouseDirectoryItem,
+} from '../../domain/warehouseDirectoryEngine';
+import { useAloraStore } from '../../store/useAloraStore';
+import type { NavIntent, NavTabId } from '../../types';
+import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
+
+const DIRECTORY_PAGE_STEP = 25;
+
+export interface WarehouseInventoryDirectoryPanelProps {
+  allowedTabs: readonly NavTabId[];
+  onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
+}
+
+export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirectoryPanelProps> = ({
+  allowedTabs,
+  onNavigateTab,
+}) => {
+  const {
+    fabricTypes,
+    fabricMotifs,
+    fabricRolls,
+    remnantPermakStocks,
+    fgBatches,
+    inventoryItems,
+    models,
+    spks,
+    spkMotifs,
+  } = useAloraStore();
+
+  const [category, setCategory] = useState<DirectoryCategory>('all');
+  const [stockStatus, setStockStatus] = useState<DirectoryStockStatus>('all');
+  const [query, setQuery] = useState('');
+  const [viewStyle, setViewStyle] = useState<'list' | 'grid'>('list');
+  const [visibleLimit, setVisibleLimit] = useState(DIRECTORY_PAGE_STEP);
+  const [previewItem, setPreviewItem] = useState<WarehouseDirectoryItem | null>(null);
+
+  const allItems = useMemo(
+    () =>
+      buildWarehouseDirectoryItems({
+        fabricTypes,
+        fabricMotifs,
+        fabricRolls,
+        remnantPermakStocks,
+        fgBatches,
+        inventoryItems,
+        models,
+        spks,
+        spkMotifs,
+      }),
+    [
+      fabricTypes,
+      fabricMotifs,
+      fabricRolls,
+      remnantPermakStocks,
+      fgBatches,
+      inventoryItems,
+      models,
+      spks,
+      spkMotifs,
+    ],
+  );
+
+  const counts = useMemo(() => {
+    let kain = 0;
+    let barangJadi = 0;
+    let aksesoris = 0;
+    let model = 0;
+    let lowStock = 0;
+    let safeStock = 0;
+    for (const item of allItems) {
+      if (item.category === 'kain') kain += 1;
+      else if (item.category === 'barang_jadi') barangJadi += 1;
+      else if (item.category === 'aksesoris') aksesoris += 1;
+      else model += 1;
+      if (item.isLowStock) lowStock += 1;
+      else safeStock += 1;
+    }
+    return { kain, barangJadi, aksesoris, model, lowStock, safeStock };
+  }, [allItems]);
+
+  const filteredItems = useMemo(
+    () => filterWarehouseDirectoryItems(allItems, { category, stockStatus, query }),
+    [allItems, category, stockStatus, query],
+  );
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleLimit),
+    [filteredItems, visibleLimit],
+  );
+
+  const categoryTabs: Array<{ id: DirectoryCategory; label: string; count: number }> = [
+    { id: 'all', label: 'Semua', count: allItems.length },
+    { id: 'kain', label: 'Kain & Motif', count: counts.kain },
+    { id: 'barang_jadi', label: 'Barang Jadi', count: counts.barangJadi },
+    { id: 'aksesoris', label: 'Aksesoris & Part', count: counts.aksesoris },
+    { id: 'model', label: 'Model', count: counts.model },
+  ];
+
+  const statusTabs: Array<{ id: DirectoryStockStatus; label: string; count: number }> = [
+    { id: 'all', label: 'Semua status', count: allItems.length },
+    { id: 'aman', label: 'Persediaan aman', count: counts.safeStock },
+    { id: 'minimum', label: 'Stok minimum', count: counts.lowStock },
+  ];
+
+  const handleSelectStockStatus = (next: DirectoryStockStatus) => {
+    setStockStatus(next);
+    setVisibleLimit(DIRECTORY_PAGE_STEP);
+  };
+
+  const handleSelectCategory = (next: DirectoryCategory) => {
+    setCategory(next);
+    setVisibleLimit(DIRECTORY_PAGE_STEP);
+  };
+
+  return (
+    <section
+      id="warehouse-inventory-directory"
+      data-testid="warehouse-inventory-directory"
+      aria-label="Direktori dan Lokasi Persediaan Gudang"
+      className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+    >
+      <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-alora-navy text-alora-gold-light">
+              <Warehouse className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="alora-type-subheading">Direktori &amp; Lokasi Persediaan Gudang</h2>
+          </div>
+          <p className="alora-type-caption mt-1">
+            Seluruh stok fisik kain, motif, barang jadi, aksesoris, model, beserta lokasi rak penyimpanannya.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="directory-lens-all"
+            aria-pressed={stockStatus !== 'minimum'}
+            onClick={() => handleSelectStockStatus('all')}
+            className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              stockStatus === 'all'
+                ? 'border-alora-navy bg-alora-navy text-white'
+                : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'
+            }`}
+          >
+            <span>Semua Persediaan</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                stockStatus === 'all'
+                  ? 'bg-white/20 text-alora-gold-light'
+                  : 'bg-alora-linen text-alora-navy'
+              }`}
+            >
+              {allItems.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="directory-lens-low"
+            aria-pressed={stockStatus === 'minimum'}
+            onClick={() =>
+              handleSelectStockStatus(stockStatus === 'minimum' ? 'all' : 'minimum')
+            }
+            className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              stockStatus === 'minimum'
+                ? 'border-alora-warning bg-alora-warning text-white'
+                : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
+            }`}
+          >
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Stok Menipis</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
+                stockStatus === 'minimum'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-white/80 text-alora-warning-ink'
+              }`}
+            >
+              {counts.lowStock}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-3 border-b border-alora-border bg-white px-4 py-3 sm:px-5">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <div role="group" aria-label="Kategori persediaan gudang" className="flex flex-wrap items-center gap-1.5">
+              {categoryTabs.map((tab) => {
+                const active = category === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-testid={`directory-cat-${tab.id}`}
+                    aria-pressed={active}
+                    onClick={() => handleSelectCategory(tab.id)}
+                    className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-alora-navy bg-alora-navy text-white'
+                        : 'border-alora-border bg-alora-linen text-[#334155] hover:border-alora-navy/50 hover:text-alora-navy'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${
+                        active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-[#334155]'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter status stok persediaan"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {statusTabs.map((st) => {
+              const active = stockStatus === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  data-testid={`directory-status-${st.id}`}
+                  aria-pressed={active}
+                  onClick={() => handleSelectStockStatus(st.id)}
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? st.id === 'minimum'
+                        ? 'border-alora-warning bg-alora-warning-soft text-alora-warning-ink ring-1 ring-alora-warning'
+                        : 'border-alora-navy bg-alora-gold-muted text-alora-navy ring-1 ring-alora-navy/40'
+                      : 'border-alora-border bg-white text-[#334155] hover:bg-alora-linen'
+                  }`}
+                >
+                  <span>{st.label}</span>
+                  <span className="text-[0.6875rem] font-bold tabular-nums opacity-80">({st.count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <ListSearchBar
+            unframed
+            value={query}
+            onChange={(next) => {
+              setQuery(next);
+              setVisibleLimit(DIRECTORY_PAGE_STEP);
+            }}
+            placeholder="Cari nama barang, motif, model, kode, atau lokasi rak..."
+            ariaLabel="Cari persediaan dan lokasi rak gudang"
+            className="w-full sm:max-w-md"
+          />
+
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <StatusBadge
+              label={`${filteredItems.length} / ${allItems.length} Item`}
+              tone="neutral"
+              size="sm"
+            />
+            <div
+              role="group"
+              aria-label="Tampilan direktori gudang"
+              className="inline-flex rounded-xl border border-alora-border-strong bg-white p-0.5"
+            >
+              <button
+                type="button"
+                data-testid="directory-view-list"
+                aria-pressed={viewStyle === 'list'}
+                onClick={() => setViewStyle('list')}
+                className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  viewStyle === 'list'
+                    ? 'bg-alora-navy text-white'
+                    : 'text-[#334155] hover:bg-alora-linen'
+                }`}
+              >
+                <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Daftar</span>
+              </button>
+              <button
+                type="button"
+                data-testid="directory-view-grid"
+                aria-pressed={viewStyle === 'grid'}
+                onClick={() => setViewStyle('grid')}
+                className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  viewStyle === 'grid'
+                    ? 'bg-alora-navy text-white'
+                    : 'text-[#334155] hover:bg-alora-linen'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Kartu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <WarehouseDirectoryViews
+        items={visibleItems}
+        viewStyle={viewStyle}
+        allowedTabs={allowedTabs}
+        onNavigateTab={onNavigateTab}
+        onPreviewItem={setPreviewItem}
+      />
+
+      <ListLoadMoreBar
+        shownCount={visibleItems.length}
+        totalCount={filteredItems.length}
+        step={DIRECTORY_PAGE_STEP}
+        unitLabel="Item"
+        onLoadMore={() => setVisibleLimit((prev) => prev + DIRECTORY_PAGE_STEP)}
+      />
+
+      <SwatchPreviewModal
+        open={Boolean(previewItem)}
+        title={previewItem?.name ?? ''}
+        subtitle={
+          previewItem
+            ? `${previewItem.categoryLabel} • ${previewItem.qtyLabel} • Lokasi ${previewItem.rackSummary}`
+            : undefined
+        }
+        primaryImageSrc={previewItem?.photoUrl}
+        primaryCode={previewItem?.code}
+        swatches={previewItem?.swatches}
+        onClose={() => setPreviewItem(null)}
+      />
+    </section>
+  );
+};

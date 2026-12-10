@@ -78,7 +78,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             <div
               className={
                 hasQuickJump
-                  ? 'flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
+                  ? 'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
                   : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
               }
             >
@@ -94,16 +94,15 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                   data-testid="jump-warehouse-spk-monitor"
                   aria-controls={spkMonitorQuickJump.targetId}
                   onClick={spkMonitorQuickJump.onJump}
-                  className="alora-glass-dark alora-glass-dark-interactive inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-alora-linen sm:w-auto sm:justify-center"
+                  className="alora-glass-dark alora-glass-dark-interactive inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold text-alora-linen sm:w-auto sm:gap-2 sm:px-3.5"
                 >
-                  <span className="inline-flex items-center gap-2">
-                    <ClipboardList className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
-                    <span>Lihat Monitor SPK</span>
-                    <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums text-alora-gold-light">
-                      {spkMonitorQuickJump.spkCount} SPK
-                    </span>
+                  <ClipboardList className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+                  <span className="sm:hidden">Monitor SPK ({spkMonitorQuickJump.spkCount})</span>
+                  <span className="hidden sm:inline">Lihat Monitor SPK</span>
+                  <span className="hidden rounded-full bg-alora-gold/25 px-2 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums text-alora-gold-light sm:inline">
+                    {spkMonitorQuickJump.spkCount} SPK
                   </span>
-                  <ArrowDown className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+                  <ArrowDown className="hidden h-3.5 w-3.5 shrink-0 text-alora-gold-light sm:inline" />
                 </button>
               )}
               {model.heroPrimaryAction && (
@@ -115,11 +114,12 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                       model.heroPrimaryAction!.targetIntent,
                     )
                   }
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-alora-gold/60 bg-alora-gold px-4 py-2 text-xs font-bold text-alora-navy-dark transition-colors hover:bg-alora-gold-light ${
-                    hasQuickJump ? 'w-full justify-between sm:w-auto sm:justify-center' : ''
+                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/60 bg-alora-gold px-2.5 py-2 text-xs font-bold text-alora-navy-dark transition-colors hover:bg-alora-gold-light sm:gap-2 sm:px-4 ${
+                    hasQuickJump ? 'w-full sm:w-auto' : ''
                   }`}
                 >
-                  <span>{model.heroPrimaryAction.label}</span>
+                  <span className={hasQuickJump ? 'sm:hidden' : 'hidden'}>Scan &amp; Distribusi</span>
+                  <span className={hasQuickJump ? 'hidden sm:inline' : ''}>{model.heroPrimaryAction.label}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
               )}

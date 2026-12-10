@@ -233,6 +233,8 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
                 value={effectiveAddMotifId}
                 onChange={(e) => setSelectedAddMotifId(e.target.value)}
                 options={availableMotifOptions}
+                searchable
+                searchPlaceholder="Cari motif tambahan..."
                 showSelectedThumbnail
                 className="w-full min-w-0 font-semibold"
               />

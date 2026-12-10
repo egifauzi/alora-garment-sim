@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertCircle, Edit3, X } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, UserProfile } from '../../types';
 import { formatRp } from '../../utils/formatters';
@@ -174,7 +174,7 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
               <label htmlFor="roll-correction-reason" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                 Alasan Koreksi (Opsional)
               </label>
-              <input
+              <MarqueeTextInput
                 id="roll-correction-reason"
                 name="correctionReason"
                 type="text"

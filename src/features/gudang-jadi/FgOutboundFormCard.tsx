@@ -144,6 +144,8 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                 value={selectedBatchId}
                 onChange={(e) => onSelectBatch(e.target.value)}
                 options={readyBatchOptions}
+                searchable
+                searchPlaceholder="Cari batch, SPK, model, atau motif..."
                 showSelectedThumbnail
                 className="w-full min-w-0 font-medium"
               />

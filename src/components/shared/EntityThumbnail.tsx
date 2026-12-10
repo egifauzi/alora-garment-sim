@@ -186,7 +186,7 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
       : undefined;
 
   return (
-    <span className={`relative inline-flex shrink-0 align-middle ${sizeClass} ${stackMarginClass} ${className}`.trim()}>
+    <span className={`relative isolate inline-flex shrink-0 align-middle ${sizeClass} ${stackMarginClass} ${className}`.trim()}>
       {hasPrimary && src ? (
         <FadeThumbnailImg
           src={src}

@@ -156,6 +156,8 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
               value={wasteSpkId}
               onChange={(e) => setWasteSpkId(e.target.value)}
               options={spkSelectOptions}
+              searchable
+              searchPlaceholder="Cari SPK untuk waste..."
               showSelectedThumbnail
               className="min-w-0 w-full"
             />

@@ -71,6 +71,7 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
         thumbnailColorHint: m.colorVariant,
         thumbnailInitials: m.motifCode,
         showThumbnail: true,
+        motifSwatches: [{ src: m.photoUrl || undefined, code: m.motifCode, name: m.motifName, colorVariant: m.colorVariant, meta: `${mStat?.inStockRolls ?? 0} Roll di rak` }],
         disabled: isDuplicate,
         badge: isDuplicate ? 'Sudah dipilih' : undefined,
       };
@@ -96,6 +97,8 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
             value={row.motifId}
             onChange={(e) => onChangeMotif(row.rowKey, e.target.value)}
             options={motifOptions}
+            searchable
+            searchPlaceholder="Cari kode atau nama motif..."
             showSelectedThumbnail
             className="min-w-0 flex-1 font-semibold"
           />

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { ConfirmDialog, ListLoadMoreBar, ListSearchBar } from '../../components/shared';
+import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput } from '../../components/shared';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
@@ -163,7 +163,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
               <label htmlFor="fabric-retur-sj-notes" className="sr-only">
                 Catatan Surat Jalan Retur
               </label>
-              <input
+              <MarqueeTextInput
                 id="fabric-retur-sj-notes"
                 name="sjReturNotes"
                 type="text"
@@ -172,7 +172,8 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
                 value={sjNotes}
                 onChange={(e) => setSjNotes(e.target.value)}
                 placeholder="Catatan Surat Jalan (opsional)..."
-                className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] sm:w-56"
+                wrapperClassName="sm:w-56"
+                className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A]"
               />
               <button
                 type="button"

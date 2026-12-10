@@ -11,7 +11,7 @@ import type {
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { AloraSelect, NumericInput, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, MarqueeTextInput, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 const ACTION_PRESET_OPTIONS: AloraSelectOption[] = [
@@ -195,6 +195,8 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
                 setSewingAssignmentId(sewingAssignments.find((s) => s.spkMotifId === e.target.value)?.id ?? '');
               }}
               options={spkMotifOptions}
+              searchable
+              searchPlaceholder="Cari SPK atau motif..."
               showSelectedThumbnail
               className="w-full min-w-0 font-semibold"
             />
@@ -202,7 +204,7 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 
           <div>
             <label htmlFor="qcip-assignment" className="mb-1 block text-xs font-semibold text-[#14171A]">Garapan / Penjahit (Opsional)</label>
-            <AloraSelect id="qcip-assignment" aria-label="Garapan atau Penjahit" value={sewingAssignmentId} onChange={(e) => setSewingAssignmentId(e.target.value)} options={assignmentOptions} showSelectedThumbnail className="w-full min-w-0 font-medium" />
+            <AloraSelect id="qcip-assignment" aria-label="Garapan atau Penjahit" value={sewingAssignmentId} onChange={(e) => setSewingAssignmentId(e.target.value)} options={assignmentOptions} searchable searchPlaceholder="Cari garapan atau penjahit..." showSelectedThumbnail className="w-full min-w-0 font-medium" />
           </div>
 
           <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 space-y-2.5">
@@ -236,7 +238,7 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
               className="w-full min-w-0 font-medium"
             />
             <label htmlFor="qcip-action-note" className="sr-only">Detail Tindak Lanjut Sampling</label>
-            <input id="qcip-action-note" name="qcipActionNote" type="text" autoComplete="off" required value={actionNote} onChange={(e) => setActionNote(e.target.value)} placeholder="Tulis tindak lanjut hasil pemeriksaan..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
+            <MarqueeTextInput id="qcip-action-note" name="qcipActionNote" type="text" autoComplete="off" required value={actionNote} onChange={(e) => setActionNote(e.target.value)} placeholder="Tulis tindak lanjut hasil pemeriksaan..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
           </div>
 
           <div>

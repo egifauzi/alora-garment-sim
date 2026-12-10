@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { NumericInput } from '../../components/shared';
+import { MarqueeTextInput, NumericInput } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { RepeatOrderResolution } from '../../types';
 import { formatQty } from '../../utils/formatters';
@@ -109,7 +109,7 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
         >
           Keterangan <span className="font-normal text-alora-passive">(opsional)</span>
         </label>
-        <input
+        <MarqueeTextInput
           id={`${idPrefix}-desc`}
           name="fabricTypeDescription"
           type="text"

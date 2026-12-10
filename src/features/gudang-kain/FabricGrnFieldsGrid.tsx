@@ -116,6 +116,8 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             aria-label="Jenis Bahan"
             value={fabricTypeId}
             onChange={(e) => onChangeFabricTypeId(e.target.value)}
+            searchable
+            searchPlaceholder="Cari jenis bahan..."
             className="min-w-0 w-full font-medium"
           >
             {fabricTypes.length === 0 ? (

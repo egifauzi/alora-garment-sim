@@ -78,6 +78,8 @@ export interface InventoryItem {
   unitPriceRp: number;
   /** Optional sample photo per-SKU (Supabase Storage https:// URL or compressed WebP data URI). */
   photoUrl?: string;
+  /** Optional physical storage rack/bin code (e.g. RAK-ACC-01). */
+  rackLocation?: string;
   updatedAt: string;
 }
 

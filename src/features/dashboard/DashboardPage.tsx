@@ -20,11 +20,11 @@ import {
   hasRoleCapability,
 } from '../../utils/formatters';
 import { ExecutiveAssetBanner } from './ExecutiveAssetBanner';
-import { MinStockAlertPanel } from './MinStockAlertPanel';
 import { OperationalInsightsStrip } from './OperationalInsightsStrip';
 import { ProductionFlowInfographic } from './ProductionFlowInfographic';
 import { RoleWorkspaceHomeSection } from './RoleWorkspaceHomeSection';
 import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
+import { WarehouseInventoryDirectoryPanel } from './WarehouseInventoryDirectoryPanel';
 import { WarehouseSpkMonitorPanel } from './WarehouseSpkMonitorPanel';
 
 export const DashboardPage: React.FC = () => {
@@ -359,13 +359,10 @@ export const DashboardPage: React.FC = () => {
         />
       </section>
 
-      {canSeeMinStockPanel && (
-        <MinStockAlertPanel
-          alerts={scopedAlerts}
-          allowedTabs={allowedTabs}
-          onNavigateTab={navigateToTab}
-        />
-      )}
+      <WarehouseInventoryDirectoryPanel
+        allowedTabs={allowedTabs}
+        onNavigateTab={navigateToTab}
+      />
 
       <SpkPipelineAndAuditPanel
         spks={spks}

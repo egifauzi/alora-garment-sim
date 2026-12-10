@@ -204,17 +204,18 @@ export const GudangJadiPage: React.FC = () => {
           <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
         {canWrite && (
-          <div className="flex flex-wrap gap-2 sm:self-center">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:self-center">
             <button
               type="button"
               onClick={() => {
                 setSubTab('scan_masuk_uap');
                 setFocusScanInSeq((seq) => seq + 1);
               }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
             >
-              <QrCode className="h-4 w-4 text-alora-navy" />
-              <span>Ke Scan Masuk (Uap)</span>
+              <QrCode className="h-4 w-4 shrink-0 text-alora-navy" />
+              <span className="sm:hidden">Scan Masuk Uap</span>
+              <span className="hidden sm:inline">Ke Scan Masuk (Uap)</span>
             </button>
             <button
               type="button"
@@ -222,10 +223,11 @@ export const GudangJadiPage: React.FC = () => {
                 setSubTab('pengiriman');
                 setFocusOutboundSeq((seq) => seq + 1);
               }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
-              <Truck className="h-4 w-4 text-alora-gold" />
-              <span>Ke Form Pengiriman</span>
+              <Truck className="h-4 w-4 shrink-0 text-alora-gold" />
+              <span className="sm:hidden">Form Pengiriman</span>
+              <span className="hidden sm:inline">Ke Form Pengiriman</span>
             </button>
           </div>
         )}

@@ -315,6 +315,8 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                   value={motifId}
                   onChange={(e) => setMotifId(e.target.value)}
                   options={motifSelectOptions}
+                  searchable
+                  searchPlaceholder="Cari kode atau nama motif..."
                   showSelectedThumbnail
                   className="min-w-0 w-full font-semibold"
                 />
@@ -347,6 +349,8 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
                     value={spkId}
                     onChange={(e) => setSpkId(e.target.value)}
                     options={spkSelectOptions}
+                    searchable
+                    searchPlaceholder="Cari SPK terkait..."
                     showSelectedThumbnail
                     className="min-w-0 w-full"
                   />

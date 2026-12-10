@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Info, QrCode, X } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, ScannerModal, StatusBadge } from '../../components/shared';
 import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidScanner';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -189,7 +189,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
             <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <label htmlFor="gelar-batch-qr-input" className="sr-only">Pindai atau ketik kode QR roll meja gelar</label>
-                <input
+                <MarqueeTextInput
                   id="gelar-batch-qr-input" name="gelarQrInput" type="text" autoComplete="off"
                   value={qrInput}
                   onChange={(e) => setQrInput(e.target.value.toUpperCase())}
@@ -202,7 +202,8 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                   }}
                   aria-label="Pindai atau ketik kode QR roll meja gelar"
                   placeholder="Scan barcode gun atau ketik kode QR roll..."
-                  className="min-h-11 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs uppercase tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
+                  wrapperClassName="flex-1"
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs uppercase tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
                 <div className="flex gap-2">
                   <button type="button" onClick={() => { if (!qrInput.trim()) return; ingestQrCode(qrInput); setQrInput(''); }} className="min-h-11 flex-1 rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">

@@ -143,10 +143,10 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                 <button
                   type="button"
                   onClick={() => onPrintRoll(roll, motif)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                 >
-                  <Printer className="h-3.5 w-3.5 text-alora-navy" />
-                  <span>Label QR</span>
+                  <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
+                  <span>Cetak QR</span>
                 </button>
               ) : null}
             </div>

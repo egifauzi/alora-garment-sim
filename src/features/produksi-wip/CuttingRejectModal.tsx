@@ -3,7 +3,7 @@ import { AlertOctagon, QrCode, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { buildKnownQrCatalogSet, classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
-import { ConfirmDialog, EntityThumbnail, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { describeFabricRollState, padRollNum } from '../gudang-kain/fabricUiHelpers';
@@ -281,7 +281,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
 
               <div>
                 <label htmlFor="cutting-reject-note" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan (Opsional)</label>
-                <input
+                <MarqueeTextInput
                   id="cutting-reject-note"
                   name="defectCustomNote"
                   type="text"

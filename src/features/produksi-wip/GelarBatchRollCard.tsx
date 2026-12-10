@@ -4,6 +4,7 @@ import {
   AloraSelect,
   AtelierChoiceCard,
   EntityThumbnail,
+  MarqueeTextInput,
   NumericInput,
   type AloraSelectOption,
 } from '../../components/shared';
@@ -255,7 +256,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
 
           <div>
             <label htmlFor={`gelar-defect-note-${roll.id}`} className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Singkat Cacat</label>
-            <input
+            <MarqueeTextInput
               id={`gelar-defect-note-${roll.id}`}
               name={`gelarDefectNote_${roll.id}`}
               type="text"
@@ -298,6 +299,8 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
               value={entry.targetSpkId}
               onChange={(e) => onChange({ ...entry, targetSpkId: e.target.value, allowOverTarget: false })}
               options={redirectOptions}
+              searchable
+              searchPlaceholder="Cari SPK tujuan pengalihan..."
               showSelectedThumbnail
               className="w-full min-w-0 font-medium"
             />
@@ -319,7 +322,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
             <label htmlFor={`gelar-redirect-note-${roll.id}`} className="mb-1 block text-xs font-semibold text-[#14171A]">
               Catatan Pengalihan {redirectOverTargetSummary ? '(Wajib)' : '(Opsional)'}
             </label>
-            <input
+            <MarqueeTextInput
               id={`gelar-redirect-note-${roll.id}`}
               name={`gelarRedirectNote_${roll.id}`}
               type="text"
@@ -336,7 +339,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
       {entry.disposition === 'hold_on_floor' ? (
         <div className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3">
           <label htmlFor={`gelar-hold-note-${roll.id}`} className="block text-xs font-semibold text-[#14171A]">Catatan Tahan Sementara</label>
-          <input
+          <MarqueeTextInput
             id={`gelar-hold-note-${roll.id}`}
             name={`gelarHoldNote_${roll.id}`}
             type="text"

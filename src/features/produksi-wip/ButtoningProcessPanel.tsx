@@ -208,6 +208,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                 value={currentBtnMotif?.id ?? ''}
                 onChange={(e) => setBtnSpkMotifId(e.target.value)}
                 options={buttonMotifOptions}
+                searchable
+                searchPlaceholder="Cari SPK, model, atau motif..."
                 showSelectedThumbnail
                 className="min-w-0 w-full font-semibold"
               />
@@ -259,6 +261,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   aria-label="Operator Kancing"
                   value={lubangWorkerId}
                   onChange={(e) => setLubangWorkerId(e.target.value)}
+                  searchable
+                  searchPlaceholder="Cari operator kancing..."
                   disabled={!canWrite}
                   className="min-w-0 w-full font-medium"
                 >
@@ -274,6 +278,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                     aria-label="Operator Lubang Kancing"
                     value={lubangWorkerId}
                     onChange={(e) => setLubangWorkerId(e.target.value)}
+                    searchable
+                    searchPlaceholder="Cari operator lubang..."
                     disabled={!canWrite}
                     className="min-w-0 w-full"
                   >
@@ -287,6 +293,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                     aria-label="Operator Pasang Kancing"
                     value={pasangWorkerId}
                     onChange={(e) => setPasangWorkerId(e.target.value)}
+                    searchable
+                    searchPlaceholder="Cari operator pasang..."
                     disabled={!canWrite}
                     className="min-w-0 w-full"
                   >

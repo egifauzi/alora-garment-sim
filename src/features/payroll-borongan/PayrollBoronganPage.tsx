@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, CheckCircle2, Layers, Printer, UserPlus, Users, Wallet, X } from 'lucide-react';
-import { FeedbackBanner, HorizontalScrollSlider, MetricCard } from '../../components/shared';
+import { FeedbackBanner, HorizontalScrollSlider, MarqueeTextInput, MetricCard } from '../../components/shared';
 import { buildPayrollRangeSummary } from '../../domain/payrollEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { canActorManagePayroll } from '../../store/adminAndPayrollHelpers';
@@ -315,7 +315,7 @@ export const PayrollBoronganPage: React.FC = () => {
 
         <div className="flex flex-col gap-3 border-t border-alora-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <label htmlFor="payroll-run-notes" className="sr-only">Catatan pembayaran borongan</label>
-          <input
+          <MarqueeTextInput
             id="payroll-run-notes"
             name="runNotes"
             type="text"
@@ -324,7 +324,8 @@ export const PayrollBoronganPage: React.FC = () => {
             value={runNotes}
             onChange={(e) => setRunNotes(e.target.value)}
             placeholder="Catatan pembayaran opsional (cth: Kas & Transfer Minggu Pertama Desember)"
-            className="min-h-11 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs focus:border-alora-navy focus:outline-none"
+            wrapperClassName="flex-1"
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs focus:border-alora-navy focus:outline-none"
           />
           <button
             type="button"

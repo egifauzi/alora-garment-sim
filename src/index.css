@@ -709,6 +709,37 @@ input[type="number"] {
   }
 }
 
+/* #19 Global sticky dark-navy table header stacking & WebKit opacity guard */
+thead.sticky {
+  z-index: 20;
+}
+
+thead.sticky th {
+  background-color: var(--color-alora-navy);
+}
+
+/* #25 Smooth GPU-composited pause-glide marquee for overflowing mobile placeholders */
+@keyframes aloraPlaceholderGlide {
+  0%, 20% {
+    transform: translateX(0);
+  }
+  74%, 92% {
+    transform: translateX(var(--alora-marquee-shift, 0px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.alora-marquee-track {
+  will-change: transform;
+  animation: aloraPlaceholderGlide var(--alora-marquee-duration, 7s) ease-in-out infinite;
+}
+
+input.alora-marquee-input-active::placeholder {
+  color: transparent !important;
+}
+
 /* Global mobile auto-zoom prevention (Item 5 — preserves WCAG pinch-to-zoom) & pull overscroll containment */
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
   html,
@@ -720,6 +751,17 @@ input[type="number"] {
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/* #23 Mobile nested-scroll release — page scroll always wins back to topbar on <768px while modals & popovers stay scrollable */
+@media (max-width: 767px) {
+  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-\[65vh\],
+  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-64,
+  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-60,
+  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-96 {
+    max-height: none !important;
+    overflow-y: visible !important;
   }
 }
 
@@ -1224,9 +1266,16 @@ html[data-alora-pull-navy="true"] body {
   .alora-metric-card,
   .alora-metric-card::after,
   .alora-metric-icon,
-  .alora-subtab-btn > svg {
+  .alora-subtab-btn > svg,
+  .alora-marquee-track {
     transition: none !important;
     animation: none !important;
+    transform: none !important;
+  }
+
+  .alora-marquee-track {
+    white-space: normal !important;
+    line-height: 1.15 !important;
   }
 }
 

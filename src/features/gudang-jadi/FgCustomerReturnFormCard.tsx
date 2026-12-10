@@ -139,6 +139,8 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                 value={selectedBatchId}
                 onChange={(e) => onSelectBatch(e.target.value)}
                 options={shippedBatchOptions}
+                searchable
+                searchPlaceholder="Cari batch asal pengiriman..."
                 showSelectedThumbnail
                 aria-label="Batch Asal Pengiriman"
                 className="w-full min-w-0 font-medium"
@@ -157,6 +159,8 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                 value={selectedOutboundId}
                 onChange={(e) => onSelectOutbound(e.target.value)}
                 options={outboundOptions}
+                searchable
+                searchPlaceholder="Cari referensi kirim..."
                 showSelectedThumbnail
                 aria-label="Referensi Kirim"
                 className="w-full min-w-0"

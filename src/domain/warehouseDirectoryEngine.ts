@@ -1,0 +1,332 @@
+import type { PreviewSwatchItem } from '../components/shared/SwatchPreviewModal';
+import type {
+  FabricMotif,
+  FabricRoll,
+  FabricType,
+  FinishedGoodsBatch,
+  InventoryItem,
+  MasterModel,
+  NavIntent,
+  NavTabId,
+  ProductionSpk,
+  RemnantPermakStock,
+  SpkMotifItem,
+} from '../types';
+import { formatQty } from '../utils/formatters';
+
+export type DirectoryCategory = 'all' | 'kain' | 'barang_jadi' | 'aksesoris' | 'model';
+export type DirectoryStockStatus = 'all' | 'aman' | 'minimum';
+
+export interface WarehouseDirectoryItem {
+  id: string;
+  category: Exclude<DirectoryCategory, 'all'>;
+  categoryLabel: string;
+  code: string;
+  name: string;
+  subtitle: string;
+  qtyLabel: string;
+  minLabel: string;
+  rackLocations: string[];
+  rackSummary: string;
+  isLowStock: boolean;
+  statusLabel: string;
+  photoUrl?: string;
+  secondaryPhotoUrl?: string;
+  colorHint?: string;
+  swatches: PreviewSwatchItem[];
+  targetTab: NavTabId;
+  targetIntent?: NavIntent;
+  actionLabel: string;
+  searchText: string;
+}
+
+export interface BuildWarehouseDirectoryParams {
+  fabricTypes: readonly FabricType[];
+  fabricMotifs: readonly FabricMotif[];
+  fabricRolls: readonly FabricRoll[];
+  remnantPermakStocks: readonly RemnantPermakStock[];
+  fgBatches: readonly FinishedGoodsBatch[];
+  inventoryItems: readonly InventoryItem[];
+  models: readonly MasterModel[];
+  spks: readonly ProductionSpk[];
+  spkMotifs: readonly SpkMotifItem[];
+}
+
+export function resolveInventoryRackLocation(item: Pick<InventoryItem, 'category' | 'rackLocation'>): string {
+  const custom = item.rackLocation?.trim();
+  if (custom) return custom;
+  if (item.category === 'sparepart') return 'RAK-PRT';
+  if (item.category === 'kemasan') return 'RAK-KMS';
+  return 'RAK-ACC';
+}
+
+export function buildWarehouseDirectoryItems(
+  params: BuildWarehouseDirectoryParams,
+): WarehouseDirectoryItem[] {
+  const {
+    fabricTypes,
+    fabricMotifs,
+    fabricRolls,
+    remnantPermakStocks,
+    fgBatches,
+    inventoryItems,
+    models,
+    spks,
+    spkMotifs,
+  } = params;
+
+  const typeMap = new Map(fabricTypes.map((t) => [t.id, t]));
+  const motifMap = new Map(fabricMotifs.map((m) => [m.id, m]));
+  const modelMap = new Map(models.map((m) => [m.id, m]));
+  const spkMap = new Map(spks.map((s) => [s.id, s]));
+  const spkMotifMap = new Map(spkMotifs.map((sm) => [sm.id, sm]));
+
+  const permakByMotif = new Map<string, number>();
+  for (const reserve of remnantPermakStocks) {
+    permakByMotif.set(
+      reserve.motifId,
+      (permakByMotif.get(reserve.motifId) ?? 0) + reserve.balanceMeters,
+    );
+  }
+
+  const items: WarehouseDirectoryItem[] = [];
+
+  for (const motif of fabricMotifs) {
+    const fType = typeMap.get(motif.fabricTypeId);
+    const activeRolls = fabricRolls.filter(
+      (r) =>
+        r.motifId === motif.id &&
+        (r.status === 'in_stock' || r.status === 'pending_scan_in'),
+    );
+    const totalYards = activeRolls.reduce((sum, r) => sum + r.yardInitial, 0);
+    const permakMeters = permakByMotif.get(motif.id) ?? 0;
+    const isLowStock = totalYards < motif.minStockYards;
+    const rackSet = new Set(activeRolls.map((r) => r.rackLocation).filter(Boolean));
+    if (permakMeters > 0) rackSet.add('RUANG-PRODUKSI');
+    const rackLocations = Array.from(rackSet);
+    const rackSummary = rackLocations.length > 0 ? rackLocations.join(', ') : 'Stok Rak Kosong';
+    const qtyParts = [`${activeRolls.length} Roll (${formatQty(totalYards, 'yd')})`];
+    if (permakMeters > 0) qtyParts.push(`Permak ${formatQty(permakMeters, 'm')}`);
+
+    items.push({
+      id: `dir-kain-${motif.id}`,
+      category: 'kain',
+      categoryLabel: 'Kain & Motif',
+      code: motif.motifCode,
+      name: motif.motifName,
+      subtitle: `${fType?.name ?? 'Kain'} • ${motif.colorVariant}`,
+      qtyLabel: qtyParts.join(' • '),
+      minLabel: `Min ${formatQty(motif.minStockYards, 'yd')}`,
+      rackLocations,
+      rackSummary,
+      isLowStock,
+      statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
+      photoUrl: motif.photoUrl || undefined,
+      colorHint: motif.colorVariant,
+      swatches: [
+        {
+          src: motif.photoUrl || undefined,
+          code: motif.motifCode,
+          name: motif.motifName,
+          colorVariant: motif.colorVariant,
+          meta: `${qtyParts.join(' • ')} • ${rackSummary}`,
+        },
+      ],
+      targetTab: 'gudang_kain',
+      targetIntent: { subTab: 'stok_masuk' },
+      actionLabel: 'Buka Gudang Kain',
+      searchText: [
+        'kain motif',
+        motif.motifCode,
+        motif.motifName,
+        motif.colorVariant,
+        fType?.name ?? '',
+        rackSummary,
+        ...activeRolls.map((r) => r.qrCode),
+      ]
+        .join(' ')
+        .toLowerCase(),
+    });
+  }
+
+  for (const batch of fgBatches) {
+    if (batch.inStockPcs <= 0 && batch.status !== 'pending_scan_in') continue;
+    const spk = spkMap.get(batch.spkId);
+    const model = spk ? modelMap.get(spk.modelId) : undefined;
+    const sm = spkMotifMap.get(batch.spkMotifId);
+    const motif = sm ? motifMap.get(sm.motifId) : undefined;
+    const rackSummary = batch.rackLocation || (batch.status === 'pending_scan_in' ? 'TEMPAT-UAP' : 'GUDANG-JADI');
+    const isPending = batch.status === 'pending_scan_in';
+    const qtyDisplay = isPending ? batch.initialPcs : batch.inStockPcs;
+    const gradeLabel = batch.grade === 'B' ? 'Grade B (Obral)' : 'Grade A';
+
+    items.push({
+      id: `dir-fg-${batch.id}`,
+      category: 'barang_jadi',
+      categoryLabel: 'Barang Jadi',
+      code: batch.batchQr,
+      name: model?.modelName ?? spk?.spkCode ?? batch.batchQr,
+      subtitle: `${motif ? `${motif.motifName} (${motif.colorVariant})` : batch.spkMotifId} • ${gradeLabel} • Size ${batch.sizeLabel}`,
+      qtyLabel: `${formatQty(qtyDisplay, 'Pcs')}${isPending ? ' (Antre Scan-In)' : ''}`,
+      minLabel: spk?.spkCode ?? 'Seri FG',
+      rackLocations: [rackSummary],
+      rackSummary,
+      isLowStock: false,
+      statusLabel: isPending ? 'Antre Scan-In' : 'Persediaan Aman',
+      photoUrl: model?.samplePhotoUrl || motif?.photoUrl || undefined,
+      secondaryPhotoUrl: motif?.photoUrl || undefined,
+      colorHint: motif?.colorVariant ?? model?.category,
+      swatches: motif
+        ? [
+            {
+              src: motif.photoUrl || undefined,
+              code: motif.motifCode,
+              name: motif.motifName,
+              colorVariant: motif.colorVariant,
+              meta: `${formatQty(qtyDisplay, 'Pcs')} • ${gradeLabel} • Rak ${rackSummary}`,
+            },
+          ]
+        : [],
+      targetTab: 'gudang_jadi',
+      targetIntent: { subTab: isPending ? 'scan_masuk_uap' : 'stok_ready' },
+      actionLabel: 'Buka Gudang Jadi',
+      searchText: [
+        'barang jadi fg',
+        batch.batchQr,
+        spk?.spkCode ?? '',
+        model?.modelCode ?? '',
+        model?.modelName ?? '',
+        motif?.motifCode ?? '',
+        motif?.motifName ?? '',
+        motif?.colorVariant ?? '',
+        gradeLabel,
+        batch.sizeLabel,
+        rackSummary,
+      ]
+        .join(' ')
+        .toLowerCase(),
+    });
+  }
+
+  for (const inv of inventoryItems) {
+    const rack = resolveInventoryRackLocation(inv);
+    const isLowStock = inv.currentStock <= inv.minStock;
+    const catName =
+      inv.category === 'sparepart'
+        ? 'Sparepart'
+        : inv.category === 'kemasan'
+          ? 'Kemasan'
+          : 'Aksesoris';
+
+    items.push({
+      id: `dir-acc-${inv.id}`,
+      category: 'aksesoris',
+      categoryLabel: 'Aksesoris & Part',
+      code: inv.skuCode,
+      name: inv.name,
+      subtitle: `${catName} • Satuan ${inv.unit}`,
+      qtyLabel: formatQty(inv.currentStock, inv.unit),
+      minLabel: `Min ${formatQty(inv.minStock, inv.unit)}`,
+      rackLocations: [rack],
+      rackSummary: rack,
+      isLowStock,
+      statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
+      photoUrl: inv.photoUrl || undefined,
+      colorHint: catName,
+      swatches: [],
+      targetTab: 'aksesoris_sparepart',
+      targetIntent: { subTab: 'daftar_barang' },
+      actionLabel: 'Buka Aksesoris',
+      searchText: [
+        'aksesoris sparepart kemasan',
+        catName,
+        inv.skuCode,
+        inv.name,
+        inv.unit,
+        rack,
+      ]
+        .join(' ')
+        .toLowerCase(),
+    });
+  }
+
+  for (const model of models) {
+    if (!model.isActive) continue;
+    const modelSpks = spks.filter((s) => s.modelId === model.id && s.status !== 'cancelled');
+    const activeSpkCount = modelSpks.filter((s) => s.status !== 'completed').length;
+    const spkIdSet = new Set(modelSpks.map((s) => s.id));
+    const readyFgBatches = fgBatches.filter(
+      (b) => spkIdSet.has(b.spkId) && b.status === 'in_stock' && b.inStockPcs > 0,
+    );
+    const readyPcs = readyFgBatches.reduce((sum, b) => sum + b.inStockPcs, 0);
+    const rackSet = new Set(readyFgBatches.map((b) => b.rackLocation).filter(Boolean));
+    if (activeSpkCount > 0 && rackSet.size === 0) rackSet.add('LANTAI-PRODUKSI');
+    const rackLocations = Array.from(rackSet);
+    const rackSummary = rackLocations.length > 0 ? rackLocations.join(', ') : 'Katalog Master';
+
+    const linkedMotifIds = Array.from(
+      new Set(spkMotifs.filter((sm) => spkIdSet.has(sm.spkId)).map((sm) => sm.motifId)),
+    );
+    const swatches: PreviewSwatchItem[] = linkedMotifIds.map((mId) => {
+      const m = motifMap.get(mId);
+      return {
+        src: m?.photoUrl || undefined,
+        code: m?.motifCode ?? mId,
+        name: m?.motifName ?? mId,
+        colorVariant: m?.colorVariant,
+      };
+    });
+
+    items.push({
+      id: `dir-mdl-${model.id}`,
+      category: 'model',
+      categoryLabel: 'Model',
+      code: model.modelCode,
+      name: model.modelName,
+      subtitle: `${model.category} • ${activeSpkCount} SPK Aktif`,
+      qtyLabel: readyPcs > 0 ? `${formatQty(readyPcs, 'Pcs')} Siap Jual` : `${activeSpkCount} SPK Berjalan`,
+      minLabel: `${linkedMotifIds.length} Motif Terhubung`,
+      rackLocations,
+      rackSummary,
+      isLowStock: false,
+      statusLabel: 'Persediaan Aman',
+      photoUrl: model.samplePhotoUrl || swatches[0]?.src || undefined,
+      secondaryPhotoUrl: swatches[0]?.src || undefined,
+      colorHint: model.category,
+      swatches,
+      targetTab: 'perencanaan_spk',
+      targetIntent: { subTab: 'katalog_model' },
+      actionLabel: 'Buka Katalog Model',
+      searchText: [
+        'model katalog pakaian',
+        model.modelCode,
+        model.modelName,
+        model.category,
+        rackSummary,
+        ...swatches.map((s) => `${s.code ?? ''} ${s.name} ${s.colorVariant ?? ''}`),
+      ]
+        .join(' ')
+        .toLowerCase(),
+    });
+  }
+
+  return items;
+}
+
+export function filterWarehouseDirectoryItems(
+  items: readonly WarehouseDirectoryItem[],
+  params: {
+    category: DirectoryCategory;
+    stockStatus: DirectoryStockStatus;
+    query: string;
+  },
+): WarehouseDirectoryItem[] {
+  const q = params.query.trim().toLowerCase();
+  return items.filter((item) => {
+    if (params.category !== 'all' && item.category !== params.category) return false;
+    if (params.stockStatus === 'minimum' && !item.isLowStock) return false;
+    if (params.stockStatus === 'aman' && item.isLowStock) return false;
+    if (!q) return true;
+    return item.searchText.includes(q);
+  });
+}

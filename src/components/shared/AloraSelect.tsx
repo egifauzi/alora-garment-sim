@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import {
   ALORA_SELECT_PAGE_STEP,
   type AloraSelectChangeEvent,
@@ -15,8 +15,11 @@ import {
   reduceAloraSelectMenuState,
   shouldShowAloraSelectSearch,
 } from './aloraSelectHelpers';
+import { AloraSelectOptionRow } from './AloraSelectOptionRow';
 import { ListLoadMoreBar } from './ListLoadMoreBar';
+import { OverflowMarqueePlaceholder, usePlaceholderOverflow } from './OverflowMarqueePlaceholder';
 import { SelectOptionThumb } from './SelectOptionThumb';
+import { SwatchPreviewModal } from './SwatchPreviewModal';
 
 export * from './aloraSelectHelpers';
 
@@ -61,10 +64,13 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
   const [open, setOpen] = useState(defaultOpen);
   const [hi, setHi] = useState(-1);
   const [rect, setRect] = useState<PopoverRect | null>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [previewOption, setPreviewOption] = useState<AloraSelectOption | null>(null);
   const [menuState, dispatchMenu] = useReducer(reduceAloraSelectMenuState, {
     query: '',
     visibleLimit: ALORA_SELECT_PAGE_STEP,
   });
+  const searchMarquee = usePlaceholderOverflow(searchPlaceholder, menuState.query, searchFocused);
 
   const items = useMemo(() => options ?? extractAloraSelectOptions(children), [options, children]);
   const selectedIdx = useMemo(() => items.findIndex((o) => o.value === value), [items, value]);
@@ -128,10 +134,12 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
     const onDown = (e: PointerEvent) => {
-      const t = e.target as Node | null;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('[data-testid="swatch-preview-modal"]')) return;
       if (t && !triggerRef.current?.contains(t) && !popoverRef.current?.contains(t)) close(false);
     };
     const onEsc = (e: KeyboardEvent) => {
+      if (previewOption) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
     };
     const onMove = (e: Event) => {
@@ -150,7 +158,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
       window.removeEventListener('resize', onMove);
       window.removeEventListener('scroll', onMove, true);
     };
-  }, [open, close, updatePos]);
+  }, [open, close, updatePos, previewOption]);
 
   const stepArrowDown = () => {
     const res = advanceAloraSelectArrowDown(filteredItems, menuState.visibleLimit, hi);
@@ -227,12 +235,20 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
               name={searchInputName}
               type="text"
               value={menuState.query}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
               onChange={(e) => handleQueryChange(e.target.value)}
               onKeyDown={onSearchKeyDown}
               placeholder={searchPlaceholder}
               aria-label={searchAriaLabel}
               autoComplete="off"
-              className="min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none"
+              className={`min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none ${searchMarquee.inputMarqueeClass}`.trim()}
+            />
+            <OverflowMarqueePlaceholder
+              text={searchPlaceholder}
+              state={searchMarquee}
+              leftInsetClass="left-9"
+              rightInsetClass="right-8"
             />
             {menuState.query.length > 0 ? (
               <button
@@ -261,50 +277,18 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
             Tidak ada opsi yang cocok dengan pencarian.
           </div>
         ) : (
-          visibleItems.map((opt, idx) => {
-            const isSelected = opt.value === value;
-            const isHi = idx === hi;
-            const rowTone = opt.disabled
-              ? 'cursor-not-allowed opacity-45 text-alora-passive'
-              : isSelected
-                ? 'bg-alora-gold-muted font-semibold text-alora-navy'
-                : isHi ? 'bg-alora-stone text-[#14171A]' : 'text-[#14171A] hover:bg-alora-stone';
-            const hasThumb = Boolean(opt.showThumbnail || opt.thumbnailSrc);
-            return (
-              <button
-                key={`${opt.value}-${idx}`}
-                id={`${listboxId}-opt-${idx}`}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                data-highlighted={isHi ? 'true' : 'false'}
-                disabled={opt.disabled}
-                onMouseEnter={() => { if (!opt.disabled) setHi(idx); }}
-                onClick={() => choose(opt)}
-                className={`flex min-h-10 w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors duration-150 ${rowTone}`}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  {hasThumb ? <SelectOptionThumb option={opt} size="md" /> : null}
-                  <div className="min-w-0 flex-1">
-                    <div className="break-words leading-snug">{opt.label}</div>
-                    {opt.sublabel ? (
-                      <div className="mt-0.5 whitespace-normal break-words text-xs font-normal leading-snug text-alora-muted">
-                        {opt.sublabel}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {opt.badge ? (
-                    <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold tabular-nums text-alora-muted">
-                      {opt.badge}
-                    </span>
-                  ) : null}
-                  {isSelected ? <Check className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" /> : null}
-                </div>
-              </button>
-            );
-          })
+          visibleItems.map((opt, idx) => (
+            <AloraSelectOptionRow
+              key={`${opt.value}-${idx}`}
+              option={opt}
+              optionId={`${listboxId}-opt-${idx}`}
+              isSelected={opt.value === value}
+              isHighlighted={idx === hi}
+              onHighlight={() => setHi(idx)}
+              onChoose={choose}
+              onPreview={(targetOpt) => setPreviewOption(targetOpt)}
+            />
+          ))
         )}
       </div>
 
@@ -352,6 +336,16 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
           ? rect ? createPortal(popoverNode, document.body) : null
           : popoverNode
         : null}
+
+      <SwatchPreviewModal
+        open={Boolean(previewOption)}
+        title={previewOption?.label ?? ''}
+        subtitle={previewOption?.sublabel}
+        primaryImageSrc={previewOption?.thumbnailSrc}
+        primaryCode={previewOption?.thumbnailInitials}
+        swatches={previewOption?.motifSwatches}
+        onClose={() => setPreviewOption(null)}
+      />
     </>
   );
 };

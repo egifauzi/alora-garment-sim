@@ -245,8 +245,8 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
       expect(qcTabHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
       expect(qcTabHtml).not.toContain('Layak Grade A');
       expect(qcTabHtml).not.toContain('Turun Grade B');
-      if (canPrintFloorQr) expect(qcTabHtml).toContain('Cetak QR Grade B');
-      else expect(qcTabHtml).not.toContain('Cetak QR Grade B');
+      if (canPrintFloorQr) expect(qcTabHtml).toContain('Cetak QR');
+      else expect(qcTabHtml).not.toContain('Cetak QR');
       expect(qcTabHtml).toContain('Kancing lepas saat pengiriman kurir');
       expect(qcTabHtml).toContain('Riwayat Pemeriksaan QC');
     }
@@ -298,10 +298,8 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
 
       const historyMarkup = steamHtml.slice(historySplitIdx);
       if (canPrintFloorQr) {
-        expect(historyMarkup).toContain('Label QR');
         expect(historyMarkup).toContain('Cetak QR');
       } else {
-        expect(historyMarkup).not.toContain('Label QR');
         expect(historyMarkup).not.toContain('Cetak QR');
       }
     }
@@ -381,10 +379,10 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
           onPrintBatch: () => undefined, onPrintUnits: () => undefined, onToggleInspect: () => undefined, onOpenScanIn: () => undefined,
         })
       );
-      expect(fgDesktopHtml).not.toContain('Label QR &amp; Scan Masuk');
+      expect(fgDesktopHtml).not.toContain('Cetak QR &amp; Scan Masuk');
       expect(fgDesktopHtml).not.toContain('<span>Scan Masuk</span>');
       if (canPrintFgQr) {
-        expect(fgDesktopHtml).toContain('Label QR &amp; Rincian');
+        expect(fgDesktopHtml).toContain('Cetak QR &amp; Rincian');
         expect(fgDesktopHtml).toContain('Cetak QR');
       } else {
         expect(fgDesktopHtml).toContain('Rincian Unit');

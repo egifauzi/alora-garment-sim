@@ -191,6 +191,8 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                 if (e.target.value) setSelectedSpkId(e.target.value);
               }}
               options={spkSelectOptions}
+              searchable
+              searchPlaceholder="Cari kode SPK, model, atau motif..."
               showSelectedThumbnail
               disabled={activeCuttingSpks.length === 0}
               className="min-w-0 w-full font-semibold tabular-nums sm:w-auto sm:min-w-64"

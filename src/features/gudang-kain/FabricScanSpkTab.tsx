@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUpRight, QrCode } from 'lucide-react';
-import { AloraSelect, ScannerModal, StatusBadge } from '../../components/shared';
+import { AlertTriangle, ArrowUpRight, QrCode, ZoomIn } from 'lucide-react';
+import { AloraSelect, ScannerModal, StatusBadge, SwatchPreviewModal } from '../../components/shared';
+import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
@@ -31,12 +32,7 @@ interface FabricScanSpkTabProps {
 }
 
 export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
-  canWrite,
-  onNotify,
-  autoOpenScanInSeq,
-  focusPanelSeq,
-  focusScanOutSeq,
-  selectedSpkIdExternal,
+  canWrite, onNotify, autoOpenScanInSeq, focusPanelSeq, focusScanOutSeq, selectedSpkIdExternal,
 }) => {
   const {
     fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
@@ -58,6 +54,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const [pendingOverTargetQrs, setPendingOverTargetQrs] = useState<string[]>([]);
   const [overTargetDetails, setOverTargetDetails] = useState<OverTargetMotifDetail[]>([]);
   const [localScanOutSeq, setLocalScanOutSeq] = useState(0);
+  const [spkPreviewOpen, setSpkPreviewOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const scanOutCardRef = useRef<HTMLDivElement | null>(null);
   const rackInputRef = useRef<HTMLInputElement | null>(null);
@@ -107,7 +104,11 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const pendingScanInRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'pending_scan_in'), [fabricRolls]);
   const returnFromGelarRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak'), [fabricRolls]);
   const selectedSpk = useMemo(() => activeSpks.find((s) => s.id === selectedSpkId) ?? null, [activeSpks, selectedSpkId]);
-  const spkSelectOptions = useMemo(() => buildScanOutSpkOptions(activeSpks, modelMap, spkMotifs, motifMap), [activeSpks, modelMap, spkMotifs, motifMap]);
+  const spkSelectOptions = useMemo(() => buildScanOutSpkOptions(activeSpks, modelMap, spkMotifs, motifMap, fabricRolls), [activeSpks, modelMap, spkMotifs, motifMap, fabricRolls]);
+  const selectedSpkSwatches = useMemo(
+    () => (selectedSpk ? buildSpkPreviewSwatches({ spkId: selectedSpk.id, spkMotifs, motifMap, fabricRolls }) : []),
+    [selectedSpk, spkMotifs, motifMap, fabricRolls],
+  );
   const selectedModel = useMemo(() => (selectedSpk ? modelMap.get(selectedSpk.modelId) : undefined), [selectedSpk, modelMap]);
   const selectedSpkMotifRows = useMemo(() => (selectedSpk ? spkMotifs.filter((sm) => sm.spkId === selectedSpk.id) : []), [spkMotifs, selectedSpk]);
   const allowedSpkMotifIds = useMemo(() => new Set(selectedSpkMotifRows.map((sm) => sm.motifId)), [selectedSpkMotifRows]);
@@ -120,22 +121,11 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   }, [selectedSpk, selectedSpkMotifRows, fabricRolls]);
 
   const scanInSelectableItems = useMemo(
-    () =>
-      buildScanInSelectableItems(
-        entryType === 'return_from_gelar' ? returnFromGelarRolls : pendingScanInRolls,
-        motifMap,
-        spkMap,
-        entryType,
-      ),
+    () => buildScanInSelectableItems(entryType === 'return_from_gelar' ? returnFromGelarRolls : pendingScanInRolls, motifMap, spkMap, entryType),
     [entryType, returnFromGelarRolls, pendingScanInRolls, motifMap, spkMap],
   );
-
   const scanOutSelectableItems = useMemo(
-    () =>
-      buildScanOutSelectableItems(fabricRolls, allowedSpkMotifIds, motifMap).map((item) => ({
-        ...item,
-        showThumbnail: true,
-      })),
+    () => buildScanOutSelectableItems(fabricRolls, allowedSpkMotifIds, motifMap).map((item) => ({ ...item, showThumbnail: true })),
     [fabricRolls, allowedSpkMotifIds, motifMap],
   );
 
@@ -153,23 +143,14 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     });
 
   const handleCommitScanIn = (qrCodes: string[]) => {
-    const res = scanInFabricRolls(qrCodes, rackTarget, {
-      entryType,
-      receivingLocation,
-    });
+    const res = scanInFabricRolls(qrCodes, rackTarget, { entryType, receivingLocation });
     onNotify(res.ok, res.message);
     if (res.ok) afterServerConfirm(() => setScanInOpen(false));
   };
 
   const handleCommitScanOut = (qrCodes: string[]) => {
     if (!selectedSpk) return;
-    const overDetails = detectOverTargetScanOut({
-      spkId: selectedSpk.id,
-      qrCodes,
-      spkMotifs,
-      fabricRolls,
-      fabricMotifs,
-    });
+    const overDetails = detectOverTargetScanOut({ spkId: selectedSpk.id, qrCodes, spkMotifs, fabricRolls, fabricMotifs });
     if (overDetails.length > 0) {
       setScanOutOpen(false);
       setPendingOverTargetQrs(qrCodes);
@@ -178,10 +159,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     }
     const wasPaused = selectedSpk.status === 'ditunda_kain_cacat';
     const res = scanOutRollsToSpk(selectedSpk.id, qrCodes);
-    const msg =
-      res.ok && wasPaused
-        ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.`
-        : res.message;
+    const msg = res.ok && wasPaused ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.` : res.message;
     onNotify(res.ok, msg);
     if (res.ok) afterServerConfirm(() => setScanOutOpen(false));
   };
@@ -189,21 +167,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const handleConfirmOverTarget = (reason: string) => {
     if (!selectedSpk || pendingOverTargetQrs.length === 0) return;
     const wasPaused = selectedSpk.status === 'ditunda_kain_cacat';
-    const res = scanOutRollsToSpk(selectedSpk.id, pendingOverTargetQrs, {
-      allowOverTarget: true,
-      overTargetReason: reason,
-    });
-    const msg =
-      res.ok && wasPaused
-        ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.`
-        : res.message;
+    const res = scanOutRollsToSpk(selectedSpk.id, pendingOverTargetQrs, { allowOverTarget: true, overTargetReason: reason });
+    const msg = res.ok && wasPaused ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.` : res.message;
     onNotify(res.ok, msg);
-    if (res.ok) {
-      afterServerConfirm(() => {
-        setPendingOverTargetQrs([]);
-        setOverTargetDetails([]);
-      });
-    }
+    if (res.ok) afterServerConfirm(() => { setPendingOverTargetQrs([]); setOverTargetDetails([]); });
   };
 
   return (
@@ -266,15 +233,31 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 >
                   Pilih SPK Produksi
                 </label>
-                <AloraSelect
-                  id="alora-scan-out-spk"
-                  aria-label="Pilih SPK Produksi"
-                  value={selectedSpkId}
-                  onChange={(e) => setSelectedSpkId(e.target.value)}
-                  options={spkSelectOptions}
-                  showSelectedThumbnail
-                  className="min-w-0 w-full font-semibold"
-                />
+                <div className="flex items-center gap-2">
+                  <AloraSelect
+                    id="alora-scan-out-spk"
+                    aria-label="Pilih SPK Produksi"
+                    value={selectedSpkId}
+                    onChange={(e) => setSelectedSpkId(e.target.value)}
+                    options={spkSelectOptions}
+                    searchable
+                    searchPlaceholder="Cari kode SPK, model, motif, warna..."
+                    showSelectedThumbnail
+                    className="min-w-0 flex-1 font-semibold"
+                  />
+                  {selectedSpk ? (
+                    <button
+                      type="button"
+                      onClick={() => setSpkPreviewOpen(true)}
+                      aria-label={`Pratinjau motif ${selectedSpk.spkCode}`}
+                      title="Pratinjau motif & model SPK"
+                      className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 text-xs font-semibold text-alora-navy hover:bg-white"
+                    >
+                      <ZoomIn className="h-4 w-4 text-alora-gold-ink" aria-hidden="true" />
+                      <span className="hidden sm:inline">Motif</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
               {canWrite && selectedSpk ? (
                 <button
@@ -286,18 +269,8 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                       : 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light'
                   }
                 >
-                  <QrCode
-                    className={
-                      allSelectedSpkTargetsMet
-                        ? 'h-4 w-4 text-alora-gold-ink'
-                        : 'h-4 w-4 text-alora-gold'
-                    }
-                  />
-                  <span>
-                    {allSelectedSpkTargetsMet
-                      ? 'Tambah Roll Ekstra'
-                      : `Scan ke ${selectedSpk.spkCode}`}
-                  </span>
+                  <QrCode className={allSelectedSpkTargetsMet ? 'h-4 w-4 text-alora-gold-ink' : 'h-4 w-4 text-alora-gold'} />
+                  <span>{allSelectedSpkTargetsMet ? 'Tambah Roll Ekstra' : `Scan ke ${selectedSpk.spkCode}`}</span>
                 </button>
               ) : null}
             </div>
@@ -377,13 +350,19 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             rollCount={pendingOverTargetQrs.length}
             details={overTargetDetails}
             onConfirm={handleConfirmOverTarget}
-            onCancel={() => {
-              setPendingOverTargetQrs([]);
-              setOverTargetDetails([]);
-            }}
+            onCancel={() => { setPendingOverTargetQrs([]); setOverTargetDetails([]); }}
           />
         </>
       )}
+      <SwatchPreviewModal
+        open={spkPreviewOpen && Boolean(selectedSpk)}
+        title={selectedSpk ? `${selectedSpk.spkCode} — ${selectedModel?.modelName ?? selectedSpk.modelId}` : ''}
+        subtitle={selectedModel ? `${selectedModel.category} • ${selectedSpkSwatches.length} Motif` : undefined}
+        primaryImageSrc={selectedModel?.samplePhotoUrl}
+        primaryCode={selectedModel?.modelCode ?? selectedSpk?.spkCode}
+        swatches={selectedSpkSwatches}
+        onClose={() => setSpkPreviewOpen(false)}
+      />
     </div>
   );
 };

@@ -20,6 +20,7 @@ export interface SelectOptionThumbData {
 export interface SelectOptionThumbProps {
   option: SelectOptionThumbData;
   size?: SelectOptionThumbSize;
+  boxClassName?: string;
   className?: string;
 }
 
@@ -61,6 +62,7 @@ export function resolveSwatchVisual(
 export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
   option,
   size = 'md',
+  boxClassName,
   className = '',
 }) => {
   const src = option.thumbnailSrc?.trim();
@@ -72,7 +74,7 @@ export const SelectOptionThumb: React.FC<SelectOptionThumbProps> = ({
 
   const fallbackLabel = option.label ?? option.title ?? '';
   const altText = option.thumbnailAlt ?? fallbackLabel;
-  const boxClass = SIZE_BOX_CLASSES[size];
+  const boxClass = boxClassName ?? SIZE_BOX_CLASSES[size];
   const px = SELECT_OPTION_THUMB_PX[size];
   const extraClass = className ? ` ${className}` : '';
 

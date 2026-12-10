@@ -285,6 +285,8 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 value={selectedModel?.id ?? ''}
                 onChange={(e) => handleModelChange(e.target.value)}
                 options={modelSelectOptions}
+                searchable
+                searchPlaceholder="Cari kode atau nama model..."
                 showSelectedThumbnail
                 className="w-full min-w-0 font-semibold"
               />

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Eye, EyeOff, KeyRound, UserCog, UserPlus, X } from 'lucide-react';
-import { AloraSelect, AtelierChoiceCard } from '../../components/shared';
+import { AloraSelect, AtelierChoiceCard, MarqueeTextInput } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, UserProfile, UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
@@ -218,7 +218,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 <label htmlFor="owner-acct-identifier" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Username atau Email Kerja *
                 </label>
-                <input
+                <MarqueeTextInput
                   id="owner-acct-identifier"
                   name="identifier"
                   type="text"

@@ -123,6 +123,8 @@ export const FinalQcButtoningSelector: React.FC<FinalQcButtoningSelectorProps> =
         value={effectiveValue}
         onChange={(e) => onChange(e.target.value)}
         options={options}
+        searchable
+        searchPlaceholder="Cari batch atau operator kancing..."
         showSelectedThumbnail={Boolean(motif)}
         disabled={disabled}
         defaultOpen={defaultOpen}

@@ -1,8 +1,9 @@
-import React, { useId, useMemo, useReducer } from 'react';
+import React, { useId, useMemo, useReducer, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { AtelierChoiceCard } from './AtelierChoiceCard';
 import { ListLoadMoreBar } from './ListLoadMoreBar';
+import { OverflowMarqueePlaceholder, usePlaceholderOverflow } from './OverflowMarqueePlaceholder';
 import { SelectOptionThumb } from './SelectOptionThumb';
 import { StatusBadge } from './StatusBadge';
 
@@ -63,10 +64,13 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
   onToggle,
 }) => {
   const searchInputId = useId();
+  const [searchFocused, setSearchFocused] = useState(false);
   const [state, dispatch] = useReducer(reduceScannerListState, {
     query: initialQuery,
     visibleLimit: SCANNER_LIST_PAGE_STEP,
   });
+  const searchPlaceholder = 'Cari kode QR, motif, warna, rak...';
+  const marquee = usePlaceholderOverflow(searchPlaceholder, state.query, searchFocused);
 
   const selectedCount = useMemo(
     () =>
@@ -131,11 +135,19 @@ export const ScannerSelectableList: React.FC<ScannerSelectableListProps> = ({
             name="scannerListSearch"
             type="text"
             value={state.query}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onChange={(e) => dispatch({ type: 'query', query: e.target.value })}
             aria-label="Cari dari daftar kode atau motif"
-            placeholder="Cari kode QR, motif, warna, rak..."
+            placeholder={searchPlaceholder}
             autoComplete="off"
-            className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none"
+            className={`min-h-10 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none ${marquee.inputMarqueeClass}`.trim()}
+          />
+          <OverflowMarqueePlaceholder
+            text={searchPlaceholder}
+            state={marquee}
+            leftInsetClass="left-8"
+            rightInsetClass="right-8"
           />
           {state.query.length > 0 ? (
             <button

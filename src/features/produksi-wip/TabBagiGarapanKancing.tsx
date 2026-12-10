@@ -234,6 +234,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                     value={currentSpkMotif?.id ?? ''}
                     onChange={(e) => setSelectedSpkMotifId(e.target.value)}
                     options={spkMotifOptions}
+                    searchable
+                    searchPlaceholder="Cari SPK, model, atau motif..."
                     showSelectedThumbnail
                     className="min-w-0 w-full font-semibold"
                   />
@@ -270,6 +272,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       aria-label="Penjahit atau CMT"
                       value={effectiveSewWorkerId}
                       onChange={(e) => setSewWorkerId(e.target.value)}
+                      searchable
+                      searchPlaceholder="Cari nama atau kode penjahit..."
                       disabled={!canWrite}
                       className="min-w-0 w-full font-medium"
                     >

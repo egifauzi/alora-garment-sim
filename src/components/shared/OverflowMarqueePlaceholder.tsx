@@ -1,0 +1,175 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+export interface PlaceholderOverflowState {
+  viewportRef: React.RefObject<HTMLSpanElement | null>;
+  measureRef: React.RefObject<HTMLSpanElement | null>;
+  isOverflowing: boolean;
+  shiftPx: number;
+  durationSec: number;
+  overlayVisible: boolean;
+  inputMarqueeClass: string;
+}
+
+export function computeMarqueeTiming(overflowPx: number): { shiftPx: number; durationSec: number } {
+  const safeOverflow = Math.max(0, Math.ceil(overflowPx));
+  const shiftPx = -(safeOverflow + 8);
+  const durationSec = Number(Math.max(5.5, Math.min(12.5, safeOverflow / 22 + 3.8)).toFixed(2));
+  return { shiftPx, durationSec };
+}
+
+export function usePlaceholderOverflow(
+  text: string | undefined,
+  value: string,
+  focused: boolean,
+): PlaceholderOverflowState {
+  const viewportRef = useRef<HTMLSpanElement | null>(null);
+  const measureRef = useRef<HTMLSpanElement | null>(null);
+  const [metrics, setMetrics] = useState<{ overflowing: boolean; shiftPx: number; durationSec: number }>({
+    overflowing: false,
+    shiftPx: 0,
+    durationSec: 7,
+  });
+
+  useIsoLayoutEffect(() => {
+    if (typeof window === 'undefined' || !text || text.trim().length === 0) {
+      setMetrics((prev) => (prev.overflowing ? { overflowing: false, shiftPx: 0, durationSec: 7 } : prev));
+      return;
+    }
+
+    const measure = () => {
+      const vp = viewportRef.current;
+      const txt = measureRef.current;
+      if (!vp || !txt) return;
+      const vpW = vp.clientWidth;
+      const txtW = txt.scrollWidth;
+      if (vpW <= 0) return;
+      const diff = txtW - vpW;
+      if (diff > 2) {
+        const { shiftPx, durationSec } = computeMarqueeTiming(diff);
+        setMetrics((prev) =>
+          prev.overflowing && prev.shiftPx === shiftPx && prev.durationSec === durationSec
+            ? prev
+            : { overflowing: true, shiftPx, durationSec },
+        );
+      } else {
+        setMetrics((prev) => (prev.overflowing ? { overflowing: false, shiftPx: 0, durationSec: 7 } : prev));
+      }
+    };
+
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (ro && viewportRef.current) ro.observe(viewportRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [text]);
+
+  const overlayVisible = Boolean(text && metrics.overflowing && value.length === 0 && !focused);
+  return {
+    viewportRef,
+    measureRef,
+    isOverflowing: metrics.overflowing,
+    shiftPx: metrics.shiftPx,
+    durationSec: metrics.durationSec,
+    overlayVisible,
+    inputMarqueeClass: overlayVisible ? 'alora-marquee-input-active' : '',
+  };
+}
+
+export interface OverflowMarqueePlaceholderProps {
+  text?: string;
+  state: PlaceholderOverflowState;
+  leftInsetClass?: string;
+  rightInsetClass?: string;
+  className?: string;
+}
+
+export const OverflowMarqueePlaceholder: React.FC<OverflowMarqueePlaceholderProps> = ({
+  text,
+  state,
+  leftInsetClass = 'left-3',
+  rightInsetClass = 'right-3',
+  className = '',
+}) => {
+  if (!text) return null;
+
+  const trackStyle = {
+    '--alora-marquee-shift': `${state.shiftPx}px`,
+    '--alora-marquee-duration': `${state.durationSec}s`,
+  } as React.CSSProperties;
+
+  return (
+    <span
+      ref={state.viewportRef}
+      aria-hidden="true"
+      data-marquee-active={state.overlayVisible ? 'true' : 'false'}
+      className={`pointer-events-none absolute inset-y-0 ${leftInsetClass} ${rightInsetClass} flex items-center overflow-hidden ${className}`.trim()}
+    >
+      <span
+        ref={state.measureRef}
+        style={state.overlayVisible ? trackStyle : undefined}
+        className={`inline-block whitespace-nowrap text-sm sm:text-xs text-alora-passive ${
+          state.overlayVisible ? 'alora-marquee-track opacity-100' : 'opacity-0'
+        }`}
+      >
+        {text}
+      </span>
+    </span>
+  );
+};
+
+export interface MarqueeTextInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  leftInsetClass?: string;
+  rightInsetClass?: string;
+  wrapperClassName?: string;
+}
+
+export const MarqueeTextInput = React.forwardRef<HTMLInputElement, MarqueeTextInputProps>(({
+  value,
+  onChange,
+  placeholder,
+  className = '',
+  leftInsetClass = 'left-3',
+  rightInsetClass = 'right-3',
+  wrapperClassName = '',
+  onFocus,
+  onBlur,
+  ...rest
+}, ref) => {
+  const [focused, setFocused] = useState(false);
+  const marquee = usePlaceholderOverflow(placeholder, value, focused);
+
+  return (
+    <div className={`relative min-w-0 ${wrapperClassName}`.trim()}>
+      <input
+        ref={ref}
+        {...rest}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+        className={`${className} ${marquee.inputMarqueeClass}`.trim()}
+      />
+      <OverflowMarqueePlaceholder
+        text={placeholder}
+        state={marquee}
+        leftInsetClass={leftInsetClass}
+        rightInsetClass={rightInsetClass}
+      />
+    </div>
+  );
+});
+MarqueeTextInput.displayName = 'MarqueeTextInput';

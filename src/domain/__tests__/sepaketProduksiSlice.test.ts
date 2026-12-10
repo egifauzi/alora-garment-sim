@@ -50,7 +50,7 @@ function extractComboboxMarkup(html: string, ariaLabel: string): string {
 function assertPinnedSearchAndScrollOrder(html: string, scrollClass: string, expectStickyThead: boolean): void {
   const searchIdx = html.indexOf('type="search"');
   const scrollIdx = html.indexOf(scrollClass);
-  const loadMoreIdx = html.indexOf('Muat lebih banyak (+25)');
+  const loadMoreIdx = html.indexOf('Muat lebih banyak (+');
   expect(searchIdx).toBeGreaterThan(-1);
   expect(scrollIdx).toBeGreaterThan(searchIdx);
   expect(loadMoreIdx).toBeGreaterThan(scrollIdx);
@@ -82,7 +82,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         options: buildSpkThumbnailOptions({ spks: seed.spks, models: seed.models, emptyLabel: '-- Pilih SPK --' }),
       }),
     );
-    expect(openSpkOptionsHtml).toContain('h-7 w-7');
+    expect(openSpkOptionsHtml).toContain('h-10 w-10');
     expect(openSpkOptionsHtml).toContain('width="28"');
 
     const modelsNoPhoto = seed.models.map((m) => ({ ...m, samplePhotoUrl: '' }));
@@ -141,7 +141,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
     assertPinnedSearchAndScrollOrder(cuttingHtml, 'max-h-64 overflow-y-auto md:max-h-80', true);
     expect(cuttingHtml).toContain('ALR-RBULK-025');
     expect(cuttingHtml).not.toContain('ALR-RBULK-026');
-    expect(cuttingHtml.indexOf('Hasil Cutting per Motif')).toBeLessThan(cuttingHtml.indexOf('Muat lebih banyak (+25)'));
+    expect(cuttingHtml.indexOf('Hasil Cutting per Motif')).toBeLessThan(cuttingHtml.indexOf('Muat lebih banyak (+5)'));
 
     const queriedCuttingHtml = renderToStaticMarkup(
       React.createElement(TabMejaGelarCutting, { ...cuttingProps, initialRollQuery: 'ALR-RBULK-029' } as React.ComponentProps<typeof TabMejaGelarCutting>),

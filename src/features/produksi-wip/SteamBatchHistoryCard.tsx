@@ -233,9 +233,9 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                               }),
                             )
                           }
-                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
+                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                         >
-                          <Printer className="h-3.5 w-3.5" /> Label QR
+                          <Printer className="h-3.5 w-3.5 shrink-0" /> Cetak QR
                         </button>
                       ) : null}
                     </div>
@@ -256,7 +256,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                     <th className="px-4 py-2.5">Pelacakan &amp; Rak</th>
                     <th className="px-4 py-2.5 text-right">Qty</th>
                     <th className="px-4 py-2.5">Status Gudang</th>
-                    {canPrintQr ? <th className="px-4 py-2.5 text-right">Stiker QR</th> : null}
+                    {canPrintQr ? <th className="px-4 py-2.5 text-right">Cetak QR</th> : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-alora-border">
@@ -342,9 +342,9 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                                   }),
                                 )
                               }
-                              className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
                             >
-                              <Printer className="h-3 w-3" /> Cetak QR
+                              <Printer className="h-3 w-3 shrink-0" /> Cetak QR
                             </button>
                           </td>
                         ) : null}

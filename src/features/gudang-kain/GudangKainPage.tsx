@@ -169,7 +169,7 @@ export const GudangKainPage: React.FC = () => {
           <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
         {canWrite && (
-          <div className="flex flex-wrap shrink-0 items-center gap-2 self-start">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center sm:self-start">
             <button
               type="button"
               onClick={() => {
@@ -177,10 +177,11 @@ export const GudangKainPage: React.FC = () => {
                 setSubTab('scan_spk');
                 setFocusScanOutSeq((seq) => seq + 1);
               }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
             >
-              <ArrowUpRight className="h-4 w-4 text-alora-navy" />
-              <span>Ke Scan Keluar SPK</span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-alora-navy" />
+              <span className="sm:hidden">Scan Keluar SPK</span>
+              <span className="hidden sm:inline">Ke Scan Keluar SPK</span>
             </button>
             <button
               type="button"
@@ -189,10 +190,11 @@ export const GudangKainPage: React.FC = () => {
                 setSubTab('scan_spk');
                 setFocusScanPanelSeq((seq) => seq + 1);
               }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
-              <QrCode className="h-4 w-4 text-alora-gold" />
-              <span>Ke Panel Scan Roll</span>
+              <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
+              <span className="sm:hidden">Panel Scan Roll</span>
+              <span className="hidden sm:inline">Ke Panel Scan Roll</span>
             </button>
           </div>
         )}

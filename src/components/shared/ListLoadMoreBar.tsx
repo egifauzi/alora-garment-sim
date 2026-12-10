@@ -88,7 +88,9 @@ export const ListLoadMoreBar: React.FC<ListLoadMoreBarProps> = ({
   }
 
   const clampedShown = Math.min(Math.max(0, shownCount), totalCount);
-  const hasMore = clampedShown < totalCount;
+  const remainingCount = Math.max(0, totalCount - clampedShown);
+  const nextBatchCount = Math.min(step, remainingCount);
+  const hasMore = remainingCount > 0;
   const summaryText = `Menampilkan ${clampedShown} dari ${totalCount} ${unitLabel}${
     hintText ? ` — ${hintText}` : ''
   }`;
@@ -122,7 +124,7 @@ export const ListLoadMoreBar: React.FC<ListLoadMoreBarProps> = ({
           onClick={handleLoadMore}
           className={`${buttonCls}${pulsing ? ' alora-loadmore-btn-pulse' : ''}`}
         >
-          {`Muat lebih banyak (+${step})`}
+          {`Muat lebih banyak (+${nextBatchCount})`}
         </button>
       ) : null}
     </div>

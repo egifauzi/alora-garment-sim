@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Plus, X } from 'lucide-react';
-import { EntityThumbnail, ListLoadMoreBar, SelectOptionThumb, StatusBadge } from '../../components/shared';
+import { Check, ChevronDown, Plus, X, ZoomIn } from 'lucide-react';
+import {
+  EntityThumbnail,
+  ListLoadMoreBar,
+  OverflowMarqueePlaceholder,
+  SelectOptionThumb,
+  StatusBadge,
+  SwatchPreviewModal,
+  usePlaceholderOverflow,
+} from '../../components/shared';
 import type { FabricMotif, FabricRoll, FabricType } from '../../types';
 import {
   MOTIF_COMBOBOX_PAGE_STEP,
@@ -43,7 +51,11 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const [open, setOpen] = useState(defaultOpen);
+  const [focused, setFocused] = useState(false);
+  const [previewItem, setPreviewItem] = useState<MotifComboboxItem | null>(null);
   const [highlightedIdx, setHighlightedIdx] = useState(0);
+  const placeholderText = 'Pilih motif terdaftar atau ketik motif baru...';
+  const marquee = usePlaceholderOverflow(placeholderText, value, focused);
   const [pos, setPos] = useState<MotifPopoverPos>({ top: 0, left: 0, width: 320, maxHeight: 280 });
   const [state, dispatch] = useReducer(reduceMotifComboboxState, {
     visibleLimit: MOTIF_COMBOBOX_PAGE_STEP,
@@ -90,8 +102,9 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
     if (!open || typeof window === 'undefined') return;
     computePos();
     const onOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!containerRef.current?.contains(target) && !menuRef.current?.contains(target)) closeMenu();
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-testid="swatch-preview-modal"]')) return;
+      if (target && !containerRef.current?.contains(target) && !menuRef.current?.contains(target)) closeMenu();
     };
     const onScrollOrResize = (e: Event) => {
       if (e.type === 'scroll' && e.target instanceof Node && menuRef.current?.contains(e.target)) return;
@@ -173,37 +186,58 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
                   const isHi = currentIdx === highlightedIdx;
                   const isSelected = matchedItem?.id === item.id;
                   return (
-                    <button
+                    <div
                       key={item.id}
-                      id={`${listboxId}-opt-${item.id}`}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onMouseEnter={() => setHighlightedIdx(currentIdx)}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleChooseItem(item)}
-                      className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                      className={`flex items-center gap-1 rounded-lg transition-colors ${
                         isSelected ? 'bg-alora-navy text-white' : isHi ? 'bg-alora-stone text-[#14171A]' : 'text-[#14171A] hover:bg-alora-stone'
                       }`}
                     >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <EntityThumbnail src={item.photoUrl} alt={item.motifName} fallbackCode={item.motifCode} size="xs" />
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold">{item.motifName}</div>
-                          <div className={`truncate text-xs ${isSelected ? 'text-alora-gold-muted' : 'text-alora-muted'}`}>
-                            {item.colorVariant} • <span className="font-mono">{item.motifCode}</span>
+                      <button
+                        id={`${listboxId}-opt-${item.id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseEnter={() => setHighlightedIdx(currentIdx)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleChooseItem(item)}
+                        className="flex min-h-11 sm:min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <EntityThumbnail src={item.photoUrl} alt={item.motifName} fallbackCode={item.motifCode} size="sm" />
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold">{item.motifName}</div>
+                            <div className={`truncate text-xs ${isSelected ? 'text-alora-gold-muted' : 'text-alora-muted'}`}>
+                              {item.colorVariant} • <span className="font-mono">{item.motifCode}</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {item.activeRollCount > 0 ? (
-                          <StatusBadge label={`${item.activeRollCount} Roll`} tone={isSelected ? 'gold' : 'success'} size="sm" />
-                        ) : (
-                          <StatusBadge label="Stok 0" tone="neutral" size="sm" />
-                        )}
-                        {isSelected ? <Check className="h-3.5 w-3.5 text-alora-gold-light" /> : null}
-                      </div>
-                    </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {item.activeRollCount > 0 ? (
+                            <StatusBadge label={`${item.activeRollCount} Roll`} tone={isSelected ? 'gold' : 'success'} size="sm" />
+                          ) : (
+                            <StatusBadge label="Stok 0" tone="neutral" size="sm" />
+                          )}
+                          {isSelected ? <Check className="h-3.5 w-3.5 text-alora-gold-light" /> : null}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-label={`Pratinjau ${item.motifName}`}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewItem(item);
+                        }}
+                        className={`mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                          isSelected
+                            ? 'border-white/25 bg-white/10 text-alora-gold-light hover:bg-white/20'
+                            : 'border-alora-border bg-white text-alora-navy hover:border-alora-navy'
+                        }`}
+                      >
+                        <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -277,7 +311,8 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
           aria-activedescendant={activeDescendantId}
           aria-label="Nama Motif Kain"
           value={value}
-          onFocus={() => setOpen(true)}
+          onFocus={() => { setFocused(true); setOpen(true); }}
+          onBlur={() => setFocused(false)}
           onClick={() => setOpen(true)}
           onChange={(e) => {
             dispatch({ type: 'query' });
@@ -286,13 +321,19 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
             setHighlightedIdx(0);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Pilih motif terdaftar atau ketik motif baru..."
+          placeholder={placeholderText}
           autoComplete="off"
           className={`min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-14 ${
             matchedItem ? 'pl-10' : 'pl-3'
           } text-xs text-[#14171A] focus:border-alora-navy focus:outline-none ${
             isContinuingActive ? 'border-alora-success ring-1 ring-alora-success/25 focus:border-alora-success' : ''
-          }`}
+          } ${marquee.inputMarqueeClass}`.trim()}
+        />
+        <OverflowMarqueePlaceholder
+          text={placeholderText}
+          state={marquee}
+          leftInsetClass={matchedItem ? 'left-10' : 'left-3'}
+          rightInsetClass="right-14"
         />
         <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5">
           {value.trim().length > 0 ? (
@@ -329,6 +370,28 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
       ) : null}
 
       {open ? (typeof document !== 'undefined' ? createPortal(popoverNode, document.body) : popoverNode) : null}
+
+      <SwatchPreviewModal
+        open={Boolean(previewItem)}
+        title={previewItem?.motifName ?? ''}
+        subtitle={previewItem ? `${previewItem.fabricTypeName} • ${previewItem.colorVariant}` : undefined}
+        primaryImageSrc={previewItem?.photoUrl}
+        primaryCode={previewItem?.motifCode}
+        swatches={
+          previewItem
+            ? [
+                {
+                  src: previewItem.photoUrl || undefined,
+                  code: previewItem.motifCode,
+                  name: previewItem.motifName,
+                  colorVariant: previewItem.colorVariant,
+                  meta: `${previewItem.activeRollCount} Roll aktif`,
+                },
+              ]
+            : []
+        }
+        onClose={() => setPreviewItem(null)}
+      />
     </div>
   );
 };

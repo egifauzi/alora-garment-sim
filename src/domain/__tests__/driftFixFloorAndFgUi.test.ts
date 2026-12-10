@@ -130,7 +130,7 @@ describe('Drift Fix Wave 2B — Floor UI (A2, A3 Cancelled Lock, A6 Grade B QR &
       })
     );
     expect(cardHtml).toContain('Grade B • Obral');
-    expect(cardHtml).toContain('Cetak QR Grade B');
+    expect(cardHtml).toContain('Cetak QR');
     expect(cardHtml).toContain(gradeBBatch.batchQr);
     expect(cardHtml).toContain('<img');
     expect(cardHtml).toContain('data-motif-stack="2"');

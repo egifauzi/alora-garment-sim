@@ -211,9 +211,9 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                       <button
                         type="button"
                         onClick={() => handlePrint(batch)}
-                        className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                        className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
                       >
-                        <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
+                        <Printer className="h-3.5 w-3.5 shrink-0" /> Cetak QR
                       </button>
                     )}
                   </div>
@@ -231,7 +231,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                     <th scope="col" className="px-4 py-2.5">Model &amp; Motif</th>
                     <th scope="col" className="px-4 py-2.5">Grade &amp; Status</th>
                     <th scope="col" className="px-4 py-2.5 text-right">Jumlah</th>
-                    {canPrintQr && <th scope="col" className="px-4 py-2.5 text-right">Stiker QR</th>}
+                    {canPrintQr && <th scope="col" className="px-4 py-2.5 text-right">Cetak QR</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-alora-border">
@@ -281,9 +281,9 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePrint(batch)}
-                            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
                           >
-                            <Printer className="h-3.5 w-3.5" /> Cetak QR Grade B
+                            <Printer className="h-3.5 w-3.5 shrink-0" /> Cetak QR
                           </button>
                         </td>
                       )}

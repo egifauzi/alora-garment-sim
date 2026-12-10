@@ -1,5 +1,9 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { Search, X } from 'lucide-react';
+import {
+  OverflowMarqueePlaceholder,
+  usePlaceholderOverflow,
+} from './OverflowMarqueePlaceholder';
 import { StatusBadge } from './StatusBadge';
 
 export interface ListSearchBarProps {
@@ -34,6 +38,8 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
   className = '',
 }) => {
   const uid = useId();
+  const [focused, setFocused] = useState(false);
+  const marquee = usePlaceholderOverflow(placeholder, value, focused);
   const resolvedId = id ?? `alora-search-${uid}`;
   const resolvedName = name ?? id ?? `alora_search_${uid}`;
   const resolvedAriaLabel = ariaLabel ?? placeholder ?? 'Cari data';
@@ -71,10 +77,18 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
         name={resolvedName}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         aria-label={resolvedAriaLabel}
         autoComplete="off"
-        className={inputCls}
+        className={`${inputCls} ${marquee.inputMarqueeClass}`.trim()}
+      />
+      <OverflowMarqueePlaceholder
+        text={placeholder}
+        state={marquee}
+        leftInsetClass="left-9"
+        rightInsetClass="right-8"
       />
       {value.length > 0 ? (
         <button

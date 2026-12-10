@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertOctagon } from 'lucide-react';
-import { NumericInput } from '../../components/shared';
+import { MarqueeTextInput, NumericInput } from '../../components/shared';
 import { formatQcGradeBBreakdownLabel, GRADE_B_ALL_REASONS } from '../../domain/qcGradeBHelper';
 import { GRADE_B_REASON_LABELS, type GradeBReasonBreakdown, type GradeBReasonCode } from '../../types';
 
@@ -282,7 +282,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
             <label htmlFor="final-qc-gradeb-note" className="mb-1 block text-xs font-semibold text-[#14171A]">
               Catatan Alasan Grade B (Opsional)
             </label>
-            <input
+            <MarqueeTextInput
               id="final-qc-gradeb-note"
               name="gradeBReasonNote"
               type="text"
@@ -326,7 +326,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
           </div>
           <div>
             <label htmlFor="final-qc-reject-note" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Reject (Opsional)</label>
-            <input
+            <MarqueeTextInput
               id="final-qc-reject-note"
               name="rejectReasonNote"
               type="text"
