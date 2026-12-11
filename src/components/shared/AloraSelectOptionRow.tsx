@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, ZoomIn } from 'lucide-react';
 import type { AloraSelectOption } from './aloraSelectHelpers';
+import { sliceMaxFourSwatches } from './MotifSwatchStrip';
 import { SelectOptionThumb } from './SelectOptionThumb';
 import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
 
@@ -40,6 +41,7 @@ export const AloraSelectOptionRow: React.FC<AloraSelectOptionRowProps> = ({
       ((Boolean(option.thumbnailInitials) && swatches[0].code === option.thumbnailInitials) ||
         (Boolean(option.thumbnailSrc) && swatches[0].src === option.thumbnailSrc)));
   const companionSwatches = isSelfMotifDuplicate ? [] : swatches;
+  const companionSlice = sliceMaxFourSwatches(companionSwatches);
   const canPreview = !option.disabled && (hasThumb || swatches.length > 0);
 
   return (
@@ -79,7 +81,7 @@ export const AloraSelectOptionRow: React.FC<AloraSelectOptionRowProps> = ({
                 <span className="mr-0.5 text-[0.6875rem] font-medium text-alora-muted">
                   Motif:
                 </span>
-                {companionSwatches.slice(0, 4).map((sw, idx) => {
+                {companionSlice.visible.map((sw, idx) => {
                   const cleanSrc = sw.src?.trim();
                   if (cleanSrc) {
                     return (
@@ -104,9 +106,9 @@ export const AloraSelectOptionRow: React.FC<AloraSelectOptionRowProps> = ({
                     </span>
                   );
                 })}
-                {companionSwatches.length > 4 ? (
+                {companionSlice.overflowCount > 0 ? (
                   <span className="inline-flex h-6 items-center rounded-md border border-alora-border bg-alora-linen px-1.5 text-[0.6875rem] font-semibold tabular-nums text-alora-navy">
-                    +{companionSwatches.length - 4}
+                    +{companionSlice.overflowCount}
                   </span>
                 ) : null}
               </div>

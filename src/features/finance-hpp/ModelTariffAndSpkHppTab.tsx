@@ -15,6 +15,7 @@ import type {
   FactoryValuationReport,
   MasterModel,
   ProductionSpk,
+  SpkMotifItem,
   UserProfile,
 } from '../../types';
 import { formatRp } from '../../utils/formatters';
@@ -28,6 +29,7 @@ interface ModelTariffAndSpkHppTabProps {
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
   spks: ProductionSpk[];
+  spkMotifs?: readonly SpkMotifItem[];
   report: FactoryValuationReport;
   currentUser: UserProfile;
   onUpsertModel: (payload: UpsertModelPayload) => ActionResult<MasterModel>;
@@ -58,6 +60,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   models,
   fabricMotifs,
   spks,
+  spkMotifs = [],
   report,
   currentUser,
   onUpsertModel,
@@ -239,6 +242,9 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
                 totalFilteredCount={filteredModels.length}
                 pageStep={MODEL_TARIFF_PAGE_STEP}
                 currentUser={currentUser}
+                spks={spks}
+                spkMotifs={spkMotifs}
+                fabricMotifs={fabricMotifs}
                 onEditModel={startEditModel}
                 onLoadMore={handleLoadMore}
               />

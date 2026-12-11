@@ -4,6 +4,7 @@ import {
   AloraSelect,
   EmptyState,
   EntityThumbnail,
+  buildSpkMotifSwatchStack,
   NumericInput,
   StatusBadge,
   type AloraSelectOption,
@@ -221,8 +222,12 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                   src={selModel?.samplePhotoUrl}
                   fallbackSrc={selMotif?.photoUrl}
                   alt={selModel?.modelName ?? selectedBatch.spkId}
-                  secondarySrc={selMotif?.photoUrl}
-                  secondaryAlt={selMotif?.motifName}
+                  secondaryItems={buildSpkMotifSwatchStack({
+                    spkId: selectedBatch.spkId,
+                    spkMotifs: Array.from(spkMotifMap.values()),
+                    fabricMotifs: Array.from(motifMap.values()),
+                    activeSpkMotifId: selectedBatch.spkMotifId,
+                  })}
                   fallbackCode={selModel?.modelCode ?? selectedBatch.batchQr}
                   size="sm"
                 />

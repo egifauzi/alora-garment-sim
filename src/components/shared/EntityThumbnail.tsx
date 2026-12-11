@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { sliceMaxFourSwatches } from './MotifSwatchStrip';
 import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
 
 export interface EntitySecondarySwatch {
@@ -80,11 +81,19 @@ export function buildSpkMotifSwatchStack(
   if (activeIdx < 0 && params.activeMotifId) {
     activeIdx = entries.findIndex((e) => e.motifId === params.activeMotifId);
   }
-  const ordered =
+  const orderedRaw =
     activeIdx > 0
       ? [entries[activeIdx], ...entries.filter((_, idx) => idx !== activeIdx)]
       : entries;
-  return ordered.map((e) => e.swatch);
+
+  const seenMotifs = new Set<string>();
+  const deduped: EntitySecondarySwatch[] = [];
+  for (const entry of orderedRaw) {
+    if (seenMotifs.has(entry.motifId)) continue;
+    seenMotifs.add(entry.motifId);
+    deduped.push(entry.swatch);
+  }
+  return deduped;
 }
 
 function isImmediatelyVisibleSrc(src: string | undefined): boolean {
@@ -160,6 +169,36 @@ const MiniMotifSwatch: React.FC<{ item: EntitySecondarySwatch; frameClassName: s
 
 const STACK_SWATCH_BASE =
   'absolute h-[18px] w-[18px] shrink-0 overflow-hidden rounded-[5px] border border-alora-border-strong bg-white ring-[1.5px] ring-white shadow-xs';
+const STACK_SWATCH_FOUR =
+  'absolute h-[17px] w-[17px] shrink-0 overflow-hidden rounded-[5px] border border-alora-border-strong bg-white ring-[1.5px] ring-white shadow-xs';
+
+function getCornerFanClasses(visibleCount: number, hasOverflow: boolean): readonly string[] {
+  if (visibleCount >= 4) {
+    return [
+      `${STACK_SWATCH_FOUR} z-40 -right-px -bottom-1 rotate-0`,
+      `${STACK_SWATCH_FOUR} z-30 -right-[7px] -bottom-0.5 rotate-[2.5deg]`,
+      `${STACK_SWATCH_FOUR} z-20 -right-[13px] bottom-0 rotate-[5deg]`,
+      `${STACK_SWATCH_FOUR} z-10 -right-[19px] bottom-0.5 rotate-[7.5deg]`,
+    ];
+  }
+  if (visibleCount === 3) {
+    return hasOverflow
+      ? [
+          `${STACK_SWATCH_FOUR} z-30 -right-px -bottom-1 rotate-0`,
+          `${STACK_SWATCH_FOUR} z-20 -right-[7px] -bottom-0.5 rotate-[3deg]`,
+          `${STACK_SWATCH_FOUR} z-10 -right-[14px] bottom-0 rotate-[6deg]`,
+        ]
+      : [
+          `${STACK_SWATCH_BASE} z-30 -right-px -bottom-1 rotate-0`,
+          `${STACK_SWATCH_BASE} z-20 -right-2 -bottom-0.5 rotate-[3deg]`,
+          `${STACK_SWATCH_BASE} z-10 -right-[15px] bottom-0 rotate-[7deg]`,
+        ];
+  }
+  return [
+    `${STACK_SWATCH_BASE} z-20 -right-0.5 -bottom-1 rotate-0`,
+    `${STACK_SWATCH_BASE} z-10 -right-[11px] -bottom-0.5 rotate-[7deg]`,
+  ];
+}
 
 export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
   src, fallbackSrc, alt, secondarySrc, secondaryAlt, secondaryItems,
@@ -179,7 +218,12 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
   const stackCount = secondaryItems?.length ?? 0;
   const hasLegacySecondary = Boolean(stackCount === 0 && secondarySrc && secondarySrc.trim().length > 0 && !secError);
   const fallbackLabel = buildFallbackText(fallbackCode, alt);
-  const stackMarginClass = stackCount >= 3 ? 'mr-3.5' : stackCount === 2 ? 'mr-2.5' : '';
+  const stackMarginClass =
+    stackCount >= 4 ? 'mr-5' : stackCount === 3 ? 'mr-3.5' : stackCount === 2 ? 'mr-2.5' : '';
+  const stackSlice = secondaryItems && stackCount >= 2 ? sliceMaxFourSwatches(secondaryItems) : null;
+  const fanClasses = stackSlice
+    ? getCornerFanClasses(stackSlice.visible.length, stackSlice.overflowCount > 0)
+    : [];
   const stackTitle =
     stackCount >= 2 && secondaryItems
       ? `${stackCount} Motif SPK: ${secondaryItems.map((s) => s.alt).join(' • ')}`
@@ -227,29 +271,24 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
         />
       ) : null}
 
-      {stackCount >= 2 && secondaryItems ? (
+      {stackSlice ? (
         <span data-motif-stack={stackCount} title={stackTitle} className="pointer-events-auto absolute inset-0">
-          {stackCount === 3 ? (
-            <MiniMotifSwatch
-              item={secondaryItems[2]}
-              frameClassName={`${STACK_SWATCH_BASE} z-10 -right-[15px] bottom-0 rotate-[7deg]`}
-            />
-          ) : null}
-          <MiniMotifSwatch
-            item={secondaryItems[1]}
-            frameClassName={`${STACK_SWATCH_BASE} ${
-              stackCount === 3 ? 'z-20 -right-2 -bottom-0.5 rotate-[3deg]' : stackCount >= 4 ? 'z-10 -right-[9px] -bottom-0.5 rotate-[7deg]' : 'z-10 -right-[11px] -bottom-0.5 rotate-[7deg]'
-            }`}
-          />
-          <MiniMotifSwatch
-            item={secondaryItems[0]}
-            frameClassName={`${STACK_SWATCH_BASE} ${
-              stackCount === 3 ? 'z-30 -right-px -bottom-1 rotate-0' : stackCount >= 4 ? 'z-20 -right-px -bottom-1 rotate-0' : 'z-20 -right-0.5 -bottom-1 rotate-0'
-            }`}
-          />
-          {stackCount >= 4 ? (
-            <span className="absolute z-30 -right-[15px] bottom-2 rounded-full bg-alora-navy px-1 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums text-alora-gold-light ring-[1.5px] ring-white shadow-xs">
-              +{stackCount - 2}
+          {[...stackSlice.visible].reverse().map((sw, revIdx) => {
+            const origIdx = stackSlice.visible.length - 1 - revIdx;
+            return (
+              <MiniMotifSwatch
+                key={`${sw.fallbackCode ?? sw.alt}-${origIdx}`}
+                item={sw}
+                frameClassName={fanClasses[origIdx] ?? STACK_SWATCH_BASE}
+              />
+            );
+          })}
+          {stackSlice.overflowCount > 0 ? (
+            <span
+              data-motif-stack-overflow={stackSlice.overflowCount}
+              className="absolute z-40 -right-[20px] bottom-2 rounded-full bg-alora-navy px-1 py-0.5 text-[0.625rem] font-bold leading-none tabular-nums text-alora-gold-light ring-[1.5px] ring-white shadow-xs"
+            >
+              +{stackSlice.overflowCount}
             </span>
           ) : null}
         </span>

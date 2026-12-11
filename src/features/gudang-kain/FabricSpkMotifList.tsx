@@ -1,5 +1,5 @@
 import React from 'react';
-import { EntityThumbnail, StatusBadge } from '../../components/shared';
+import { EntityThumbnail, MotifSwatchStrip, StatusBadge, buildSpkMotifSwatchStack } from '../../components/shared';
 import type {
   FabricMotif,
   FabricRoll,
@@ -27,24 +27,37 @@ export const FabricSpkMotifList: React.FC<FabricSpkMotifListProps> = ({
   fabricRolls,
   motifMap,
 }) => {
+  const spkSwatches = buildSpkMotifSwatchStack({
+    spkId: selectedSpk.id,
+    spkMotifs: selectedSpkMotifRows,
+    fabricMotifs: Array.from(motifMap.values()),
+  });
+
   return (
     <div className="divide-y divide-alora-border rounded-xl border border-alora-border">
       {selectedModel ? (
-        <div className="flex items-center gap-2.5 bg-alora-linen px-3.5 py-2.5 text-xs">
-          <EntityThumbnail
-            src={selectedModel.samplePhotoUrl}
-            alt={selectedModel.modelName}
-            fallbackCode={selectedModel.modelCode}
-            size="sm"
-          />
-          <div className="min-w-0">
-            <div className="break-words leading-snug font-semibold text-[#14171A]">
-              {selectedModel.modelName}
-            </div>
-            <div className="text-xs text-[#334155]">
-              <span className="font-mono">{selectedSpk.spkCode}</span> • <span className="font-mono">{selectedModel.modelCode}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 bg-alora-linen px-3.5 py-2.5 text-xs">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <EntityThumbnail
+              src={selectedModel.samplePhotoUrl}
+              alt={selectedModel.modelName}
+              fallbackCode={selectedModel.modelCode}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <div className="break-words leading-snug font-semibold text-[#14171A]">
+                {selectedModel.modelName}
+              </div>
+              <div className="text-xs text-[#334155]">
+                <span className="font-mono">{selectedSpk.spkCode}</span> • <span className="font-mono">{selectedModel.modelCode}</span>
+              </div>
             </div>
           </div>
+          <MotifSwatchStrip
+            items={spkSwatches}
+            label={`${spkSwatches.length} Motif`}
+            className="text-[0.6875rem] font-semibold text-alora-navy"
+          />
         </div>
       ) : null}
 

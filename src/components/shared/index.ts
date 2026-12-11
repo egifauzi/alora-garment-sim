@@ -4,6 +4,7 @@ export * from './StatusBadge';
 export * from './MetricCard';
 export * from './EmptyState';
 export * from './EntityThumbnail';
+export * from './MotifSwatchStrip';
 export * from './swatchColorFallback';
 export * from './SelectOptionThumb';
 export * from './inventoryCategoryIcons';

@@ -10,7 +10,7 @@ import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEng
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge, type ThermalLabelItem } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge, buildSpkMotifSwatchStack, type ThermalLabelItem } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector, QcPanelReworkSection } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
@@ -182,7 +182,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2.5">
               {activeSpk ? (
-                <EntityThumbnail src={activeModel?.samplePhotoUrl} alt={activeModel?.modelName ?? activeSpk.spkCode} secondarySrc={activeMotif?.photoUrl} secondaryAlt={activeMotif?.motifName} fallbackCode={activeModel?.modelCode} size="md" />
+                <EntityThumbnail src={activeModel?.samplePhotoUrl} alt={activeModel?.modelName ?? activeSpk.spkCode} secondaryItems={buildSpkMotifSwatchStack({ spkId: activeSpk.id, spkMotifs, fabricMotifs, activeMotifId: activeMotif?.id })} fallbackCode={activeModel?.modelCode} size="md" />
               ) : (
                 <ShieldCheck className="h-4 w-4 text-alora-navy" />
               )}

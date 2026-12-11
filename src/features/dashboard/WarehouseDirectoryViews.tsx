@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, ZoomIn } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
+  MotifSwatchStrip,
   OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
@@ -76,7 +77,7 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                 <div className="mt-2.5 flex min-w-0 items-center gap-3">
                   <EntityThumbnail
                     src={item.photoUrl}
-                    secondarySrc={item.secondaryPhotoUrl}
+                    secondaryItems={item.category === 'barang_jadi' ? item.motifStack : undefined}
                     alt={item.name}
                     fallbackCode={item.code}
                     size="lg"
@@ -94,8 +95,16 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
 
                 <div className="mt-3 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs tabular-nums">
                   <div className="font-bold text-alora-navy">{item.qtyLabel}</div>
-                  <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[#334155]">
-                    <span className="shrink-0">{item.minLabel}</span>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5 text-[#334155]">
+                    {item.category === 'model' ? (
+                      <MotifSwatchStrip
+                        items={item.motifStack ?? []}
+                        label={item.minLabel}
+                        onPreview={() => onPreviewItem(item)}
+                      />
+                    ) : (
+                      <span className="shrink-0">{item.minLabel}</span>
+                    )}
                     <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden font-semibold tracking-[0.02em] text-alora-navy">
                       <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
                       <OverflowMarqueeText text={item.rackSummary} />
@@ -143,7 +152,7 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                 <div className="flex min-w-0 items-center gap-2.5">
                   <EntityThumbnail
                     src={item.photoUrl}
-                    secondarySrc={item.secondaryPhotoUrl}
+                    secondaryItems={item.category === 'barang_jadi' ? item.motifStack : undefined}
                     alt={item.name}
                     fallbackCode={item.code}
                     size="md"
@@ -176,7 +185,17 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 tabular-nums">
                 <div>
                   <div className="font-bold text-alora-navy">{item.qtyLabel}</div>
-                  <div className="text-[0.6875rem] text-[#334155]">{item.minLabel}</div>
+                  <div className="mt-0.5 text-[0.6875rem] text-[#334155]">
+                    {item.category === 'model' ? (
+                      <MotifSwatchStrip
+                        items={item.motifStack ?? []}
+                        label={item.minLabel}
+                        onPreview={() => onPreviewItem(item)}
+                      />
+                    ) : (
+                      item.minLabel
+                    )}
+                  </div>
                 </div>
                 <div className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-lg border border-alora-border bg-white px-2 py-1 text-xs font-semibold tracking-[0.02em] text-alora-navy">
                   <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
@@ -238,7 +257,7 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                     <div className="flex items-center gap-2.5">
                       <EntityThumbnail
                         src={item.photoUrl}
-                        secondarySrc={item.secondaryPhotoUrl}
+                        secondaryItems={item.category === 'barang_jadi' ? item.motifStack : undefined}
                         alt={item.name}
                         fallbackCode={item.code}
                         size="md"
@@ -260,7 +279,17 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="font-bold text-[#14171A]">{item.qtyLabel}</div>
-                    <div className="text-xs text-[#334155]">{item.minLabel}</div>
+                    <div className="mt-0.5 flex justify-end text-xs text-[#334155]">
+                      {item.category === 'model' ? (
+                        <MotifSwatchStrip
+                          items={item.motifStack ?? []}
+                          label={item.minLabel}
+                          onPreview={() => onPreviewItem(item)}
+                        />
+                      ) : (
+                        item.minLabel
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge

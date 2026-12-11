@@ -129,7 +129,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('dashboard')}
-            className="flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
+            className="alora-topbar-brand-btn flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
           >
             <span
               data-testid="topbar-brand-emblem"

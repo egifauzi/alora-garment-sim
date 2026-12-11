@@ -17,6 +17,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   StatusBadge,
+  buildSpkMotifSwatchStack,
 } from '../../components/shared';
 import {
   PRODUKSI_LIST_PAGE_STEP,
@@ -128,8 +129,12 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
             <div className="divide-y divide-alora-border md:hidden">
               {visibleAssignments.map((sa) => {
                 const spk = spks.find((s) => s.id === sa.spkId);
+                const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const spkStack = spk
+                  ? buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs, activeSpkMotifId: sa.spkMotifId })
+                  : undefined;
                 const worker = workers.find((w) => w.id === sa.workerId);
                 const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
                 const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
@@ -138,9 +143,11 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                   <div key={sa.id} className="flex items-center justify-between gap-3 p-4 text-xs">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <EntityThumbnail
-                        src={mtf?.photoUrl}
-                        alt={mtf?.motifName ?? sm?.motifId ?? sa.spkMotifId}
-                        fallbackCode={mtf?.motifCode}
+                        src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                        fallbackSrc={mtf?.photoUrl}
+                        secondaryItems={mdl ? spkStack : undefined}
+                        alt={mdl?.modelName ?? mtf?.motifName ?? sm?.motifId ?? sa.spkMotifId}
+                        fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
                         size="sm"
                       />
                       <div className="min-w-0 space-y-1">
@@ -201,8 +208,12 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                 <tbody className="divide-y divide-alora-border">
                   {visibleAssignments.map((sa) => {
                     const spk = spks.find((s) => s.id === sa.spkId);
+                    const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                     const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
                     const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                    const spkStack = spk
+                      ? buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs, activeSpkMotifId: sa.spkMotifId })
+                      : undefined;
                     const worker = workers.find((w) => w.id === sa.workerId);
                     const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
                     const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
@@ -215,9 +226,11 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
                             <EntityThumbnail
-                              src={mtf?.photoUrl}
-                              alt={mtf?.motifName ?? sm?.motifId ?? sa.spkMotifId}
-                              fallbackCode={mtf?.motifCode}
+                              src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                              fallbackSrc={mtf?.photoUrl}
+                              secondaryItems={mdl ? spkStack : undefined}
+                              alt={mdl?.modelName ?? mtf?.motifName ?? sm?.motifId ?? sa.spkMotifId}
+                              fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
                               size="sm"
                             />
                             <div>

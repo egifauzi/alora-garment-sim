@@ -1,7 +1,14 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Edit3 } from 'lucide-react';
-import { EntityThumbnail, ListLoadMoreBar } from '../../components/shared';
-import type { MasterModel, UserProfile } from '../../types';
+import {
+  EntityThumbnail,
+  ListLoadMoreBar,
+  MotifSwatchStrip,
+  SwatchPreviewModal,
+  buildModelMotifSwatchStack,
+  buildModelPreviewSwatches,
+} from '../../components/shared';
+import type { FabricMotif, MasterModel, ProductionSpk, SpkMotifItem, UserProfile } from '../../types';
 import { formatRp } from '../../utils/formatters';
 
 interface ModelTariffListViewProps {
@@ -9,6 +16,9 @@ interface ModelTariffListViewProps {
   totalFilteredCount: number;
   pageStep: number;
   currentUser: UserProfile;
+  spks?: readonly ProductionSpk[];
+  spkMotifs?: readonly SpkMotifItem[];
+  fabricMotifs?: readonly FabricMotif[];
   onEditModel: (model: MasterModel) => void;
   onLoadMore: () => void;
 }
@@ -18,9 +28,32 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
   totalFilteredCount,
   pageStep,
   currentUser,
+  spks = [],
+  spkMotifs = [],
+  fabricMotifs = [],
   onEditModel,
   onLoadMore,
-}) => (
+}) => {
+  const [previewModel, setPreviewModel] = useState<MasterModel | null>(null);
+  const hasSpkContext = spks.length > 0 || spkMotifs.length > 0;
+  const motifMetaByModelId = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        stack: ReturnType<typeof buildModelMotifSwatchStack>;
+        swatches: ReturnType<typeof buildModelPreviewSwatches>;
+      }
+    >();
+    for (const m of visibleModels) {
+      map.set(m.id, {
+        stack: buildModelMotifSwatchStack({ modelId: m.id, spks, spkMotifs, fabricMotifs }),
+        swatches: buildModelPreviewSwatches({ modelId: m.id, spks, spkMotifs, fabricMotifs }),
+      });
+    }
+    return map;
+  }, [visibleModels, spks, spkMotifs, fabricMotifs]);
+
+  return (
   <>
     <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
       <div className="divide-y divide-alora-border md:hidden">
@@ -45,6 +78,14 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
                         : 'Polos'}
                     )
                   </div>
+                  {(hasSpkContext || (motifMetaByModelId.get(m.id)?.stack.length ?? 0) > 0) && (
+                    <MotifSwatchStrip
+                      items={motifMetaByModelId.get(m.id)?.stack ?? []}
+                      label={`${motifMetaByModelId.get(m.id)?.stack.length ?? 0} Motif Terhubung`}
+                      onPreview={() => setPreviewModel(m)}
+                      className="mt-1 text-[0.6875rem] font-medium text-[#334155]"
+                    />
+                  )}
                 </div>
               </div>
               <button
@@ -108,6 +149,14 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
                       <div className="text-xs text-[#334155]">
                         <span className="font-mono">{m.modelCode}</span> — {m.category}
                       </div>
+                      {(hasSpkContext || (motifMetaByModelId.get(m.id)?.stack.length ?? 0) > 0) && (
+                        <MotifSwatchStrip
+                          items={motifMetaByModelId.get(m.id)?.stack ?? []}
+                          label={`${motifMetaByModelId.get(m.id)?.stack.length ?? 0} Motif Terhubung`}
+                          onPreview={() => setPreviewModel(m)}
+                          className="mt-0.5 text-xs text-[#334155]"
+                        />
+                      )}
                     </div>
                   </div>
                 </td>
@@ -157,5 +206,16 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
       unitLabel="model"
       onLoadMore={onLoadMore}
     />
+    <SwatchPreviewModal
+      open={Boolean(previewModel)}
+      entityKind="model"
+      title={previewModel?.modelName ?? ''}
+      subtitle={previewModel ? `${previewModel.modelCode} • ${previewModel.category}` : undefined}
+      primaryImageSrc={previewModel?.samplePhotoUrl}
+      primaryCode={previewModel?.modelCode}
+      swatches={previewModel ? (motifMetaByModelId.get(previewModel.id)?.swatches ?? []) : []}
+      onClose={() => setPreviewModel(null)}
+    />
   </>
-);
+  );
+};

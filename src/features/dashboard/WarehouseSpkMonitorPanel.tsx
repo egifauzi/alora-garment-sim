@@ -39,6 +39,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
   const needingCount = rows.filter(
     (r) => !r.allRollsMet || r.spk.status === 'ditunda_kain_cacat',
   ).length;
+  const motifPhotoByCode = new Map(fabricMotifs.map((fm) => [fm.motifCode, fm.photoUrl]));
 
   return (
     <section
@@ -187,11 +188,19 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                       key={m.spkMotifId}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen/70 px-3 py-2 text-xs"
                     >
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold text-[#14171A]">{m.motifName}</div>
-                        <div className="text-[0.6875rem] tracking-[0.02em] tabular-nums text-[#334155]">
-                          {m.motifCode}
-                          {m.colorVariant ? ` • ${m.colorVariant}` : ''}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <EntityThumbnail
+                          src={motifPhotoByCode.get(m.motifCode)}
+                          alt={m.motifName}
+                          fallbackCode={m.motifCode}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold text-[#14171A]">{m.motifName}</div>
+                          <div className="text-[0.6875rem] tracking-[0.02em] tabular-nums text-[#334155]">
+                            {m.motifCode}
+                            {m.colorVariant ? ` • ${m.colorVariant}` : ''}
+                          </div>
                         </div>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">

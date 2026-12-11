@@ -269,7 +269,20 @@ describe('Revisi Desain 3 Item — Locking Regression Suite (Items 0, 1, 2)', ()
       }),
     );
     expect(html4).toContain('data-motif-stack="4"');
-    expect(html4).toContain('+2');
+    expect(html4).not.toContain('data-motif-stack-overflow');
+
+    const html5 = renderToStaticMarkup(
+      React.createElement(EntityThumbnail, {
+        src: seed.models[0].samplePhotoUrl, alt: '5 Motif',
+        secondaryItems: [
+          stack2[0], stack2[1], stack1[0],
+          { alt: 'Motif 4', colorHint: 'Mocha', fallbackCode: 'MTF-004' },
+          { alt: 'Motif 5', colorHint: 'Olive', fallbackCode: 'MTF-005' },
+        ],
+      }),
+    );
+    expect(html5).toContain('data-motif-stack="5"');
+    expect(html5).toContain('+2');
 
     const spkMap = new Map(seed.spks.map((s) => [s.id, s]));
     const spkMotifMap = new Map(seed.spkMotifs.map((sm) => [sm.id, sm]));

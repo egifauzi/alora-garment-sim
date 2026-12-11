@@ -17,6 +17,7 @@ import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import {
   AloraSelect,
   EntityThumbnail,
+  buildSpkMotifSwatchStack,
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
@@ -177,6 +178,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               <EntityThumbnail
                 src={activeModel?.samplePhotoUrl}
                 fallbackSrc={firstActiveMotifPhoto}
+                secondaryItems={buildSpkMotifSwatchStack({ spkId: activeSpk.id, spkMotifs, fabricMotifs })}
                 alt={activeModel?.modelName ?? activeSpk.spkCode}
                 fallbackCode={activeModel?.modelCode}
                 size="sm"

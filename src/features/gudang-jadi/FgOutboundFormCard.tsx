@@ -4,6 +4,7 @@ import {
   AloraSelect,
   EmptyState,
   EntityThumbnail,
+  buildSpkMotifSwatchStack,
   MarqueeTextInput,
   NumericInput,
   StatusBadge,
@@ -200,8 +201,12 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   src={selectedModel?.samplePhotoUrl}
                   fallbackSrc={selectedMotif?.photoUrl}
                   alt={selectedModel?.modelName ?? selectedBatch.spkId}
-                  secondarySrc={selectedMotif?.photoUrl}
-                  secondaryAlt={selectedMotif?.motifName}
+                  secondaryItems={buildSpkMotifSwatchStack({
+                    spkId: selectedBatch.spkId,
+                    spkMotifs: Array.from(spkMotifMap.values()),
+                    fabricMotifs: Array.from(motifMap.values()),
+                    activeSpkMotifId: selectedBatch.spkMotifId,
+                  })}
                   fallbackCode={selectedModel?.modelCode}
                   size="md"
                 />

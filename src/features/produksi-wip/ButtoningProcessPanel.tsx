@@ -15,7 +15,7 @@ import type {
 } from '../../types';
 import { buildButtonMotifSelectOptions } from '../../domain/buttoningFifoEngine';
 import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
-import { AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -218,8 +218,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                   <EntityThumbnail
                     src={currentBtnModel?.samplePhotoUrl}
                     alt={currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? ''}
-                    secondarySrc={currentBtnMotifObj?.photoUrl}
-                    secondaryAlt={currentBtnMotifObj?.motifName}
+                    secondaryItems={currentBtnSpk ? buildSpkMotifSwatchStack({ spkId: currentBtnSpk.id, spkMotifs, fabricMotifs, activeSpkMotifId: currentBtnMotif.id }) : undefined}
                     fallbackCode={currentBtnModel?.modelCode ?? currentBtnMotifObj?.motifCode}
                     size="sm"
                   />

@@ -17,6 +17,7 @@ import {
   LogTimestampCells,
   LogTimestampGrid,
   StatusBadge,
+  buildSpkMotifSwatchStack,
 } from '../../components/shared';
 import { formatQcGradeBBreakdownLabel } from '../../domain/qcGradeBHelper';
 import { formatQty } from '../../utils/formatters';
@@ -137,8 +138,12 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
             <div className="divide-y divide-alora-border md:hidden">
               {visibleInspections.map((q) => {
                 const spk = spks.find((s) => s.id === q.spkId);
+                const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                 const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
                 const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const spkStack = spk
+                  ? buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs, activeSpkMotifId: q.spkMotifId })
+                  : undefined;
                 const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
                 const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
                 const gradeBLabel = formatQcGradeBBreakdownLabel(q);
@@ -146,9 +151,11 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                   <div key={q.id} className="space-y-2 p-4 text-xs">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <EntityThumbnail
-                        src={mtf?.photoUrl}
-                        alt={mtf?.motifName ?? spk?.spkCode ?? ''}
-                        fallbackCode={mtf?.motifCode}
+                        src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                        fallbackSrc={mtf?.photoUrl}
+                        secondaryItems={mdl ? spkStack : undefined}
+                        alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? ''}
+                        fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
                         size="sm"
                       />
                       <div className="min-w-0">
@@ -212,8 +219,12 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                 <tbody className="divide-y divide-alora-border">
                   {visibleInspections.map((q) => {
                     const spk = spks.find((s) => s.id === q.spkId);
+                    const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                     const sm = spkMotifs.find((m) => m.id === q.spkMotifId);
                     const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                    const spkStack = spk
+                      ? buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs, activeSpkMotifId: q.spkMotifId })
+                      : undefined;
                     const sa = sewingAssignments.find((s) => s.id === q.sewingAssignmentId);
                     const wrk = sa ? workers.find((w) => w.id === sa.workerId) : undefined;
                     const rejectPcs = q.rejectTailorPcs ?? 0;
@@ -225,9 +236,11 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
                             <EntityThumbnail
-                              src={mtf?.photoUrl}
-                              alt={mtf?.motifName ?? spk?.spkCode ?? ''}
-                              fallbackCode={mtf?.motifCode}
+                              src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
+                              fallbackSrc={mtf?.photoUrl}
+                              secondaryItems={mdl ? spkStack : undefined}
+                              alt={mdl?.modelName ?? mtf?.motifName ?? spk?.spkCode ?? ''}
+                              fallbackCode={mdl?.modelCode ?? mtf?.motifCode}
                               size="sm"
                             />
                             <div className="min-w-0">

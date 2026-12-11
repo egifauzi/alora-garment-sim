@@ -234,6 +234,7 @@ export const LaporanValuasiPage: React.FC = () => {
             models={models}
             fabricMotifs={fabricMotifs}
             spks={spks}
+            spkMotifs={spkMotifs}
             report={valuationReport}
             currentUser={currentUser}
             onUpsertModel={upsertMasterModel}

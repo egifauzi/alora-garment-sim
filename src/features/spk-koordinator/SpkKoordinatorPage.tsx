@@ -313,6 +313,9 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
             canWrite={canWriteSpk}
             currentUser={currentUser}
             models={models}
+            spks={spks}
+            spkMotifs={spkMotifs}
+            fabricMotifs={fabricMotifs}
             onAddNew={openAddModel}
             onEditModel={openEditModel}
           />

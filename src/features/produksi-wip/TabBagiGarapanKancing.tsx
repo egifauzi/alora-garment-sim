@@ -17,7 +17,7 @@ import type {
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { QcInProcessSamplingCard } from './QcInProcessSamplingCard';
@@ -244,8 +244,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       <EntityThumbnail
                         src={currentModel?.samplePhotoUrl}
                         alt={currentModel?.modelName ?? currentSpk?.spkCode ?? ''}
-                        secondarySrc={currentMotif?.photoUrl}
-                        secondaryAlt={currentMotif?.motifName}
+                        secondaryItems={currentSpk ? buildSpkMotifSwatchStack({ spkId: currentSpk.id, spkMotifs, fabricMotifs, activeSpkMotifId: currentSpkMotif.id }) : undefined}
                         fallbackCode={currentModel?.modelCode ?? currentMotif?.motifCode}
                         size="sm"
                       />

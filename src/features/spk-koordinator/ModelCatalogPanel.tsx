@@ -1,13 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import type { ClosureType, MasterModel, UserProfile } from '../../types';
+import type {
+  ClosureType,
+  FabricMotif,
+  MasterModel,
+  ProductionSpk,
+  SpkMotifItem,
+  UserProfile,
+} from '../../types';
 import { canViewFinancials, formatRp } from '../../utils/formatters';
 import {
   EmptyState,
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  MotifSwatchStrip,
   StatusBadge,
+  SwatchPreviewModal,
+  buildModelMotifSwatchStack,
+  buildModelPreviewSwatches,
   useFilterScopedLimit,
 } from '../../components/shared';
 
@@ -23,6 +34,9 @@ export interface ModelCatalogPanelProps {
   canWrite: boolean;
   currentUser?: UserProfile | null;
   models: MasterModel[];
+  spks?: readonly ProductionSpk[];
+  spkMotifs?: readonly SpkMotifItem[];
+  fabricMotifs?: readonly FabricMotif[];
   onAddNew: () => void;
   onEditModel: (model: MasterModel) => void;
   initialSearch?: string;
@@ -32,13 +46,35 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
   canWrite,
   currentUser = null,
   models,
+  spks = [],
+  spkMotifs = [],
+  fabricMotifs = [],
   onAddNew,
   onEditModel,
   initialSearch = '',
 }) => {
   const showTariffs = canViewFinancials(currentUser);
   const [search, setSearch] = useState(initialSearch);
+  const [previewModel, setPreviewModel] = useState<MasterModel | null>(null);
   const [visibleLimit, handleLoadMore] = useFilterScopedLimit(search, CATALOG_PAGE_STEP);
+  const hasSpkContext = spks.length > 0 || spkMotifs.length > 0;
+
+  const motifMetaByModelId = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        stack: ReturnType<typeof buildModelMotifSwatchStack>;
+        swatches: ReturnType<typeof buildModelPreviewSwatches>;
+      }
+    >();
+    for (const m of models) {
+      map.set(m.id, {
+        stack: buildModelMotifSwatchStack({ modelId: m.id, spks, spkMotifs, fabricMotifs }),
+        swatches: buildModelPreviewSwatches({ modelId: m.id, spks, spkMotifs, fabricMotifs }),
+      });
+    }
+    return map;
+  }, [models, spks, spkMotifs, fabricMotifs]);
 
   const filteredModels = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -135,6 +171,14 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                                 tone={m.closureType === 'button' ? 'navy' : 'neutral'}
                               />
                               <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" />
+                              {(hasSpkContext || (motifMetaByModelId.get(m.id)?.stack.length ?? 0) > 0) && (
+                                <MotifSwatchStrip
+                                  items={motifMetaByModelId.get(m.id)?.stack ?? []}
+                                  label={`${motifMetaByModelId.get(m.id)?.stack.length ?? 0} Motif Terhubung`}
+                                  onPreview={() => setPreviewModel(m)}
+                                  className="text-[0.6875rem] font-medium text-[#334155]"
+                                />
+                              )}
                             </div>
                           </div>
                         </div>
@@ -211,7 +255,17 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                                 fallbackCode={m.modelCode}
                                 size="md"
                               />
-                              <span className="font-semibold text-[#14171A]">{m.modelName}</span>
+                              <div className="min-w-0">
+                                <span className="block font-semibold text-[#14171A]">{m.modelName}</span>
+                                {(hasSpkContext || (motifMetaByModelId.get(m.id)?.stack.length ?? 0) > 0) && (
+                                  <MotifSwatchStrip
+                                    items={motifMetaByModelId.get(m.id)?.stack ?? []}
+                                    label={`${motifMetaByModelId.get(m.id)?.stack.length ?? 0} Motif Terhubung`}
+                                    onPreview={() => setPreviewModel(m)}
+                                    className="mt-0.5 text-xs text-[#334155]"
+                                  />
+                                )}
+                              </div>
                             </div>
                           </td>
                           <td className="px-5 py-3 text-[#334155]">{m.category}</td>
@@ -281,6 +335,16 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
           )}
         </>
       )}
+      <SwatchPreviewModal
+        open={Boolean(previewModel)}
+        entityKind="model"
+        title={previewModel?.modelName ?? ''}
+        subtitle={previewModel ? `${previewModel.modelCode} • ${previewModel.category}` : undefined}
+        primaryImageSrc={previewModel?.samplePhotoUrl}
+        primaryCode={previewModel?.modelCode}
+        swatches={previewModel ? (motifMetaByModelId.get(previewModel.id)?.swatches ?? []) : []}
+        onClose={() => setPreviewModel(null)}
+      />
     </div>
   );
 };

@@ -1,3 +1,8 @@
+import {
+  buildModelMotifSwatchStack,
+  buildSpkMotifSwatchStack,
+  type EntitySecondarySwatch,
+} from '../components/shared';
 import type {
   PreviewEntityKind,
   PreviewFactItem,
@@ -41,6 +46,7 @@ export interface WarehouseDirectoryItem {
   statusLabel: string;
   photoUrl?: string;
   secondaryPhotoUrl?: string;
+  motifStack: EntitySecondarySwatch[];
   colorHint?: string;
   previewKind: PreviewEntityKind;
   previewFacts: PreviewFactItem[];
@@ -154,6 +160,7 @@ export function buildWarehouseDirectoryItems(
       isLowStock,
       statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
       photoUrl: motif.photoUrl || undefined,
+      motifStack: [],
       colorHint: motif.colorVariant,
       previewKind: 'motif',
       previewFacts: [
@@ -166,17 +173,7 @@ export function buildWarehouseDirectoryItems(
       targetTab: 'gudang_kain',
       targetIntent: { subTab: 'stok_masuk' },
       actionLabel: 'Buka Gudang Kain',
-      searchText: [
-        'kain motif',
-        motif.motifCode,
-        motif.motifName,
-        motif.colorVariant,
-        fType?.name ?? '',
-        rackSummary,
-        ...motifRolls.map((r) => `${r.qrCode} ${r.rackLocation}`),
-      ]
-        .join(' ')
-        .toLowerCase(),
+      searchText: ['kain motif', motif.motifCode, motif.motifName, motif.colorVariant, fType?.name ?? '', rackSummary, ...motifRolls.map((r) => `${r.qrCode} ${r.rackLocation}`)].join(' ').toLowerCase(),
     });
   }
 
@@ -205,6 +202,20 @@ export function buildWarehouseDirectoryItems(
     const qtyDisplay = isPending ? batch.initialPcs : batch.inStockPcs;
     const gradeLabel = batch.grade === 'B' ? 'Grade B (Obral)' : 'Grade A';
 
+    const fgMotifStack = buildSpkMotifSwatchStack({
+      spkId: batch.spkId,
+      spkMotifs,
+      fabricMotifs,
+      activeSpkMotifId: batch.spkMotifId,
+    });
+    const spkPreviewSwatches: PreviewSwatchItem[] = fgMotifStack.map((sw, idx) => ({
+      src: sw.src,
+      code: sw.fallbackCode,
+      name: sw.alt,
+      colorVariant: sw.colorHint,
+      meta: idx === 0 ? `${formatQty(qtyDisplay, 'Pcs')} • ${gradeLabel} • Lokasi ${rackSummary}` : `Motif SPK ${spk?.spkCode ?? ''}`.trim(),
+    }));
+
     items.push({
       id: `dir-fg-${batch.id}`,
       category: 'barang_jadi',
@@ -220,41 +231,18 @@ export function buildWarehouseDirectoryItems(
       statusLabel: isPending ? 'Antre Scan-In' : 'Persediaan Aman',
       photoUrl: model?.samplePhotoUrl || motif?.photoUrl || undefined,
       secondaryPhotoUrl: motif?.photoUrl || undefined,
+      motifStack: fgMotifStack,
       colorHint: motif?.colorVariant ?? model?.category,
       previewKind: 'barang_jadi',
       previewFacts: [
         { label: 'Jumlah Fisik', value: `${formatQty(qtyDisplay, 'Pcs')} (${gradeLabel} • Size ${batch.sizeLabel})` },
         { label: 'Lokasi Aktual', value: rackSummary },
       ],
-      swatches: motif
-        ? [
-            {
-              src: motif.photoUrl || undefined,
-              code: motif.motifCode,
-              name: motif.motifName,
-              colorVariant: motif.colorVariant,
-              meta: `${formatQty(qtyDisplay, 'Pcs')} • ${gradeLabel} • Lokasi ${rackSummary}`,
-            },
-          ]
-        : [],
+      swatches: spkPreviewSwatches,
       targetTab: 'gudang_jadi',
       targetIntent: { subTab: isPending ? 'scan_masuk_uap' : 'stok_ready' },
       actionLabel: 'Buka Gudang Jadi',
-      searchText: [
-        'barang jadi fg',
-        batch.batchQr,
-        spk?.spkCode ?? '',
-        model?.modelCode ?? '',
-        model?.modelName ?? '',
-        motif?.motifCode ?? '',
-        motif?.motifName ?? '',
-        motif?.colorVariant ?? '',
-        gradeLabel,
-        batch.sizeLabel,
-        rackSummary,
-      ]
-        .join(' ')
-        .toLowerCase(),
+      searchText: ['barang jadi fg', batch.batchQr, spk?.spkCode ?? '', model?.modelCode ?? '', model?.modelName ?? '', motif?.motifCode ?? '', motif?.motifName ?? '', motif?.colorVariant ?? '', gradeLabel, batch.sizeLabel, rackSummary].join(' ').toLowerCase(),
     });
   }
 
@@ -282,6 +270,7 @@ export function buildWarehouseDirectoryItems(
       isLowStock,
       statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
       photoUrl: inv.photoUrl || undefined,
+      motifStack: [],
       colorHint: catName,
       previewKind: 'aksesoris',
       previewFacts: [
@@ -293,16 +282,7 @@ export function buildWarehouseDirectoryItems(
       targetTab: 'aksesoris_sparepart',
       targetIntent: { subTab: 'daftar_barang' },
       actionLabel: 'Buka Aksesoris',
-      searchText: [
-        'aksesoris sparepart kemasan',
-        catName,
-        inv.skuCode,
-        inv.name,
-        inv.unit,
-        rack,
-      ]
-        .join(' ')
-        .toLowerCase(),
+      searchText: ['aksesoris sparepart kemasan', catName, inv.skuCode, inv.name, inv.unit, rack].join(' ').toLowerCase(),
     });
   }
 
@@ -333,6 +313,13 @@ export function buildWarehouseDirectoryItems(
       };
     });
 
+    const modelMotifStack = buildModelMotifSwatchStack({
+      modelId: model.id,
+      spks,
+      spkMotifs,
+      fabricMotifs,
+    });
+
     items.push({
       id: `dir-mdl-${model.id}`,
       category: 'model',
@@ -347,7 +334,7 @@ export function buildWarehouseDirectoryItems(
       isLowStock: false,
       statusLabel: 'Persediaan Aman',
       photoUrl: model.samplePhotoUrl || swatches[0]?.src || undefined,
-      secondaryPhotoUrl: swatches[0]?.src || undefined,
+      motifStack: modelMotifStack,
       colorHint: model.category,
       previewKind: 'model',
       previewFacts: [
@@ -358,16 +345,7 @@ export function buildWarehouseDirectoryItems(
       targetTab: 'perencanaan_spk',
       targetIntent: { subTab: 'katalog_model' },
       actionLabel: 'Buka Katalog Model',
-      searchText: [
-        'model katalog pakaian',
-        model.modelCode,
-        model.modelName,
-        model.category,
-        rackSummary,
-        ...swatches.map((s) => `${s.code ?? ''} ${s.name} ${s.colorVariant ?? ''}`),
-      ]
-        .join(' ')
-        .toLowerCase(),
+      searchText: ['model katalog pakaian', model.modelCode, model.modelName, model.category, rackSummary, ...swatches.map((s) => `${s.code ?? ''} ${s.name} ${s.colorVariant ?? ''}`)].join(' ').toLowerCase(),
     });
   }
 

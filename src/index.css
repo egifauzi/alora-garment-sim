@@ -101,6 +101,8 @@
 @layer base {
   html {
     scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   html,
@@ -1097,8 +1099,22 @@ input.alora-marquee-input-active::placeholder {
   letter-spacing: -0.01em;
 }
 
+.alora-vt-header,
+[data-testid="topbar-brand-text-stack"] {
+  font-size-adjust: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.alora-topbar-brand-btn:not(:disabled):active {
+  transform: none;
+}
+
 .alora-brand-wordmark {
   font-family: var(--font-brand-wordmark);
+  font-size-adjust: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-feature-settings: "kern" 1, "liga" 1;
   font-synthesis: none;
 }
