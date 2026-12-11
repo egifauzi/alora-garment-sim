@@ -280,7 +280,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           totalCount={modeScopedCount}
         />
 
-        <div className="max-h-[65vh] overflow-auto">
+        <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
           <FgBatchMobileCards
             batches={visibleBatches}
             fgUnits={fgUnits}

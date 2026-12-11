@@ -320,8 +320,8 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
             if (!open) setOpen(true);
             setHighlightedIdx(0);
           }}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholderText}
+          onKeyDown={handleKeyDown} placeholder={placeholderText}
+          title={marquee.isOverflowing && value.length === 0 ? placeholderText : undefined}
           autoComplete="off"
           className={`min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-14 ${
             matchedItem ? 'pl-10' : 'pl-3'

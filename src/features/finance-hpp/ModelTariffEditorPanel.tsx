@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { Calendar, Save, X } from 'lucide-react';
-import { AloraSelect, EntityThumbnail, NumericInput } from '../../components/shared';
+import { AloraSelect, EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type { ClosureType } from '../../types';
 
@@ -100,7 +100,7 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
         </div>
         <div>
           <label htmlFor="alora-tariff-model-name" className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model</label>
-          <input
+          <MarqueeTextInput
             id="alora-tariff-model-name"
             name="modelName"
             type="text"

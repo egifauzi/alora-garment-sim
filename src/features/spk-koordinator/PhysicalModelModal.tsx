@@ -3,7 +3,7 @@ import { ImagePlus, Layers, Trash2, X } from 'lucide-react';
 import type { ActionResult, ClosureType, MasterModel } from '../../types';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import { compressImageFile } from '../../utils/imageCompressor';
-import { AtelierChoiceCard, ConfirmDialog, NumericInput } from '../../components/shared';
+import { AtelierChoiceCard, ConfirmDialog, MarqueeTextInput, NumericInput } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { CLOSURE_LABEL } from './ModelCatalogPanel';
 
@@ -242,7 +242,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             </div>
             <div>
               <label htmlFor="physical-model-category" className="mb-1 block text-xs font-semibold text-[#14171A]">Kategori</label>
-              <input
+              <MarqueeTextInput
                 id="physical-model-category"
                 type="text"
                 autoComplete="off"
@@ -258,7 +258,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
           <div>
             <label htmlFor="modelName" className="mb-1 block text-xs font-semibold text-[#14171A]">Nama Model Pakaian</label>
-            <input
+            <MarqueeTextInput
               id="modelName"
               ref={nameInputRef}
               type="text"

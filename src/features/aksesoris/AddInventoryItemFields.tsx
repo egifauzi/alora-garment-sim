@@ -1,5 +1,5 @@
 import React from 'react';
-import { AloraSelect, NumericInput } from '../../components/shared';
+import { AloraSelect, MarqueeTextInput, NumericInput } from '../../components/shared';
 import type { InventoryCategory } from '../../types';
 import type { StorageQuotaSnapshot } from '../../utils/storageQuota';
 import { InventorySamplePhotoField } from './InventorySamplePhotoField';
@@ -136,7 +136,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
         <label htmlFor="inv-item-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
           Nama Barang
         </label>
-        <input
+        <MarqueeTextInput
           id="inv-item-name"
           name="inventoryItemName"
           type="text"
@@ -156,7 +156,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           >
             Satuan Hitung
           </label>
-          <input
+          <MarqueeTextInput
             id="inv-item-unit"
             name="inventoryUnit"
             type="text"

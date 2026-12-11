@@ -7,6 +7,7 @@ import {
   ListSearchBar,
   LogTimestampCells,
   LogTimestampGrid,
+  MarqueeTextInput,
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
@@ -121,7 +122,7 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           <label htmlFor="alora-quick-worker-name" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Nama Lengkap / Mitra CMT
           </label>
-          <input
+          <MarqueeTextInput
             id="alora-quick-worker-name"
             name="workerName"
             type="text"

@@ -18,6 +18,7 @@ import { formatQty } from '../../utils/formatters';
 import {
   AloraSelect,
   ConfirmDialog,
+  MarqueeTextInput,
   NumericInput,
   type AloraSelectOption,
 } from '../../components/shared';
@@ -282,7 +283,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
               >
                 Alasan Pembatalan SPK
               </label>
-              <input
+              <MarqueeTextInput
                 id={`cancel-spk-${spk.id}-${instanceId}`}
                 name={`cancelSpkReason_${spk.id}`}
                 type="text"

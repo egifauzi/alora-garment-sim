@@ -19,6 +19,7 @@ import {
   StatusBadge,
   type ThermalLabelItem,
 } from '../../components/shared';
+import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -101,6 +102,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
         const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
         const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
         const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+        const fgLoc = resolveActualFgBatchLocation(b);
         const statusText =
           b.status === 'pending_scan_in'
             ? 'Menunggu Scan-In'
@@ -117,6 +119,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
           mtf?.colorVariant,
           b.sizeLabel,
           b.rackLocation,
+          fgLoc.currentLocation,
           `Grade ${b.grade}`,
           statusText,
           b.status,
@@ -184,6 +187,8 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                     })
                   : undefined;
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
+                const pendingUnits = batchUnits.filter((u) => u.status === 'pending_scan_in').length;
+                const fgLoc = resolveActualFgBatchLocation(b, pendingUnits);
 
                 return (
                   <div key={b.id} className="space-y-2.5 p-4 text-xs">
@@ -214,7 +219,8 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           </div>
                           <div className="text-xs tabular-nums text-[#334155]">
                             {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'}{' '}
-                            • <span className="font-mono">{b.rackLocation}</span>
+                            • <span className="font-mono">{fgLoc.currentLocation}</span>
+                            {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''}
                           </div>
                         </div>
                       </div>
@@ -253,7 +259,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                     <th className="px-4 py-2.5">Waktu</th>
                     <th className="px-4 py-2.5">QR Batch</th>
                     <th className="px-4 py-2.5">SPK &amp; Motif</th>
-                    <th className="px-4 py-2.5">Pelacakan &amp; Rak</th>
+                    <th className="px-4 py-2.5">Pelacakan &amp; Lokasi</th>
                     <th className="px-4 py-2.5 text-right">Qty</th>
                     <th className="px-4 py-2.5">Status Gudang</th>
                     {canPrintQr ? <th className="px-4 py-2.5 text-right">Cetak QR</th> : null}
@@ -274,6 +280,8 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         })
                       : undefined;
                     const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
+                    const pendingUnits = batchUnits.filter((u) => u.status === 'pending_scan_in').length;
+                    const fgLoc = resolveActualFgBatchLocation(b, pendingUnits);
 
                     return (
                       <tr key={b.id} className="hover:bg-alora-linen">
@@ -307,9 +315,9 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         <td className="px-4 py-2.5 text-xs text-[#334155]">
                           {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} •{' '}
                           <span className="font-mono font-semibold text-[#14171A]">
-                            {b.rackLocation}
-                          </span>{' '}
-                          ({b.sizeLabel})
+                            {fgLoc.currentLocation}
+                          </span>
+                          {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''} ({b.sizeLabel})
                         </td>
                         <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
                           {b.initialPcs} Pcs

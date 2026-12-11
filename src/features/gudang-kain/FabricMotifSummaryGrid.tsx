@@ -1,22 +1,70 @@
 import React, { useState } from 'react';
 import { MapPin, Printer, ZoomIn } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge, SwatchPreviewModal } from '../../components/shared';
-import type { FabricMotif, FabricRoll } from '../../types';
+import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
+import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { getActiveMotifYards } from './fabricUiHelpers';
+import { FABRIC_STATUS_META, getActiveMotifYards } from './fabricUiHelpers';
 
 export interface FabricMotifSummaryGridProps {
   fabricMotifs: FabricMotif[];
+  /** Complete dataset of fabric rolls so rack health, totals, Aman/Stok Menipis, and QR count never lie. */
   fabricRolls: FabricRoll[];
+  /** Optional currently filtered rolls for quiet filter-context annotation. */
+  filteredRolls?: FabricRoll[];
+  activeStatusFilter?: FabricRollStatus | 'ALL';
+  hasActiveSearch?: boolean;
   motifFilter: string;
   canPrintQr: boolean;
   onToggleMotifFilter: (motifId: string) => void;
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
 }
 
+const ACTIVE_OUTSIDE_RACK_STATUSES = new Set<FabricRollStatus>([
+  'issued_to_cutting',
+  'menunggu_kembali_rak',
+  'ditahan_meja_gelar',
+  'karantina_retur',
+  'dikirim_ke_supplier',
+]);
+
+function collectMotifLocations(motifId: string, allRolls: readonly FabricRoll[]): string[] {
+  const warehouseRolls = allRolls.filter(
+    (r) => r.motifId === motifId && (r.status === 'pending_scan_in' || r.status === 'in_stock'),
+  );
+  const warehouseLocs = Array.from(
+    new Set(warehouseRolls.map((r) => resolveActualFabricRollLocation(r).currentLocation).filter(Boolean)),
+  );
+  if (warehouseLocs.length > 0) return warehouseLocs;
+  const floorRolls = allRolls.filter(
+    (r) => r.motifId === motifId && ACTIVE_OUTSIDE_RACK_STATUSES.has(r.status),
+  );
+  return Array.from(
+    new Set(floorRolls.map((r) => resolveActualFabricRollLocation(r).currentLocation).filter(Boolean)),
+  );
+}
+
+function buildFilterContextNote(params: {
+  matchedCount: number;
+  activeStatusFilter: FabricRollStatus | 'ALL';
+  hasActiveSearch: boolean;
+}): string | null {
+  const { matchedCount, activeStatusFilter, hasActiveSearch } = params;
+  if (activeStatusFilter !== 'ALL') {
+    return `Saringan: ${matchedCount} Roll ${FABRIC_STATUS_META[activeStatusFilter].label}`;
+  }
+  if (hasActiveSearch) {
+    return matchedCount > 0 ? `Saringan: ${matchedCount} Roll sesuai cari` : 'Saringan: Cocok nama motif';
+  }
+  return null;
+}
+
 export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
   fabricMotifs,
   fabricRolls,
+  filteredRolls,
+  activeStatusFilter = 'ALL',
+  hasActiveSearch = false,
   motifFilter,
   canPrintQr,
   onToggleMotifFilter,
@@ -34,20 +82,7 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
   }
 
   const previewStats = previewMotif ? getActiveMotifYards(previewMotif.id, fabricRolls) : null;
-  const previewRacks = previewMotif
-    ? Array.from(
-        new Set(
-          fabricRolls
-            .filter(
-              (r) =>
-                r.motifId === previewMotif.id &&
-                (r.status === 'pending_scan_in' || r.status === 'in_stock'),
-            )
-            .map((r) => r.rackLocation)
-            .filter(Boolean),
-        ),
-      )
-    : [];
+  const previewRacks = previewMotif ? collectMotifLocations(previewMotif.id, fabricRolls) : [];
 
   return (
     <>
@@ -61,9 +96,13 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
               r.motifId === motif.id &&
               (r.status === 'pending_scan_in' || r.status === 'in_stock'),
           );
-          const racks = Array.from(
-            new Set(motifActiveRolls.map((r) => r.rackLocation).filter(Boolean)),
-          );
+          const racks = collectMotifLocations(motif.id, fabricRolls);
+          const matchedCount = (filteredRolls ?? fabricRolls).filter((r) => r.motifId === motif.id).length;
+          const filterContextNote = buildFilterContextNote({
+            matchedCount,
+            activeStatusFilter,
+            hasActiveSearch,
+          });
 
           return (
             <div
@@ -116,7 +155,16 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
                 </div>
               </button>
 
-              <div className="mt-3 flex items-end justify-between gap-2 border-t border-alora-border pt-2.5">
+              {filterContextNote ? (
+                <div
+                  data-testid="motif-filter-context"
+                  className="mt-2.5 truncate rounded-lg border border-alora-border bg-alora-linen px-2 py-1 text-[0.6875rem] font-medium text-[#334155] tabular-nums"
+                >
+                  {filterContextNote}
+                </div>
+              ) : null}
+
+              <div className="mt-2.5 flex items-end justify-between gap-2 border-t border-alora-border pt-2.5">
                 <div className="tabular-nums">
                   <div className="font-display text-sm font-bold text-alora-navy">
                     {rollCount} Roll • {formatQty(totalYards, 'Yd')}
@@ -157,7 +205,7 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
         title={previewMotif?.motifName ?? ''}
         subtitle={
           previewMotif
-            ? `${previewMotif.colorVariant}${previewRacks.length > 0 ? ` • Rak ${previewRacks.join(', ')}` : ''}`
+            ? `${previewMotif.colorVariant}${previewRacks.length > 0 ? ` • Lokasi ${previewRacks.join(', ')}` : ''}`
             : undefined
         }
         primaryImageSrc={previewMotif?.photoUrl}

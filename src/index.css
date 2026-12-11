@@ -731,6 +731,16 @@ thead.sticky th {
   }
 }
 
+.alora-marquee-measure {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.alora-marquee-measure[data-size="sm"] {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 .alora-marquee-track {
   will-change: transform;
   animation: aloraPlaceholderGlide var(--alora-marquee-duration, 7s) ease-in-out infinite;
@@ -752,17 +762,53 @@ input.alora-marquee-input-active::placeholder {
   textarea {
     font-size: 16px !important;
   }
+
+  .alora-marquee-measure,
+  .alora-marquee-measure[data-size="sm"] {
+    font-size: 16px !important;
+    line-height: 1.25rem !important;
+  }
 }
 
-/* #23 Mobile nested-scroll release — page scroll always wins back to topbar on <768px while modals & popovers stay scrollable */
+/* #23 Mobile nested-scroll release — page scroll always wins on <768px while modal/popover/dialog overlays keep contained scroll */
 @media (max-width: 767px) {
-  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-\[65vh\],
-  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-64,
-  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-60,
-  main :not(.alora-modal-enter):not(.alora-select-popover) > .max-h-96 {
+  main :is(
+    .max-h-\[65vh\],
+    .max-h-\[60vh\],
+    .max-h-96,
+    .max-h-80,
+    .max-h-64,
+    .max-h-60,
+    .max-h-56,
+    .max-h-36
+  ):not(.alora-modal-enter *, .alora-select-popover *, [role="dialog"] *) {
     max-height: none !important;
-    overflow-y: visible !important;
+    overflow: visible !important;
   }
+}
+
+/* #23 Desktop scroll-chaining — in-page scrollboxes chain cleanly to page at top/bottom boundary, while modals/popovers contain scroll */
+@media (min-width: 768px) {
+  main :is(
+    .max-h-\[65vh\],
+    .max-h-\[60vh\],
+    .max-h-96,
+    .max-h-80,
+    .max-h-64,
+    .max-h-60,
+    .max-h-56,
+    .max-h-36,
+    .md\:max-h-80,
+    .lg\:max-h-\[460px\]
+  ):not(.alora-modal-enter *, .alora-select-popover *, [role="dialog"] *) {
+    overscroll-behavior-y: auto;
+  }
+}
+
+.alora-modal-enter,
+.alora-select-popover,
+[role="dialog"] {
+  overscroll-behavior: contain;
 }
 
 /* Atelier Choice Group & Card (Item 6 — distinct from solid #0B1D3A primary CTA) */

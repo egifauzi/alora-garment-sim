@@ -1,5 +1,9 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
+  OverflowMarqueePlaceholder,
+  usePlaceholderOverflow,
+} from './OverflowMarqueePlaceholder';
+import {
   commitNumericDraft, computeFormattedCaretIndex, formatNumericValue, sanitizeNumericDraft,
   shouldSyncNumericDraft, stepNumericValue, toggleNumericSign,
 } from './numericInputLogic';
@@ -51,6 +55,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
     formatNumericValue(value, { formatThousands: useThousands }),
   );
   const [caretTick, setCaretTick] = useState<number>(0);
+  const [focused, setFocused] = useState<boolean>(false);
   const isFocusedRef = useRef<boolean>(false);
   const lastCommittedRef = useRef<number | null>(value);
   const pendingCaretRef = useRef<number | null>(null);
@@ -86,6 +91,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     isFocusedRef.current = true;
+    setFocused(true);
     if (draft === '0') e.currentTarget.select();
   };
 
@@ -114,6 +120,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
 
   const handleBlur = () => {
     isFocusedRef.current = false;
+    setFocused(false);
     const committed = commitNumericDraft(draft, {
       min, max, allowDecimal, maxDecimals, allowNegative, allowEmpty, emptyFallback, formatThousands,
     });
@@ -155,6 +162,8 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   const alignCls = resolvedAlign === 'right' ? 'text-right' : resolvedAlign === 'center' ? 'text-center' : 'text-left';
   const btnCls = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen text-base font-bold tabular-nums text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45';
   const showControls = showStepper || (showSignToggle && allowNegative);
+  const marquee = usePlaceholderOverflow(placeholder, draft, focused);
+  const marqueeTextSize: 'xs' | 'sm' = /\btext-xs\b/.test(inputClassName) ? 'xs' : 'sm';
 
   return (
     <div className={`${showControls ? 'flex items-stretch gap-1.5' : 'relative flex items-center'} ${className}`.trim()}>
@@ -179,9 +188,16 @@ export const NumericInput: React.FC<NumericInputProps> = ({
           aria-label={ariaLabel} aria-describedby={ariaDescribedBy}
           aria-valuenow={numericNow} aria-valuemin={min} aria-valuemax={max}
           value={draft} placeholder={placeholder} disabled={disabled} readOnly={readOnly} required={required}
+          title={marquee.isOverflowing && draft.length === 0 ? placeholder : undefined}
           onFocus={handleFocus} onChange={handleChange} onBlur={handleBlur} onKeyDown={handleKeyDown}
           onWheel={(e) => { if (document.activeElement === e.currentTarget) e.currentTarget.blur(); }}
-          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName}`.trim()}
+          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName} ${marquee.inputMarqueeClass}`.trim()}
+        />
+        <OverflowMarqueePlaceholder
+          text={placeholder}
+          state={marquee}
+          rightInsetClass={unitSuffix ? 'right-12' : 'right-3'}
+          textSize={marqueeTextSize}
         />
         {unitSuffix && (
           <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">

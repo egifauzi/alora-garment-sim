@@ -85,7 +85,7 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
           >
             Nama Jenis Bahan <span className="text-alora-danger">*</span>
           </label>
-          <input
+          <MarqueeTextInput
             id={`${idPrefix}-name`}
             name="fabricTypeName"
             type="text"

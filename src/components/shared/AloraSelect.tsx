@@ -317,6 +317,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
         aria-controls={listboxId}
         aria-activedescendant={open && hi >= 0 && hi < visibleItems.length ? `${listboxId}-opt-${hi}` : undefined}
         aria-label={ariaLabel}
+        title={selected ? selected.label : placeholder}
         disabled={disabled}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onTriggerKeyDown}

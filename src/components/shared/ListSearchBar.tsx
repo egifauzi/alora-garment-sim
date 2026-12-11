@@ -80,6 +80,7 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder={placeholder}
+        title={marquee.isOverflowing && value.length === 0 ? placeholder : undefined}
         aria-label={resolvedAriaLabel}
         autoComplete="off"
         className={`${inputCls} ${marquee.inputMarqueeClass}`.trim()}

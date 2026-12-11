@@ -200,7 +200,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 <label htmlFor="owner-acct-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Nama Lengkap *
                 </label>
-                <input
+                <MarqueeTextInput
                   id="owner-acct-name"
                   name="fullName"
                   type="text"
@@ -290,7 +290,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                   : 'PIN / Kata Sandi Baru * (min. 4 karakter)'}
               </label>
               <div className="relative">
-                <input
+                <MarqueeTextInput
                   id="owner-acct-pin"
                   name="pinCode"
                   type={showPin ? 'text' : 'password'}
@@ -300,6 +300,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value)}
                   placeholder="Minimal 4 karakter"
+                  rightInsetClass="right-12"
                   autoComplete="off"
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white pl-3.5 pr-12 py-2 text-xs tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />

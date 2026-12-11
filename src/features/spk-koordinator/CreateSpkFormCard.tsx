@@ -10,7 +10,7 @@ import type {
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
 import type { AloraSelectOption } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 import {
@@ -321,7 +321,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
 
             <div className="md:col-span-4">
               <label htmlFor="spk-create-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan SPK (Opsional)</label>
-              <input
+              <MarqueeTextInput
                 id="spk-create-notes" name="spkNotes"
                 type="text"
                 autoComplete="off"

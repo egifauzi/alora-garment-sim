@@ -1,9 +1,14 @@
 import type { PreviewSwatchItem } from '../components/shared/SwatchPreviewModal';
+import {
+  resolveActualFabricRollLocation,
+  resolveActualFgBatchLocation,
+} from './actualLocationResolver';
 import type {
   FabricMotif,
   FabricRoll,
   FabricType,
   FinishedGoodsBatch,
+  FinishedGoodsUnit,
   InventoryItem,
   MasterModel,
   NavIntent,
@@ -46,6 +51,7 @@ export interface BuildWarehouseDirectoryParams {
   fabricRolls: readonly FabricRoll[];
   remnantPermakStocks: readonly RemnantPermakStock[];
   fgBatches: readonly FinishedGoodsBatch[];
+  fgUnits?: readonly FinishedGoodsUnit[];
   inventoryItems: readonly InventoryItem[];
   models: readonly MasterModel[];
   spks: readonly ProductionSpk[];
@@ -69,6 +75,7 @@ export function buildWarehouseDirectoryItems(
     fabricRolls,
     remnantPermakStocks,
     fgBatches,
+    fgUnits = [],
     inventoryItems,
     models,
     spks,
@@ -93,19 +100,38 @@ export function buildWarehouseDirectoryItems(
 
   for (const motif of fabricMotifs) {
     const fType = typeMap.get(motif.fabricTypeId);
-    const activeRolls = fabricRolls.filter(
-      (r) =>
-        r.motifId === motif.id &&
-        (r.status === 'in_stock' || r.status === 'pending_scan_in'),
+    const motifRolls = fabricRolls.filter((r) => r.motifId === motif.id);
+    const activeRolls = motifRolls.filter(
+      (r) => r.status === 'in_stock' || r.status === 'pending_scan_in',
     );
+    const cuttingRolls = motifRolls.filter((r) => r.status === 'issued_to_cutting');
+    const floorHoldRolls = motifRolls.filter(
+      (r) => r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar',
+    );
+    const quarantineRolls = motifRolls.filter((r) => r.status === 'karantina_retur');
+    const supplierReturnRolls = motifRolls.filter((r) => r.status === 'dikirim_ke_supplier');
+    const consumedRolls = motifRolls.filter((r) => r.status === 'consumed_in_spk');
+
     const totalYards = activeRolls.reduce((sum, r) => sum + r.yardInitial, 0);
     const permakMeters = permakByMotif.get(motif.id) ?? 0;
     const isLowStock = totalYards < motif.minStockYards;
-    const rackSet = new Set(activeRolls.map((r) => r.rackLocation).filter(Boolean));
-    if (permakMeters > 0) rackSet.add('RUANG-PRODUKSI');
+
+    const rackSet = new Set(
+      activeRolls.map((r) => resolveActualFabricRollLocation(r).currentLocation).filter(Boolean),
+    );
+    if (cuttingRolls.length > 0) rackSet.add('Di Meja Cutting');
+    if (floorHoldRolls.length > 0 || permakMeters > 0) rackSet.add('Ruang Produksi');
+    if (quarantineRolls.length > 0) rackSet.add('Karantina Retur');
+    if (supplierReturnRolls.length > 0) rackSet.add('Dikirim ke Supplier');
+    if (rackSet.size === 0 && consumedRolls.length > 0) rackSet.add('Terpakai SPK');
+
     const rackLocations = Array.from(rackSet);
     const rackSummary = rackLocations.length > 0 ? rackLocations.join(', ') : 'Stok Rak Kosong';
     const qtyParts = [`${activeRolls.length} Roll (${formatQty(totalYards, 'yd')})`];
+    if (cuttingRolls.length > 0) qtyParts.push(`Cutting ${cuttingRolls.length} Roll`);
+    if (floorHoldRolls.length > 0) qtyParts.push(`Produksi ${floorHoldRolls.length} Roll`);
+    if (quarantineRolls.length > 0) qtyParts.push(`Karantina ${quarantineRolls.length} Roll`);
+    if (supplierReturnRolls.length > 0) qtyParts.push(`Retur ${supplierReturnRolls.length} Roll`);
     if (permakMeters > 0) qtyParts.push(`Permak ${formatQty(permakMeters, 'm')}`);
 
     items.push({
@@ -142,20 +168,34 @@ export function buildWarehouseDirectoryItems(
         motif.colorVariant,
         fType?.name ?? '',
         rackSummary,
-        ...activeRolls.map((r) => r.qrCode),
+        ...motifRolls.map((r) => `${r.qrCode} ${r.rackLocation}`),
       ]
         .join(' ')
         .toLowerCase(),
     });
   }
 
+  const pendingUnitsByBatch = new Map<string, number>();
+  for (const unit of fgUnits) {
+    if (unit.status === 'pending_scan_in') {
+      pendingUnitsByBatch.set(unit.batchId, (pendingUnitsByBatch.get(unit.batchId) ?? 0) + 1);
+    }
+  }
+
   for (const batch of fgBatches) {
-    if (batch.inStockPcs <= 0 && batch.status !== 'pending_scan_in') continue;
+    const pendingUnits = pendingUnitsByBatch.get(batch.id) ?? 0;
+    if (batch.inStockPcs <= 0 && batch.status !== 'pending_scan_in' && pendingUnits <= 0) continue;
     const spk = spkMap.get(batch.spkId);
     const model = spk ? modelMap.get(spk.modelId) : undefined;
     const sm = spkMotifMap.get(batch.spkMotifId);
     const motif = sm ? motifMap.get(sm.motifId) : undefined;
-    const rackSummary = batch.rackLocation || (batch.status === 'pending_scan_in' ? 'TEMPAT-UAP' : 'GUDANG-JADI');
+    const fgLoc = resolveActualFgBatchLocation(batch, pendingUnits);
+    const rackSummary = fgLoc.historyLabel
+      ? `${fgLoc.currentLocation} (${fgLoc.historyLabel})`
+      : fgLoc.currentLocation;
+    const rackLocations = fgLoc.historyLabel && batch.rackLocation
+      ? Array.from(new Set([fgLoc.currentLocation, pendingUnits > 0 ? 'Tempat Uap' : batch.rackLocation]))
+      : [fgLoc.currentLocation];
     const isPending = batch.status === 'pending_scan_in';
     const qtyDisplay = isPending ? batch.initialPcs : batch.inStockPcs;
     const gradeLabel = batch.grade === 'B' ? 'Grade B (Obral)' : 'Grade A';
@@ -169,7 +209,7 @@ export function buildWarehouseDirectoryItems(
       subtitle: `${motif ? `${motif.motifName} (${motif.colorVariant})` : batch.spkMotifId} • ${gradeLabel} • Size ${batch.sizeLabel}`,
       qtyLabel: `${formatQty(qtyDisplay, 'Pcs')}${isPending ? ' (Antre Scan-In)' : ''}`,
       minLabel: spk?.spkCode ?? 'Seri FG',
-      rackLocations: [rackSummary],
+      rackLocations,
       rackSummary,
       isLowStock: false,
       statusLabel: isPending ? 'Antre Scan-In' : 'Persediaan Aman',

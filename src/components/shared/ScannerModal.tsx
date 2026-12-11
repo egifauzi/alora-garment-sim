@@ -5,6 +5,7 @@ import {
   type ScanFailureEvent, type ScanSuccessEvent,
 } from '../../hooks/useHidScanner';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { MarqueeTextInput } from './OverflowMarqueePlaceholder';
 import { ScannerSelectableList, type ScannerSelectableItem } from './ScannerSelectableList';
 import {
   clearCameraLatchForCode, evaluateCameraScanGate,
@@ -214,7 +215,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             <label htmlFor={scanInputId} className="sr-only">
               Kode QR manual atau hasil pemindaian
             </label>
-            <input
+            <MarqueeTextInput
               ref={inputRef}
               id={scanInputId}
               name="qrCodeScan"
@@ -225,7 +226,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value.toUpperCase())}
               placeholder="Scan atau ketik kode QR..."
-              className="min-h-11 sm:min-h-10 flex-1 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:font-sans placeholder:normal-case focus:border-alora-navy focus:outline-none"
+              wrapperClassName="flex-1"
+              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:font-sans placeholder:normal-case focus:border-alora-navy focus:outline-none"
             />
             <div className="flex gap-2">
               <button type="submit" className="min-h-11 sm:min-h-10 flex-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">

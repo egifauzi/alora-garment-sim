@@ -14,6 +14,7 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  MarqueeTextInput,
   NumericInput,
   type AloraSelectOption,
 } from '../../components/shared';
@@ -358,7 +359,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
               </div>
               <div>
                 <label htmlFor="permak-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan</label>
-                <input
+                <MarqueeTextInput
                   id="permak-notes" name="permakNotes" type="text" autoComplete="off"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}

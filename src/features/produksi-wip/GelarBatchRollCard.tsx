@@ -273,7 +273,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
       {entry.disposition === 'return_to_rack' ? (
         <div className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3">
           <label htmlFor={`gelar-rack-note-${roll.id}`} className="block text-xs font-semibold text-[#14171A]">Alasan Dikembalikan ke Rak</label>
-          <input
+          <MarqueeTextInput
             id={`gelar-rack-note-${roll.id}`}
             name={`gelarRackNote_${roll.id}`}
             type="text"

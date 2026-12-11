@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Check, Edit3, Lock } from 'lucide-react';
-import { EntityThumbnail, NumericInput } from '../../components/shared';
+import { EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
 import { computePieceRateBaseRp, computePieceRateGrossRp } from '../../domain/payrollEngine';
 import {
   buildPayrollGradeBBenchmarkHint,
@@ -260,7 +260,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                   <label htmlFor={`payroll-mobile-note-${row.id}`} className="sr-only">
                     Catatan penyesuaian
                   </label>
-                  <input
+                  <MarqueeTextInput
                     id={`payroll-mobile-note-${row.id}`}
                     name="adjustmentNote"
                     type="text"

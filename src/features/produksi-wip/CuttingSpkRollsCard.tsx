@@ -8,6 +8,7 @@ import {
   ListSearchBar,
   StatusBadge,
 } from '../../components/shared';
+import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -77,12 +78,16 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
     () =>
       spkRolls.filter((r) => {
         const mtf = fabricMotifs.find((m) => m.id === r.motifId);
+        const loc = resolveActualFabricRollLocation(r);
         return matchesProduksiSearch(listState.query, [
           r.qrCode,
           `#R${r.rollNumber}`,
           mtf?.motifCode,
           mtf?.motifName,
           mtf?.colorVariant,
+          r.rackLocation,
+          loc.currentLocation,
+          loc.historyLabel,
           r.defectReason,
           r.returnToRackReason,
           getRollStatusText(r),
@@ -129,6 +134,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
             <div className="divide-y divide-alora-border md:hidden">
               {visibleRolls.map((r) => {
                 const mtf = fabricMotifs.find((m) => m.id === r.motifId);
+                const loc = resolveActualFabricRollLocation(r);
                 const canFlag =
                   r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk';
                 const isRetur =
@@ -146,10 +152,11 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono font-bold text-[#14171A]">{r.qrCode}</span>
                           <span className="text-xs tabular-nums text-[#334155]">
                             #R{r.rollNumber}
+                            {loc.historyLabel ? ` • ${loc.historyLabel}` : ''}
                           </span>
                         </div>
                         <div className="mt-0.5 font-medium text-[#14171A]">
@@ -217,6 +224,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                 <tbody className="divide-y divide-alora-border">
                   {visibleRolls.map((r) => {
                     const mtf = fabricMotifs.find((m) => m.id === r.motifId);
+                    const loc = resolveActualFabricRollLocation(r);
                     const canFlag =
                       r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk';
                     const isRetur =
@@ -228,6 +236,9 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                         <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
                           <span className="font-mono text-xs font-semibold">{r.qrCode}</span>{' '}
                           <span className="text-xs text-[#526071]">#R{r.rollNumber}</span>
+                          {loc.historyLabel ? (
+                            <div className="text-xs text-[#526071]">{loc.historyLabel}</div>
+                          ) : null}
                         </td>
                         <td className="px-4 py-2.5 text-[#14171A]">
                           <div className="flex items-center gap-2.5">

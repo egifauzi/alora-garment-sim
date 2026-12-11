@@ -1,4 +1,5 @@
 import type { AloraSelectOption, PreviewSwatchItem } from '../components/shared';
+import { resolveActualFabricRollLocation } from './actualLocationResolver';
 import type { FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../types';
 import { formatQty } from '../utils/formatters';
 
@@ -19,15 +20,20 @@ export function buildSpkPreviewSwatches(params: {
           r.motifId === sm.motifId &&
           (r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk'),
       ).length;
-      const inRack = params.fabricRolls.filter(
+      const rackOnly = params.fabricRolls.filter(
+        (r) => r.motifId === sm.motifId && r.status === 'in_stock',
+      );
+      const floorReady = params.fabricRolls.filter(
         (r) =>
           r.motifId === sm.motifId &&
-          (r.status === 'in_stock' ||
-            r.status === 'menunggu_kembali_rak' ||
-            r.status === 'ditahan_meja_gelar'),
+          (r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar'),
       );
-      const rackYards = inRack.reduce((sum, r) => sum + r.yardInitial, 0);
-      meta = `Keluar ${issued}/${sm.targetRolls} Roll • Rak ${inRack.length} Roll (${formatQty(rackYards, 'yd')})`;
+      const readyYards = [...rackOnly, ...floorReady].reduce((sum, r) => sum + r.yardInitial, 0);
+      const availNote =
+        floorReady.length > 0
+          ? `Rak ${rackOnly.length} + Produksi ${floorReady.length} Roll`
+          : `Rak ${rackOnly.length} Roll`;
+      meta = `Keluar ${issued}/${sm.targetRolls} Roll • ${availNote} (${formatQty(readyYards, 'yd')})`;
     }
     return {
       src: motif?.photoUrl || undefined,
@@ -94,7 +100,9 @@ export function buildRichMotifSelectOption(
       )
     : [];
   const rackYards = rackRolls.reduce((sum, r) => sum + r.yardInitial, 0);
-  const racks = Array.from(new Set(rackRolls.map((r) => r.rackLocation).filter(Boolean))).join(', ');
+  const racks = Array.from(
+    new Set(rackRolls.map((r) => resolveActualFabricRollLocation(r).currentLocation).filter(Boolean)),
+  ).join(', ');
   const meta = fabricRolls
     ? `${rackRolls.length} Roll (${formatQty(rackYards, 'yd')})${racks ? ` • ${racks}` : ''}`
     : undefined;

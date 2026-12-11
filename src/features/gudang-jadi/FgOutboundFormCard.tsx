@@ -4,6 +4,7 @@ import {
   AloraSelect,
   EmptyState,
   EntityThumbnail,
+  MarqueeTextInput,
   NumericInput,
   StatusBadge,
   type AloraSelectOption,
@@ -179,7 +180,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
               >
                 Keterangan Resi / Penerima
               </label>
-              <input
+              <MarqueeTextInput
                 id="fg-outbound-note"
                 name="outboundChannelNote"
                 type="text"

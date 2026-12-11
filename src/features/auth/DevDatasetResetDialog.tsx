@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertTriangle, KeyRound, ShieldAlert } from 'lucide-react';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, MarqueeTextInput } from '../../components/shared';
 import type { CloudResetActionResult, DemoLedgerPresetTarget } from '../../services/demoLedgerTypes';
 
 export type DevResetAction = 'clear' | 'seed_ringkas' | 'seed_kaya' | null;
@@ -135,7 +135,7 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
           <label htmlFor="dev-demo-reset-key" className="block text-xs font-semibold text-[#14171A]">
             Kunci Reset Pengelola Demo
           </label>
-          <input
+          <MarqueeTextInput
             id="dev-demo-reset-key"
             name="demoResetKey"
             type="password"
@@ -144,7 +144,8 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
             onChange={(e) => { setResetKey(e.target.value); if (errorMsg) setErrorMsg(null); }}
             disabled={submitting}
             placeholder="Masukkan kunci reset pengelola demo"
-            className="mt-1.5 min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-sm text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
+            wrapperClassName="mt-1.5"
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-sm text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
           />
           <p className="mt-1 text-xs text-alora-muted">
             Diverifikasi langsung di server Supabase. Data tidak berubah jika kunci salah.

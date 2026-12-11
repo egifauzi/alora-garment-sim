@@ -38,7 +38,9 @@ export function usePlaceholderOverflow(
       return;
     }
 
+    let cancelled = false;
     const measure = () => {
+      if (cancelled) return;
       const vp = viewportRef.current;
       const txt = measureRef.current;
       if (!vp || !txt) return;
@@ -60,9 +62,16 @@ export function usePlaceholderOverflow(
 
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (ro && viewportRef.current) ro.observe(viewportRef.current);
+    if (ro) {
+      if (viewportRef.current) ro.observe(viewportRef.current);
+      if (measureRef.current) ro.observe(measureRef.current);
+    }
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(measure);
+    }
     window.addEventListener('resize', measure);
     return () => {
+      cancelled = true;
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
@@ -85,6 +94,7 @@ export interface OverflowMarqueePlaceholderProps {
   state: PlaceholderOverflowState;
   leftInsetClass?: string;
   rightInsetClass?: string;
+  textSize?: 'xs' | 'sm';
   className?: string;
 }
 
@@ -93,6 +103,7 @@ export const OverflowMarqueePlaceholder: React.FC<OverflowMarqueePlaceholderProp
   state,
   leftInsetClass = 'left-3',
   rightInsetClass = 'right-3',
+  textSize = 'xs',
   className = '',
 }) => {
   if (!text) return null;
@@ -111,8 +122,9 @@ export const OverflowMarqueePlaceholder: React.FC<OverflowMarqueePlaceholderProp
     >
       <span
         ref={state.measureRef}
+        data-size={textSize === 'sm' ? 'sm' : undefined}
         style={state.overlayVisible ? trackStyle : undefined}
-        className={`inline-block whitespace-nowrap text-sm sm:text-xs text-alora-passive ${
+        className={`alora-marquee-measure inline-block whitespace-nowrap text-alora-passive ${
           state.overlayVisible ? 'alora-marquee-track opacity-100' : 'opacity-0'
         }`}
       >
@@ -127,6 +139,7 @@ export interface MarqueeTextInputProps extends Omit<React.InputHTMLAttributes<HT
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   leftInsetClass?: string;
   rightInsetClass?: string;
+  textSize?: 'xs' | 'sm';
   wrapperClassName?: string;
 }
 
@@ -137,13 +150,17 @@ export const MarqueeTextInput = React.forwardRef<HTMLInputElement, MarqueeTextIn
   className = '',
   leftInsetClass = 'left-3',
   rightInsetClass = 'right-3',
+  textSize,
   wrapperClassName = '',
+  title,
   onFocus,
   onBlur,
   ...rest
 }, ref) => {
   const [focused, setFocused] = useState(false);
   const marquee = usePlaceholderOverflow(placeholder, value, focused);
+  const resolvedSize: 'xs' | 'sm' = textSize ?? (/\btext-sm\b/.test(className) ? 'sm' : 'xs');
+  const resolvedTitle = title ?? (marquee.isOverflowing && value.length === 0 ? placeholder : undefined);
 
   return (
     <div className={`relative min-w-0 ${wrapperClassName}`.trim()}>
@@ -153,6 +170,7 @@ export const MarqueeTextInput = React.forwardRef<HTMLInputElement, MarqueeTextIn
         value={value}
         onChange={onChange}
         placeholder={placeholder}
+        title={resolvedTitle}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -168,6 +186,7 @@ export const MarqueeTextInput = React.forwardRef<HTMLInputElement, MarqueeTextIn
         state={marquee}
         leftInsetClass={leftInsetClass}
         rightInsetClass={rightInsetClass}
+        textSize={resolvedSize}
       />
     </div>
   );

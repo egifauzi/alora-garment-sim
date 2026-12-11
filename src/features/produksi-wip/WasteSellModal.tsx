@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { ActionResult, WasteLog } from '../../types';
 import { formatQty, toWibDateKey } from '../../utils/formatters';
-import { ConfirmDialog, NumericInput } from '../../components/shared';
+import { ConfirmDialog, MarqueeTextInput, NumericInput } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 
 export interface WasteSellModalProps {
@@ -126,7 +126,7 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
                 <label htmlFor="waste-sold-buyer" className="mb-1 block text-xs font-semibold text-[#14171A]">
                   Pembeli / Pengepul
                 </label>
-                <input
+                <MarqueeTextInput
                   id="waste-sold-buyer"
                   name="wasteBuyerNotes"
                   type="text"

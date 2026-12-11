@@ -94,6 +94,7 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
             onBlur={() => setSearchFocused(false)}
             onChange={(e) => onChangeSearch(e.target.value)}
             placeholder={FG_SEARCH_PLACEHOLDER}
+            title={searchMarquee.isOverflowing && search.length === 0 ? FG_SEARCH_PLACEHOLDER : undefined}
             aria-label="Cari batch QR, SPK, atau model"
             autoComplete="off"
             className={`min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none lg:w-60 [&::-webkit-search-cancel-button]:hidden ${searchMarquee.inputMarqueeClass}`.trim()}

@@ -12,7 +12,7 @@ import type {
 import { canViewWasteMajunNominal, formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
-  AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, type AloraSelectOption,
+  AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, NumericInput, StatusBadge, type AloraSelectOption,
 } from '../../components/shared';
 import { WasteSellModal } from './WasteSellModal';
 import {
@@ -164,7 +164,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           </div>
           <div className="sm:col-span-4">
             <label htmlFor="waste-notes-input" className="sr-only">Keterangan karung waste</label>
-            <input
+            <MarqueeTextInput
               id="waste-notes-input"
               name="wasteNotes"
               type="text"

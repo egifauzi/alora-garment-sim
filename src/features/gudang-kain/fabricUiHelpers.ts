@@ -17,6 +17,7 @@ import type {
   SupplierSettlementType,
   SuratJalanRetur,
 } from '../../types';
+import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import { buildRichSpkSelectOption } from '../../domain/richSelectOptions';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
@@ -108,7 +109,7 @@ export function describeFabricRollState(
 
   switch (roll.status) {
     case 'pending_scan_in':
-      return `Roll ${roll.qrCode} belum di-scan masuk ke rak (masih di ${roll.rackLocation || 'AREA-TERIMA'}).`;
+      return `Roll ${roll.qrCode} belum di-scan masuk ke rak (masih di ${resolveActualFabricRollLocation(roll).currentLocation}).`;
     case 'in_stock':
       return `Roll ${roll.qrCode} sudah berada di rak ${roll.rackLocation || 'Gudang'} (Tersedia di Rak).`;
     case 'issued_to_cutting':
@@ -204,6 +205,7 @@ export function filterPendingOrKarantinaRolls(
       motif?.colorVariant ?? '',
       roll.supplierName,
       roll.rackLocation,
+      resolveActualFabricRollLocation(roll).currentLocation,
       roll.defectReason ?? '',
       roll.returnToRackReason ?? '',
       roll.lastReceivingLocation ?? '',
@@ -283,12 +285,13 @@ export function buildScanInSelectableItems(
     const originSpk = roll.previousSpkIdBeforeReturn
       ? spkMap.get(roll.previousSpkIdBeforeReturn)?.spkCode
       : undefined;
+    const actualLoc = resolveActualFabricRollLocation(roll);
     const subtitle =
       entryType === 'return_from_gelar'
         ? `${motif?.motifCode ?? roll.motifId}${originSpk ? ` • Asal ${originSpk}` : ''}${
             roll.returnToRackReason ? ` • ${roll.returnToRackReason}` : ''
           }`
-        : `${motif?.motifCode ?? roll.motifId} • ${motif?.colorVariant ?? 'Standar'} • Posisi ${roll.rackLocation}`;
+        : `${motif?.motifCode ?? roll.motifId} • ${motif?.colorVariant ?? 'Standar'} • Posisi ${actualLoc.currentLocation}`;
     return {
       qrCode: roll.qrCode,
       title: `${motif?.motifName ?? roll.motifId} (${padRollNum(roll.rollNumber)})`,

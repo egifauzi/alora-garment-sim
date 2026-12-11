@@ -1,6 +1,7 @@
 import React from 'react';
 import { Printer } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import type {
   FabricMotif,
   FabricRoll,
@@ -50,6 +51,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
         const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
         const meta = FABRIC_STATUS_META[roll.status];
         const linkedSpk = roll.spkId ? spkMap.get(roll.spkId) : undefined;
+        const loc = resolveActualFabricRollLocation(roll);
 
         return (
           <div key={roll.id} className="space-y-2.5 p-4">
@@ -87,10 +89,13 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                 </div>
               </div>
               <div>
-                <span className="text-xs text-[#334155]">Lokasi Rak</span>
+                <span className="text-xs text-[#334155]">Lokasi Saat Ini</span>
                 <div className="font-mono text-xs font-bold text-alora-navy">
-                  {roll.rackLocation}
+                  {loc.currentLocation}
                 </div>
+                {loc.historyLabel ? (
+                  <div className="text-xs font-medium text-[#526071]">{loc.historyLabel}</div>
+                ) : null}
                 {roll.lastReceivingLocation ? (
                   <div className="text-xs text-[#526071]">Terima: {roll.lastReceivingLocation}</div>
                 ) : null}

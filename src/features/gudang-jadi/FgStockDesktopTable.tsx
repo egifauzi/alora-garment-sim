@@ -6,6 +6,7 @@ import {
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
+import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -71,7 +72,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
             <th className="py-3 px-4">Kode Batch &amp; SPK</th>
             <th className="py-3 px-4">Model &amp; Motif</th>
             <th className="py-3 px-4">Grade &amp; Pelacakan</th>
-            <th className="py-3 px-4">Rak &amp; Ukuran</th>
+            <th className="py-3 px-4">Lokasi &amp; Ukuran</th>
             <th className="py-3 px-4 text-right">Siap Jual / Awal</th>
             <th className="py-3 px-4">Status</th>
             <th className="py-3 px-4 text-right">
@@ -113,6 +114,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   ? fgUnits.filter((u) => u.batchId === batch.id)
                   : [];
               const pendingUnitCount = pendingUnitCountByBatch.get(batch.id) ?? 0;
+              const fgLoc = resolveActualFgBatchLocation(batch, pendingUnitCount);
               const needsScanIn =
                 batch.trackingMode === 'batch'
                   ? batch.status === 'pending_scan_in'
@@ -174,8 +176,13 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   </td>
                   <td className="py-3 px-4 text-[#14171A]">
                     <div className="font-mono font-bold text-alora-navy">
-                      {batch.rackLocation}
+                      {fgLoc.currentLocation}
                     </div>
+                    {fgLoc.historyLabel ? (
+                      <div className="text-xs font-medium text-[#526071]">
+                        {fgLoc.historyLabel}
+                      </div>
+                    ) : null}
                     <div className="text-xs text-[#334155]">
                       Ukuran {batch.sizeLabel}
                     </div>

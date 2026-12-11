@@ -17,6 +17,7 @@ import type {
   ProductionSpk,
   SpkMotifItem,
 } from '../../types';
+import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
@@ -166,9 +167,11 @@ export function filterFgBatches(params: {
     const mdl = spk ? params.modelMap.get(spk.modelId) : undefined;
     const sm = params.spkMotifMap.get(b.spkMotifId);
     const mtf = sm ? params.motifMap.get(sm.motifId) : undefined;
+    const fgLoc = resolveActualFgBatchLocation(b);
     return (
       b.batchQr.toLowerCase().includes(q) ||
       b.rackLocation.toLowerCase().includes(q) ||
+      fgLoc.currentLocation.toLowerCase().includes(q) ||
       b.sizeLabel.toLowerCase().includes(q) ||
       (spk?.spkCode.toLowerCase().includes(q) ?? false) ||
       (mdl?.modelCode.toLowerCase().includes(q) ?? false) ||

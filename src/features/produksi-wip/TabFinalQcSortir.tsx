@@ -10,7 +10,7 @@ import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEng
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
-import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, type ThermalLabelItem } from '../../components/shared';
+import { ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge, type ThermalLabelItem } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector, QcPanelReworkSection } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
@@ -275,7 +275,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
             <div>
               <label htmlFor="final-qc-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan QC (Opsional)</label>
-              <input id="final-qc-notes" name="qcNotes" type="text" autoComplete="off" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
+              <MarqueeTextInput id="final-qc-notes" name="qcNotes" type="text" autoComplete="off" disabled={!canWrite || uninspectedCap <= 0} value={notes} onChange={(e) => patchDraft({ notes: e.target.value })} placeholder="Catatan hasil sortir..." className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
             </div>
 
             {inlineSavedSummary && (

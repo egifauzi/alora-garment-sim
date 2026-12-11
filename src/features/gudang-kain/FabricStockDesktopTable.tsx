@@ -1,6 +1,7 @@
 import React from 'react';
 import { Printer } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import type {
   FabricMotif,
   FabricRoll,
@@ -38,7 +39,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
           <th className="py-3 px-4">Kode QR &amp; Tgl</th>
           <th className="py-3 px-4">Motif &amp; Bahan</th>
-          <th className="py-3 px-4">Rak &amp; Supplier</th>
+          <th className="py-3 px-4">Lokasi &amp; Supplier</th>
           <th className="py-3 px-4 text-right">Panjang Roll</th>
           {showFinancials ? (
             <th className="py-3 px-4 text-right">Harga / Yard</th>
@@ -68,6 +69,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
             const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
             const meta = FABRIC_STATUS_META[roll.status];
             const linkedSpk = roll.spkId ? spkMap.get(roll.spkId) : undefined;
+            const loc = resolveActualFabricRollLocation(roll);
 
             return (
               <tr key={roll.id} className="hover:bg-alora-linen">
@@ -99,8 +101,11 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                 </td>
                 <td className="py-3 px-4">
                   <div className="font-mono text-xs font-bold text-alora-navy">
-                    {roll.rackLocation}
+                    {loc.currentLocation}
                   </div>
+                  {loc.historyLabel ? (
+                    <div className="text-xs font-medium text-[#526071]">{loc.historyLabel}</div>
+                  ) : null}
                   <div className="text-xs text-[#334155]">{roll.supplierName}</div>
                   {roll.lastReceivingLocation ? (
                     <div className="mt-0.5 text-xs text-[#526071]">

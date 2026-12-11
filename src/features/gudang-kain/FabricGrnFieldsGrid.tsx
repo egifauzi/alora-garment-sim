@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ImagePlus, Settings2 } from 'lucide-react';
-import { AloraSelect, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
 import type { FabricMotif, FabricRoll, FabricType, RepeatOrderResolution } from '../../types';
 import { padRollNum } from './fabricUiHelpers';
 import { MotifCombobox } from './MotifCombobox';
@@ -161,7 +161,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
           <label htmlFor="grn-color-variant" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
             Seri Warna (Opsional)
           </label>
-          <input
+          <MarqueeTextInput
             id="grn-color-variant"
             name="colorVariant"
             type="text"
@@ -260,7 +260,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="grn-supplier-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Supplier Kain (Opsional)</label>
-            <input
+            <MarqueeTextInput
               id="grn-supplier-name"
               name="supplierName"
               list="alora-supplier-suggestions"

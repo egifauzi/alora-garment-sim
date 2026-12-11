@@ -17,7 +17,7 @@ import type {
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { QcInProcessSamplingCard } from './QcInProcessSamplingCard';
@@ -315,7 +315,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
                 <div>
                   <label htmlFor="sew-assign-size-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Ukuran / Seri</label>
-                  <input id="sew-assign-size-notes" name="sewingSizeNotes" type="text" autoComplete="off" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Seri S, M, L" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
+                  <MarqueeTextInput id="sew-assign-size-notes" name="sewingSizeNotes" type="text" autoComplete="off" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Seri S, M, L" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
                 </div>
 
                 {canWrite && (

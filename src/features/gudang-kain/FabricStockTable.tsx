@@ -7,6 +7,7 @@ import {
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
+import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import { buildRichMotifSelectOption } from '../../domain/richSelectOptions';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -88,9 +89,11 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         if (!q) return true;
         const motif = motifMap.get(roll.motifId);
         const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
+        const actualLoc = resolveActualFabricRollLocation(roll);
         return (
           roll.qrCode.toLowerCase().includes(q) ||
           roll.rackLocation.toLowerCase().includes(q) ||
+          actualLoc.currentLocation.toLowerCase().includes(q) ||
           roll.supplierName.toLowerCase().includes(q) ||
           (motif?.motifCode.toLowerCase().includes(q) ?? false) ||
           (motif?.motifName.toLowerCase().includes(q) ?? false) ||
@@ -251,7 +254,10 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         <div className="p-4">
           <FabricMotifSummaryGrid
             fabricMotifs={filteredMotifs}
-            fabricRolls={statusFilter === 'ALL' ? fabricRolls : filteredRolls}
+            fabricRolls={fabricRolls}
+            filteredRolls={filteredRolls}
+            activeStatusFilter={statusFilter}
+            hasActiveSearch={search.trim().length > 0}
             motifFilter={motifFilter}
             canPrintQr={resolvedCanPrintQr}
             onToggleMotifFilter={(motifId) => {
