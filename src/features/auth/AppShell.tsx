@@ -53,6 +53,25 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   useBrowserChromeSync();
 
   useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof window === 'undefined' || typeof document === 'undefined') return;
+    const syncHeaderHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--alora-sticky-header-h', `${h}px`);
+      }
+    };
+    syncHeaderHeight();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncHeaderHeight) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', syncHeaderHeight);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncHeaderHeight);
+    };
+  }, [currentUser?.id]);
+
+  useEffect(() => {
     if (prevDatasetEpochRef.current === datasetEpoch) return;
     prevDatasetEpochRef.current = datasetEpoch;
     setShimmerSeq((seq) => seq + 1);

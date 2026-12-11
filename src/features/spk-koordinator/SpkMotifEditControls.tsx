@@ -93,6 +93,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
         const totalYards = inStock.reduce((sum, r) => sum + r.yardInitial, 0);
         return {
           value: m.id,
+          entityKind: 'motif',
           label: `${m.motifCode} — ${m.motifName} (${m.colorVariant})`,
           sublabel: `Stok Rak: ${inStock.length} Roll (${formatQty(totalYards, 'Yd')})`,
           thumbnailSrc: m.photoUrl,
@@ -100,6 +101,10 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
           thumbnailColorHint: m.colorVariant,
           thumbnailInitials: m.motifCode,
           showThumbnail: true,
+          previewFacts: [
+            { label: 'Stok Rak', value: `${inStock.length} Roll (${formatQty(totalYards, 'Yd')})` },
+            { label: 'Seri Warna', value: m.colorVariant },
+          ],
         };
       });
   }, [fabricMotifs, guardDataset.fabricRolls, motifs]);

@@ -64,6 +64,7 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
       const isDuplicate = usedInOtherRows.has(m.id);
       return {
         value: m.id,
+        entityKind: 'motif',
         label: `${m.motifCode} — ${m.motifName}`,
         sublabel: `${m.colorVariant} • ${mStat?.inStockRolls ?? 0} Roll di rak`,
         thumbnailSrc: m.photoUrl,
@@ -71,7 +72,10 @@ const SpkMotifRowItem: React.FC<SpkMotifRowItemProps> = ({
         thumbnailColorHint: m.colorVariant,
         thumbnailInitials: m.motifCode,
         showThumbnail: true,
-        motifSwatches: [{ src: m.photoUrl || undefined, code: m.motifCode, name: m.motifName, colorVariant: m.colorVariant, meta: `${mStat?.inStockRolls ?? 0} Roll di rak` }],
+        previewFacts: [
+          { label: 'Stok Tersedia di Rak', value: `${mStat?.inStockRolls ?? 0} Roll` },
+          { label: 'Seri Warna', value: m.colorVariant },
+        ],
         disabled: isDuplicate,
         badge: isDuplicate ? 'Sudah dipilih' : undefined,
       };

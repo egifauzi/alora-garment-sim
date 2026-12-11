@@ -340,10 +340,13 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
 
       <SwatchPreviewModal
         open={Boolean(previewOption)}
+        entityKind={previewOption?.entityKind}
         title={previewOption?.label ?? ''}
         subtitle={previewOption?.sublabel}
         primaryImageSrc={previewOption?.thumbnailSrc}
         primaryCode={previewOption?.thumbnailInitials}
+        colorHint={previewOption?.thumbnailColorHint}
+        facts={previewOption?.previewFacts}
         swatches={previewOption?.motifSwatches}
         onClose={() => setPreviewOption(null)}
       />

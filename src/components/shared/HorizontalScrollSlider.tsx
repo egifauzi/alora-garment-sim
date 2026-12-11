@@ -94,6 +94,20 @@ export const HorizontalScrollSlider: React.FC<HorizontalScrollSliderProps> = ({
     else track.scrollLeft += delta;
   }, []);
 
+  const handleFocusCapture = useCallback((e: React.FocusEvent<HTMLElement>) => {
+    const track = trackRef.current;
+    const target = e.target as HTMLElement | null;
+    if (!track || !target || target === track) return;
+    if (track.scrollWidth <= track.clientWidth + SCROLL_EDGE_TOLERANCE_PX) return;
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
+  }, []);
+
   const leftFade = fadeBg === 'white'
     ? 'bg-gradient-to-r from-white via-white/90 to-transparent'
     : 'bg-gradient-to-r from-alora-linen via-alora-linen/90 to-transparent';
@@ -104,7 +118,12 @@ export const HorizontalScrollSlider: React.FC<HorizontalScrollSliderProps> = ({
 
   return (
     <div className={`relative min-w-0 ${className}`.trim()}>
-      <TrackTag ref={trackRef as React.RefObject<HTMLDivElement & HTMLElement>} aria-label={ariaLabel} className={trackClassName}>
+      <TrackTag
+        ref={trackRef as React.RefObject<HTMLDivElement & HTMLElement>}
+        aria-label={ariaLabel}
+        onFocusCapture={handleFocusCapture}
+        className={trackClassName}
+      >
         {children}
       </TrackTag>
 

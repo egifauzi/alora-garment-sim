@@ -1141,6 +1141,58 @@ input.alora-marquee-input-active::placeholder {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+:root {
+  --alora-sticky-header-h: 7.25rem;
+}
+
+.alora-sticky-jump-anchor {
+  scroll-margin-top: calc(var(--alora-sticky-header-h, 7.25rem) + 0.75rem);
+}
+
+@keyframes aloraJumpArrival {
+  0% {
+    box-shadow: 0 0 0 0 rgba(181, 137, 90, 0), 0 8px 22px -6px rgba(11, 29, 58, 0.11);
+    transform: translateY(3px);
+  }
+  42% {
+    box-shadow: 0 0 0 1.5px rgba(181, 137, 90, 0.36), 0 12px 26px -8px rgba(11, 29, 58, 0.13);
+    transform: translateY(0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(181, 137, 90, 0), 0 1px 2px 0 rgba(11, 29, 58, 0.03);
+    transform: translateY(0);
+  }
+}
+
+[data-alora-jump-arrival="true"] {
+  border-radius: 1rem;
+  animation: aloraJumpArrival 520ms var(--ease-out-atelier) both;
+}
+
+/* Bundle B #1 — Compact vertical rhythm in short phone-landscape viewports so single-row navbar leaves maximum workspace height */
+@media (max-height: 500px) and (orientation: landscape) {
+  .alora-vt-header [data-alora-topbar-navy="true"] > .alora-shell-container {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .alora-vt-header .alora-glass-linen > .alora-shell-container {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .alora-topnav-action {
+    height: 2.375rem;
+    width: 2.375rem;
+  }
+
+  .alora-topnav-tab {
+    min-height: 2.375rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+}
+
 .alora-bottom-bar-clearance {
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
@@ -1313,10 +1365,12 @@ html[data-alora-pull-navy="true"] body {
   .alora-metric-card::after,
   .alora-metric-icon,
   .alora-subtab-btn > svg,
-  .alora-marquee-track {
+  .alora-marquee-track,
+  [data-alora-jump-arrival="true"] {
     transition: none !important;
     animation: none !important;
     transform: none !important;
+    box-shadow: none !important;
   }
 
   .alora-marquee-track {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flame, RotateCcw, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import {
   getRemainingSewingQuota,
@@ -80,16 +80,18 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('produksi_cutting_jahit', currentUser), [currentUser]);
   const [subTab, setSubTab] = useState<FloorSubTab>(initialSubTab ?? 'cutting');
-  const [subTabRevealSeq] = useState(0);
+  const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
   const [buttoningRevealSeq, setButtoningRevealSeq] = useState(0);
+  const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabRevealRef = useRef<HTMLDivElement | null>(null);
   const buttoningTargetRef = useRef<HTMLElement | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [workerModalOpen, setWorkerModalOpen] = useState(false);
   const [thermalLabelItems, setThermalLabelItems] = useState<ThermalLabelItem[] | null>(null);
 
-  useFormRevealAndFocus({ targetRef: subTabRevealRef, revealSeq: subTabRevealSeq, focusFirstField: false });
+  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabRevealRef });
+  const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
   useFormRevealAndFocus({ targetRef: buttoningTargetRef, revealSeq: buttoningRevealSeq });
 
   useEffect(() => {
@@ -99,9 +101,10 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       setFocusButtoningSeq((seq) => seq + 1);
     } else if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
       setSubTab(navIntent.subTab as FloorSubTab);
+      if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     }
     clearNavIntent();
-  }, [navIntent, clearNavIntent]);
+  }, [navIntent, clearNavIntent, triggerSmartJump]);
 
   useEffect(() => {
     if (focusButtoningSeq === 0 || subTab !== 'sewing_button') return;
@@ -143,6 +146,11 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const handleSelectSubTab = (nextTab: FloorSubTab) => {
     setSubTab(nextTab);
     setFeedback(null);
+  };
+
+  const jumpToFloorSubTab = (nextTab: FloorSubTab) => {
+    handleSelectSubTab(nextTab);
+    triggerSmartJump();
   };
 
   const renderCountBadge = (count: number, active: boolean) =>
@@ -199,64 +207,26 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
 
       {/* Physical Floor KPI Strip */}
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6 lg:gap-4">
-        <MetricCard
-          label="Meja Gelar"
-          value={`${floorMetrics.rollsAtCutting} Roll`}
-          sublabel="Siap potong"
-          accent="navy"
-          icon={<Scissors className="h-4 w-4" />}
-          className="lg:col-span-2"
-          onClick={() => handleSelectSubTab('cutting')}
+        <MetricCard label="Meja Gelar" value={`${floorMetrics.rollsAtCutting} Roll`} sublabel="Siap potong" accent="navy" icon={<Scissors className="h-4 w-4" />} className="lg:col-span-2" onClick={() => jumpToFloorSubTab('cutting')}
         />
-        <MetricCard
-          label="Sisa Kuota Bagi"
-          value={formatQty(floorMetrics.unallocatedSewingPcs, 'Pcs')}
-          sublabel="Belum dibagi jahit"
-          accent="neutral"
-          icon={<Shirt className="h-4 w-4" />}
-          className="lg:col-span-2"
-          onClick={() => handleSelectSubTab('sewing_button')}
+        <MetricCard label="Sisa Kuota Bagi" value={formatQty(floorMetrics.unallocatedSewingPcs, 'Pcs')} sublabel="Belum dibagi jahit" accent="neutral" icon={<Shirt className="h-4 w-4" />} className="lg:col-span-2" onClick={() => jumpToFloorSubTab('sewing_button')}
         />
-        <MetricCard
-          label="Belum Diperiksa QC"
-          value={formatQty(floorMetrics.pendingQcPcs, 'Pcs')}
-          sublabel="WIP penjahit / kancing"
-          accent="gold"
-          icon={<ShieldCheck className="h-4 w-4" />}
-          className="lg:col-span-2"
-          onClick={() => handleSelectSubTab('final_qc')}
+        <MetricCard label="Belum Diperiksa QC" value={formatQty(floorMetrics.pendingQcPcs, 'Pcs')} sublabel="WIP penjahit / kancing" accent="gold" icon={<ShieldCheck className="h-4 w-4" />} className="lg:col-span-2" onClick={() => jumpToFloorSubTab('final_qc')}
         />
-        <MetricCard
-          label="Siap Uap"
-          value={formatQty(floorMetrics.readyForSteamPcs, 'Pcs')}
-          sublabel="Lolos QC Grade A"
-          accent="emerald"
-          icon={<Flame className="h-4 w-4" />}
-          className="lg:col-span-3"
-          onClick={() => handleSelectSubTab('steam_fg')}
+        <MetricCard label="Siap Uap" value={formatQty(floorMetrics.readyForSteamPcs, 'Pcs')} sublabel="Lolos QC Grade A" accent="emerald" icon={<Flame className="h-4 w-4" />} className="lg:col-span-3" onClick={() => jumpToFloorSubTab('steam_fg')}
         />
-        <MetricCard
-          label="Retur Pelanggan"
-          value={`${floorMetrics.pendingReturnQcCount}`}
-          sublabel="Menunggu QC"
-          accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'neutral'}
-          icon={<RotateCcw className="h-4 w-4" />}
-          className="col-span-2 lg:col-span-3"
-          onClick={() => handleSelectSubTab('final_qc')}
+        <MetricCard label="Retur Pelanggan" value={`${floorMetrics.pendingReturnQcCount}`} sublabel="Menunggu QC" accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'neutral'} icon={<RotateCcw className="h-4 w-4" />} className="col-span-2 lg:col-span-3" onClick={() => jumpToFloorSubTab('final_qc')}
         />
       </div>
 
       {/* Single-Language Segmented Sub-Tab Switcher */}
-      <AloraSubTabBar
-        items={tabItems}
-        activeId={subTab}
-        onSelect={handleSelectSubTab}
-        ariaLabel="Sub-menu Produksi dan QC"
-      />
+      <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
+        <AloraSubTabBar items={tabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Produksi dan QC" />
+      </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div key={subTab} ref={subTabRevealRef} className="alora-surface-enter scroll-mt-28">
+      <div key={subTab} ref={subTabRevealRef} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'cutting' && (
           <TabMejaGelarCutting
             canWrite={canWriteFloor}

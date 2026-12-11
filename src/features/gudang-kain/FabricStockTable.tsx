@@ -16,15 +16,23 @@ import { canViewFinancials, hasRoleCapability } from '../../utils/formatters';
 import { FabricMotifSummaryGrid } from './FabricMotifSummaryGrid';
 import { FabricStockDesktopTable } from './FabricStockDesktopTable';
 import { FabricStockMobileCards } from './FabricStockMobileCards';
-import { FABRIC_STATUS_META, GUDANG_LIST_PAGE_STEP } from './fabricUiHelpers';
+import { FABRIC_STATUS_META, GUDANG_LIST_PAGE_STEP, getActiveMotifYards } from './fabricUiHelpers';
 
 export type FabricStockViewStyle = 'list' | 'grid';
+
+export interface FabricStockJumpFilterRequest {
+  seq: number;
+  statusFilter?: FabricRollStatus | 'ALL';
+  viewStyle?: FabricStockViewStyle;
+  lowStockOnly?: boolean;
+}
 
 interface FabricStockTableProps {
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
   canPrintQr?: boolean;
   initialMotifFilter?: string;
   initialViewStyle?: FabricStockViewStyle;
+  jumpFilterRequest?: FabricStockJumpFilterRequest | null;
 }
 
 export const FabricStockTable: React.FC<FabricStockTableProps> = ({
@@ -32,6 +40,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   canPrintQr,
   initialMotifFilter,
   initialViewStyle = 'list',
+  jumpFilterRequest,
 }) => {
   const { currentUser, fabricTypes, fabricMotifs, fabricRolls, spks } =
     useAloraStore();
@@ -40,9 +49,22 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   const [search, setSearch] = useState('');
   const [motifFilter, setMotifFilter] = useState(initialMotifFilter ?? 'ALL');
   const [statusFilter, setStatusFilter] = useState<FabricRollStatus | 'ALL'>('ALL');
+  const [lowStockOnly, setLowStockOnly] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(GUDANG_LIST_PAGE_STEP);
   const [tableRevealSeq, setTableRevealSeq] = useState(0);
+  const lastJumpSeqRef = useRef(0);
   const stockTableRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!jumpFilterRequest || jumpFilterRequest.seq === lastJumpSeqRef.current) return;
+    lastJumpSeqRef.current = jumpFilterRequest.seq;
+    setSearch('');
+    setMotifFilter('ALL');
+    setStatusFilter(jumpFilterRequest.statusFilter ?? 'ALL');
+    setViewStyle(jumpFilterRequest.viewStyle ?? 'list');
+    setLowStockOnly(Boolean(jumpFilterRequest.lowStockOnly));
+    setVisibleLimit(GUDANG_LIST_PAGE_STEP);
+  }, [jumpFilterRequest]);
 
   useFormRevealAndFocus({
     targetRef: stockTableRef,
@@ -108,6 +130,9 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     const matchingRollMotifIds = new Set(filteredRolls.map((r) => r.motifId));
     return fabricMotifs.filter((motif) => {
       if (motifFilter !== 'ALL' && motif.id !== motifFilter) return false;
+      if (lowStockOnly && getActiveMotifYards(motif.id, fabricRolls).totalYards >= motif.minStockYards) {
+        return false;
+      }
       if (statusFilter !== 'ALL') return matchingRollMotifIds.has(motif.id);
       if (!q) return true;
       const fType = typeMap.get(motif.fabricTypeId);
@@ -243,6 +268,16 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
             >
               <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold" />
               <span>Cetak QR ({selectedMotifActiveRolls.length})</span>
+            </button>
+          ) : null}
+
+          {lowStockOnly && viewStyle === 'grid' ? (
+            <button
+              type="button"
+              onClick={() => setLowStockOnly(false)}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-1 text-xs font-semibold text-alora-danger-ink hover:bg-white"
+            >
+              <span>Filter: Stok Menipis ×</span>
             </button>
           ) : null}
 

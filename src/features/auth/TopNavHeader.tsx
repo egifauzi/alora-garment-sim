@@ -170,14 +170,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
               <button
                 type="button"
                 aria-label="Scan QR Cepat"
+                title="Scan QR Cepat"
                 onClick={onOpenQuickQr}
-                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-gold/45 bg-alora-navy-light text-xs font-semibold text-alora-linen transition-colors hover:border-alora-gold sm:w-auto sm:px-3 ${
-                  isOwner ? 'h-11 w-11' : 'px-2.5 py-1.5'
-                }`}
+                className="alora-topnav-action inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-gold/45 bg-alora-navy-light text-xs font-semibold text-alora-linen transition-colors hover:border-alora-gold lg:w-auto lg:px-3"
               >
-                <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light sm:h-3.5 sm:w-3.5" />
-                {!isOwner && <span className="sm:hidden">Scan QR</span>}
-                <span className="hidden sm:inline">Scan QR Cepat</span>
+                <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light lg:h-3.5 lg:w-3.5" />
+                <span className="hidden lg:inline">Scan QR Cepat</span>
               </button>
             )}
 
@@ -185,22 +183,23 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
               <button
                 type="button"
                 aria-label="Pengaturan & User"
+                title="Pengaturan & User"
                 aria-current={isSettingsActive ? 'page' : undefined}
                 onClick={() => onSelectTab('pengaturan')}
                 onPointerEnter={() => onPrefetchTab?.('pengaturan')}
                 onFocus={() => onPrefetchTab?.('pengaturan')}
-                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors sm:w-auto sm:px-3 ${
+                className={`alora-topnav-action inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors lg:w-auto lg:px-3 ${
                   isSettingsActive
                     ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
                     : 'border-alora-gold/35 bg-white/5 text-alora-linen hover:bg-white/10'
                 }`}
               >
-                <Settings className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden sm:inline">Pengaturan &amp; User</span>
+                <Settings className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" />
+                <span className="hidden lg:inline">Pengaturan &amp; User</span>
               </button>
             )}
 
-            <div className="hidden h-5 w-px bg-white/15 sm:block" />
+            <div className="hidden h-5 w-px bg-white/15 md:block" />
 
             <div className="flex items-center gap-2">
               <div className="hidden text-right md:block">
@@ -215,11 +214,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
               <button
                 type="button"
                 aria-label="Keluar dari sistem"
+                title="Keluar dari sistem"
                 onClick={onLogout}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-danger-on-dark/40 bg-alora-danger/20 text-xs font-semibold text-alora-danger-on-dark transition-colors hover:bg-alora-danger/35 sm:w-auto sm:px-3"
+                className="alora-topnav-action inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-danger-on-dark/40 bg-alora-danger/20 text-xs font-semibold text-alora-danger-on-dark transition-colors hover:bg-alora-danger/35 lg:w-auto lg:px-3"
               >
-                <LogOut className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
-                <span className="hidden sm:inline">Keluar</span>
+                <LogOut className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" />
+                <span className="hidden lg:inline">Keluar</span>
               </button>
             </div>
           </div>
@@ -233,13 +233,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             as="nav"
             ariaLabel="Navigasi Modul"
             className="flex-1"
-            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 md:flex-wrap md:overflow-x-visible md:pr-0"
+            trackClassName="no-scrollbar flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 scroll-px-10"
             activeKey={activeTab}
             leftTestId="topnav-chevron-left"
             rightTestId="topnav-chevron-right"
             leftAriaLabel="Geser menu modul ke kiri"
             rightAriaLabel="Geser menu modul ke kanan"
-            chevronHideClass="md:hidden"
             fadeBg="linen"
           >
             {visibleTabs.map((tab) => {
@@ -254,7 +253,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                   onClick={() => onSelectTab(tab.id)}
                   onPointerEnter={() => onPrefetchTab?.(tab.id)}
                   onFocus={() => onPrefetchTab?.(tab.id)}
-                  className={`inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:px-3.5 md:flex-none ${
+                  className={`alora-topnav-tab inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 ${
                     isActive
                       ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
                       : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'

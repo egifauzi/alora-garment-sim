@@ -356,10 +356,12 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
       )}
       <SwatchPreviewModal
         open={spkPreviewOpen && Boolean(selectedSpk)}
+        entityKind="spk"
         title={selectedSpk ? `${selectedSpk.spkCode} — ${selectedModel?.modelName ?? selectedSpk.modelId}` : ''}
         subtitle={selectedModel ? `${selectedModel.category} • ${selectedSpkSwatches.length} Motif` : undefined}
         primaryImageSrc={selectedModel?.samplePhotoUrl}
         primaryCode={selectedModel?.modelCode ?? selectedSpk?.spkCode}
+        colorHint={selectedModel?.category}
         swatches={selectedSpkSwatches}
         onClose={() => setSpkPreviewOpen(false)}
       />

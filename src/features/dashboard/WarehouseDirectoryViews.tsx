@@ -1,6 +1,11 @@
 import React from 'react';
 import { ArrowRight, MapPin, ZoomIn } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import {
+  EmptyState,
+  EntityThumbnail,
+  OverflowMarqueeText,
+  StatusBadge,
+} from '../../components/shared';
 import type { WarehouseDirectoryItem } from '../../domain/warehouseDirectoryEngine';
 import type { NavIntent, NavTabId } from '../../types';
 
@@ -90,27 +95,25 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                 <div className="mt-3 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs tabular-nums">
                   <div className="font-bold text-alora-navy">{item.qtyLabel}</div>
                   <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[#334155]">
-                    <span>{item.minLabel}</span>
-                    <span className="inline-flex max-w-full items-center gap-1 font-semibold tracking-[0.02em] text-alora-navy">
+                    <span className="shrink-0">{item.minLabel}</span>
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden font-semibold tracking-[0.02em] text-alora-navy">
                       <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                      <span className="truncate">{item.rackSummary}</span>
+                      <OverflowMarqueeText text={item.rackSummary} />
                     </span>
                   </div>
                 </div>
               </div>
 
               <div className="mt-3 flex items-center justify-end gap-1.5">
-                {item.photoUrl || item.swatches.length > 0 ? (
-                  <button
-                    type="button"
-                    aria-label={`Pratinjau ${item.name}`}
-                    onClick={() => onPreviewItem(item)}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
-                  >
-                    <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
-                    <span>Lihat</span>
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  aria-label={`Pratinjau ${item.name}`}
+                  onClick={() => onPreviewItem(item)}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                >
+                  <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+                  <span>Lihat</span>
+                </button>
                 {canJump ? (
                   <button
                     type="button"
@@ -175,37 +178,33 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                   <div className="font-bold text-alora-navy">{item.qtyLabel}</div>
                   <div className="text-[0.6875rem] text-[#334155]">{item.minLabel}</div>
                 </div>
-                <div className="inline-flex max-w-full items-center gap-1 rounded-lg border border-alora-border bg-white px-2 py-1 text-xs font-semibold tracking-[0.02em] text-alora-navy">
+                <div className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-lg border border-alora-border bg-white px-2 py-1 text-xs font-semibold tracking-[0.02em] text-alora-navy">
                   <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                  <span className="truncate">{item.rackSummary}</span>
+                  <OverflowMarqueeText text={item.rackSummary} />
                 </div>
               </div>
 
-              {(item.photoUrl || item.swatches.length > 0 || canJump) ? (
-                <div className="flex items-center justify-end gap-2">
-                  {item.photoUrl || item.swatches.length > 0 ? (
-                    <button
-                      type="button"
-                      aria-label={`Pratinjau ${item.name}`}
-                      onClick={() => onPreviewItem(item)}
-                      className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy"
-                    >
-                      <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
-                      <span>Pratinjau</span>
-                    </button>
-                  ) : null}
-                  {canJump ? (
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab(item.targetTab, item.targetIntent)}
-                      className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy"
-                    >
-                      <span>{item.actionLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  aria-label={`Pratinjau ${item.name}`}
+                  onClick={() => onPreviewItem(item)}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy"
+                >
+                  <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+                  <span>Pratinjau</span>
+                </button>
+                {canJump ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab(item.targetTab, item.targetIntent)}
+                    className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy"
+                  >
+                    <span>{item.actionLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
             </div>
           );
         })}
@@ -254,9 +253,9 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-semibold tracking-[0.02em] text-alora-navy">
+                    <span className="inline-flex min-w-0 max-w-60 lg:max-w-80 items-center gap-1.5 overflow-hidden rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-semibold tracking-[0.02em] text-alora-navy">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                      <span>{item.rackSummary}</span>
+                      <OverflowMarqueeText text={item.rackSummary} />
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -272,16 +271,14 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1.5">
-                      {item.photoUrl || item.swatches.length > 0 ? (
-                        <button
-                          type="button"
-                          aria-label={`Pratinjau ${item.name}`}
-                          onClick={() => onPreviewItem(item)}
-                          className="inline-flex min-h-9 w-9 items-center justify-center rounded-lg border border-alora-border-strong bg-white text-alora-navy hover:bg-alora-linen"
-                        >
-                          <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
-                        </button>
-                      ) : null}
+                      <button
+                        type="button"
+                        aria-label={`Pratinjau ${item.name}`}
+                        onClick={() => onPreviewItem(item)}
+                        className="inline-flex min-h-9 w-9 items-center justify-center rounded-lg border border-alora-border-strong bg-white text-alora-navy hover:bg-alora-linen"
+                      >
+                        <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+                      </button>
                       {canJump ? (
                         <button
                           type="button"

@@ -29,6 +29,7 @@ interface FgStockScanInTabProps {
   canPrintQr?: boolean;
   autoOpenScanInSeq?: number;
   focusPanelSeq?: number;
+  externalGradeReq?: { seq: number; grade: GarmentGrade | 'ALL' } | null;
   onNotify: (ok: boolean, text: string) => void;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
@@ -40,6 +41,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   canPrintQr = true,
   autoOpenScanInSeq,
   focusPanelSeq,
+  externalGradeReq,
   onNotify,
   onPrintBatch,
   onPrintUnits,
@@ -65,8 +67,18 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const [scanTargetBatch, setScanTargetBatch] = useState<FinishedGoodsBatch | null>(null);
   const [rackInput, setRackInput] = useState('FG-A1');
   const lastAutoOpenSeqRef = useRef(0);
+  const lastGradeSeqRef = useRef(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!externalGradeReq || externalGradeReq.seq === lastGradeSeqRef.current) return;
+    lastGradeSeqRef.current = externalGradeReq.seq;
+    setSearch('');
+    setModeFilter('ALL');
+    setGradeFilter(externalGradeReq.grade);
+    setVisibleLimit(FG_LIST_PAGE_STEP);
+  }, [externalGradeReq]);
 
   useFormRevealAndFocus({
     targetRef: panelRef,

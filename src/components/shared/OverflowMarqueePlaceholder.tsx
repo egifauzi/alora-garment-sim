@@ -192,3 +192,42 @@ export const MarqueeTextInput = React.forwardRef<HTMLInputElement, MarqueeTextIn
   );
 });
 MarqueeTextInput.displayName = 'MarqueeTextInput';
+
+export interface OverflowMarqueeTextProps {
+  text: string;
+  className?: string;
+}
+
+/**
+ * Calm inline overflow-gliding text for multi-location tags and operational context pills.
+ * Stays 100% static when text fits; glides smoothly only when overflowing; wraps cleanly under prefers-reduced-motion.
+ */
+export const OverflowMarqueeText: React.FC<OverflowMarqueeTextProps> = ({
+  text,
+  className = '',
+}) => {
+  const marquee = usePlaceholderOverflow(text, '', false);
+  const trackStyle = {
+    '--alora-marquee-shift': `${marquee.shiftPx}px`,
+    '--alora-marquee-duration': `${marquee.durationSec}s`,
+  } as React.CSSProperties;
+
+  return (
+    <span
+      ref={marquee.viewportRef}
+      title={marquee.isOverflowing ? text : undefined}
+      data-text-marquee-active={marquee.isOverflowing ? 'true' : 'false'}
+      className={`block min-w-0 flex-1 overflow-hidden ${className}`.trim()}
+    >
+      <span
+        ref={marquee.measureRef}
+        style={marquee.isOverflowing ? trackStyle : undefined}
+        className={`inline-block whitespace-nowrap ${
+          marquee.isOverflowing ? 'alora-marquee-track' : ''
+        }`.trim()}
+      >
+        {text}
+      </span>
+    </span>
+  );
+};

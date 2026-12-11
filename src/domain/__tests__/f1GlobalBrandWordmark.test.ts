@@ -100,7 +100,7 @@ describe('F1 — Global Cinzel Brand Wordmark across TopNavHeader, LoginPage & A
     expect(navHtml).toContain('text-[0.6875rem]');
     expect(navHtml).toContain('leading-none');
     expect(navHtml).toContain('Inventory &amp; Production System');
-    expect(navHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
+    expect(navHtml).toContain('flex-nowrap items-center gap-1.5 overflow-x-auto');
     expect(navHtml).toContain('hidden shrink-0 items-center gap-1.5 xl:flex');
     expect(navHtml).toContain('Scan QR');
     expect(navHtml).not.toContain('font-editorial');

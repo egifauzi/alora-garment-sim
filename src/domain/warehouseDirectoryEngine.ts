@@ -1,4 +1,8 @@
-import type { PreviewSwatchItem } from '../components/shared/SwatchPreviewModal';
+import type {
+  PreviewEntityKind,
+  PreviewFactItem,
+  PreviewSwatchItem,
+} from '../components/shared/SwatchPreviewModal';
 import {
   resolveActualFabricRollLocation,
   resolveActualFgBatchLocation,
@@ -38,6 +42,8 @@ export interface WarehouseDirectoryItem {
   photoUrl?: string;
   secondaryPhotoUrl?: string;
   colorHint?: string;
+  previewKind: PreviewEntityKind;
+  previewFacts: PreviewFactItem[];
   swatches: PreviewSwatchItem[];
   targetTab: NavTabId;
   targetIntent?: NavIntent;
@@ -149,15 +155,14 @@ export function buildWarehouseDirectoryItems(
       statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
       photoUrl: motif.photoUrl || undefined,
       colorHint: motif.colorVariant,
-      swatches: [
-        {
-          src: motif.photoUrl || undefined,
-          code: motif.motifCode,
-          name: motif.motifName,
-          colorVariant: motif.colorVariant,
-          meta: `${qtyParts.join(' • ')} • ${rackSummary}`,
-        },
+      previewKind: 'motif',
+      previewFacts: [
+        { label: 'Stok & Posisi Roll', value: qtyParts.join(' • ') },
+        { label: 'Batas Minimum', value: `${formatQty(motif.minStockYards, 'yd')} (${isLowStock ? 'Stok Minimum' : 'Persediaan Aman'})` },
+        { label: 'Lokasi Aktual', value: rackSummary },
+        ...(permakMeters > 0 ? [{ label: 'Cadangan Permak', value: formatQty(permakMeters, 'm') }] : []),
       ],
+      swatches: [],
       targetTab: 'gudang_kain',
       targetIntent: { subTab: 'stok_masuk' },
       actionLabel: 'Buka Gudang Kain',
@@ -216,6 +221,11 @@ export function buildWarehouseDirectoryItems(
       photoUrl: model?.samplePhotoUrl || motif?.photoUrl || undefined,
       secondaryPhotoUrl: motif?.photoUrl || undefined,
       colorHint: motif?.colorVariant ?? model?.category,
+      previewKind: 'barang_jadi',
+      previewFacts: [
+        { label: 'Jumlah Fisik', value: `${formatQty(qtyDisplay, 'Pcs')} (${gradeLabel} • Size ${batch.sizeLabel})` },
+        { label: 'Lokasi Aktual', value: rackSummary },
+      ],
       swatches: motif
         ? [
             {
@@ -223,7 +233,7 @@ export function buildWarehouseDirectoryItems(
               code: motif.motifCode,
               name: motif.motifName,
               colorVariant: motif.colorVariant,
-              meta: `${formatQty(qtyDisplay, 'Pcs')} • ${gradeLabel} • Rak ${rackSummary}`,
+              meta: `${formatQty(qtyDisplay, 'Pcs')} • ${gradeLabel} • Lokasi ${rackSummary}`,
             },
           ]
         : [],
@@ -273,6 +283,12 @@ export function buildWarehouseDirectoryItems(
       statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
       photoUrl: inv.photoUrl || undefined,
       colorHint: catName,
+      previewKind: 'aksesoris',
+      previewFacts: [
+        { label: 'Stok Tersedia', value: formatQty(inv.currentStock, inv.unit) },
+        { label: 'Batas Minimum', value: `${formatQty(inv.minStock, inv.unit)} (${isLowStock ? 'Stok Minimum' : 'Persediaan Aman'})` },
+        { label: 'Lokasi Penyimpanan', value: rack },
+      ],
       swatches: [],
       targetTab: 'aksesoris_sparepart',
       targetIntent: { subTab: 'daftar_barang' },
@@ -333,6 +349,11 @@ export function buildWarehouseDirectoryItems(
       photoUrl: model.samplePhotoUrl || swatches[0]?.src || undefined,
       secondaryPhotoUrl: swatches[0]?.src || undefined,
       colorHint: model.category,
+      previewKind: 'model',
+      previewFacts: [
+        { label: 'Status Produksi', value: `${activeSpkCount} SPK Aktif • ${readyPcs > 0 ? `${formatQty(readyPcs, 'Pcs')} Siap Jual` : '0 Pcs Siap Jual'}` },
+        { label: 'Lokasi Aktual', value: rackSummary },
+      ],
       swatches,
       targetTab: 'perencanaan_spk',
       targetIntent: { subTab: 'katalog_model' },

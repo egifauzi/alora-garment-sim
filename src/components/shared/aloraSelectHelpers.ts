@@ -1,5 +1,9 @@
 import React from 'react';
-import type { PreviewSwatchItem } from './SwatchPreviewModal';
+import type {
+  PreviewEntityKind,
+  PreviewFactItem,
+  PreviewSwatchItem,
+} from './SwatchPreviewModal';
 
 export const ALORA_SELECT_AUTO_SEARCH_MIN = 12;
 export const ALORA_SELECT_PAGE_STEP = 60;
@@ -15,6 +19,8 @@ export interface AloraSelectOption {
   thumbnailColorHint?: string;
   thumbnailInitials?: string;
   showThumbnail?: boolean;
+  entityKind?: PreviewEntityKind;
+  previewFacts?: PreviewFactItem[];
   motifSwatches?: PreviewSwatchItem[];
   searchKeywords?: string;
 }

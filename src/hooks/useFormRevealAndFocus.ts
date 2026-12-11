@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type React from 'react';
+import { performSmartAnchorScroll } from './useSmartSectionJump';
 
 export const DEFAULT_REVEAL_FIELD_SELECTOR =
   'input:not([disabled]):not([type="hidden"]):not([readonly]), textarea:not([disabled]):not([readonly]), select:not([disabled]), button[aria-haspopup="listbox"]:not([disabled]), [data-alora-focus-target]:not([disabled])';
@@ -16,6 +17,8 @@ export interface FormRevealOptions {
   scrollContainerRef?: React.RefObject<HTMLElement | null>;
   onlyIfOutOfBand?: boolean;
   focusFirstField?: boolean;
+  smartStickyHeader?: boolean;
+  arrivalSurfaceRef?: React.RefObject<HTMLElement | null>;
 }
 
 export function isRectOutOfComfortBand(rectTop: number): boolean {
@@ -90,13 +93,21 @@ export function waitForScrollCompletion(
 }
 
 export function useFormRevealAndFocus(options: FormRevealOptions): void {
-  const { targetRef, revealSeq, firstFieldSelector, scrollContainerRef, onlyIfOutOfBand = true, focusFirstField = true } = options;
-  const latestRef = useRef({ targetRef, firstFieldSelector, scrollContainerRef, onlyIfOutOfBand, focusFirstField });
-  latestRef.current = { targetRef, firstFieldSelector, scrollContainerRef, onlyIfOutOfBand, focusFirstField };
+  const {
+    targetRef, revealSeq, firstFieldSelector, scrollContainerRef,
+    onlyIfOutOfBand = true, focusFirstField = true, smartStickyHeader = false, arrivalSurfaceRef,
+  } = options;
+  const latestRef = useRef({
+    targetRef, firstFieldSelector, scrollContainerRef, onlyIfOutOfBand, focusFirstField, smartStickyHeader, arrivalSurfaceRef,
+  });
+  latestRef.current = {
+    targetRef, firstFieldSelector, scrollContainerRef, onlyIfOutOfBand, focusFirstField, smartStickyHeader, arrivalSurfaceRef,
+  };
 
   useEffect(() => {
     if (revealSeq <= 0 || typeof window === 'undefined') return;
     let cancelled = false;
+    let cleanupArrival: (() => void) | undefined;
     const reducedMotion = prefersReducedMotionNow();
     const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
     let settleTimer: number | undefined;
@@ -108,6 +119,10 @@ export function useFormRevealAndFocus(options: FormRevealOptions): void {
         const el = cfg.targetRef.current;
         if (!el) return;
         el.setAttribute('data-alora-reveal-target', 'true');
+        if (cfg.smartStickyHeader) {
+          cleanupArrival = performSmartAnchorScroll(el, cfg.arrivalSurfaceRef?.current);
+          return;
+        }
         const container = cfg.scrollContainerRef?.current;
         let scrollCallResult: unknown;
         if (container) scrollCallResult = container.scrollTo({ top: 0, behavior });
@@ -127,6 +142,7 @@ export function useFormRevealAndFocus(options: FormRevealOptions): void {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
       if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      cleanupArrival?.();
     };
   }, [revealSeq]);
 }

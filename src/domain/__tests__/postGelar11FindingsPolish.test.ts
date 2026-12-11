@@ -137,7 +137,7 @@ describe('Post-GELAR 11-Item QA Polish & Seed Highlight Follow-Up', () => {
         onLogout: () => undefined,
       })
     );
-    expect(navHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
+    expect(navHtml).toContain('flex-nowrap items-center gap-1.5 overflow-x-auto');
     expect(navHtml).toContain('hidden shrink-0 items-center gap-1.5 xl:flex');
     expect(navHtml).not.toContain('hidden shrink-0 items-center gap-1.5 lg:flex');
     expect(navHtml).not.toContain('font-editorial');

@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { MapPin, Printer, ZoomIn } from 'lucide-react';
-import { EmptyState, EntityThumbnail, StatusBadge, SwatchPreviewModal } from '../../components/shared';
+import {
+  EmptyState,
+  EntityThumbnail,
+  OverflowMarqueeText,
+  StatusBadge,
+  SwatchPreviewModal,
+} from '../../components/shared';
 import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import { formatQty } from '../../utils/formatters';
@@ -83,6 +89,13 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
 
   const previewStats = previewMotif ? getActiveMotifYards(previewMotif.id, fabricRolls) : null;
   const previewRacks = previewMotif ? collectMotifLocations(previewMotif.id, fabricRolls) : [];
+  const previewActiveRolls = previewMotif
+    ? fabricRolls.filter(
+        (r) =>
+          r.motifId === previewMotif.id &&
+          (r.status === 'pending_scan_in' || r.status === 'in_stock'),
+      )
+    : [];
 
   return (
     <>
@@ -146,9 +159,9 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
                       {motif.colorVariant}
                     </div>
                     {racks.length > 0 ? (
-                      <div className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-alora-navy">
+                      <div className="mt-1 inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-alora-navy">
                         <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                        <span className="truncate">{racks.join(', ')}</span>
+                        <OverflowMarqueeText text={racks.join(', ')} />
                       </div>
                     ) : null}
                   </div>
@@ -158,9 +171,9 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
               {filterContextNote ? (
                 <div
                   data-testid="motif-filter-context"
-                  className="mt-2.5 truncate rounded-lg border border-alora-border bg-alora-linen px-2 py-1 text-[0.6875rem] font-medium text-[#334155] tabular-nums"
+                  className="mt-2.5 overflow-hidden rounded-lg border border-alora-border bg-alora-linen px-2 py-1 text-[0.6875rem] font-medium text-[#334155] tabular-nums"
                 >
-                  {filterContextNote}
+                  <OverflowMarqueeText text={filterContextNote} />
                 </div>
               ) : null}
 
@@ -202,28 +215,39 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
 
       <SwatchPreviewModal
         open={Boolean(previewMotif)}
+        entityKind="motif"
         title={previewMotif?.motifName ?? ''}
-        subtitle={
-          previewMotif
-            ? `${previewMotif.colorVariant}${previewRacks.length > 0 ? ` • Lokasi ${previewRacks.join(', ')}` : ''}`
-            : undefined
-        }
+        subtitle={previewMotif ? `Seri Warna: ${previewMotif.colorVariant}` : undefined}
         primaryImageSrc={previewMotif?.photoUrl}
         primaryCode={previewMotif?.motifCode}
-        swatches={
-          previewMotif
+        colorHint={previewMotif?.colorVariant}
+        facts={
+          previewMotif && previewStats
             ? [
                 {
-                  src: previewMotif.photoUrl || undefined,
-                  code: previewMotif.motifCode,
-                  name: previewMotif.motifName,
-                  colorVariant: previewMotif.colorVariant,
-                  meta: previewStats
-                    ? `${previewStats.rollCount} Roll (${formatQty(previewStats.totalYards, 'yd')}) • Min ${formatQty(previewMotif.minStockYards, 'yd')}`
-                    : undefined,
+                  label: 'Stok Rak & Area Terima',
+                  value: `${previewStats.rollCount} Roll (${formatQty(previewStats.totalYards, 'Yd')})`,
+                },
+                {
+                  label: 'Batas Minimum',
+                  value: `${formatQty(previewMotif.minStockYards, 'Yd')} (${
+                    previewStats.totalYards < previewMotif.minStockYards ? 'Stok Menipis' : 'Aman'
+                  })`,
+                },
+                {
+                  label: 'Lokasi Aktual',
+                  value: previewRacks.length > 0 ? previewRacks.join(', ') : 'Stok Rak Kosong',
                 },
               ]
             : []
+        }
+        action={
+          canPrintQr && previewMotif && previewActiveRolls.length > 0
+            ? {
+                label: `Cetak QR (${previewActiveRolls.length})`,
+                onClick: () => onPrintRolls(previewActiveRolls, previewMotif),
+              }
+            : undefined
         }
         onClose={() => setPreviewMotif(null)}
       />

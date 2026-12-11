@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, LayoutGrid, List, Warehouse } from 'lucide-react';
 import {
   ListLoadMoreBar,
@@ -19,14 +19,24 @@ import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
 
 const DIRECTORY_PAGE_STEP = 25;
 
+export interface WarehouseDirectoryJumpRequest {
+  seq: number;
+  category: DirectoryCategory;
+  stockStatus: DirectoryStockStatus;
+}
+
 export interface WarehouseInventoryDirectoryPanelProps {
   allowedTabs: readonly NavTabId[];
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
+  jumpRequest?: WarehouseDirectoryJumpRequest | null;
+  sectionRef?: React.RefObject<HTMLElement | null>;
 }
 
 export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirectoryPanelProps> = ({
   allowedTabs,
   onNavigateTab,
+  jumpRequest,
+  sectionRef,
 }) => {
   const {
     fabricTypes,
@@ -47,6 +57,16 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
   const [viewStyle, setViewStyle] = useState<'list' | 'grid'>('list');
   const [visibleLimit, setVisibleLimit] = useState(DIRECTORY_PAGE_STEP);
   const [previewItem, setPreviewItem] = useState<WarehouseDirectoryItem | null>(null);
+  const lastJumpSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!jumpRequest || jumpRequest.seq === lastJumpSeqRef.current) return;
+    lastJumpSeqRef.current = jumpRequest.seq;
+    setQuery('');
+    setCategory(jumpRequest.category);
+    setStockStatus(jumpRequest.stockStatus);
+    setVisibleLimit(DIRECTORY_PAGE_STEP);
+  }, [jumpRequest]);
 
   const allItems = useMemo(
     () =>
@@ -130,10 +150,11 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
   return (
     <section
+      ref={sectionRef}
       id="warehouse-inventory-directory"
       data-testid="warehouse-inventory-directory"
       aria-label="Direktori dan Lokasi Persediaan Gudang"
-      className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+      className="alora-sticky-jump-anchor overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
     >
       <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
@@ -338,15 +359,22 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
       <SwatchPreviewModal
         open={Boolean(previewItem)}
+        entityKind={previewItem?.previewKind}
         title={previewItem?.name ?? ''}
-        subtitle={
-          previewItem
-            ? `${previewItem.categoryLabel} • ${previewItem.qtyLabel} • Lokasi ${previewItem.rackSummary}`
-            : undefined
-        }
+        subtitle={previewItem ? `${previewItem.categoryLabel} • ${previewItem.subtitle}` : undefined}
         primaryImageSrc={previewItem?.photoUrl}
         primaryCode={previewItem?.code}
+        colorHint={previewItem?.colorHint}
+        facts={previewItem?.previewFacts}
         swatches={previewItem?.swatches}
+        action={
+          previewItem && allowedTabs.includes(previewItem.targetTab)
+            ? {
+                label: previewItem.actionLabel,
+                onClick: () => onNavigateTab(previewItem.targetTab, previewItem.targetIntent),
+              }
+            : undefined
+        }
         onClose={() => setPreviewItem(null)}
       />
     </section>

@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Layers, X } from 'lucide-react';
+import { ArrowRight, Layers, X } from 'lucide-react';
 import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
+
+export type PreviewEntityKind = 'motif' | 'model' | 'spk' | 'barang_jadi' | 'aksesoris';
 
 export interface PreviewSwatchItem {
   src?: string;
@@ -11,14 +13,63 @@ export interface PreviewSwatchItem {
   meta?: string;
 }
 
+export interface PreviewFactItem {
+  label: string;
+  value: string;
+}
+
+export interface PreviewModalAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface SwatchPreviewModalProps {
   open: boolean;
+  entityKind?: PreviewEntityKind;
   title: string;
   subtitle?: string;
   primaryImageSrc?: string;
   primaryCode?: string;
+  colorHint?: string;
+  facts?: readonly PreviewFactItem[];
+  action?: PreviewModalAction;
   swatches?: readonly PreviewSwatchItem[];
   onClose: () => void;
+}
+
+function inferEntityKind(
+  explicitKind: PreviewEntityKind | undefined,
+  primaryCode: string | undefined,
+  title: string,
+  swatches: readonly PreviewSwatchItem[],
+): PreviewEntityKind {
+  if (explicitKind) return explicitKind;
+  const code = (primaryCode ?? '').trim().toUpperCase();
+  if (code.startsWith('MTF-')) return 'motif';
+  if (code.startsWith('MDL-')) return 'model';
+  if (code.startsWith('ALR-B-') || code.startsWith('ALORA-FG-')) return 'barang_jadi';
+  if (code.startsWith('ACC-') || code.startsWith('KEM-') || code.startsWith('SPR-')) return 'aksesoris';
+  if (
+    swatches.length === 1 &&
+    ((primaryCode && swatches[0].code === primaryCode) || swatches[0].name === title)
+  ) {
+    return 'motif';
+  }
+  return 'spk';
+}
+
+const OVERLINE_BY_KIND: Record<PreviewEntityKind, string> = {
+  motif: 'Pratinjau Motif Kain',
+  model: 'Pratinjau Model Pakaian',
+  spk: 'Pratinjau SPK & Motif Kain',
+  barang_jadi: 'Pratinjau Barang Jadi',
+  aksesoris: 'Pratinjau Aksesoris & Part',
+};
+
+function getComponentSectionTitle(kind: PreviewEntityKind, count: number): string {
+  if (kind === 'model') return `Motif Kain Terhubung (${count} Motif)`;
+  if (kind === 'barang_jadi') return `Motif Kain pada Barang Jadi (${count} Motif)`;
+  return `Daftar Motif pada SPK (${count} Motif)`;
 }
 
 const PreviewArtworkBox: React.FC<{
@@ -55,10 +106,14 @@ const PreviewArtworkBox: React.FC<{
 
 export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
   open,
+  entityKind,
   title,
   subtitle,
   primaryImageSrc,
   primaryCode,
+  colorHint,
+  facts = [],
+  action,
   swatches = [],
   onClose,
 }) => {
@@ -77,7 +132,17 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
 
   if (!open) return null;
 
-  const hasSwatches = swatches.length > 0;
+  const resolvedKind = inferEntityKind(entityKind, primaryCode, title, swatches);
+  const isSingleEntity = resolvedKind === 'motif' || resolvedKind === 'aksesoris';
+  const fallbackSwatch = isSingleEntity ? swatches[0] : undefined;
+  const heroSrc = primaryImageSrc || fallbackSwatch?.src;
+  const heroCode = primaryCode || fallbackSwatch?.code;
+  const heroHint = colorHint || fallbackSwatch?.colorVariant;
+  const singleMetaNote = isSingleEntity && facts.length === 0 ? fallbackSwatch?.meta : undefined;
+  const showHeroCard = isSingleEntity || Boolean(primaryImageSrc || primaryCode || facts.length > 0);
+  const showComponentSwatches = !isSingleEntity && swatches.length > 0;
+  const showEmptyComponents =
+    !isSingleEntity && (resolvedKind === 'model' || resolvedKind === 'spk') && swatches.length === 0;
 
   const modalNode = (
     <div
@@ -85,6 +150,7 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
       aria-modal="true"
       aria-label={`Pratinjau ${title}`}
       data-testid="swatch-preview-modal"
+      data-preview-kind={resolvedKind}
       onClick={onClose}
       className="alora-scrim-frost no-print fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
@@ -95,18 +161,15 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
         <div className="flex items-start justify-between gap-3 border-b border-alora-border bg-alora-navy px-4 py-3.5 text-white sm:px-5">
           <div className="min-w-0">
             <div className="alora-type-overline text-alora-gold-light">
-              Pratinjau Visual Model &amp; Motif
+              {OVERLINE_BY_KIND[resolvedKind]}
             </div>
             <h3 className="font-display mt-0.5 break-words text-base font-bold text-alora-linen sm:text-lg">
               {title}
             </h3>
-            {subtitle ? (
-              <p className="mt-0.5 break-words text-xs text-slate-200">{subtitle}</p>
-            ) : null}
           </div>
           <button
             type="button"
-            aria-label="Tutup pratinjau motif"
+            aria-label="Tutup pratinjau"
             onClick={onClose}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
           >
@@ -115,33 +178,62 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          {primaryImageSrc || !hasSwatches ? (
-            <div className="overflow-hidden rounded-2xl border border-alora-border bg-alora-linen/60 p-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {showHeroCard ? (
+            <div className="overflow-hidden rounded-2xl border border-alora-border bg-alora-linen/60 p-3.5">
+              <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start">
                 <PreviewArtworkBox
-                  src={primaryImageSrc}
+                  src={heroSrc}
                   alt={title}
-                  code={primaryCode}
-                  className="h-44 w-full sm:h-40 sm:w-44 sm:shrink-0"
+                  colorHint={heroHint}
+                  code={heroCode}
+                  className={
+                    isSingleEntity
+                      ? 'h-52 w-full sm:h-44 sm:w-48 sm:shrink-0'
+                      : 'h-44 w-full sm:h-36 sm:w-40 sm:shrink-0'
+                  }
                 />
-                <div className="min-w-0 space-y-1.5">
-                  {primaryCode ? (
+                <div className="min-w-0 flex-1 space-y-2">
+                  {heroCode ? (
                     <span className="inline-flex rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-bold tracking-[0.02em] tabular-nums text-alora-navy">
-                      {primaryCode}
+                      {heroCode}
                     </span>
                   ) : null}
-                  <div className="font-display text-base font-bold text-[#14171A]">{title}</div>
-                  {subtitle ? <p className="text-xs leading-relaxed text-[#334155]">{subtitle}</p> : null}
+                  <div className="font-display break-words text-base font-bold text-[#14171A]">
+                    {title}
+                  </div>
+                  {subtitle ? (
+                    <p className="break-words text-xs leading-relaxed text-[#334155]">{subtitle}</p>
+                  ) : null}
+                  {singleMetaNote ? (
+                    <p className="text-xs font-medium tabular-nums text-alora-gold-ink">
+                      {singleMetaNote}
+                    </p>
+                  ) : null}
+                  {facts.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                      {facts.map((fact) => (
+                        <div
+                          key={fact.label}
+                          className="rounded-xl border border-alora-border bg-white px-2.5 py-1.5 text-xs"
+                        >
+                          <div className="text-[0.6875rem] text-[#526071]">{fact.label}</div>
+                          <div className="mt-0.5 break-words font-semibold tabular-nums text-[#14171A]">
+                            {fact.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>
           ) : null}
 
-          {hasSwatches ? (
+          {showComponentSwatches ? (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-alora-navy">
                 <Layers className="h-4 w-4 text-alora-gold-ink" />
-                <span>Lapisan Motif Kain ({swatches.length} Motif)</span>
+                <span>{getComponentSectionTitle(resolvedKind, swatches.length)}</span>
               </div>
               <div
                 className={`grid gap-3 ${
@@ -180,10 +272,27 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
                 ))}
               </div>
             </div>
+          ) : showEmptyComponents ? (
+            <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs text-[#526071]">
+              Belum ada motif kain terhubung.
+            </div>
           ) : null}
         </div>
 
-        <div className="flex justify-end border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-5">
+          {action ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                action.onClick();
+              }}
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
+            >
+              <span>{action.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onClose}

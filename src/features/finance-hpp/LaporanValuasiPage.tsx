@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Boxes, Coins, FileCheck2, Layers, Lock, Scale, SlidersHorizontal } from 'lucide-react';
 import {
   AloraSubTabBar,
@@ -48,12 +48,14 @@ export const LaporanValuasiPage: React.FC = () => {
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<ValuationSubTab>('rekonsiliasi_aset');
+  const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const [pendingRollRevealSeq, setPendingRollRevealSeq] = useState(0);
-  const [subTabRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
+  const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
 
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
+  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
+  const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
   useEffect(() => {
     if (navIntent?.tab !== 'laporan_valuasi') return;
@@ -63,9 +65,10 @@ export const LaporanValuasiPage: React.FC = () => {
       setPendingRollRevealSeq((prev) => prev + 1);
     } else if (nextSubTab) {
       setSubTab(nextSubTab);
+      if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     }
     clearNavIntent();
-  }, [navIntent, clearNavIntent]);
+  }, [navIntent, clearNavIntent, triggerSmartJump]);
 
   const pendingFinanceRolls = useMemo(
     () => fabricRolls.filter((r) => r.priceStatus === 'pending_finance').length,
@@ -106,6 +109,11 @@ export const LaporanValuasiPage: React.FC = () => {
 
   const handleSelectSubTab = (nextTab: ValuationSubTab) => {
     setSubTab(nextTab);
+  };
+
+  const jumpToReconciliation = () => {
+    setSubTab('rekonsiliasi_aset');
+    triggerSmartJump();
   };
 
   const tabItems: ReadonlyArray<AloraSubTabItem<ValuationSubTab>> = (
@@ -169,7 +177,7 @@ export const LaporanValuasiPage: React.FC = () => {
           sublabel="Persediaan aktif di dalam pabrik"
           accent="navy"
           icon={<Coins className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('rekonsiliasi_aset')}
+          onClick={jumpToReconciliation}
         />
         <MetricCard
           label="Kain & Bahan Pembantu"
@@ -177,6 +185,7 @@ export const LaporanValuasiPage: React.FC = () => {
           sublabel="Kain rak & aksesoris gudang"
           accent="neutral"
           icon={<Layers className="h-4 w-4" />}
+          onClick={jumpToReconciliation}
         />
         <MetricCard
           label="WIP & Barang Jadi"
@@ -184,6 +193,7 @@ export const LaporanValuasiPage: React.FC = () => {
           sublabel="Lantai produksi & siap jual"
           accent="gold"
           icon={<Boxes className="h-4 w-4" />}
+          onClick={jumpToReconciliation}
         />
         <MetricCard
           label="HPP Pesanan Terkirim"
@@ -191,19 +201,17 @@ export const LaporanValuasiPage: React.FC = () => {
           sublabel={isBalanced ? 'Rekonsiliasi: Selisih Rp 0' : 'Periksa selisih buku besar'}
           accent={isBalanced ? 'emerald' : 'danger'}
           icon={<Scale className="h-4 w-4" />}
+          onClick={jumpToReconciliation}
         />
       </div>
 
-      <AloraSubTabBar
-        items={tabItems}
-        activeId={subTab}
-        onSelect={handleSelectSubTab}
-        ariaLabel="Sub-menu Laporan Valuasi"
-      />
+      <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
+        <AloraSubTabBar items={tabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Laporan Valuasi" />
+      </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28">
+      <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'rekonsiliasi_aset' && (
           <ZeroDriftAssetTab
             report={valuationReport}

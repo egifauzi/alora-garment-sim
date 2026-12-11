@@ -160,7 +160,7 @@ describe('R8 — Calm-Soft Atelier UI Motion & Brand Wordmark Token', () => {
       }),
     );
     expect(navHtml).toContain('alora-scroll-filament no-print');
-    expect(navHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
+    expect(navHtml).toContain('flex-nowrap items-center gap-1.5 overflow-x-auto');
     expect(navHtml).toContain('hidden shrink-0 items-center gap-1.5 xl:flex');
     expect(navHtml).not.toContain('bottom-1 h-0.5 bg-alora-gold-light');
 

@@ -13,7 +13,7 @@ import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { FinishedGoodsBatch, FinishedGoodsUnit } from '../../types';
+import type { FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade } from '../../types';
 import {
   canViewFinancials,
   formatQty,
@@ -59,11 +59,11 @@ export const GudangJadiPage: React.FC = () => {
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
   const [focusScanInSeq, setFocusScanInSeq] = useState(0);
   const [focusOutboundSeq, setFocusOutboundSeq] = useState(0);
-  const [subTabRevealSeq] = useState(0);
+  const [gradeJumpReq, setGradeJumpReq] = useState<{ seq: number; grade: GarmentGrade | 'ALL' } | null>(null);
+  const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
+  const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
-  const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
-    null
-  );
+  const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [thermalItems, setThermalItems] = useState<ThermalLabelItem[]>([]);
   const [thermalOpen, setThermalOpen] = useState(false);
 
@@ -71,8 +71,8 @@ export const GudangJadiPage: React.FC = () => {
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('gudang_jadi', currentUser), [currentUser]);
-
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
+  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
+  const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_jadi') return;
@@ -82,6 +82,7 @@ export const GudangJadiPage: React.FC = () => {
     ) {
       setSubTab(navIntent.subTab as GudangJadiSubTab);
     }
+    if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     if (navIntent.openScanner === 'fg_scan_in' && canWrite) {
       setSubTab('scan_masuk_uap');
       setAutoOpenScanInSeq((prev) => prev + 1);
@@ -163,6 +164,12 @@ export const GudangJadiPage: React.FC = () => {
     setSubTab(nextTab);
   };
 
+  const jumpToFgSubTab = (nextTab: GudangJadiSubTab, grade?: GarmentGrade | 'ALL') => {
+    setSubTab(nextTab);
+    if (grade) setGradeJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, grade }));
+    triggerSmartJump();
+  };
+
   const subTabItems: ReadonlyArray<AloraSubTabItem<GudangJadiSubTab>> = [
     { id: 'stok_ready', label: 'Stok Siap Jual' },
     {
@@ -241,7 +248,7 @@ export const GudangJadiPage: React.FC = () => {
           sublabel="Selesai uap & masuk rak"
           accent="navy"
           icon={<PackageCheck className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('stok_ready')}
+          onClick={() => jumpToFgSubTab('stok_ready', 'A')}
         />
         <MetricCard
           label="Stok Grade B (Obral)"
@@ -249,7 +256,7 @@ export const GudangJadiPage: React.FC = () => {
           sublabel="Stok obral terpisah dari utama"
           accent={stats.gradeBPcs > 0 ? 'gold' : 'neutral'}
           icon={<Boxes className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('stok_ready')}
+          onClick={() => jumpToFgSubTab('stok_ready', 'B')}
         />
         <MetricCard
           label="Menunggu Scan Masuk"
@@ -257,7 +264,7 @@ export const GudangJadiPage: React.FC = () => {
           sublabel="Dari bagian uap ke rak"
           accent={stats.totalPendingScanIn > 0 ? 'danger' : 'emerald'}
           icon={<Clock className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('scan_masuk_uap')}
+          onClick={() => jumpToFgSubTab('scan_masuk_uap')}
         />
         {showFinancials ? (
           <MetricCard
@@ -266,7 +273,7 @@ export const GudangJadiPage: React.FC = () => {
             sublabel="Total Grade A & Grade B"
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
-            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
+            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset', focusSection: 'smart_subtab' })}
           />
         ) : (
           <MetricCard
@@ -275,7 +282,7 @@ export const GudangJadiPage: React.FC = () => {
             sublabel={`${outboundLogs.length} pengiriman tercatat`}
             accent="emerald"
             icon={<Truck className="h-4 w-4" />}
-            onClick={() => handleSelectSubTab('pengiriman')}
+            onClick={() => jumpToFgSubTab('pengiriman')}
           />
         )}
       </div>
@@ -283,19 +290,17 @@ export const GudangJadiPage: React.FC = () => {
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
       {/* Responsive Segmented Sub-Tabs */}
-      <AloraSubTabBar
-        items={subTabItems}
-        activeId={subTab}
-        onSelect={handleSelectSubTab}
-        ariaLabel="Sub-menu Gudang Barang Jadi"
-      />
+      <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
+        <AloraSubTabBar items={subTabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Gudang Barang Jadi" />
+      </div>
 
-      <div key={subTab} ref={subTabPanelRef} className="alora-surface-enter scroll-mt-28">
+      <div key={subTab} ref={subTabPanelRef} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'stok_ready' ? (
           <FgStockScanInTab
             viewMode="ready_stock"
             canWrite={canWrite}
             canPrintQr={canPrintQr}
+            externalGradeReq={gradeJumpReq}
             onNotify={handleNotify}
             onPrintBatch={handlePrintBatch}
             onPrintUnits={handlePrintUnits}

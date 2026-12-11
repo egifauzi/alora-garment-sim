@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Boxes, ClipboardCheck, Layers, RotateCcw, Scissors } from 'lucide-react';
 import { MetricCard } from '../../components/shared';
 import { buildOperationalInsights } from '../../domain/operationalInsights';
@@ -8,10 +8,6 @@ import {
   filterMinStockAlertsForViewer,
 } from '../../domain/roleWorkspaceBlueprint';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
-import {
-  prefersReducedMotionNow,
-  waitForScrollCompletion,
-} from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import {
   canViewFinancials,
@@ -24,7 +20,11 @@ import { OperationalInsightsStrip } from './OperationalInsightsStrip';
 import { ProductionFlowInfographic } from './ProductionFlowInfographic';
 import { RoleWorkspaceHomeSection } from './RoleWorkspaceHomeSection';
 import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
-import { WarehouseInventoryDirectoryPanel } from './WarehouseInventoryDirectoryPanel';
+import { performSmartAnchorScroll, useSmartSectionJump } from '../../hooks/useSmartSectionJump';
+import {
+  WarehouseInventoryDirectoryPanel,
+  type WarehouseDirectoryJumpRequest,
+} from './WarehouseInventoryDirectoryPanel';
 import { WarehouseSpkMonitorPanel } from './WarehouseSpkMonitorPanel';
 
 export const DashboardPage: React.FC = () => {
@@ -171,32 +171,33 @@ export const DashboardPage: React.FC = () => {
   );
 
   const spkMonitorRef = useRef<HTMLElement | null>(null);
+  const directorySectionRef = useRef<HTMLElement | null>(null);
+  const [directoryJumpReq, setDirectoryJumpReq] = useState<WarehouseDirectoryJumpRequest | null>(null);
+  const triggerDirectoryJump = useSmartSectionJump(directorySectionRef);
   const handleJumpToSpkMonitor = useCallback(() => {
     const el = spkMonitorRef.current;
     if (!el) return;
-    const reducedMotion = prefersReducedMotionNow();
-    const scrollResult = el.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
-    void waitForScrollCompletion(window, scrollResult, reducedMotion).then(() => {
-      el.focus({ preventScroll: true });
-    });
+    performSmartAnchorScroll(el);
+    el.focus({ preventScroll: true });
   }, []);
 
   const criticalMetricCount = canSeeMinStockPanel ? scopedAlerts.length : minStockAlerts.length;
-  const criticalMetricJump = canSeeMinStockPanel
-    ? () => {
-        const hasFabricAlert = scopedAlerts.some((a) => a.source === 'kain');
-        if (hasFabricAlert && allowedTabs.includes('gudang_kain')) {
-          navigateToTab('gudang_kain', { subTab: 'stok_masuk' });
-        } else if (allowedTabs.includes('aksesoris_sparepart')) {
-          navigateToTab('aksesoris_sparepart', { subTab: 'daftar_barang' });
-        } else {
-          navigateToTab('gudang_kain', { subTab: 'stok_masuk' });
-        }
-      }
-    : undefined;
+  const criticalMetricJump = () => {
+    const canKain = allowedTabs.includes('gudang_kain');
+    const canAcc = allowedTabs.includes('aksesoris_sparepart');
+    const targetCat =
+      canSeeMinStockPanel && canKain && !canAcc
+        ? 'kain'
+        : canSeeMinStockPanel && canAcc && !canKain
+          ? 'aksesoris'
+          : 'all';
+    setDirectoryJumpReq((prev) => ({
+      seq: (prev?.seq ?? 0) + 1,
+      category: targetCat,
+      stockStatus: criticalMetricCount > 0 ? 'minimum' : 'all',
+    }));
+    triggerDirectoryJump();
+  };
 
   const readyRollSublabel = useMemo(() => {
     const extras: string[] = [];
@@ -297,7 +298,7 @@ export const DashboardPage: React.FC = () => {
           icon={<Layers className="h-4 w-4" />}
           onClick={
             allowedTabs.includes('gudang_kain')
-              ? () => navigateToTab('gudang_kain', { subTab: 'stok_masuk' })
+              ? () => navigateToTab('gudang_kain', { subTab: 'stok_masuk', focusSection: 'smart_subtab', statusFilter: 'in_stock' })
               : undefined
           }
         />
@@ -309,7 +310,7 @@ export const DashboardPage: React.FC = () => {
           icon={<RotateCcw className="h-4 w-4" />}
           onClick={
             allowedTabs.includes('gudang_kain')
-              ? () => navigateToTab('gudang_kain', { subTab: 'retur_supplier' })
+              ? () => navigateToTab('gudang_kain', { subTab: 'retur_supplier', focusSection: 'smart_subtab' })
               : undefined
           }
         />
@@ -321,7 +322,7 @@ export const DashboardPage: React.FC = () => {
           icon={<ClipboardCheck className="h-4 w-4" />}
           onClick={
             allowedTabs.includes('perencanaan_spk')
-              ? () => navigateToTab('perencanaan_spk', { subTab: 'daftar_spk' })
+              ? () => navigateToTab('perencanaan_spk', { subTab: 'daftar_spk', focusSection: 'smart_subtab' })
               : undefined
           }
         />
@@ -333,7 +334,7 @@ export const DashboardPage: React.FC = () => {
           icon={<Scissors className="h-4 w-4" />}
           onClick={
             allowedTabs.includes('produksi_cutting_jahit')
-              ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button' })
+              ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button', focusSection: 'smart_subtab' })
               : undefined
           }
         />
@@ -345,7 +346,7 @@ export const DashboardPage: React.FC = () => {
           icon={<Boxes className="h-4 w-4" />}
           onClick={
             allowedTabs.includes('gudang_jadi')
-              ? () => navigateToTab('gudang_jadi', { subTab: 'stok_ready' })
+              ? () => navigateToTab('gudang_jadi', { subTab: 'stok_ready', focusSection: 'smart_subtab' })
               : undefined
           }
         />
@@ -360,6 +361,8 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       <WarehouseInventoryDirectoryPanel
+        sectionRef={directorySectionRef}
+        jumpRequest={directoryJumpReq}
         allowedTabs={allowedTabs}
         onNavigateTab={navigateToTab}
       />

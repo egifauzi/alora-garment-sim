@@ -69,13 +69,14 @@ export function buildRichSpkSelectOption(params: {
 
   return {
     value: spk.id,
+    entityKind: 'spk',
     label: `${spk.spkCode} — ${model?.modelName ?? spk.modelId}`,
     sublabel: motifSummary || undefined,
     badge: totalTargetRolls > 0 ? `${motifSwatches.length} Motif` : undefined,
     thumbnailSrc: model?.samplePhotoUrl || firstWithPhoto?.src,
     thumbnailAlt: model?.modelName ?? firstWithPhoto?.name ?? spk.spkCode,
     thumbnailColorHint: model?.category || firstWithPhoto?.colorVariant,
-    thumbnailInitials: model?.modelCode ?? firstWithPhoto?.code ?? spk.spkCode,
+    thumbnailInitials: model?.modelCode ?? spk.spkCode,
     showThumbnail: true,
     motifSwatches,
     searchKeywords: [
@@ -109,23 +110,22 @@ export function buildRichMotifSelectOption(
 
   return {
     value: motif.id,
+    entityKind: 'motif',
     label: `${motif.motifCode} — ${motif.motifName}`,
-    sublabel: motif.colorVariant,
+    sublabel: meta ? `${motif.colorVariant} • ${meta}` : motif.colorVariant,
     badge: fabricRolls ? `${rackRolls.length} Roll` : undefined,
     thumbnailSrc: motif.photoUrl,
     thumbnailAlt: motif.motifName,
     thumbnailColorHint: motif.colorVariant,
     thumbnailInitials: motif.motifCode,
     showThumbnail: true,
-    motifSwatches: [
-      {
-        src: motif.photoUrl || undefined,
-        code: motif.motifCode,
-        name: motif.motifName,
-        colorVariant: motif.colorVariant,
-        meta,
-      },
-    ],
+    previewFacts: fabricRolls
+      ? [
+          { label: 'Stok Rak', value: `${rackRolls.length} Roll (${formatQty(rackYards, 'yd')})` },
+          { label: 'Batas Minimum', value: formatQty(motif.minStockYards, 'yd') },
+          ...(racks ? [{ label: 'Lokasi Aktual', value: racks }] : []),
+        ]
+      : undefined,
     searchKeywords: `${motif.motifCode} ${motif.motifName} ${motif.colorVariant} ${racks}`,
   };
 }

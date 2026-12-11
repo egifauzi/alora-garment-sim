@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt, X } from 'lucide-react';
 import type { MasterModel } from '../../types';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -70,14 +70,16 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
   const [subTab, setSubTab] = useState<SpkSubTab>(() =>
     initialSubTab === 'buat_spk' && !canWriteSpk ? 'daftar_spk' : initialSubTab ?? 'daftar_spk',
   );
-  const [subTabNavRevealSeq, setSubTabNavRevealSeq] = useState(0);
+  const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const subTabNavRef = useRef<HTMLDivElement | null>(null);
+  const subTabContentRef = useRef<HTMLDivElement | null>(null);
   const [modelModalOpen, setModelModalOpen] = useState(false);
   const [editingModel, setEditingModel] = useState<MasterModel | null>(null);
   const [newlySavedModelId, setNewlySavedModelId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabNavRevealSeq, focusFirstField: false });
+  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabContentRef });
+  const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
   useEffect(() => {
     if (!canWriteSpk && subTab === 'buat_spk') {
@@ -95,9 +97,9 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           ? 'katalog_model'
           : 'daftar_spk';
     setSubTab(nextTab);
-    if (nextTab === 'buat_spk') setSubTabNavRevealSeq((s) => s + 1);
+    if (nextTab === 'buat_spk' || navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     clearNavIntent();
-  }, [navIntent, canWriteSpk, clearNavIntent]);
+  }, [navIntent, canWriteSpk, clearNavIntent, triggerSmartJump]);
 
   const summary = useMemo(() => {
     const activeSpks = spks.filter(
@@ -189,7 +191,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
                   setSubTab('daftar_spk');
                 } else {
                   setSubTab('buat_spk');
-                  setSubTabNavRevealSeq((s) => s + 1);
+                  triggerSmartJump();
                 }
               }}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
@@ -222,7 +224,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel={`Total ${spks.length} SPK`}
           accent="navy"
           icon={<ClipboardList className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('daftar_spk')}
+          onClick={() => { handleSelectSubTab('daftar_spk'); triggerSmartJump(); }}
         />
         <MetricCard
           label="Hasil Cutting"
@@ -230,7 +232,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel={`Jahit: ${formatQty(summary.totalSewnNet, 'Pcs')}`}
           accent="neutral"
           icon={<Scissors className="h-4 w-4" />}
-          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'cutting' }) : undefined}
+          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'cutting', focusSection: 'smart_subtab' }) : undefined}
         />
         <MetricCard
           label="WIP Lantai"
@@ -238,7 +240,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel="Sedang proses"
           accent="gold"
           icon={<Shirt className="h-4 w-4" />}
-          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button' }) : undefined}
+          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button', focusSection: 'smart_subtab' }) : undefined}
         />
         <MetricCard
           label="Lolos QC A"
@@ -246,23 +248,18 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           sublabel={`Uap ${summary.totalSteamed} • Grade B ${summary.totalGradeB}`}
           accent="emerald"
           icon={<CheckCircle2 className="h-4 w-4" />}
-          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'final_qc' }) : undefined}
+          onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'final_qc', focusSection: 'smart_subtab' }) : undefined}
         />
       </div>
 
       {/* Single-Language Segmented Sub-Tab Track */}
-      <div ref={subTabNavRef} className="scroll-mt-28">
-        <AloraSubTabBar
-          items={navItems}
-          activeId={subTab}
-          onSelect={handleSelectSubTab}
-          ariaLabel="Sub-menu SPK & Master Model"
-        />
+      <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
+        <AloraSubTabBar items={navItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu SPK & Master Model" />
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div key={subTab} className="alora-surface-enter scroll-mt-28">
+      <div ref={subTabContentRef} key={subTab} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {canWriteSpk && subTab === 'buat_spk' && (
           <div id="alora-create-spk-panel">
             <CreateSpkFormCard

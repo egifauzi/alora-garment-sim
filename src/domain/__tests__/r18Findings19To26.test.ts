@@ -149,7 +149,8 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
       }),
     );
     expect(modalHtml).toContain('data-testid="swatch-preview-modal"');
-    expect(modalHtml).toContain('Lapisan Motif Kain');
+    expect(modalHtml).toContain('Daftar Motif pada SPK');
+    expect(modalHtml).not.toContain('Lapisan Motif Kain');
   });
 
   it('#21: QR print buttons & headers unify to Cetak QR / Cetak QR (N) with zero legacy aliases', () => {

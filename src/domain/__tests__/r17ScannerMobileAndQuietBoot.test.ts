@@ -276,7 +276,7 @@ describe('R17 Regression Guards — Findings #16 (Camera Latch), #17 (Mobile Lay
       }),
     );
     expect(topNavHtml).not.toContain('py-0.5 pr-6');
-    expect(topNavHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
+    expect(topNavHtml).toContain('flex-nowrap items-center gap-1.5 overflow-x-auto');
     expect(topNavHtml).toContain('flex-1 shrink-0 items-center justify-center');
   });
 

@@ -33,6 +33,13 @@ export const AloraSelectOptionRow: React.FC<AloraSelectOptionRowProps> = ({
 
   const hasThumb = Boolean(option.showThumbnail || option.thumbnailSrc);
   const swatches = option.motifSwatches ?? [];
+  const isSelfMotifDuplicate =
+    option.entityKind === 'motif' ||
+    option.entityKind === 'aksesoris' ||
+    (swatches.length === 1 &&
+      ((Boolean(option.thumbnailInitials) && swatches[0].code === option.thumbnailInitials) ||
+        (Boolean(option.thumbnailSrc) && swatches[0].src === option.thumbnailSrc)));
+  const companionSwatches = isSelfMotifDuplicate ? [] : swatches;
   const canPreview = !option.disabled && (hasThumb || swatches.length > 0);
 
   return (
@@ -67,9 +74,12 @@ export const AloraSelectOptionRow: React.FC<AloraSelectOptionRowProps> = ({
                 {option.sublabel}
               </div>
             ) : null}
-            {swatches.length > 0 ? (
+            {companionSwatches.length > 0 ? (
               <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                {swatches.slice(0, 4).map((sw, idx) => {
+                <span className="mr-0.5 text-[0.6875rem] font-medium text-alora-muted">
+                  Motif:
+                </span>
+                {companionSwatches.slice(0, 4).map((sw, idx) => {
                   const cleanSrc = sw.src?.trim();
                   if (cleanSrc) {
                     return (
@@ -94,9 +104,9 @@ export const AloraSelectOptionRow: React.FC<AloraSelectOptionRowProps> = ({
                     </span>
                   );
                 })}
-                {swatches.length > 4 ? (
+                {companionSwatches.length > 4 ? (
                   <span className="inline-flex h-6 items-center rounded-md border border-alora-border bg-alora-linen px-1.5 text-[0.6875rem] font-semibold tabular-nums text-alora-navy">
-                    +{swatches.length - 4}
+                    +{companionSwatches.length - 4}
                   </span>
                 ) : null}
               </div>

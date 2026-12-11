@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 'lucide-react';
 import {
   AloraSelect,
@@ -53,7 +53,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
-  const [subTabRevealSeq] = useState(0);
+  const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
+  const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState(initialSearch ?? '');
   const [catFilter, setCatFilter] = useState<InventoryCategory | 'ALL'>('ALL');
@@ -66,8 +67,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   const showFinancials = canViewFinancials(currentUser);
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('aksesoris_sparepart', currentUser), [currentUser]);
   const showQuotaAboveWorkspace = storageQuotaExceeded || storageQuota.usagePercent >= 80;
-
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
+  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
+  const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
   useEffect(() => {
     if (navIntent?.tab !== 'aksesoris_sparepart') return;
@@ -76,9 +77,10 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
       VALID_AKSESORIS_SUBTABS.has(navIntent.subTab as AksesorisSubTab)
     ) {
       setSubTab(navIntent.subTab as AksesorisSubTab);
+      if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     }
     clearNavIntent();
-  }, [navIntent, clearNavIntent]);
+  }, [navIntent, clearNavIntent, triggerSmartJump]);
 
   useEffect(() => {
     if (inventoryItems.length === 0) {
@@ -175,7 +177,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           sublabel="Benang, kancing, label & jarum"
           accent="navy"
           icon={<Package className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('daftar_barang')}
+          onClick={() => { setCriticalOnly(false); setCatFilter('ALL'); setSubTab('daftar_barang'); triggerSmartJump(); }}
         />
         <MetricCard
           label="Barang Stok Menipis"
@@ -183,7 +185,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           sublabel="Perlu pengajuan pembelian"
           accent={criticalCount > 0 ? 'danger' : 'emerald'}
           icon={<AlertTriangle className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('daftar_barang')}
+          onClick={() => { setCriticalOnly(criticalCount > 0); setCatFilter('ALL'); setSubTab('daftar_barang'); triggerSmartJump(); }}
         />
         <MetricCard
           label="Riwayat Mutasi"
@@ -191,7 +193,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
           sublabel="Masuk, keluar, retur & opname"
           accent="neutral"
           icon={<ArrowDownUp className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('mutasi')}
+          onClick={() => { setSubTab('mutasi'); triggerSmartJump(); }}
         />
         {showFinancials ? (
           <MetricCard
@@ -200,7 +202,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             sublabel="Nilai persediaan gudang"
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
-            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
+            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset', focusSection: 'smart_subtab' })}
           />
         ) : (
           <MetricCard
@@ -209,7 +211,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             sublabel="Alokasi seri produksi"
             accent="emerald"
             icon={<ClipboardList className="h-4 w-4" />}
-            onClick={() => handleSelectSubTab('mutasi')}
+            onClick={() => { setSubTab('mutasi'); triggerSmartJump(); }}
           />
         )}
       </div>
@@ -220,14 +222,11 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
-      <AloraSubTabBar
-        items={subTabItems}
-        activeId={subTab}
-        onSelect={handleSelectSubTab}
-        ariaLabel="Sub-menu Aksesoris dan Sparepart"
-      />
+      <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
+        <AloraSubTabBar items={subTabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Aksesoris dan Sparepart" />
+      </div>
 
-      <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 space-y-5">
+      <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor space-y-5">
         {subTab === 'mutasi' && canWrite ? (
           <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
             <div className="mb-3 flex items-center gap-2">

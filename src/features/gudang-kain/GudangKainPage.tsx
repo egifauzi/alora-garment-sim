@@ -12,17 +12,12 @@ import type { ThermalLabelItem } from '../../components/shared';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { FabricMotif, FabricRoll } from '../../types';
-import {
-  canViewFinancials,
-  formatQty,
-  formatRp,
-  hasRoleCapability,
-} from '../../utils/formatters';
+import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
+import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import { FabricGrnPanel } from './FabricGrnPanel';
 import { FabricReturTab } from './FabricReturTab';
 import { FabricScanSpkTab } from './FabricScanSpkTab';
-import { FabricStockTable } from './FabricStockTable';
+import { FabricStockTable, type FabricStockJumpFilterRequest } from './FabricStockTable';
 import { buildRollThermalLabel } from './fabricUiHelpers';
 
 type GudangKainSubTab = 'stok_masuk' | 'scan_spk' | 'retur_supplier';
@@ -51,11 +46,11 @@ export const GudangKainPage: React.FC = () => {
   const [scanInTriggerSeq, setScanInTriggerSeq] = useState(0);
   const [focusScanPanelSeq, setFocusScanPanelSeq] = useState(0);
   const [focusScanOutSeq, setFocusScanOutSeq] = useState(0);
-  const [subTabRevealSeq] = useState(0);
+  const [stockJumpReq, setStockJumpReq] = useState<FabricStockJumpFilterRequest | null>(null);
+  const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
+  const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
-  const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(
-    null
-  );
+  const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [thermalItems, setThermalItems] = useState<ThermalLabelItem[]>([]);
   const [thermalOpen, setThermalOpen] = useState(false);
 
@@ -65,8 +60,8 @@ export const GudangKainPage: React.FC = () => {
   const showSpkRackTab =
     canWrite || hasRoleCapability(currentUser, 'owner') || hasRoleCapability(currentUser, 'koordinator_produksi');
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('gudang_kain', currentUser), [currentUser]);
-
-  useFormRevealAndFocus({ targetRef: subTabPanelRef, revealSeq: subTabRevealSeq, focusFirstField: false });
+  useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
+  const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
   useEffect(() => {
     if (!showSpkRackTab && subTab === 'scan_spk') setSubTab('stok_masuk');
@@ -79,6 +74,14 @@ export const GudangKainPage: React.FC = () => {
       setSubTab(requested === 'scan_spk' && !showSpkRackTab ? 'stok_masuk' : requested);
     }
     if (navIntent.spkId) setExternalSpkId(navIntent.spkId);
+    if (navIntent.statusFilter) {
+      setStockJumpReq((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        statusFilter: navIntent.statusFilter as FabricRollStatus | 'ALL',
+        viewStyle: 'list',
+      }));
+    }
+    if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     if (navIntent.focusSection === 'scan_out_spk' && showSpkRackTab) {
       setSubTab('scan_spk');
       setFocusScanOutSeq((seq) => seq + 1);
@@ -132,6 +135,17 @@ export const GudangKainPage: React.FC = () => {
   const handleSelectSubTab = (nextTab: GudangKainSubTab) => {
     setScanInTriggerSeq(0);
     setSubTab(nextTab);
+  };
+
+  const jumpToKainSubTab = (
+    nextTab: GudangKainSubTab,
+    filterPatch?: Omit<FabricStockJumpFilterRequest, 'seq'>,
+  ) => {
+    handleSelectSubTab(nextTab);
+    if (filterPatch) {
+      setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...filterPatch }));
+    }
+    triggerSmartJump();
   };
 
   const pendingScanSpkCount = stats.pendingCount + stats.returnFromGelarCount;
@@ -208,7 +222,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.inStockYards, 'Yard')} siap pakai`}
           accent="navy"
           icon={<Layers className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('stok_masuk')}
+          onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'in_stock', viewStyle: 'list', lowStockOnly: false })}
         />
         <MetricCard
           label="Menunggu Scan Masuk"
@@ -216,7 +230,11 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.pendingYards, 'Yard')} baru tiba`}
           accent={stats.pendingCount > 0 ? 'gold' : 'neutral'}
           icon={<Clock className="h-4 w-4" />}
-          onClick={showSpkRackTab ? () => handleSelectSubTab('scan_spk') : undefined}
+          onClick={() =>
+            showSpkRackTab
+              ? jumpToKainSubTab('scan_spk')
+              : jumpToKainSubTab('stok_masuk', { statusFilter: 'pending_scan_in', viewStyle: 'list', lowStockOnly: false })
+          }
         />
         <MetricCard
           label="Karantina Retur"
@@ -224,7 +242,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.karantinaYards, 'Yard')} klaim supplier`}
           accent={stats.karantinaCount > 0 ? 'danger' : 'emerald'}
           icon={<RotateCcw className="h-4 w-4" />}
-          onClick={() => handleSelectSubTab('retur_supplier')}
+          onClick={() => jumpToKainSubTab('retur_supplier')}
         />
         {showFinancials ? (
           <MetricCard
@@ -233,7 +251,7 @@ export const GudangKainPage: React.FC = () => {
             sublabel="Berdasarkan harga beli roll"
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
-            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
+            onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset', focusSection: 'smart_subtab' })}
           />
         ) : (
           <MetricCard
@@ -242,7 +260,7 @@ export const GudangKainPage: React.FC = () => {
             sublabel="Di bawah batas minimum"
             accent={stats.kainAlertCount > 0 ? 'danger' : 'emerald'}
             icon={<AlertTriangle className="h-4 w-4" />}
-            onClick={() => handleSelectSubTab('stok_masuk')}
+            onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'ALL', viewStyle: 'grid', lowStockOnly: stats.kainAlertCount > 0 })}
           />
         )}
       </div>
@@ -251,23 +269,15 @@ export const GudangKainPage: React.FC = () => {
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
       {/* Single-Language Segmented Sub-Tabs */}
-      <AloraSubTabBar
-        items={subTabItems}
-        activeId={subTab}
-        onSelect={handleSelectSubTab}
-        ariaLabel="Sub-menu Gudang Kain"
-      />
+      <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
+        <AloraSubTabBar items={subTabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Gudang Kain" />
+      </div>
 
-      <div ref={subTabPanelRef} className="scroll-mt-28">
+      <div ref={subTabPanelRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'stok_masuk' ? (
           <div key="stok_masuk" className="alora-surface-enter space-y-5">
-            {canWrite ? (
-              <FabricGrnPanel
-                onNotify={handleNotify}
-                onPrintRolls={handlePrintRolls}
-              />
-            ) : null}
-            <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} />
+            {canWrite ? <FabricGrnPanel onNotify={handleNotify} onPrintRolls={handlePrintRolls} /> : null}
+            <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} jumpFilterRequest={stockJumpReq} />
           </div>
         ) : null}
 

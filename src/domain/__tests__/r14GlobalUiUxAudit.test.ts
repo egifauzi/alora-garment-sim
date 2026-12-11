@@ -277,7 +277,7 @@ describe('R14 Global UI/UX & Reliability Audit Guards (Items 1–7)', () => {
       minStockAlerts: [], onSelectTab: () => undefined, onOpenQuickQr: () => undefined, onLogout: () => undefined,
     }));
     expect(topNavHtml).toContain('bottom-full h-[100vh] bg-alora-navy');
-    expect(topNavHtml).toContain('md:flex-wrap md:overflow-x-visible md:pr-0');
+    expect(topNavHtml).toContain('flex-nowrap items-center gap-1.5 overflow-x-auto');
 
     const pullHtml = renderToStaticMarkup(React.createElement(MobilePullToRefresh));
     expect(pullHtml).toContain('data-testid="mobile-pull-refresh-hint"');

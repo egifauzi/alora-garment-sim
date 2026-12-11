@@ -373,20 +373,17 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
 
       <SwatchPreviewModal
         open={Boolean(previewItem)}
+        entityKind="motif"
         title={previewItem?.motifName ?? ''}
         subtitle={previewItem ? `${previewItem.fabricTypeName} • ${previewItem.colorVariant}` : undefined}
         primaryImageSrc={previewItem?.photoUrl}
         primaryCode={previewItem?.motifCode}
-        swatches={
+        colorHint={previewItem?.colorVariant}
+        facts={
           previewItem
             ? [
-                {
-                  src: previewItem.photoUrl || undefined,
-                  code: previewItem.motifCode,
-                  name: previewItem.motifName,
-                  colorVariant: previewItem.colorVariant,
-                  meta: `${previewItem.activeRollCount} Roll aktif`,
-                },
+                { label: 'Jenis Bahan', value: previewItem.fabricTypeName },
+                { label: 'Stok Aktif di Gudang', value: `${previewItem.activeRollCount} Roll` },
               ]
             : []
         }
