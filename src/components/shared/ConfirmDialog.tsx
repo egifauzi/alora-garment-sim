@@ -1,5 +1,6 @@
-import React, { useEffect, useId } from 'react';
+import React, { useId, useRef } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -10,6 +11,8 @@ export interface ConfirmDialogProps {
   variant?: 'navy' | 'danger';
   details?: Array<{ label: string; value: string }>;
   warnings?: string[];
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -23,30 +26,29 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   variant = 'navy',
   details,
   warnings,
+  isSubmitting = false,
+  errorMessage,
   onConfirm,
   onCancel,
 }) => {
   const titleId = useId();
   const descId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        onConfirm();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel, onConfirm]);
-
-  if (!open) return null;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const confirmBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const isDanger = variant === 'danger';
+  const busy = Boolean(isSubmitting);
+
+  useModalDialogA11y({
+    open,
+    containerRef: dialogRef,
+    onClose: onCancel,
+    locked: busy,
+    initialFocusRef: isDanger ? cancelBtnRef : confirmBtnRef,
+  });
+
+  if (!open) return null;
 
   return (
     <div
@@ -56,7 +58,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       aria-labelledby={titleId}
       aria-describedby={descId}
     >
-      <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl focus:outline-none sm:rounded-2xl sm:p-6"
+      >
         <div className="flex items-start gap-3.5">
           <div
             className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
@@ -65,7 +71,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 : 'border-alora-border bg-alora-linen text-alora-navy'
             }`}
           >
-            {isDanger ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+            {isDanger ? (
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <h3 id={titleId} className="font-display text-base font-semibold text-[#14171A]">{title}</h3>
@@ -113,26 +123,49 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </div>
         )}
 
+        {errorMessage ? (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mt-4 flex items-start gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-3 text-xs font-medium text-alora-danger-ink"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+            <p className="min-w-0 flex-1 leading-relaxed">{errorMessage}</p>
+          </div>
+        ) : null}
+
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
           <button
+            ref={cancelBtnRef}
             type="button"
-            onClick={onCancel}
-            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen"
+            disabled={busy}
+            onClick={() => {
+              if (busy) return;
+              onCancel();
+            }}
+            className={`min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen ${
+              busy ? 'cursor-not-allowed opacity-55' : ''
+            }`.trim()}
           >
             {cancelLabel}
             <span className="hidden sm:inline"> (Esc)</span>
           </button>
           <button
+            ref={confirmBtnRef}
             type="button"
-            onClick={onConfirm}
+            disabled={busy}
+            onClick={() => {
+              if (busy) return;
+              onConfirm();
+            }}
             className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold text-white ${
               isDanger
                 ? 'bg-alora-danger hover:bg-alora-danger-hover'
                 : 'bg-alora-navy hover:bg-alora-navy-light'
-            }`}
+            } ${busy ? 'cursor-not-allowed opacity-55' : ''}`.trim()}
           >
-            {confirmLabel}
-            <span className="hidden sm:inline"> (Enter)</span>
+            {busy ? 'Menyimpan...' : confirmLabel}
+            {!busy && !isDanger ? <span className="hidden sm:inline"> (Enter)</span> : null}
           </button>
         </div>
       </div>

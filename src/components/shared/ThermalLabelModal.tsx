@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
@@ -50,18 +51,9 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
 }) => {
   const [preset, setPreset] = useState<ThermalLabelPreset>(defaultPreset);
   const optionalStore = useOptionalAloraStore();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useModalDialogA11y({ open, containerRef: dialogRef, onClose });
 
   if (!open) return null;
 
@@ -170,7 +162,11 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
         aria-modal="true"
         aria-label={heading}
       >
-        <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="alora-modal-enter flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+        >
           <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
             <div>
               <h3 className="font-display text-sm font-semibold">{heading}</h3>

@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { Printer, X } from 'lucide-react';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib } from '../../utils/formatters';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
@@ -45,18 +46,9 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   onClose,
 }) => {
   const { companySettings } = useAloraStore();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useModalDialogA11y({ open, containerRef: dialogRef, onClose });
 
   if (!open) return null;
 
@@ -119,7 +111,11 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
         aria-modal="true"
         aria-label={`Pratinjau Cetak A4: ${documentTitle}`}
       >
-        <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="alora-modal-enter flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+        >
           <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
             <div>
               <h3 className="font-display text-sm font-semibold">

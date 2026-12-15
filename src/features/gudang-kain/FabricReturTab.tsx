@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
@@ -19,12 +20,8 @@ interface FabricReturTabProps {
 }
 
 export const FabricReturTab: React.FC<FabricReturTabProps> = ({
-  canWrite,
-  onNotify,
-  initialKarantinaSearch = '',
-  initialSjSearch = '',
-  initialSelectedRollIds = [],
-  initialConfirmCreateOpen = false,
+  canWrite, onNotify, initialKarantinaSearch = '', initialSjSearch = '',
+  initialSelectedRollIds = [], initialConfirmCreateOpen = false,
 }) => {
   const {
     currentUser, fabricMotifs, fabricRolls, suratJalanReturs,
@@ -47,37 +44,24 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const [printSj, setPrintSj] = useState<SuratJalanRetur | null>(null);
   const [shipTarget, setShipTarget] = useState<SuratJalanRetur | null>(null);
   const [settleTarget, setSettleTarget] = useState<SuratJalanRetur | null>(null);
+  const createMut = useConfirmedMutation(afterServerConfirm);
+  const shipMut = useConfirmedMutation(afterServerConfirm);
+  const settleMut = useConfirmedMutation(afterServerConfirm);
 
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
-  const karantinaRolls = useMemo(
-    () => fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId),
-    [fabricRolls],
-  );
-
-  const filteredKarantinaRolls = useMemo(
-    () => filterPendingOrKarantinaRolls(karantinaRolls, motifMap, karantinaSearch),
-    [karantinaRolls, motifMap, karantinaSearch],
-  );
-  const visibleKarantinaRolls = useMemo(
-    () => filteredKarantinaRolls.slice(0, karantinaLimit),
-    [filteredKarantinaRolls, karantinaLimit],
-  );
-
-  const filteredSuratJalans = useMemo(
-    () => filterSuratJalanReturs(suratJalanReturs, fabricRolls, motifMap, sjSearch),
-    [suratJalanReturs, fabricRolls, motifMap, sjSearch],
-  );
-  const visibleSuratJalans = useMemo(
-    () => filteredSuratJalans.slice(0, sjLimit),
-    [filteredSuratJalans, sjLimit],
-  );
+  const karantinaRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId), [fabricRolls]);
+  const filteredKarantinaRolls = useMemo(() => filterPendingOrKarantinaRolls(karantinaRolls, motifMap, karantinaSearch), [karantinaRolls, motifMap, karantinaSearch]);
+  const visibleKarantinaRolls = useMemo(() => filteredKarantinaRolls.slice(0, karantinaLimit), [filteredKarantinaRolls, karantinaLimit]);
+  const filteredSuratJalans = useMemo(() => filterSuratJalanReturs(suratJalanReturs, fabricRolls, motifMap, sjSearch), [suratJalanReturs, fabricRolls, motifMap, sjSearch]);
+  const visibleSuratJalans = useMemo(() => filteredSuratJalans.slice(0, sjLimit), [filteredSuratJalans, sjLimit]);
 
   useEffect(() => {
+    if (createMut.isSubmitting) return;
     setSelectedRollIds((prev) => {
       const valid = prev.filter((id) => karantinaRolls.some((r) => r.id === id));
       return valid.length === prev.length ? prev : valid;
     });
-  }, [karantinaRolls]);
+  }, [karantinaRolls, createMut.isSubmitting]);
 
   useEffect(() => {
     if (printSj && !suratJalanReturs.some((s) => s.id === printSj.id)) setPrintSj(null);
@@ -118,23 +102,29 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     setSelectedRollIds((prev) => [...prev, rollId]);
   };
 
+  const openCreateConfirm = () => {
+    createMut.clearSubmitError();
+    setConfirmCreateOpen(true);
+  };
+
   const handleConfirmCreateSj = () => {
-    setConfirmCreateOpen(false);
     if (selectedRolls.length === 0) return;
-    const res = createSuratJalanRetur({
+    const payload = {
       supplierName: selectedRolls[0].supplierName,
       rollIds: selectedRollIds,
       notes: sjNotes.trim() || undefined,
-    });
-    onNotify(res.ok, res.message);
-    if (res.ok && res.data) {
-      const savedSj = res.data;
-      afterServerConfirm(() => {
+    };
+    createMut.runConfirmedMutation({
+      mutate: () => createSuratJalanRetur(payload),
+      onConfirmed: (res) => {
+        setConfirmCreateOpen(false);
+        onNotify(true, res.message);
         setSelectedRollIds([]);
         setSjNotes('');
-        setPrintSj(savedSj);
-      });
-    }
+        if (res.data) setPrintSj(res.data);
+      },
+      onRejected: (msg) => onNotify(false, msg),
+    });
   };
 
   const printSjRolls = useMemo(() => {
@@ -178,7 +168,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
               <button
                 type="button"
                 disabled={selectedRolls.length === 0}
-                onClick={() => setConfirmCreateOpen(true)}
+                onClick={openCreateConfirm}
                 className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <FileText className="h-4 w-4 text-alora-gold" />
@@ -213,7 +203,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             lockedSupplier={lockedSupplier}
             isFiltered={karantinaSearch.trim().length > 0}
             onToggleRoll={toggleRollSelection}
-            onCreateSj={() => setConfirmCreateOpen(true)}
+            onCreateSj={openCreateConfirm}
           />
 
           <KarantinaDesktopTable
@@ -274,8 +264,8 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             currentUser={currentUser}
             isFiltered={sjSearch.trim().length > 0}
             onPrint={setPrintSj}
-            onShip={setShipTarget}
-            onSettle={setSettleTarget}
+            onShip={(sj) => { shipMut.clearSubmitError(); setShipTarget(sj); }}
+            onSettle={(sj) => { settleMut.clearSubmitError(); setSettleTarget(sj); }}
           />
 
           <SjReturDesktopTable
@@ -289,8 +279,8 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             currentUser={currentUser}
             isFiltered={sjSearch.trim().length > 0}
             onPrint={setPrintSj}
-            onShip={setShipTarget}
-            onSettle={setSettleTarget}
+            onShip={(sj) => { shipMut.clearSubmitError(); setShipTarget(sj); }}
+            onSettle={(sj) => { settleMut.clearSubmitError(); setSettleTarget(sj); }}
           />
         </div>
 
@@ -323,8 +313,10 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
                   ]
                 : undefined
             }
+            isSubmitting={createMut.isSubmitting}
+            errorMessage={createMut.submitError}
             onConfirm={handleConfirmCreateSj}
-            onCancel={() => setConfirmCreateOpen(false)}
+            onCancel={() => { if (!createMut.isSubmitting) { createMut.clearSubmitError(); setConfirmCreateOpen(false); } }}
           />
 
           <ConfirmDialog
@@ -332,26 +324,24 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             title="Konfirmasi Tahap 1 — Selesai Dikirim"
             description="Pastikan roll fisik telah diserahkan ke ekspedisi/supplier sesuai dokumen Surat Jalan Retur."
             confirmLabel="Tandai Selesai Dikirim"
-            details={
-              shipTarget
-                ? [
-                    { label: 'No. Surat Jalan', value: shipTarget.sjNumber },
-                    { label: 'Tujuan Supplier', value: shipTarget.supplierName },
-                    { label: 'Jumlah Roll', value: `${shipTarget.rollIds.length} Roll` },
-                    { label: 'Petugas Gudang', value: currentUser?.fullName ?? '-' },
-                  ]
-                : []
-            }
+            details={shipTarget ? [
+              { label: 'No. Surat Jalan', value: shipTarget.sjNumber },
+              { label: 'Tujuan Supplier', value: shipTarget.supplierName },
+              { label: 'Jumlah Roll', value: `${shipTarget.rollIds.length} Roll` },
+              { label: 'Petugas Gudang', value: currentUser?.fullName ?? '-' },
+            ] : []}
+            isSubmitting={shipMut.isSubmitting}
+            errorMessage={shipMut.submitError}
             onConfirm={() => {
               if (!shipTarget) return;
-              const res = updateSuratJalanReturStatus({
-                sjId: shipTarget.id,
-                status: 'dikirim_ke_supplier',
+              const sjId = shipTarget.id;
+              shipMut.runConfirmedMutation({
+                mutate: () => updateSuratJalanReturStatus({ sjId, status: 'dikirim_ke_supplier' }),
+                onConfirmed: (res) => { setShipTarget(null); onNotify(true, res.message); },
+                onRejected: (msg) => onNotify(false, msg),
               });
-              onNotify(res.ok, res.message);
-              if (res.ok) afterServerConfirm(() => setShipTarget(null));
             }}
-            onCancel={() => setShipTarget(null)}
+            onCancel={() => { if (!shipMut.isSubmitting) { shipMut.clearSubmitError(); setShipTarget(null); } }}
           />
         </>
       ) : null}
@@ -359,18 +349,18 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
       {canSettle ? (
         <SettleReturModal
           target={settleTarget}
+          isSubmitting={settleMut.isSubmitting}
+          errorMessage={settleMut.submitError}
           onConfirm={(settlementType, settlementAmountRp) => {
             if (!settleTarget) return;
-            const res = updateSuratJalanReturStatus({
-              sjId: settleTarget.id,
-              status: 'selesai_retur',
-              settlementType,
-              settlementAmountRp,
+            const sjId = settleTarget.id;
+            settleMut.runConfirmedMutation({
+              mutate: () => updateSuratJalanReturStatus({ sjId, status: 'selesai_retur', settlementType, settlementAmountRp }),
+              onConfirmed: (res) => { setSettleTarget(null); onNotify(true, res.message); },
+              onRejected: (msg) => onNotify(false, msg),
             });
-            onNotify(res.ok, res.message);
-            if (res.ok) afterServerConfirm(() => setSettleTarget(null));
           }}
-          onClose={() => setSettleTarget(null)}
+          onClose={() => { if (!settleMut.isSubmitting) { settleMut.clearSubmitError(); setSettleTarget(null); } }}
         />
       ) : null}
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
-import { Users } from 'lucide-react';
+import { AlertCircle, Users } from 'lucide-react';
 import { EmptyState, ListLoadMoreBar, ListSearchBar, StatusBadge } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import type {
   ActionResult,
   CompanySettings,
@@ -13,7 +14,6 @@ import type {
   WorkerPayrollSummary,
 } from '../../types';
 import type { AdjustPieceRateLedgerRowPayload } from '../../store/storeTypes';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
 import { PayrollWorkerDesktopTable } from './PayrollWorkerDesktopTable';
 import { WorkerMobileLedgerCards, type PayrollRowDraft } from './WorkerMobileLedgerCards';
@@ -80,6 +80,8 @@ interface PayrollWorkerSectionProps {
   currentUser: UserProfile;
   companySettings?: CompanySettings;
   initialSearch?: string;
+  isSubmitting: boolean;
+  submitError: string | null;
   onBeginEdit: (row: PieceRateLedgerRow) => void;
   onChangeDraft: (next: PayrollRowDraft | null) => void;
   onSaveEdit: () => void;
@@ -87,7 +89,8 @@ interface PayrollWorkerSectionProps {
 
 const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
   title, subtitle, groups, isButtonSection, draft, spkMap, spkMotifMap,
-  modelMap, motifMap, currentUser, companySettings, initialSearch = '', onBeginEdit, onChangeDraft, onSaveEdit,
+  modelMap, motifMap, currentUser, companySettings, initialSearch = '',
+  isSubmitting, submitError, onBeginEdit, onChangeDraft, onSaveEdit,
 }) => {
   const [pageState, dispatchPage] = useReducer(reducePayrollListPageState, {
     query: initialSearch,
@@ -170,7 +173,10 @@ const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
             <>
               <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
                 <div className="divide-y divide-alora-border">
-                  {visibleGroups.map((worker) => (
+                  {visibleGroups.map((worker) => {
+                    const hasActiveDraft = Boolean(draft && worker.rows.some((r) => r.id === draft.rowId));
+                    const isWorkerBusy = isSubmitting && hasActiveDraft;
+                    return (
                     <div key={worker.workerId} className="space-y-3 p-4 sm:p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -193,21 +199,41 @@ const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
                         </div>
                       </div>
 
-                      <WorkerMobileLedgerCards
-                        rows={worker.rows} isButtonSection={isButtonSection} draft={draft}
-                        spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
-                        currentUser={currentUser} companySettings={companySettings}
-                        onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
-                      />
+                      {isWorkerBusy && (
+                        <div role="status" className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-medium text-alora-navy">
+                          Menyimpan perubahan tarif ke server...
+                        </div>
+                      )}
 
-                      <PayrollWorkerDesktopTable
-                        rows={worker.rows} isButtonSection={isButtonSection} draft={draft}
-                        spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
-                        currentUser={currentUser} companySettings={companySettings}
-                        onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
-                      />
+                      {hasActiveDraft && submitError && (
+                        <div role="alert" className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-danger" aria-hidden="true" />
+                          <span>{submitError}</span>
+                        </div>
+                      )}
+
+                      <fieldset
+                        disabled={isWorkerBusy}
+                        aria-busy={isWorkerBusy || undefined}
+                        className="m-0 min-w-0 border-0 p-0 disabled:opacity-65"
+                      >
+                        <WorkerMobileLedgerCards
+                          rows={worker.rows} isButtonSection={isButtonSection} draft={draft}
+                          spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
+                          currentUser={currentUser} companySettings={companySettings}
+                          onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
+                        />
+
+                        <PayrollWorkerDesktopTable
+                          rows={worker.rows} isButtonSection={isButtonSection} draft={draft}
+                          spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
+                          currentUser={currentUser} companySettings={companySettings}
+                          onBeginEdit={onBeginEdit} onChangeDraft={onChangeDraft} onSaveEdit={onSaveEdit}
+                        />
+                      </fieldset>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -244,22 +270,23 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
   tailors, buttoners, spks, spkMotifs, models, fabricMotifs, currentUser, companySettings, initialSearch = '',
   pendingEditDraft, onConsumePendingEditDraft, onAdjustRow, onFeedback,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
   const [draft, setDraft] = useState<PayrollRowDraft | null>(null);
 
   useEffect(() => {
     if (!pendingEditDraft) return;
+    clearSubmitError();
     setDraft(pendingEditDraft);
     onConsumePendingEditDraft?.();
-  }, [pendingEditDraft, onConsumePendingEditDraft]);
+  }, [pendingEditDraft, onConsumePendingEditDraft, clearSubmitError]);
 
   useEffect(() => {
-    if (!draft) return;
+    if (!draft || isSubmitting) return;
     const stillUnpaid = [...tailors, ...buttoners].some((w) =>
       w.rows.some((r) => r.id === draft.rowId && r.status === 'unpaid')
     );
     if (!stillUnpaid) setDraft(null);
-  }, [tailors, buttoners, draft]);
+  }, [tailors, buttoners, draft, isSubmitting]);
 
   const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
   const spkMotifMap = useMemo(() => new Map(spkMotifs.map((sm) => [sm.id, sm])), [spkMotifs]);
@@ -267,6 +294,8 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
   const motifMap = useMemo(() => new Map(fabricMotifs.map((fm) => [fm.id, fm])), [fabricMotifs]);
 
   const beginEdit = (row: PieceRateLedgerRow) => {
+    if (isSubmitting) return;
+    clearSubmitError();
     setDraft({
       rowId: row.id,
       unitRateRp: String(row.unitRateRp),
@@ -275,8 +304,14 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
     });
   };
 
+  const handleChangeDraft = (next: PayrollRowDraft | null) => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    setDraft(next);
+  };
+
   const saveEdit = () => {
-    if (!draft) return;
+    if (!draft || isSubmitting) return;
     const trimmedRate = draft.unitRateRp.trim();
     const parsedRate = Number(trimmedRate);
     if (trimmedRate === '' || !Number.isFinite(parsedRate) || parsedRate < 0) {
@@ -294,21 +329,30 @@ export const PayrollWorkerTables: React.FC<PayrollWorkerTablesProps> = ({
       onFeedback({ ok: false, message: 'Catatan penyesuaian wajib disertai nominal (bukan Rp 0).' });
       return;
     }
-    const res = onAdjustRow({
-      rowId: draft.rowId,
-      unitRateRp: parsedRate,
-      adjustmentRp: parsedAdj,
-      adjustmentNote: cleanNote.length > 0 ? cleanNote : undefined,
-      linkedRejectQcId: draft.linkedRejectQcId,
+    const currentDraft = draft;
+    runConfirmedMutation({
+      mutate: () =>
+        onAdjustRow({
+          rowId: currentDraft.rowId,
+          unitRateRp: parsedRate,
+          adjustmentRp: parsedAdj,
+          adjustmentNote: cleanNote.length > 0 ? cleanNote : undefined,
+          linkedRejectQcId: currentDraft.linkedRejectQcId,
+        }),
+      onConfirmed: (res) => {
+        onFeedback(res);
+        setDraft(null);
+      },
+      onRejected: (message) => {
+        onFeedback({ ok: false, message });
+      },
     });
-    onFeedback(res);
-    if (res.ok) {
-      if (store?.afterServerConfirm) store.afterServerConfirm(() => setDraft(null));
-      else setDraft(null);
-    }
   };
 
-  const shared = { draft, spkMap, spkMotifMap, modelMap, motifMap, currentUser, companySettings, initialSearch, onBeginEdit: beginEdit, onChangeDraft: setDraft, onSaveEdit: saveEdit };
+  const shared = {
+    draft, spkMap, spkMotifMap, modelMap, motifMap, currentUser, companySettings, initialSearch,
+    isSubmitting, submitError, onBeginEdit: beginEdit, onChangeDraft: handleChangeDraft, onSaveEdit: saveEdit,
+  };
 
   return (
     <div className="space-y-6">

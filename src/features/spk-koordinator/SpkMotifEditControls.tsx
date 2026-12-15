@@ -5,6 +5,7 @@ import {
   evaluateSpkMotifEditLock,
   type SpkCancelEligibilityDataset,
 } from '../../domain/spkMotifEditGuards';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import type {
   AddMotifToSpkPayload,
@@ -13,7 +14,6 @@ import type {
   UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
 import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem } from '../../types';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
 import {
   AloraSelect,
@@ -49,22 +49,15 @@ export interface SpkMotifEditControlsProps extends SpkMotifEditHandlers {
 }
 
 export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
-  spk,
-  motifs,
-  fabricMotifs,
-  guardDataset,
-  canWriteSpk,
-  onAddMotifToSpk,
-  onUpdateSpkMotifTargetRolls,
-  onRemoveMotifFromSpk,
-  onCancelSpk,
-  onFeedback,
-  initialAddFormOpen = false,
-  initialEditingMotifId = null,
-  initialCancelFormOpen = false,
+  spk, motifs, fabricMotifs, guardDataset, canWriteSpk,
+  onAddMotifToSpk, onUpdateSpkMotifTargetRolls, onRemoveMotifFromSpk, onCancelSpk, onFeedback,
+  initialAddFormOpen = false, initialEditingMotifId = null, initialCancelFormOpen = false,
 }) => {
-  const store = useOptionalAloraStore();
   const instanceId = useId();
+  const addMut = useConfirmedMutation();
+  const removeMut = useConfirmedMutation();
+  const cancelMut = useConfirmedMutation();
+  const anySubmitting = addMut.isSubmitting || removeMut.isSubmitting || cancelMut.isSubmitting;
   const [addFormOpen, setAddFormOpen] = useState(initialAddFormOpen);
   const [addFormSeq, setAddFormSeq] = useState(0);
   const addFormRef = useRef<HTMLDivElement | null>(null);
@@ -114,7 +107,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
     [guardDataset, spk.id]
   );
 
-  if (!canWriteSpk || spk.status === 'completed' || spk.status === 'cancelled') {
+  if (!canWriteSpk || ((spk.status === 'completed' || spk.status === 'cancelled') && !cancelConfirmOpen && !cancelMut.isSubmitting)) {
     return null;
   }
 
@@ -123,6 +116,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
     : availableMotifOptions[0]?.value ?? '';
 
   const handleOpenAddForm = () => {
+    addMut.clearSubmitError();
     setSelectedAddMotifId(availableMotifOptions[0]?.value ?? '');
     setAddTargetRolls(1);
     setAddFormOpen(true);
@@ -131,47 +125,51 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
 
   const handleSubmitAddMotif = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!onAddMotifToSpk || !effectiveAddMotifId) return;
-    const res = onAddMotifToSpk({
-      spkId: spk.id,
-      motifId: effectiveAddMotifId,
-      targetRolls: Math.max(1, Math.floor(addTargetRolls)),
+    if (!onAddMotifToSpk || !effectiveAddMotifId || anySubmitting) return;
+    const targetRolls = Math.max(1, Math.floor(addTargetRolls));
+    addMut.runConfirmedMutation({
+      mutate: () => onAddMotifToSpk({ spkId: spk.id, motifId: effectiveAddMotifId, targetRolls }),
+      onConfirmed: (res) => { setAddFormOpen(false); onFeedback?.({ ok: true, text: res.message }); },
+      onRejected: (msg) => onFeedback?.({ ok: false, text: msg }),
     });
-    onFeedback?.({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      if (store?.afterServerConfirm) store.afterServerConfirm(() => setAddFormOpen(false), (msg) => onFeedback?.({ ok: false, text: msg }));
-      else setAddFormOpen(false);
-    }
   };
 
   const handleConfirmRemove = () => {
     const target = removeTarget;
-    setRemoveTarget(null);
-    if (!target || !onRemoveMotifFromSpk) return;
-    const res = onRemoveMotifFromSpk({ spkId: spk.id, spkMotifId: target.spkMotif.id });
-    onFeedback?.({ ok: res.ok, text: res.message });
+    if (!target || !onRemoveMotifFromSpk || anySubmitting) return;
+    removeMut.runConfirmedMutation({
+      mutate: () => onRemoveMotifFromSpk({ spkId: spk.id, spkMotifId: target.spkMotif.id }),
+      onConfirmed: (res) => { setRemoveTarget(null); onFeedback?.({ ok: true, text: res.message }); },
+      onRejected: (msg) => onFeedback?.({ ok: false, text: msg }),
+    });
   };
 
   const handleRequestCancelConfirm = (e: React.FormEvent) => {
     e.preventDefault();
+    if (anySubmitting) return;
     if (!cancelReason.trim()) {
       setCancelError('Alasan pembatalan SPK wajib diisi.');
       return;
     }
     setCancelError(null);
+    cancelMut.clearSubmitError();
     setCancelConfirmOpen(true);
   };
 
   const handleConfirmCancelSpk = () => {
-    setCancelConfirmOpen(false);
-    if (!onCancelSpk) return;
-    const res = onCancelSpk({ spkId: spk.id, cancelReason: cancelReason.trim() });
-    onFeedback?.({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const finalize = () => { setCancelFormOpen(false); setCancelReason(''); setCancelError(null); };
-      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback?.({ ok: false, text: msg }));
-      else finalize();
-    }
+    if (!onCancelSpk || anySubmitting) return;
+    const reason = cancelReason.trim();
+    cancelMut.runConfirmedMutation({
+      mutate: () => onCancelSpk({ spkId: spk.id, cancelReason: reason }),
+      onConfirmed: (res) => {
+        setCancelConfirmOpen(false);
+        setCancelFormOpen(false);
+        setCancelReason('');
+        setCancelError(null);
+        onFeedback?.({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => onFeedback?.({ ok: false, text: msg }),
+    });
   };
 
   return (
@@ -186,7 +184,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={availableMotifOptions.length === 0 || !onAddMotifToSpk}
+            disabled={availableMotifOptions.length === 0 || !onAddMotifToSpk || anySubmitting}
             onClick={handleOpenAddForm}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
           >
@@ -195,9 +193,10 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
           </button>
           <button
             type="button"
-            disabled={!cancelElig.canCancel || !onCancelSpk}
+            disabled={!cancelElig.canCancel || !onCancelSpk || anySubmitting}
             onClick={() => {
               setCancelError(null);
+              cancelMut.clearSubmitError();
               setCancelFormOpen((prev) => !prev);
               setCancelSeq((s) => s + 1);
             }}
@@ -236,8 +235,9 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
               <AloraSelect
                 id={`add-motif-select-${spk.id}-${instanceId}`}
                 aria-label="Pilih Motif Tambahan"
+                disabled={addMut.isSubmitting}
                 value={effectiveAddMotifId}
-                onChange={(e) => setSelectedAddMotifId(e.target.value)}
+                onChange={(e) => { addMut.clearSubmitError(); setSelectedAddMotifId(e.target.value); }}
                 options={availableMotifOptions}
                 searchable
                 searchPlaceholder="Cari motif tambahan..."
@@ -253,28 +253,34 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
                 showStepper
                 min={1}
                 max={99}
+                disabled={addMut.isSubmitting}
                 ariaLabel="Target Roll Motif Tambahan"
                 value={addTargetRolls}
-                onChange={setAddTargetRolls}
+                onChange={(v) => { addMut.clearSubmitError(); setAddTargetRolls(v); }}
                 inputClassName="rounded-xl bg-white font-bold text-[#14171A]"
               />
             </div>
             <div className="flex items-center justify-end gap-2 md:col-span-3">
               <button
                 type="button"
-                onClick={() => setAddFormOpen(false)}
-                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+                disabled={addMut.isSubmitting}
+                onClick={() => { if (!addMut.isSubmitting) { addMut.clearSubmitError(); setAddFormOpen(false); } }}
+                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                disabled={addMut.isSubmitting}
+                className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
               >
-                Simpan Motif
+                {addMut.isSubmitting ? 'Menyimpan...' : 'Simpan Motif'}
               </button>
             </div>
           </form>
+          {addMut.submitError ? (
+            <p role="alert" className="mt-2 text-xs font-medium text-alora-danger">{addMut.submitError}</p>
+          ) : null}
         </div>
       )}
 
@@ -293,13 +299,15 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
                 name={`cancelSpkReason_${spk.id}`}
                 type="text"
                 autoComplete="off"
+                disabled={cancelMut.isSubmitting}
                 value={cancelReason}
                 onChange={(e) => {
                   setCancelReason(e.target.value);
                   setCancelError(null);
+                  cancelMut.clearSubmitError();
                 }}
                 placeholder="Contoh: Revisi seri model / pembatalan PO..."
-                className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-danger focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-danger focus:outline-none disabled:opacity-55"
               />
               {cancelError && (
                 <p role="alert" className="mt-1 text-xs font-medium text-alora-danger">
@@ -310,17 +318,21 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={cancelMut.isSubmitting}
                 onClick={() => {
+                  if (cancelMut.isSubmitting) return;
                   setCancelFormOpen(false);
                   setCancelError(null);
+                  cancelMut.clearSubmitError();
                 }}
-                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="min-h-10 rounded-xl bg-alora-danger px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover"
+                disabled={cancelMut.isSubmitting}
+                className="min-h-10 rounded-xl bg-alora-danger px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Lanjut Batalkan SPK
               </button>
@@ -339,7 +351,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
             canRemoveAction={Boolean(onRemoveMotifFromSpk)}
             initialEditing={initialEditingMotifId === m.spkMotif.id}
             onUpdateSpkMotifTargetRolls={onUpdateSpkMotifTargetRolls}
-            onRequestRemove={setRemoveTarget}
+            onRequestRemove={(mTarget) => { if (!anySubmitting) { removeMut.clearSubmitError(); setRemoveTarget(mTarget); } }}
             onFeedback={onFeedback}
           />
         ))}
@@ -351,17 +363,15 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
         title="Hapus Motif dari SPK?"
         description="Motif akan dihapus dari daftar target SPK ini. Tindakan ini dicatat di log audit."
         confirmLabel="Hapus Motif"
-        details={
-          removeTarget
-            ? [
-                { label: 'Kode SPK', value: spk.spkCode },
-                { label: 'Motif Kain', value: `${removeTarget.motifCode} — ${removeTarget.motifLabel}` },
-                { label: 'Target Roll', value: `${removeTarget.targetRolls} Roll` },
-              ]
-            : undefined
-        }
+        details={removeTarget ? [
+          { label: 'Kode SPK', value: spk.spkCode },
+          { label: 'Motif Kain', value: `${removeTarget.motifCode} — ${removeTarget.motifLabel}` },
+          { label: 'Target Roll', value: `${removeTarget.targetRolls} Roll` },
+        ] : undefined}
+        isSubmitting={removeMut.isSubmitting}
+        errorMessage={removeMut.submitError}
         onConfirm={handleConfirmRemove}
-        onCancel={() => setRemoveTarget(null)}
+        onCancel={() => { if (!removeMut.isSubmitting) { removeMut.clearSubmitError(); setRemoveTarget(null); } }}
       />
 
       <ConfirmDialog
@@ -375,8 +385,10 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
           { label: 'Jumlah Motif', value: `${motifs.length} Motif` },
           { label: 'Alasan Pembatalan', value: cancelReason.trim() || '-' },
         ]}
+        isSubmitting={cancelMut.isSubmitting}
+        errorMessage={cancelMut.submitError}
         onConfirm={handleConfirmCancelSpk}
-        onCancel={() => setCancelConfirmOpen(false)}
+        onCancel={() => { if (!cancelMut.isSubmitting) { cancelMut.clearSubmitError(); setCancelConfirmOpen(false); } }}
       />
     </div>
   );

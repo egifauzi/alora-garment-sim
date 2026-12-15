@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, CheckCircle2, Layers, Printer, UserPlus, Users, Wallet, X } from 'lucide-react';
 import { FeedbackBanner, HorizontalScrollSlider, MarqueeTextInput, MetricCard } from '../../components/shared';
 import { buildPayrollRangeSummary } from '../../domain/payrollEngine';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { canActorManagePayroll } from '../../store/adminAndPayrollHelpers';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -12,17 +13,8 @@ import { PayrollRunsHistoryTable, QuickAddWorkerForm } from './PayrollHistoryAnd
 import { PayrollPrintModal } from './PayrollPrintModal';
 import { PayrollWorkerTables, resolvePayrollIncludePaidFromDate } from './PayrollWorkerTables';
 import type { PayrollRowDraft } from './WorkerMobileLedgerCards';
-import {
-  PRE_ACTIVATION_ARCHIVE_NOTE,
-  PayrollCommitConfirmModal,
-  PayrollModuleGateCard,
-} from './PayrollZeroRateLockDialog';
-import {
-  computeInitialPayrollDates,
-  inspectZeroRatePayrollRows,
-  resolveRejectDeductionDraft,
-  syncPayrollDateRangeOnLedgerChange,
-} from './payrollPageHelpers';
+import { PRE_ACTIVATION_ARCHIVE_NOTE, PayrollCommitConfirmModal, PayrollModuleGateCard } from './PayrollZeroRateLockDialog';
+import { computeInitialPayrollDates, inspectZeroRatePayrollRows, resolveRejectDeductionDraft, syncPayrollDateRangeOnLedgerChange } from './payrollPageHelpers';
 
 export const PayrollBoronganPage: React.FC = () => {
   const {
@@ -45,6 +37,12 @@ export const PayrollBoronganPage: React.FC = () => {
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
   const [pendingEditDraft, setPendingEditDraft] = useState<PayrollRowDraft | null>(null);
   const addWorkerFormRef = useRef<HTMLFormElement | null>(null);
+  const {
+    isSubmitting: isCommitSubmitting,
+    submitError: commitSubmitError,
+    clearSubmitError: clearCommitSubmitError,
+    runConfirmedMutation: runCommitPayroll,
+  } = useConfirmedMutation(afterServerConfirm);
 
   useFormRevealAndFocus({
     targetRef: addWorkerFormRef,
@@ -80,10 +78,10 @@ export const PayrollBoronganPage: React.FC = () => {
     if (synced.resetCustomized) {
       setDateRangeCustomized(false);
       setFromDateEdited(false);
-      setConfirmCommitOpen(false);
+      if (!isCommitSubmitting && !commitSubmitError) setConfirmCommitOpen(false);
       if (payrollRuns.length === 0) setPrintTarget(null);
     }
-  }, [pieceRateLedger, payrollRuns.length, initialDates, dateRangeCustomized, fromDate, toDate, includePaid, fromDateEdited]);
+  }, [pieceRateLedger, payrollRuns.length, initialDates, dateRangeCustomized, fromDate, toDate, includePaid, fromDateEdited, isCommitSubmitting, commitSubmitError]);
 
   const canManage = canActorManagePayroll(currentUser);
   const visibleSummary = useMemo(() => getPayrollSummary(fromDate, toDate, includePaid), [getPayrollSummary, fromDate, toDate, includePaid]);
@@ -93,10 +91,8 @@ export const PayrollBoronganPage: React.FC = () => {
   if (!currentUser || !canManage) {
     return (
       <PayrollModuleGateCard
-        kind="unauthorized"
-        currentUser={currentUser}
-        onNavigateDashboard={() => navigateToTab('dashboard')}
-        onNavigateSettings={() => navigateToTab('pengaturan')}
+        kind="unauthorized" currentUser={currentUser}
+        onNavigateDashboard={() => navigateToTab('dashboard')} onNavigateSettings={() => navigateToTab('pengaturan')}
       />
     );
   }
@@ -104,10 +100,8 @@ export const PayrollBoronganPage: React.FC = () => {
   if (!companySettings.enablePayrollModule) {
     return (
       <PayrollModuleGateCard
-        kind="disabled"
-        currentUser={currentUser}
-        onNavigateDashboard={() => navigateToTab('dashboard')}
-        onNavigateSettings={() => navigateToTab('pengaturan')}
+        kind="disabled" currentUser={currentUser}
+        onNavigateDashboard={() => navigateToTab('dashboard')} onNavigateSettings={() => navigateToTab('pengaturan')}
       />
     );
   }
@@ -145,16 +139,17 @@ export const PayrollBoronganPage: React.FC = () => {
   };
 
   const handleConfirmCommitPayroll = () => {
-    const res = commitPayrollRun({ fromDate, toDate, notes: runNotes.trim() || undefined });
-    setFeedback(res);
-    if (res.ok) {
-      afterServerConfirm(() => {
+    runCommitPayroll({
+      mutate: () => commitPayrollRun({ fromDate, toDate, notes: runNotes.trim() || undefined }),
+      onConfirmed: (res) => {
+        setFeedback(res);
         setConfirmCommitOpen(false);
         setRunNotes('');
-      });
-    } else {
-      setConfirmCommitOpen(false);
-    }
+      },
+      onRejected: (message) => {
+        setFeedback({ ok: false, message });
+      },
+    });
   };
 
   const handleStartRejectDeduction = (payload: RejectDeductionLaunchPayload) => {
@@ -302,13 +297,11 @@ export const PayrollBoronganPage: React.FC = () => {
 
         {showAddWorker && (
           <QuickAddWorkerForm
-            formRef={addWorkerFormRef}
-            workers={workers}
-            onUpsertWorker={upsertWorker}
+            formRef={addWorkerFormRef} workers={workers} onUpsertWorker={upsertWorker}
             onCancel={() => setShowAddWorker(false)}
             onDone={(res) => {
               setFeedback(res);
-              if (res.ok) afterServerConfirm(() => setShowAddWorker(false));
+              if (res.ok) setShowAddWorker(false);
             }}
           />
         )}
@@ -329,8 +322,8 @@ export const PayrollBoronganPage: React.FC = () => {
           />
           <button
             type="button"
-            disabled={unpaidSummary.rowIds.length === 0}
-            onClick={() => setConfirmCommitOpen(true)}
+            disabled={unpaidSummary.rowIds.length === 0 || isCommitSubmitting}
+            onClick={() => { clearCommitSubmitError(); setConfirmCommitOpen(true); }}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
           >
             <CheckCircle2 className="h-4 w-4 text-alora-gold-light" />
@@ -364,32 +357,20 @@ export const PayrollBoronganPage: React.FC = () => {
       <PayrollRunsHistoryTable payrollRuns={payrollRuns} currentUser={currentUser} onPrintRun={handleOpenHistoricalPrint} />
 
       <PayrollCommitConfirmModal
-        open={confirmCommitOpen}
-        fromDate={fromDate}
-        toDate={toDate}
-        unpaidWorkerCount={unpaidWorkerIds.size}
-        unpaidSummary={unpaidSummary}
-        inspection={zeroRateInspection}
-        runNotes={runNotes}
-        currentUser={currentUser}
+        open={confirmCommitOpen} fromDate={fromDate} toDate={toDate}
+        unpaidWorkerCount={unpaidWorkerIds.size} unpaidSummary={unpaidSummary} inspection={zeroRateInspection}
+        runNotes={runNotes} currentUser={currentUser}
+        isSubmitting={isCommitSubmitting} errorMessage={commitSubmitError}
         onFillArchiveNote={() => setRunNotes(PRE_ACTIVATION_ARCHIVE_NOTE)}
         onConfirm={handleConfirmCommitPayroll}
-        onCancel={() => setConfirmCommitOpen(false)}
+        onCancel={() => { if (!isCommitSubmitting) { clearCommitSubmitError(); setConfirmCommitOpen(false); } }}
       />
 
       {printTarget && (
         <PayrollPrintModal
-          open={true}
-          mode={printTarget.mode}
-          documentCode={printTarget.code}
-          subtitle={printTarget.subtitle}
-          summary={printTarget.summary}
-          companySettings={companySettings}
-          spks={spks}
-          models={models}
-          currentUser={currentUser}
-          users={users}
-          onClose={() => setPrintTarget(null)}
+          open={true} mode={printTarget.mode} documentCode={printTarget.code} subtitle={printTarget.subtitle}
+          summary={printTarget.summary} companySettings={companySettings} spks={spks} models={models}
+          currentUser={currentUser} users={users} onClose={() => setPrintTarget(null)}
         />
       )}
     </div>

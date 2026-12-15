@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Printer } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll } from '../../types';
@@ -48,6 +49,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   const [rollYards, setRollYards] = useState<Array<number | null>>([null]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [lastSaved, setLastSaved] = useState<{ motif: FabricMotif; rolls: FabricRoll[] } | null>(null);
+  const grnMut = useConfirmedMutation(afterServerConfirm);
+  const addTypeMut = useConfirmedMutation(afterServerConfirm);
 
   useFormRevealAndFocus({
     targetRef: grnBodyRef,
@@ -129,44 +132,48 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
     if (!effectivePendingFinance && pricePerYardRp <= 0) {
       return onNotify(false, 'Isi harga beli per yard atau centang Menunggu Nota.');
     }
+    grnMut.clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleExecuteGrn = () => {
-    setConfirmOpen(false);
     const validYards = rollYards.filter((y): y is number => y !== null && Number.isFinite(y) && y > 0);
     if (validYards.length !== rollYards.length || validYards.length === 0) return;
 
-    const res = receiveFabricRolls({
-      fabricTypeId,
-      motifName: motifName.trim(),
-      colorVariant: colorVariant.trim() || 'Standar',
-      photoUrl: photoUrl || undefined,
-      minStockYards,
-      supplierName: supplierName.trim() || 'Supplier Umum',
-      rackLocation: rackLocation.trim() || 'AREA-TERIMA',
-      rollYards: validYards,
-      rollCount: validYards.length,
-      yardPerRoll: validYards[0],
-      pricePerYardRp: effectivePendingFinance ? 0 : pricePerYardRp,
-      priceStatus: effectivePendingFinance ? 'pending_finance' : 'confirmed',
-      forceNewLot,
+    grnMut.runConfirmedMutation({
+      mutate: () =>
+        receiveFabricRolls({
+          fabricTypeId,
+          motifName: motifName.trim(),
+          colorVariant: colorVariant.trim() || 'Standar',
+          photoUrl: photoUrl || undefined,
+          minStockYards,
+          supplierName: supplierName.trim() || 'Supplier Umum',
+          rackLocation: rackLocation.trim() || 'AREA-TERIMA',
+          rollYards: validYards,
+          rollCount: validYards.length,
+          yardPerRoll: validYards[0],
+          pricePerYardRp: effectivePendingFinance ? 0 : pricePerYardRp,
+          priceStatus: effectivePendingFinance ? 'pending_finance' : 'confirmed',
+          forceNewLot,
+        }),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        onNotify(true, res.message);
+        if (res.data) {
+          const saved = res.data;
+          setLastSaved(saved);
+          setMotifName('');
+          setColorVariant('');
+          setPricePerYardRp(0);
+          setPendingFinance(!showFinancials);
+          setForceNewLot(false);
+          setRollYards([null]);
+          onPrintRolls(saved.rolls, saved.motif);
+        }
+      },
+      onRejected: (msg) => onNotify(false, msg),
     });
-
-    onNotify(res.ok, res.message);
-    if (res.ok && res.data) {
-      const saved = res.data;
-      afterServerConfirm(() => {
-        setLastSaved(saved);
-        setMotifName('');
-        setColorVariant('');
-        setPricePerYardRp(0);
-        setPendingFinance(!showFinancials);
-        setForceNewLot(false);
-        setRollYards([null]);
-        onPrintRolls(saved.rolls, saved.motif);
-      });
-    }
   };
 
   return (
@@ -211,19 +218,26 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
           {showNewType ? (
             <div id="alora-new-fabric-type-form" ref={newTypeWrapRef} className="scroll-mt-28">
               <NewFabricTypeForm
-                onAdd={(code, name, desc) => {
-                  const res = addFabricType(code, name, desc);
-                  onNotify(res.ok, res.message);
-                  if (res.ok && res.data) {
-                    const newTypeId = res.data.id;
-                    afterServerConfirm(() => {
-                      setFabricTypeId(newTypeId);
+                isSubmitting={addTypeMut.isSubmitting}
+                errorMessage={addTypeMut.submitError}
+                onClearError={addTypeMut.clearSubmitError}
+                onAdd={(code, name, desc, onConfirmedReset) => {
+                  addTypeMut.runConfirmedMutation({
+                    mutate: () => addFabricType(code, name, desc),
+                    onConfirmed: (res) => {
+                      onConfirmedReset?.();
+                      onNotify(true, res.message);
+                      if (res.data) setFabricTypeId(res.data.id);
                       setShowNewType(false);
-                    });
-                  }
-                  return res;
+                    },
+                    onRejected: (msg) => onNotify(false, msg),
+                  });
                 }}
-                onClose={() => setShowNewType(false)}
+                onClose={() => {
+                  if (addTypeMut.isSubmitting) return;
+                  addTypeMut.clearSubmitError();
+                  setShowNewType(false);
+                }}
               />
             </div>
           ) : null}
@@ -314,8 +328,14 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
           { label: 'Total Roll / Yard', value: `${rollYards.length} Roll • ${formatQty(totalYards, 'Yard')}` },
           { label: 'Status Harga Beli', value: effectivePendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },
         ]}
+        isSubmitting={grnMut.isSubmitting}
+        errorMessage={grnMut.submitError}
         onConfirm={handleExecuteGrn}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (grnMut.isSubmitting) return;
+          grnMut.clearSubmitError();
+          setConfirmOpen(false);
+        }}
       />
     </div>
   );

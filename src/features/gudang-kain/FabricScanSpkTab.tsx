@@ -2,25 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, QrCode, ZoomIn } from 'lucide-react';
 import { AloraSelect, ScannerModal, StatusBadge, SwatchPreviewModal } from '../../components/shared';
 import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 import {
-  buildScanInSelectableItems,
-  buildScanOutSelectableItems,
-  buildScanOutSpkOptions,
-  validateFabricScanInRoll,
-  validateFabricScanOutRoll,
+  buildScanInSelectableItems, buildScanOutSelectableItems, buildScanOutSpkOptions,
+  validateFabricScanInRoll, validateFabricScanOutRoll,
 } from './fabricUiHelpers';
 import { FabricScanInPanel, type ScanInEntryType } from './FabricScanInPanel';
 import { FabricSpkMotifList } from './FabricSpkMotifList';
 import { OverTargetScanOutModal } from './OverTargetScanOutModal';
-import {
-  countIssuedRollsForSpkMotif,
-  detectOverTargetScanOut,
-  type OverTargetMotifDetail,
-} from './spkScanOutHelper';
+import { countIssuedRollsForSpkMotif, detectOverTargetScanOut, type OverTargetMotifDetail } from './spkScanOutHelper';
 
 interface FabricScanSpkTabProps {
   canWrite: boolean;
@@ -58,6 +52,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const scanOutCardRef = useRef<HTMLDivElement | null>(null);
   const rackInputRef = useRef<HTMLInputElement | null>(null);
+  const scanInMut = useConfirmedMutation(afterServerConfirm);
+  const scanOutMut = useConfirmedMutation(afterServerConfirm);
+  const overTargetMut = useConfirmedMutation(afterServerConfirm);
 
   const handleChangeEntryType = (next: ScanInEntryType) => {
     setEntryType(next);
@@ -143,34 +140,51 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     });
 
   const handleCommitScanIn = (qrCodes: string[]) => {
-    const res = scanInFabricRolls(qrCodes, rackTarget, { entryType, receivingLocation });
-    onNotify(res.ok, res.message);
-    if (res.ok) afterServerConfirm(() => setScanInOpen(false));
+    scanInMut.runConfirmedMutation({
+      mutate: () => scanInFabricRolls(qrCodes, rackTarget, { entryType, receivingLocation }),
+      onConfirmed: (res) => { setScanInOpen(false); onNotify(true, res.message); },
+      onRejected: (msg) => onNotify(false, msg),
+    });
   };
 
   const handleCommitScanOut = (qrCodes: string[]) => {
     if (!selectedSpk) return;
     const overDetails = detectOverTargetScanOut({ spkId: selectedSpk.id, qrCodes, spkMotifs, fabricRolls, fabricMotifs });
     if (overDetails.length > 0) {
+      overTargetMut.clearSubmitError();
       setScanOutOpen(false);
       setPendingOverTargetQrs(qrCodes);
       setOverTargetDetails(overDetails);
       return;
     }
-    const wasPaused = selectedSpk.status === 'ditunda_kain_cacat';
-    const res = scanOutRollsToSpk(selectedSpk.id, qrCodes);
-    const msg = res.ok && wasPaused ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.` : res.message;
-    onNotify(res.ok, msg);
-    if (res.ok) afterServerConfirm(() => setScanOutOpen(false));
+    const spkRef = selectedSpk;
+    const wasPaused = spkRef.status === 'ditunda_kain_cacat';
+    scanOutMut.runConfirmedMutation({
+      mutate: () => scanOutRollsToSpk(spkRef.id, qrCodes),
+      onConfirmed: (res) => {
+        const msg = wasPaused ? `${res.message} ${spkRef.spkCode} otomatis dilanjutkan ke Proses Cutting.` : res.message;
+        setScanOutOpen(false);
+        onNotify(true, msg);
+      },
+      onRejected: (msg) => onNotify(false, msg),
+    });
   };
 
   const handleConfirmOverTarget = (reason: string) => {
     if (!selectedSpk || pendingOverTargetQrs.length === 0) return;
-    const wasPaused = selectedSpk.status === 'ditunda_kain_cacat';
-    const res = scanOutRollsToSpk(selectedSpk.id, pendingOverTargetQrs, { allowOverTarget: true, overTargetReason: reason });
-    const msg = res.ok && wasPaused ? `${res.message} ${selectedSpk.spkCode} otomatis dilanjutkan ke Proses Cutting.` : res.message;
-    onNotify(res.ok, msg);
-    if (res.ok) afterServerConfirm(() => { setPendingOverTargetQrs([]); setOverTargetDetails([]); });
+    const spkRef = selectedSpk;
+    const wasPaused = spkRef.status === 'ditunda_kain_cacat';
+    const qrs = pendingOverTargetQrs;
+    overTargetMut.runConfirmedMutation({
+      mutate: () => scanOutRollsToSpk(spkRef.id, qrs, { allowOverTarget: true, overTargetReason: reason }),
+      onConfirmed: (res) => {
+        const msg = wasPaused ? `${res.message} ${spkRef.spkCode} otomatis dilanjutkan ke Proses Cutting.` : res.message;
+        setPendingOverTargetQrs([]);
+        setOverTargetDetails([]);
+        onNotify(true, msg);
+      },
+      onRejected: (msg) => onNotify(false, msg),
+    });
   };
 
   return (
@@ -184,7 +198,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             type="button"
             aria-controls="alora-scan-out-spk-panel"
             onClick={() => setLocalScanOutSeq((seq) => seq + 1)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
           >
             <ArrowUpRight className="h-3.5 w-3.5 text-alora-gold-ink" />
             <span>Ke Scan Keluar SPK</span>
@@ -327,8 +341,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 : 'Tidak ada roll kain yang menunggu Scan-In ke rak.'
             }
             validateCode={validateScanIn}
+            isSubmitting={scanInMut.isSubmitting}
             onCommitBatch={handleCommitScanIn}
-            onClose={() => setScanInOpen(false)}
+            onClose={() => { if (!scanInMut.isSubmitting) setScanInOpen(false); }}
           />
 
           <ScannerModal
@@ -340,8 +355,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             selectableItems={scanOutSelectableItems}
             selectableEmptyText="Tidak ada roll tersedia di rak atau ruang produksi untuk motif SPK ini."
             validateCode={validateScanOut}
+            isSubmitting={scanOutMut.isSubmitting}
             onCommitBatch={handleCommitScanOut}
-            onClose={() => setScanOutOpen(false)}
+            onClose={() => { if (!scanOutMut.isSubmitting) setScanOutOpen(false); }}
           />
 
           <OverTargetScanOutModal
@@ -349,8 +365,15 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             spkCode={selectedSpk?.spkCode ?? 'SPK'}
             rollCount={pendingOverTargetQrs.length}
             details={overTargetDetails}
+            isSubmitting={overTargetMut.isSubmitting}
+            errorMessage={overTargetMut.submitError}
             onConfirm={handleConfirmOverTarget}
-            onCancel={() => { setPendingOverTargetQrs([]); setOverTargetDetails([]); }}
+            onCancel={() => {
+              if (overTargetMut.isSubmitting) return;
+              overTargetMut.clearSubmitError();
+              setPendingOverTargetQrs([]);
+              setOverTargetDetails([]);
+            }}
           />
         </>
       )}

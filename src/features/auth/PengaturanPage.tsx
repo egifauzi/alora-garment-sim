@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Building2, Lock, Save, Shield, ToggleLeft, ToggleRight } from 'lucide-react';
 import { ConfirmDialog, FeedbackBanner, StatusBadge } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
@@ -18,7 +19,11 @@ export const PengaturanPage: React.FC = () => {
     createUserAccount,
     updateUserIdentity,
     resetUserPin,
+    afterServerConfirm,
   } = useAloraStore();
+
+  const profileMutation = useConfirmedMutation(afterServerConfirm);
+  const payrollToggleMutation = useConfirmedMutation(afterServerConfirm);
 
   const [companyName, setCompanyName] = useState(companySettings.companyName);
   const [address, setAddress] = useState(companySettings.address);
@@ -69,6 +74,7 @@ export const PengaturanPage: React.FC = () => {
 
   const handleSaveCompanyProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    if (profileMutation.isSubmitting) return;
     if (!companyName.trim() || !address.trim() || !phone.trim()) {
       setFeedback({
         ok: false,
@@ -76,26 +82,39 @@ export const PengaturanPage: React.FC = () => {
       });
       return;
     }
-    const res = updateCompanySettings({
-      companyName: companyName.trim(),
-      address: address.trim(),
-      phone: phone.trim(),
+    profileMutation.runConfirmedMutation({
+      mutate: () =>
+        updateCompanySettings({
+          companyName: companyName.trim(),
+          address: address.trim(),
+          phone: phone.trim(),
+        }),
+      onConfirmed: (res) => {
+        setFeedback(res);
+      },
+      onRejected: (message) => {
+        setFeedback({ ok: false, message });
+      },
     });
-    setFeedback(res);
   };
 
   const handleConfirmPayrollToggle = () => {
     const nextState = !companySettings.enablePayrollModule;
-    const res = updateCompanySettings({ enablePayrollModule: nextState });
-    setFeedback({
-      ok: res.ok,
-      message: res.ok
-        ? nextState
-          ? 'Modul Payroll Borongan diaktifkan pada bar navigasi.'
-          : 'Modul Payroll Borongan disembunyikan dari bar navigasi (perhitungan HPP tetap berjalan utuh).'
-        : res.message,
+    payrollToggleMutation.runConfirmedMutation({
+      mutate: () => updateCompanySettings({ enablePayrollModule: nextState }),
+      onConfirmed: () => {
+        setFeedback({
+          ok: true,
+          message: nextState
+            ? 'Modul Payroll Borongan diaktifkan pada bar navigasi.'
+            : 'Modul Payroll Borongan disembunyikan dari bar navigasi (perhitungan HPP tetap berjalan utuh).',
+        });
+        setConfirmPayrollToggle(false);
+      },
+      onRejected: (message) => {
+        setFeedback({ ok: false, message });
+      },
     });
-    setConfirmPayrollToggle(false);
   };
 
   return (
@@ -194,10 +213,11 @@ export const PengaturanPage: React.FC = () => {
             <div className="flex justify-end pt-1">
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                disabled={profileMutation.isSubmitting}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <Save className="h-3.5 w-3.5 text-alora-gold-light" />
-                Simpan Profil Pabrik
+                {profileMutation.isSubmitting ? 'Menyimpan...' : 'Simpan Profil Pabrik'}
               </button>
             </div>
           </form>
@@ -233,7 +253,10 @@ export const PengaturanPage: React.FC = () => {
                     role="switch"
                     aria-checked={companySettings.enablePayrollModule}
                     aria-label="Sakelar Modul Payroll Borongan"
-                    onClick={() => setConfirmPayrollToggle(true)}
+                    onClick={() => {
+                      payrollToggleMutation.clearSubmitError();
+                      setConfirmPayrollToggle(true);
+                    }}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-colors ${
                       companySettings.enablePayrollModule
                         ? 'bg-alora-navy hover:bg-alora-navy-light'
@@ -301,8 +324,14 @@ export const PengaturanPage: React.FC = () => {
             value: companySettings.enablePayrollModule ? 'Nonaktif' : 'Aktif',
           },
         ]}
+        isSubmitting={payrollToggleMutation.isSubmitting}
+        errorMessage={payrollToggleMutation.submitError}
         onConfirm={handleConfirmPayrollToggle}
-        onCancel={() => setConfirmPayrollToggle(false)}
+        onCancel={() => {
+          if (payrollToggleMutation.isSubmitting) return;
+          payrollToggleMutation.clearSubmitError();
+          setConfirmPayrollToggle(false);
+        }}
       />
     </div>
   );

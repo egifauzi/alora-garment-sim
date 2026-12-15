@@ -4,7 +4,8 @@ import type { ActionResult, ClosureType, MasterModel } from '../../types';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import { compressImageFile } from '../../utils/imageCompressor';
 import { AtelierChoiceCard, ConfirmDialog, MarqueeTextInput, NumericInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { CLOSURE_LABEL } from './ModelCatalogPanel';
 
 export { CLOSURE_LABEL } from './ModelCatalogPanel';
@@ -33,17 +34,14 @@ export interface PhysicalModelModalProps {
 }
 
 export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
-  open,
-  canWrite,
-  models,
-  initialEditModel,
-  onUpsertModel,
-  onSavedModel,
-  onClose,
-  afterServerConfirm,
+  open, canWrite, models, initialEditModel, onUpsertModel, onSavedModel, onClose, afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const {
+    isSubmitting: isConfirming,
+    submitError,
+    clearSubmitError,
+    runConfirmedMutation,
+  } = useConfirmedMutation(afterServerConfirm);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [modelCode, setModelCode] = useState('');
   const [modelName, setModelName] = useState('');
@@ -53,16 +51,17 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   const [closureType, setClosureType] = useState<ClosureType>('button');
   const [titikKancing, setTitikKancing] = useState<number>(5);
   const [compressing, setCompressing] = useState(false);
-  const [isConfirming, setIsConfirming] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: false; text: string } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const codeInputRef = useRef<HTMLInputElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadModelIntoForm = (target?: MasterModel | null) => {
     setFeedback(null);
     setPhotoInfo(null);
-    setIsConfirming(false);
+    clearSubmitError();
+    setConfirmOpen(false);
     if (!target) {
       setEditingId(undefined);
       setModelCode(`MDL-${String(models.length + 1).padStart(3, '0')}`);
@@ -85,16 +84,26 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
   useEffect(() => {
     if (!open) return;
     loadModelIntoForm(initialEditModel);
-    if (!canWrite || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
-    const raf = window.requestAnimationFrame(() => {
-      const el =
-        resolvePhysicalModelFocusSelector(initialEditModel) === '#modelName'
-          ? nameInputRef.current
-          : codeInputRef.current;
-      el?.focus({ preventScroll: true });
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [open, initialEditModel, canWrite]);
+  }, [open, initialEditModel]);
+
+  const handleCloseSafe = () => {
+    if (isConfirming) return;
+    clearSubmitError();
+    setConfirmOpen(false);
+    onClose();
+  };
+
+  useModalDialogA11y({
+    open,
+    containerRef: dialogRef,
+    onClose: handleCloseSafe,
+    locked: isConfirming,
+    initialFocusRef: canWrite
+      ? resolvePhysicalModelFocusSelector(initialEditModel) === '#modelName'
+        ? nameInputRef
+        : codeInputRef
+      : undefined,
+  });
 
   if (!open) return null;
 
@@ -144,14 +153,14 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
       return;
     }
     setFeedback(null);
+    clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleConfirmSave = () => {
-    setConfirmOpen(false);
     if (isConfirming) return;
     const existing = editingId ? models.find((m) => m.id === editingId) : undefined;
-    const res = onUpsertModel({
+    const payload: UpsertModelPayload = {
       id: existing?.id,
       modelCode: modelCode.trim().toUpperCase(),
       modelName: modelName.trim(),
@@ -164,25 +173,18 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
       lubangRatePerTitikRp: existing?.lubangRatePerTitikRp ?? 0,
       pasangRatePerTitikRp: existing?.pasangRatePerTitikRp ?? 0,
       sellingPriceEstimateRp: existing?.sellingPriceEstimateRp ?? 0,
-    });
-    if (!res.ok) {
-      setFeedback({ ok: false, text: res.message });
-      return;
-    }
-    const finalize = () => {
-      setIsConfirming(false);
-      if (res.data && onSavedModel) onSavedModel(res.data);
-      onClose();
     };
-    if (confirmServer) {
-      setIsConfirming(true);
-      confirmServer(finalize, (msg) => {
-        setIsConfirming(false);
+    runConfirmedMutation({
+      mutate: () => onUpsertModel(payload),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        if (res.data && onSavedModel) onSavedModel(res.data);
+        onClose();
+      },
+      onRejected: (msg) => {
         setFeedback({ ok: false, text: msg });
-      });
-    } else {
-      finalize();
-    }
+      },
+    });
   };
 
   return (
@@ -192,8 +194,12 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
       aria-modal="true"
       aria-label={editingId ? 'Edit Model Fisik' : 'Tambah Model Produk'}
     >
-      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="alora-modal-enter flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between rounded-t-2xl border-b border-alora-border bg-alora-navy px-5 py-3.5 text-white">
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-alora-gold" />
             <h3 className="font-display text-sm font-semibold">
@@ -202,9 +208,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={isConfirming}
+            onClick={handleCloseSafe}
             aria-label="Tutup form model produk"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
           >
             <X className="h-4 w-4" />
           </button>
@@ -348,7 +355,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
 
           {canWrite && (
             <div className="flex items-center justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
+              <button type="button" disabled={isConfirming} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-45">
                 Batal
               </button>
               <button type="submit" disabled={isConfirming} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-55">
@@ -368,8 +375,10 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             { label: 'Bukaan', value: CLOSURE_LABEL[closureType] },
             { label: 'Titik Kancing', value: `${closureType === 'button' ? titikKancing : 0} Titik` },
           ]}
+          isSubmitting={isConfirming}
+          errorMessage={submitError}
           onConfirm={handleConfirmSave}
-          onCancel={() => setConfirmOpen(false)}
+          onCancel={() => { if (!isConfirming) { clearSubmitError(); setConfirmOpen(false); } }}
         />
       </div>
     </div>

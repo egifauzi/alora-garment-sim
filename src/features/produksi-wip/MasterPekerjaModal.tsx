@@ -2,18 +2,12 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import type { ActionResult, Worker, WorkerType } from '../../types';
 import { AloraSelect } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import {
-  MasterPekerjaWorkerList,
-  WORKER_TYPE_LABEL,
-} from './MasterPekerjaWorkerList';
-import {
-  createProduksiListState,
-  matchesProduksiSearch,
-  reduceProduksiListState,
-} from './produksiListHelpers';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { MasterPekerjaWorkerList, WORKER_TYPE_LABEL } from './MasterPekerjaWorkerList';
+import { createProduksiListState, matchesProduksiSearch, reduceProduksiListState } from './produksiListHelpers';
 
 export { WORKER_TYPE_LABEL } from './MasterPekerjaWorkerList';
 
@@ -48,8 +42,9 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
   onClose,
   afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const initialEditing = initialEditingWorkerId
     ? workers.find((w) => w.id === initialEditingWorkerId)
     : undefined;
@@ -75,11 +70,16 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
     createProduksiListState,
   );
 
+  const handleCloseSafe = () => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    onClose();
+  };
+
+  useModalDialogA11y({ open, containerRef: dialogRef, onClose: handleCloseSafe, locked: isSubmitting });
+
   useFormRevealAndFocus({
-    targetRef: formRef,
-    scrollContainerRef,
-    revealSeq: editRevealSeq,
-    firstFieldSelector: '#worker-full-name',
+    targetRef: formRef, scrollContainerRef, revealSeq: editRevealSeq, firstFieldSelector: '#worker-full-name',
   });
 
   const loadWorker = (w?: Worker, sourceWorkers: Worker[] = workers) => {
@@ -106,16 +106,13 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
   useEffect(() => {
     if (open) {
-      const target = initialEditingWorkerId
-        ? workers.find((w) => w.id === initialEditingWorkerId)
-        : undefined;
+      const target = initialEditingWorkerId ? workers.find((w) => w.id === initialEditingWorkerId) : undefined;
       loadWorker(target);
       setLocalFeedback(null);
-      if (!initialQuery) {
-        dispatchList({ type: 'reset' });
-      }
+      clearSubmitError();
+      if (!initialQuery) dispatchList({ type: 'reset' });
     }
-  }, [open, initialQuery, initialEditingWorkerId]);
+  }, [open, initialQuery, initialEditingWorkerId, clearSubmitError]);
 
   const filteredWorkers = useMemo(
     () =>
@@ -139,49 +136,37 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
   if (!open) return null;
 
+  const displayedFeedback = localFeedback ?? (submitError ? { ok: false, text: submitError } : null);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || isSubmitting) return;
     if (!workerCode.trim() || !fullName.trim()) {
       const msg = 'Kode dan nama pekerja wajib diisi.';
       setLocalFeedback({ ok: false, text: msg });
       onFeedback({ ok: false, text: msg });
       return;
     }
-    const res = onUpsertWorker({
-      id: editingId,
-      workerCode,
-      fullName,
-      workerType,
-      mandorGroup,
-      phone,
-      isActive,
-    });
-    if (!res.ok) {
-      setLocalFeedback({ ok: false, text: res.message });
-      onFeedback({ ok: false, text: res.message });
-      return;
-    }
     setLocalFeedback(null);
-    onFeedback({ ok: true, text: res.message });
-    const saved = res.data;
-    const nextList = saved
-      ? editingId
-        ? workers.map((w) => (w.id === saved.id ? saved : w))
-        : [...workers, saved]
-      : workers;
-    const finalize = () => {
-      setLocalFeedback({ ok: true, text: res.message });
-      loadWorker(undefined, nextList);
-    };
-    if (confirmServer) {
-      confirmServer(finalize, (msg) => {
+    runConfirmedMutation({
+      mutate: () =>
+        onUpsertWorker({ id: editingId, workerCode, fullName, workerType, mandorGroup, phone, isActive }),
+      onConfirmed: (res) => {
+        const saved = res.data;
+        const nextList = saved
+          ? editingId
+            ? workers.map((w) => (w.id === saved.id ? saved : w))
+            : [...workers, saved]
+          : workers;
+        setLocalFeedback({ ok: true, text: res.message });
+        onFeedback({ ok: true, text: res.message });
+        loadWorker(undefined, nextList);
+      },
+      onRejected: (msg) => {
         setLocalFeedback({ ok: false, text: msg });
         onFeedback({ ok: false, text: msg });
-      });
-    } else {
-      finalize();
-    }
+      },
+    });
   };
 
   return (
@@ -191,7 +176,11 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
       aria-modal="true"
       aria-label={canWrite ? 'Master Pekerja' : 'Daftar Pekerja'}
     >
-      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="alora-modal-enter flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+      >
         <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-alora-gold" />
@@ -201,9 +190,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={isSubmitting}
+            onClick={handleCloseSafe}
             aria-label="Tutup master pekerja"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
           >
             <X className="h-4 w-4" />
           </button>
@@ -227,27 +217,29 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
                 {editingId && (
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => {
                       loadWorker(undefined);
                       setLocalFeedback(null);
+                      clearSubmitError();
                     }}
-                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
                   >
                     <X className="h-3.5 w-3.5" /> Batal Edit
                   </button>
                 )}
               </div>
 
-              {localFeedback && (
+              {displayedFeedback && (
                 <div
-                  role={localFeedback.ok ? 'status' : 'alert'}
+                  role={displayedFeedback.ok ? 'status' : 'alert'}
                   className={`rounded-xl border px-3 py-2 text-xs font-medium ${
-                    localFeedback.ok
+                    displayedFeedback.ok
                       ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
                       : 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
                   }`}
                 >
-                  {localFeedback.text}
+                  {displayedFeedback.text}
                 </div>
               )}
 
@@ -357,9 +349,10 @@ export const MasterPekerjaModal: React.FC<MasterPekerjaModalProps> = ({
 
               <button
                 type="submit"
-                className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                disabled={isSubmitting}
+                className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
               >
-                {editingId ? 'Simpan Perubahan' : 'Simpan Pekerja'}
+                {isSubmitting ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Pekerja'}
               </button>
             </form>
           )}

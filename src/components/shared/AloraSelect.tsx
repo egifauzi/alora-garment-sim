@@ -242,13 +242,13 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
               placeholder={searchPlaceholder}
               aria-label={searchAriaLabel}
               autoComplete="off"
-              className={`min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none ${searchMarquee.inputMarqueeClass}`.trim()}
+              className={`min-h-10 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pr-11 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none ${searchMarquee.inputMarqueeClass}`.trim()}
             />
             <OverflowMarqueePlaceholder
               text={searchPlaceholder}
               state={searchMarquee}
               leftInsetClass="left-9"
-              rightInsetClass="right-8"
+              rightInsetClass="right-11"
             />
             {menuState.query.length > 0 ? (
               <button
@@ -256,7 +256,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
                 aria-label="Bersihkan pencarian"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => handleQueryChange('')}
-                className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A]"
+                className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

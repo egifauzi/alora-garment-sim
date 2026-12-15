@@ -10,7 +10,7 @@ import type {
   WasteLog,
 } from '../../types';
 import { canViewWasteMajunNominal, formatDateWib, formatQty, formatRp } from '../../utils/formatters';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import {
   AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, NumericInput, StatusBadge, type AloraSelectOption,
 } from '../../components/shared';
@@ -41,13 +41,15 @@ export interface WasteMajunCardProps {
     buyerNotes?: string;
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
   canWrite, currentUser, spks, models, spkMotifs, fabricMotifs, wasteLogs,
-  initialWasteSpkId = '', initialQuery = '', onLogWasteMajun, onMarkWasteSold, onFeedback,
+  initialWasteSpkId = '', initialQuery = '', onLogWasteMajun, onMarkWasteSold, onFeedback, afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const showFinancialColumn = canViewWasteMajunNominal(currentUser);
 
   const [wasteWeightKg, setWasteWeightKg] = useState<number | null>(null);
@@ -104,22 +106,25 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
 
   const handleAddWaste = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || isSubmitting) return;
     if (wasteWeightKg === null || !Number.isFinite(wasteWeightKg) || wasteWeightKg <= 0) {
       onFeedback({ ok: false, text: 'Berat waste/majun wajib lebih dari 0 Kg.' });
       return;
     }
-    const res = onLogWasteMajun({
-      weightKg: wasteWeightKg,
-      spkId: wasteSpkId || undefined,
-      buyerNotes: wasteNotes.trim() || undefined,
+    const weight = wasteWeightKg;
+    const targetSpkId = wasteSpkId || undefined;
+    const notes = wasteNotes.trim() || undefined;
+    runConfirmedMutation({
+      mutate: () => onLogWasteMajun({ weightKg: weight, spkId: targetSpkId, buyerNotes: notes }),
+      onConfirmed: (res) => {
+        setWasteWeightKg(null);
+        setWasteNotes('');
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const finalize = () => { setWasteWeightKg(null); setWasteNotes(''); };
-      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback({ ok: false, text: msg }));
-      else finalize();
-    }
   };
 
   return (
@@ -143,7 +148,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
             <label htmlFor="waste-weight-kg" className="sr-only">Berat waste dalam kilogram</label>
             <NumericInput
               id="waste-weight-kg" name="wasteWeightKg"
-              value={wasteWeightKg} onChange={() => undefined} onChangeNullable={setWasteWeightKg}
+              value={wasteWeightKg} onChange={() => undefined} onChangeNullable={(v) => { clearSubmitError(); setWasteWeightKg(v); }}
               allowEmpty allowDecimal step={0.1} min={0.1} required placeholder="Berat (Kg)"
               ariaLabel="Berat waste dalam kilogram" inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
             />
@@ -179,11 +184,17 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="min-h-11 w-full rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              disabled={isSubmitting}
+              className="min-h-11 w-full rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
             >
-              + Catat Kg
+              {isSubmitting ? 'Menyimpan...' : '+ Catat Kg'}
             </button>
           </div>
+          {submitError ? (
+            <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink sm:col-span-12">
+              {submitError}
+            </div>
+          ) : null}
         </form>
       )}
 
@@ -331,7 +342,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setSellingWaste(w)}
-                                className="rounded-lg border border-alora-navy bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                                className="min-h-10 rounded-lg border border-alora-navy bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                               >
                                 Catat Terjual
                               </button>
@@ -363,6 +374,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
         onClose={() => setSellingWaste(null)}
         onMarkWasteSold={onMarkWasteSold}
         onFeedback={onFeedback}
+        afterServerConfirm={afterServerConfirm}
       />
     </div>
   );

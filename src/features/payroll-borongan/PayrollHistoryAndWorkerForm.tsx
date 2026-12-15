@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { History, Printer, X } from 'lucide-react';
+import { AlertCircle, History, Printer, X } from 'lucide-react';
 import {
   AloraSelect,
   EmptyState,
@@ -12,7 +12,7 @@ import {
   useFilterScopedLimit,
 } from '../../components/shared';
 import { suggestNextWorkerCode } from '../../domain/workerCodeHelper';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import type { ActionResult, PayrollRun, UserProfile, Worker, WorkerType } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
 
@@ -41,11 +41,9 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
   onCancel,
   onDone,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
   const [workerType, setWorkerType] = useState<WorkerType>('penjahit_internal');
-  const [workerCode, setWorkerCode] = useState(() =>
-    suggestNextWorkerCode(workers, 'penjahit_internal')
-  );
+  const [workerCode, setWorkerCode] = useState(() => suggestNextWorkerCode(workers, 'penjahit_internal'));
   const [codeManuallyEdited, setCodeManuallyEdited] = useState(false);
   const [workerName, setWorkerName] = useState('');
   const [mandorGroup, setMandorGroup] = useState('Mandor Blok A');
@@ -53,26 +51,24 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = onUpsertWorker({
-      workerCode,
-      fullName: workerName,
-      workerType,
-      mandorGroup,
-      phone: workerPhone,
-      isActive: true,
-    });
-    onDone(res);
-    if (res.ok) {
-      const nextList = res.data ? [...workers, res.data] : workers;
-      const resetForm = () => {
+    if (isSubmitting) return;
+    runConfirmedMutation({
+      mutate: () =>
+        onUpsertWorker({
+          workerCode, fullName: workerName, workerType, mandorGroup, phone: workerPhone, isActive: true,
+        }),
+      onConfirmed: (res) => {
+        const nextList = res.data ? [...workers, res.data] : workers;
         setWorkerCode(suggestNextWorkerCode(nextList, workerType));
         setCodeManuallyEdited(false);
         setWorkerName('');
         setWorkerPhone('');
-      };
-      if (store?.afterServerConfirm) store.afterServerConfirm(resetForm);
-      else resetForm();
-    }
+        onDone(res);
+      },
+      onRejected: (message) => {
+        onDone({ ok: false, message });
+      },
+    });
   };
 
   return (
@@ -90,13 +86,21 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
         {onCancel && (
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={onCancel}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-[#334155] hover:bg-alora-stone hover:text-[#14171A]"
+            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-[#334155] hover:bg-alora-stone hover:text-[#14171A] disabled:cursor-not-allowed disabled:opacity-55"
           >
             <X className="h-3.5 w-3.5" /> Batal
           </button>
         )}
       </div>
+
+      {submitError && (
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-danger" aria-hidden="true" />
+          <span>{submitError}</span>
+        </div>
+      )}
 
       <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         <div>
@@ -109,13 +113,11 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
             type="text"
             autoComplete="off"
             required
+            disabled={isSubmitting}
             placeholder="JHT-004"
             value={workerCode}
-            onChange={(e) => {
-              setWorkerCode(e.target.value.toUpperCase());
-              setCodeManuallyEdited(true);
-            }}
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase"
+            onChange={(e) => { clearSubmitError(); setWorkerCode(e.target.value.toUpperCase()); setCodeManuallyEdited(true); }}
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase disabled:opacity-60"
           />
         </div>
         <div className="sm:col-span-2">
@@ -128,10 +130,11 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
             type="text"
             autoComplete="off"
             required
+            disabled={isSubmitting}
             placeholder="Nama penjahit atau CMT"
             value={workerName}
-            onChange={(e) => setWorkerName(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
+            onChange={(e) => { clearSubmitError(); setWorkerName(e.target.value); }}
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs disabled:opacity-60"
           />
         </div>
         <div>
@@ -141,13 +144,13 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
           <AloraSelect
             id="alora-quick-worker-type"
             name="workerType"
+            disabled={isSubmitting}
             value={workerType}
             onChange={(e) => {
               const nextType = e.target.value as WorkerType;
+              clearSubmitError();
               setWorkerType(nextType);
-              if (!codeManuallyEdited) {
-                setWorkerCode(suggestNextWorkerCode(workers, nextType));
-              }
+              if (!codeManuallyEdited) setWorkerCode(suggestNextWorkerCode(workers, nextType));
             }}
             aria-label="Kategori Pekerja"
             className="w-full min-w-0 font-medium"
@@ -166,16 +169,18 @@ export const QuickAddWorkerForm: React.FC<QuickAddWorkerFormProps> = ({
             name="mandorGroup"
             type="text"
             autoComplete="off"
+            disabled={isSubmitting}
             value={mandorGroup}
-            onChange={(e) => setMandorGroup(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs"
+            onChange={(e) => { clearSubmitError(); setMandorGroup(e.target.value); }}
+            className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs disabled:opacity-60"
           />
         </div>
         <button
           type="submit"
-          className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          disabled={isSubmitting}
+          className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
         >
-          Simpan Pekerja
+          {isSubmitting ? 'Menyimpan...' : 'Simpan Pekerja'}
         </button>
       </div>
     </form>
@@ -350,7 +355,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
                             <button
                               type="button"
                               onClick={() => onPrintRun(run)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                             >
                               <Printer className="h-3.5 w-3.5" />
                               Slip A4

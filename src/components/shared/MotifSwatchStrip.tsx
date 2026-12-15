@@ -199,7 +199,7 @@ export const MotifSwatchStrip: React.FC<MotifSwatchStripProps> = ({
         }}
         aria-label={ariaLabel ?? titleText}
         title={titleText}
-        className={`inline-flex items-center gap-1.5 rounded-md text-left transition-colors hover:text-alora-navy hover:underline ${className}`.trim()}
+        className={`-my-1.5 -mx-1 inline-flex min-h-10 min-w-10 items-center gap-1.5 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-alora-stone/60 hover:text-alora-navy hover:underline focus-visible:outline-2 focus-visible:outline-alora-navy ${className}`.trim()}
       >
         {content}
       </button>

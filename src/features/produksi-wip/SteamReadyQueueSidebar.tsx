@@ -90,7 +90,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
           <button
             type="button"
             onClick={onJumpToForm}
-            className="inline-flex min-h-9 items-center rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+            className="inline-flex min-h-10 items-center rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
           >
             Ke Form Input Uap
           </button>

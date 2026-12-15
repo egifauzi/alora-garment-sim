@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ClipboardCheck, X } from 'lucide-react';
 import type {
   ActionResult,
@@ -12,7 +12,8 @@ import type {
   Worker,
 } from '../../types';
 import { AloraSelect, MarqueeTextInput, NumericInput, type AloraSelectOption } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 
 const ACTION_PRESET_OPTIONS: AloraSelectOption[] = [
   { value: 'Sesuai standar — lanjut jahit', label: 'Sesuai standar — lanjut jahit' },
@@ -39,8 +40,9 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
   open, spks, spkMotifs, models, fabricMotifs, workers, sewingAssignments,
   onRecordQcInProcessLog, onFeedback, onClose, afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const [spkMotifId, setSpkMotifId] = useState<string>(spkMotifs[0]?.id ?? '');
   const [sewingAssignmentId, setSewingAssignmentId] = useState<string>(
@@ -51,6 +53,14 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
   const [defectPcs, setDefectPcs] = useState<number>(0);
   const [actionNote, setActionNote] = useState<string>(ACTION_PRESET_OPTIONS[0].value);
   const [notes, setNotes] = useState<string>('');
+
+  const handleCloseSafe = () => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    onClose();
+  };
+
+  useModalDialogA11y({ open, containerRef: dialogRef, onClose: handleCloseSafe, locked: isSubmitting });
 
   useEffect(() => {
     if (!open) return;
@@ -63,19 +73,8 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
     setDefectPcs(0);
     setActionNote(ACTION_PRESET_OPTIONS[0].value);
     setNotes('');
-  }, [open, spkMotifs, sewingAssignments]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    clearSubmitError();
+  }, [open, spkMotifs, sewingAssignments, clearSubmitError]);
 
   const spkMotifOptions = useMemo<AloraSelectOption[]>(
     () =>
@@ -151,20 +150,26 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = onRecordQcInProcessLog({
-      spkMotifId,
-      sewingAssignmentId: sewingAssignmentId || undefined,
-      sampledPcs,
-      passedPcs,
-      defectPcs,
-      actionNote,
-      notes: notes.trim() || undefined,
+    if (isSubmitting) return;
+    runConfirmedMutation({
+      mutate: () =>
+        onRecordQcInProcessLog({
+          spkMotifId,
+          sewingAssignmentId: sewingAssignmentId || undefined,
+          sampledPcs,
+          passedPcs,
+          defectPcs,
+          actionNote,
+          notes: notes.trim() || undefined,
+        }),
+      onConfirmed: (res) => {
+        onClose();
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      if (confirmServer) confirmServer(onClose, (msg) => onFeedback({ ok: false, text: msg }));
-      else onClose();
-    }
   };
 
   const totalChecked = passedPcs + defectPcs;
@@ -172,18 +177,23 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 
   return (
     <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className="alora-modal-enter max-h-[92vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+      <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
         <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <ClipboardCheck className="h-4 w-4 shrink-0 text-alora-gold" />
             <h3 id={titleId} className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Catat Sampling QC In-Process</h3>
           </div>
-          <button type="button" onClick={onClose} aria-label="Tutup form sampling QC In-Process" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white">
+          <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} aria-label="Tutup form sampling QC In-Process" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 p-4 sm:p-5">
+          {submitError ? (
+            <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink">
+              {submitError}
+            </div>
+          ) : null}
           <div>
             <label htmlFor="qcip-spk-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
             <AloraSelect
@@ -247,8 +257,8 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">Batal</button>
-            <button type="submit" disabled={qtyInvalid} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">Simpan Sampling QC</button>
+            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55">Batal</button>
+            <button type="submit" disabled={qtyInvalid || isSubmitting} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">{isSubmitting ? 'Menyimpan...' : 'Simpan Sampling QC'}</button>
           </div>
         </form>
       </div>

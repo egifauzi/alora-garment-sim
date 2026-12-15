@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import { buildButtonMotifSelectOptions } from '../../domain/buttoningFifoEngine';
 import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
@@ -39,6 +40,7 @@ export interface ButtoningProcessPanelProps {
     qtyPcs: number;
   }) => ActionResult<ButtoningAssignment>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
@@ -54,7 +56,10 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
   pieceRateLedger,
   onAssignButtoning,
   onFeedback,
+  afterServerConfirm,
 }) => {
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const activeButtonOps = useMemo(
     () => workers.filter((w) => w.isActive && w.workerType === 'operator_kancing'),
     [workers]
@@ -131,16 +136,24 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
   const totalTitikPreview = Math.max(0, btnQtyPcs) * (currentBtnSpk?.titikKancing ?? 0);
 
   const handleConfirmButtoning = () => {
-    setConfirmBtnOpen(false);
     if (!currentBtnMotif) return;
-    const res = onAssignButtoning({
-      spkMotifId: currentBtnMotif.id,
-      mode: btnMode,
-      lubangWorkerId,
-      pasangWorkerId: btnMode === 'combined' ? lubangWorkerId : pasangWorkerId,
-      qtyPcs: btnQtyPcs,
+    runConfirmedMutation({
+      mutate: () =>
+        onAssignButtoning({
+          spkMotifId: currentBtnMotif.id,
+          mode: btnMode,
+          lubangWorkerId,
+          pasangWorkerId: btnMode === 'combined' ? lubangWorkerId : pasangWorkerId,
+          qtyPcs: btnQtyPcs,
+        }),
+      onConfirmed: (res) => {
+        setConfirmBtnOpen(false);
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
   };
 
   const renderOperatorOptions = () =>
@@ -187,7 +200,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!canWrite || !currentBtnMotif || !lubangWorkerId) return;
+              if (!canWrite || !currentBtnMotif || !lubangWorkerId || isSubmitting) return;
               if (btnMode === 'split' && !pasangWorkerId) return;
               if (btnQtyPcs <= 0 || btnQtyPcs > availableForButtoning) {
                 onFeedback({
@@ -196,6 +209,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                 });
                 return;
               }
+              clearSubmitError();
               setConfirmBtnOpen(true);
             }}
             className="space-y-3.5 p-4 sm:p-5"
@@ -329,6 +343,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               <button
                 type="submit"
                 disabled={
+                  isSubmitting ||
                   availableForButtoning <= 0 ||
                   btnQtyPcs <= 0 ||
                   btnQtyPcs > availableForButtoning ||
@@ -353,8 +368,14 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
           { label: 'Jumlah Baju', value: `${btnQtyPcs} Pcs` },
           { label: 'Total Titik', value: `${totalTitikPreview} Titik` },
         ]}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmButtoning}
-        onCancel={() => setConfirmBtnOpen(false)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmBtnOpen(false);
+        }}
       />
     </>
   );

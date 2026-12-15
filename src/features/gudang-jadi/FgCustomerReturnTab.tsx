@@ -10,6 +10,7 @@ import {
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
 import { FgCustomerReturnFormCard } from './FgCustomerReturnFormCard';
@@ -46,6 +47,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
   const [qtyPcs, setQtyPcs] = useState(1);
   const [reason, setReason] = useState('COD gagal antar / tukar ukuran');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const returnMut = useConfirmedMutation(afterServerConfirm);
 
   const [search, setSearch] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(FG_LIST_PAGE_STEP);
@@ -111,20 +113,27 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
       onNotify(false, `Jumlah retur harus 1 sampai ${selectedBatch.shippedPcs} Pcs.`);
       return;
     }
+    returnMut.clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleExecuteReturn = () => {
-    setConfirmOpen(false);
     if (!selectedBatch) return;
-    const res = logCustomerReturn({
+    const payload = {
       batchId: selectedBatch.id,
       outboundId: selectedOutboundId || undefined,
       qtyPcs,
       reason,
+    };
+    returnMut.runConfirmedMutation({
+      mutate: () => logCustomerReturn(payload),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        setQtyPcs(1);
+        onNotify(true, res.message);
+      },
+      onRejected: (msg) => onNotify(false, msg),
     });
-    onNotify(res.ok, res.message);
-    if (res.ok) afterServerConfirm(() => setQtyPcs(1));
   };
 
   const emptyTitle =
@@ -358,8 +367,14 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
           { label: 'Jumlah Retur', value: `${qtyPcs} Pcs` },
           { label: 'Alasan', value: reason || '-' },
         ]}
+        isSubmitting={returnMut.isSubmitting}
+        errorMessage={returnMut.submitError}
         onConfirm={handleExecuteReturn}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (returnMut.isSubmitting) return;
+          returnMut.clearSubmitError();
+          setConfirmOpen(false);
+        }}
       />
     </div>
   );

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Cloud, Play, RefreshCw, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
 import { SPLASH_TRANSITION_OPTIONS, setSplashTransitionEffect, useSplashTransitionEffect } from '../../components/splash/splashTransitionConfig';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
@@ -25,6 +26,16 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
   const [open, setOpen] = useState(defaultOpen);
   const [confirmAction, setConfirmAction] = useState<DevResetAction>(null);
   const activeSplashEffect = useSplashTransitionEffect();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useModalDialogA11y({
+    open: isDevToolsEnabled && isDevSession && open,
+    containerRef: panelRef,
+    onClose: () => setOpen(false),
+    locked: confirmAction !== null,
+    trapFocus: false,
+    skipAutoFocus: true,
+  });
 
   if (!isDevToolsEnabled || !isDevSession) return null;
 
@@ -41,8 +52,12 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
           className="alora-vt-dev no-print fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:justify-end sm:p-4 alora-scrim-frost"
         >
           <div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="false"
+            aria-label="Panel Pengembang DEV"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] w-full overflow-y-auto rounded-2xl border border-alora-gold/50 bg-alora-navy text-white shadow-xl sm:w-96"
+            className="max-h-[85dvh] w-full overflow-y-auto rounded-2xl border border-alora-gold/50 bg-alora-navy text-white shadow-xl sm:w-96"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/12 bg-alora-navy px-4 py-3">
               <div className="flex items-center gap-2">
@@ -73,7 +88,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                     <button
                       type="button"
                       onClick={() => void reloadCloudLedger()}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-gold/45 bg-alora-navy-light px-2.5 py-1 text-xs font-semibold text-alora-linen hover:border-alora-gold"
+                      className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-alora-gold/45 bg-alora-navy-light px-2.5 py-1 text-xs font-semibold text-alora-linen hover:border-alora-gold"
                     >
                       <RefreshCw className="h-3 w-3" aria-hidden="true" />
                       <span>Muat Ulang Server</span>

@@ -189,7 +189,8 @@ export function computeAloraPopoverRect(
   const desiredMax = hasHeaderOrFooter ? 360 : 264;
   const flipThreshold = hasHeaderOrFooter ? 260 : 220;
   const flip = below < flipThreshold && above > below;
-  const maxHeight = Math.max(150, Math.min(desiredMax, (flip ? above : below) - 12));
+  const availableSpace = flip ? above : below;
+  const maxHeight = Math.max(96, Math.min(desiredMax, Math.floor(availableSpace - 12)));
   return flip
     ? { left, width, maxHeight, bottom: vh - r.top + 4 }
     : { left, width, maxHeight, top: r.bottom + 4 };

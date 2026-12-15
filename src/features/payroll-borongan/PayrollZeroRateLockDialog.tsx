@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Lock } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { PayrollRangeSummary, UserProfile } from '../../types';
 import { formatRp, hasRoleCapability } from '../../utils/formatters';
 import type { ZeroRatePayrollInspection } from './payrollPageHelpers';
@@ -16,6 +17,8 @@ export interface PayrollZeroRateLockDialogProps {
   runNotes: string;
   currentUser: UserProfile;
   initialAcknowledged?: boolean;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
   onFillArchiveNote: () => void;
   onConfirm: () => void;
   onCancel: () => void;
@@ -30,6 +33,8 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
   runNotes,
   currentUser,
   initialAcknowledged = false,
+  isSubmitting = false,
+  errorMessage,
   onFillArchiveNote,
   onConfirm,
   onCancel,
@@ -37,23 +42,20 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
   const titleId = useId();
   const descId = useId();
   const ackCheckboxId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [acknowledged, setAcknowledged] = useState<boolean>(initialAcknowledged);
+  const busy = Boolean(isSubmitting);
 
   useEffect(() => {
     setAcknowledged(initialAcknowledged);
   }, [open, initialAcknowledged]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
+  useModalDialogA11y({
+    open,
+    containerRef: dialogRef,
+    onClose: onCancel,
+    locked: busy,
+  });
 
   if (!open) return null;
 
@@ -70,7 +72,11 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
       aria-labelledby={titleId}
       aria-describedby={descId}
     >
-      <div className="alora-modal-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl focus:outline-none sm:rounded-2xl sm:p-6"
+      >
         <div className="flex items-start gap-3.5">
           <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-soft text-alora-danger">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
@@ -152,8 +158,9 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
           {!hasArchiveNote && (
             <button
               type="button"
+              disabled={busy}
               onClick={onFillArchiveNote}
-              className="mt-2 inline-flex min-h-10 items-center rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+              className="mt-2 inline-flex min-h-10 items-center rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
             >
               Isi Catatan &quot;{PRE_ACTIVATION_ARCHIVE_NOTE}&quot;
             </button>
@@ -168,6 +175,7 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
             id={ackCheckboxId}
             name="acknowledgeZeroRateLock"
             type="checkbox"
+            disabled={busy}
             checked={acknowledged}
             onChange={(e) => setAcknowledged(e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 rounded border-alora-border-strong"
@@ -177,23 +185,33 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
           </span>
         </label>
 
+        {errorMessage ? (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-3 text-xs font-medium text-alora-danger-ink"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+            <p className="min-w-0 flex-1 leading-relaxed">{errorMessage}</p>
+          </div>
+        ) : null}
+
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
-            onClick={onCancel}
-            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+            disabled={busy}
+            onClick={() => { if (!busy) onCancel(); }}
+            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
           >
             Batal &amp; Lengkapi Tarif
           </button>
           <button
             type="button"
-            disabled={!acknowledged}
-            onClick={() => {
-              if (acknowledged) onConfirm();
-            }}
+            disabled={!acknowledged || busy}
+            onClick={() => { if (acknowledged && !busy) onConfirm(); }}
             className="min-h-11 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Tetap Kunci Lunas (Termasuk Rp 0)
+            {busy ? 'Menyimpan...' : 'Tetap Kunci Lunas (Termasuk Rp 0)'}
           </button>
         </div>
       </div>
@@ -210,11 +228,24 @@ export const PayrollCommitConfirmModal: React.FC<{
   inspection: ZeroRatePayrollInspection;
   runNotes: string;
   currentUser: UserProfile;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
   onFillArchiveNote: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }> = (props) => {
-  if (props.inspection.hasZeroRateRows) {
+  const [latchedZeroRate, setLatchedZeroRate] = useState(props.inspection.hasZeroRateRows);
+  useEffect(() => {
+    if (!props.isSubmitting && !props.errorMessage) {
+      setLatchedZeroRate(props.inspection.hasZeroRateRows);
+    }
+  }, [props.open, props.isSubmitting, props.errorMessage, props.inspection.hasZeroRateRows]);
+  const showZeroRate =
+    props.isSubmitting || Boolean(props.errorMessage)
+      ? latchedZeroRate
+      : props.inspection.hasZeroRateRows;
+
+  if (showZeroRate) {
     return (
       <PayrollZeroRateLockDialog
         open={props.open}
@@ -224,6 +255,8 @@ export const PayrollCommitConfirmModal: React.FC<{
         inspection={props.inspection}
         runNotes={props.runNotes}
         currentUser={props.currentUser}
+        isSubmitting={props.isSubmitting}
+        errorMessage={props.errorMessage}
         onFillArchiveNote={props.onFillArchiveNote}
         onConfirm={props.onConfirm}
         onCancel={props.onCancel}
@@ -236,6 +269,8 @@ export const PayrollCommitConfirmModal: React.FC<{
       title="Kunci Pembayaran Payroll Periode Ini?"
       description="Seluruh catatan upah Belum Dibayar pada rentang tanggal ini akan ditandai LUNAS permanen sehingga tidak pernah terhitung ulang di periode berikutnya."
       confirmLabel="Tandai Lunas & Kunci"
+      isSubmitting={props.isSubmitting}
+      errorMessage={props.errorMessage}
       details={[
         { label: 'Rentang Tanggal (WIB)', value: `${props.fromDate} s/d ${props.toDate}` },
         { label: 'Jumlah Pekerja & Baris', value: `${props.unpaidWorkerCount} Pekerja (${props.unpaidSummary.rowIds.length} baris QC)` },

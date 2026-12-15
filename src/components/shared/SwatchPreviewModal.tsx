@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Layers, X } from 'lucide-react';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
 
 export type PreviewEntityKind = 'motif' | 'model' | 'spk' | 'barang_jadi' | 'aksesoris';
@@ -117,18 +118,9 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
   swatches = [],
   onClose,
 }) => {
-  useEffect(() => {
-    if (!open || typeof window === 'undefined') return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useModalDialogA11y({ open, containerRef: dialogRef, onClose });
 
   if (!open) return null;
 
@@ -155,8 +147,10 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
       className="alora-scrim-frost no-print fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="alora-modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white shadow-2xl sm:rounded-2xl"
+        className="alora-modal-enter flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white shadow-2xl focus:outline-none sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-alora-border bg-alora-navy px-4 py-3.5 text-white sm:px-5">
           <div className="min-w-0">

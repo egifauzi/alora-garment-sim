@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog, ScannerModal } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { FgOutboundFormCard } from './FgOutboundFormCard';
@@ -42,6 +43,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearanceMode, setClearanceMode] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const outboundMut = useConfirmedMutation(afterServerConfirm);
 
   useFormRevealAndFocus({
     targetRef: panelRef,
@@ -52,6 +54,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   });
 
   useEffect(() => {
+    if (outboundMut.isSubmitting) return;
     if (readyBatches.length === 0) {
       if (selectedBatchId !== '') setSelectedBatchId('');
       if (stagedUnitQrs.length > 0) setStagedUnitQrs([]);
@@ -59,7 +62,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
       setSelectedBatchId(readyBatches[0].id);
       setStagedUnitQrs([]);
     }
-  }, [readyBatches, selectedBatchId, stagedUnitQrs.length]);
+  }, [readyBatches, selectedBatchId, stagedUnitQrs.length, outboundMut.isSubmitting]);
 
   const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
   const spkMotifMap = useMemo(() => new Map(spkMotifs.map((sm) => [sm.id, sm])), [spkMotifs]);
@@ -144,45 +147,44 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
     e.preventDefault();
     if (!selectedBatch) return;
     if (batchQty <= 0 || batchQty > selectedBatch.inStockPcs) {
-      onNotify(
-        false,
-        `Jumlah keluar harus antara 1 sampai ${selectedBatch.inStockPcs} Pcs.`
-      );
+      onNotify(false, `Jumlah keluar harus antara 1 sampai ${selectedBatch.inStockPcs} Pcs.`);
       return;
     }
+    outboundMut.clearSubmitError();
     setClearanceMode(false);
     setConfirmOpen(true);
   };
 
   const handleFullRemainingClearance = () => {
     if (!selectedBatch || inStockUnitsForSelected.length === 0) return;
+    outboundMut.clearSubmitError();
     setStagedUnitQrs(inStockUnitsForSelected.map((u) => u.unitQr));
     setClearanceMode(true);
     setConfirmOpen(true);
   };
 
   const handleExecuteOutbound = () => {
-    setConfirmOpen(false);
     if (!selectedBatch) return;
-
     const isPerPcs = selectedBatch.trackingMode === 'per_pcs';
     const qtyToShip = isPerPcs ? stagedUnitQrs.length : batchQty;
-
-    const res = recordFgOutbound({
+    const payload = {
       batchId: selectedBatch.id,
       qtyPcs: qtyToShip,
       destination: fullDestination,
       scannedUnitQrs: isPerPcs ? stagedUnitQrs : undefined,
-    });
-    onNotify(res.ok, res.message);
-    if (res.ok) {
-      afterServerConfirm(() => {
+    };
+    outboundMut.runConfirmedMutation({
+      mutate: () => recordFgOutbound(payload),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
         setStagedUnitQrs([]);
         setBatchQty(1);
         setChannelNote('');
         setClearanceMode(false);
-      });
-    }
+        onNotify(true, res.message);
+      },
+      onRejected: (msg) => onNotify(false, msg),
+    });
   };
 
   return (
@@ -206,6 +208,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
           onChangeSelectedUnitQrs={setStagedUnitQrs}
           onSubmitSelectedUnits={(qrs) => {
             if (qrs.length === 0) return;
+            outboundMut.clearSubmitError();
             setStagedUnitQrs(qrs);
             setClearanceMode(false);
             setConfirmOpen(true);
@@ -247,6 +250,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
         initialStagedCodes={stagedUnitQrs}
         onCommitBatch={(qrs) => {
           setScannerOpen(false);
+          outboundMut.clearSubmitError();
           setStagedUnitQrs(qrs);
           setClearanceMode(false);
           setConfirmOpen(true);
@@ -269,8 +273,10 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
           { label: 'Jumlah Dikirim', value: `${selectedBatch?.trackingMode === 'per_pcs' ? stagedUnitQrs.length : batchQty} Pcs` },
           { label: 'Tujuan', value: fullDestination },
         ]}
+        isSubmitting={outboundMut.isSubmitting}
+        errorMessage={outboundMut.submitError}
         onConfirm={handleExecuteOutbound}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => { if (!outboundMut.isSubmitting) { outboundMut.clearSubmitError(); setConfirmOpen(false); } }}
       />
     </div>
   );

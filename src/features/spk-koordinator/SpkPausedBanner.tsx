@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Play } from 'lucide-react';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import type { ActionResult, ProductionSpk } from '../../types';
 import type { ResumePausedSpkPayload } from '../../store/storeTypes';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
@@ -19,16 +20,22 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
   onFeedback,
 }) => {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const resumeMut = useConfirmedMutation();
 
-  if (spk.status !== 'ditunda_kain_cacat') return null;
+  if (spk.status !== 'ditunda_kain_cacat' && !confirmOpen && !resumeMut.isSubmitting) return null;
 
   const pausedDaysLabel = formatSpkPausedDaysBadge(spk.pausedAt);
 
   const handleConfirmResume = () => {
-    setConfirmOpen(false);
     if (!onResumePausedSpk) return;
-    const res = onResumePausedSpk({ spkId: spk.id });
-    onFeedback?.({ ok: res.ok, text: res.message });
+    resumeMut.runConfirmedMutation({
+      mutate: () => onResumePausedSpk({ spkId: spk.id }),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        onFeedback?.({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => onFeedback?.({ ok: false, text: msg }),
+    });
   };
 
   return (
@@ -52,11 +59,13 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
       {canWriteSpk && onResumePausedSpk && (
         <button
           type="button"
+          disabled={resumeMut.isSubmitting}
           onClick={(e) => {
             e.stopPropagation();
+            resumeMut.clearSubmitError();
             setConfirmOpen(true);
           }}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
           Lanjutkan SPK
@@ -73,8 +82,14 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
           ...(pausedDaysLabel ? [{ label: 'Durasi Tunda', value: pausedDaysLabel }] : []),
           ...(spk.pauseReason ? [{ label: 'Alasan Tunda', value: spk.pauseReason }] : []),
         ]}
+        isSubmitting={resumeMut.isSubmitting}
+        errorMessage={resumeMut.submitError}
         onConfirm={handleConfirmResume}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (resumeMut.isSubmitting) return;
+          resumeMut.clearSubmitError();
+          setConfirmOpen(false);
+        }}
       />
     </div>
   );

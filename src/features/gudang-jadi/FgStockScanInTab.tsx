@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Flame } from 'lucide-react';
 import { ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
@@ -70,6 +71,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const lastGradeSeqRef = useRef(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const scanInMut = useConfirmedMutation(afterServerConfirm);
 
   useEffect(() => {
     if (!externalGradeReq || externalGradeReq.seq === lastGradeSeqRef.current) return;
@@ -203,13 +205,13 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
   const handleCommitScanIn = (qrCodes: string[]) => {
     if (!scanTargetBatch) return;
-    const res = scanInFgBatchOrUnits({
-      batchId: scanTargetBatch.id,
-      scannedQrs: qrCodes,
-      rackLocation: rackInput.trim() || scanTargetBatch.rackLocation,
+    const target = scanTargetBatch;
+    const rackLocation = rackInput.trim() || target.rackLocation;
+    scanInMut.runConfirmedMutation({
+      mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation }),
+      onConfirmed: (res) => { setScanTargetBatch(null); onNotify(true, res.message); },
+      onRejected: (msg) => onNotify(false, msg),
     });
-    onNotify(res.ok, res.message);
-    if (res.ok) afterServerConfirm(() => setScanTargetBatch(null));
   };
 
   const handleOpenScanIn = useCallback((batch: FinishedGoodsBatch) => {
@@ -365,8 +367,9 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           successTone="scan_in"
           validateCode={validateScanInCode}
           selectableItems={selectableScanInItems}
+          isSubmitting={scanInMut.isSubmitting}
           onCommitBatch={handleCommitScanIn}
-          onClose={() => setScanTargetBatch(null)}
+          onClose={() => { if (!scanInMut.isSubmitting) setScanTargetBatch(null); }}
         />
       ) : null}
     </div>

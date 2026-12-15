@@ -59,8 +59,8 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
   const wrapperCls = [frameCls, className].filter(Boolean).join(' ');
 
   const inputCls = compact
-    ? 'min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pl-9 pr-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none [&::-webkit-search-cancel-button]:hidden'
-    : 'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pl-9 pr-8 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none [&::-webkit-search-cancel-button]:hidden';
+    ? 'min-h-9 w-full rounded-lg border border-alora-border-strong bg-white py-1.5 pl-9 pr-11 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none [&::-webkit-search-cancel-button]:hidden'
+    : 'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pl-9 pr-11 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none [&::-webkit-search-cancel-button]:hidden';
 
   const searchField = (
     <div className="relative min-w-0 flex-1">
@@ -89,14 +89,14 @@ export const ListSearchBar: React.FC<ListSearchBarProps> = ({
         text={placeholder}
         state={marquee}
         leftInsetClass="left-9"
-        rightInsetClass="right-8"
+        rightInsetClass="right-11"
       />
       {value.length > 0 ? (
         <button
           type="button"
           aria-label="Bersihkan pencarian"
           onClick={() => onChange('')}
-          className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A] focus-visible:outline-2 focus-visible:outline-alora-navy"
+          className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A] focus-visible:outline-2 focus-visible:outline-alora-navy"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

@@ -1198,12 +1198,12 @@ input.alora-marquee-input-active::placeholder {
   }
 
   .alora-topnav-action {
-    height: 2.375rem;
-    width: 2.375rem;
+    height: 2.5rem;
+    width: 2.5rem;
   }
 
   .alora-topnav-tab {
-    min-height: 2.375rem;
+    min-height: 2.5rem;
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;
   }

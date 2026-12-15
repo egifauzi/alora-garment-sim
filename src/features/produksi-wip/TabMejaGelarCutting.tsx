@@ -262,21 +262,21 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           <button
             type="button"
             onClick={() => jumpToSection(matrixRef)}
-            className="min-h-9 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+            className="min-h-10 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
           >
             Matriks Cutting
           </button>
           <button
             type="button"
             onClick={() => jumpToSection(rollsRef)}
-            className="min-h-9 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+            className="min-h-10 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
           >
             Roll SPK ({spkRolls.length})
           </button>
           <button
             type="button"
             onClick={() => jumpToSection(permakWasteRef)}
-            className="min-h-9 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+            className="min-h-10 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
           >
             Permak &amp; Majun
           </button>
@@ -293,6 +293,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           remnantPermakStocks={remnantPermakStocks}
           onSaveCuttingBreakdown={onSaveCuttingBreakdown}
           onFeedback={onFeedback}
+          afterServerConfirm={afterServerConfirm}
         />
       </div>
 
@@ -330,6 +331,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           remnantPermakStocks={remnantPermakStocks}
           onLogPermakManual={onLogPermakManual}
           onFeedback={onFeedback}
+          afterServerConfirm={afterServerConfirm}
         />
         <WasteMajunCard
           canWrite={canWrite}
@@ -342,6 +344,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           onLogWasteMajun={onLogWasteMajun}
           onMarkWasteSold={onMarkWasteSold}
           onFeedback={onFeedback}
+          afterServerConfirm={afterServerConfirm}
         />
       </div>
 

@@ -10,6 +10,7 @@ import {
   usePlaceholderOverflow,
 } from '../../components/shared';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type {
   FgTrackingMode,
   FinishedGoodsBatch,
@@ -97,20 +98,20 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
             title={searchMarquee.isOverflowing && search.length === 0 ? FG_SEARCH_PLACEHOLDER : undefined}
             aria-label="Cari batch QR, SPK, atau model"
             autoComplete="off"
-            className={`min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-8 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none lg:w-60 [&::-webkit-search-cancel-button]:hidden ${searchMarquee.inputMarqueeClass}`.trim()}
+            className={`min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white py-2 pr-11 pl-9 text-xs text-[#14171A] placeholder:text-alora-passive focus:border-alora-navy focus:outline-none lg:w-60 [&::-webkit-search-cancel-button]:hidden ${searchMarquee.inputMarqueeClass}`.trim()}
           />
           <OverflowMarqueePlaceholder
             text={FG_SEARCH_PLACEHOLDER}
             state={searchMarquee}
             leftInsetClass="left-9"
-            rightInsetClass="right-8"
+            rightInsetClass="right-11"
           />
           {search.length > 0 ? (
             <button
               type="button"
               aria-label="Bersihkan pencarian"
               onClick={() => onChangeSearch('')}
-              className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A]"
+              className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-alora-passive transition-colors hover:bg-alora-stone hover:text-[#14171A]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -221,8 +222,14 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
     focusFirstField: false,
   });
 
+  useModalDialogA11y({
+    open: Boolean(batch) && !isStaticDesktop,
+    containerRef: drawerCardRef,
+    onClose,
+  });
+
   useEffect(() => {
-    if (!batch || typeof window === 'undefined') return;
+    if (!batch || !isStaticDesktop || typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -231,7 +238,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [batch, onClose]);
+  }, [batch, isStaticDesktop, onClose]);
 
   const filteredUnits = useMemo(
     () => filterFgDrawerUnits(units, query),
@@ -256,9 +263,10 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
     >
       <div
         ref={drawerCardRef}
-        className="alora-modal-enter scroll-mt-28 w-full overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5 sm:shadow-2xs"
+        tabIndex={-1}
+        className="alora-modal-enter scroll-mt-28 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white p-4 shadow-xl focus:outline-none sm:max-h-none sm:rounded-2xl sm:p-5 sm:shadow-2xs"
       >
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-alora-border pb-2.5">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2 border-b border-alora-border pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <EntityThumbnail
               src={modelPhotoUrl}
@@ -292,7 +300,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-alora-border bg-white">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-alora-border bg-white">
           <ListSearchBar
             compact
             value={query}
@@ -307,7 +315,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
             unitLabel="unit"
           />
 
-          <div className="max-h-[60vh] overflow-y-auto p-3.5">
+          <div className="min-h-0 max-h-[60vh] flex-1 overflow-y-auto p-3.5">
             {visibleUnits.length === 0 ? (
               <div className="py-5 text-center text-xs text-alora-muted">
                 Tidak ada polybag satuan yang cocok dengan pencarian.

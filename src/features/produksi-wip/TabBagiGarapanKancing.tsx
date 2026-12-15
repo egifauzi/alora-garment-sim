@@ -1,22 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleDot, Shirt, Users } from 'lucide-react';
 import type {
-  ActionResult,
-  ButtoningAssignment,
-  ButtoningMode,
-  FabricMotif,
-  MasterModel,
-  ProductionSpk,
-  QcInProcessLog,
-  QcInspection,
-  RecordQcInProcessParams,
-  SewingAssignment,
-  SpkMotifItem,
-  Worker,
+  ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, MasterModel, ProductionSpk,
+  QcInProcessLog, QcInspection, RecordQcInProcessParams, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
@@ -67,8 +57,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   onOpenWorkerModal, onAssignSewing, onTransferSewing, onAssignButtoning, onRecordQcInProcessLog, onFeedback,
   afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const activeTailors = useMemo(
     () => workers.filter((w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')),
     [workers]
@@ -141,19 +131,24 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
     : activeTailors[0]?.id ?? '';
 
   const handleConfirmSewing = () => {
-    setConfirmSewOpen(false);
     if (!currentSpkMotif) return;
-    const res = onAssignSewing({
-      spkMotifId: currentSpkMotif.id,
-      workerId: effectiveSewWorkerId,
-      assignedPcs: sewQtyPcs,
-      notes: sewNotes.trim() || undefined,
+    runConfirmedMutation({
+      mutate: () =>
+        onAssignSewing({
+          spkMotifId: currentSpkMotif.id,
+          workerId: effectiveSewWorkerId,
+          assignedPcs: sewQtyPcs,
+          notes: sewNotes.trim() || undefined,
+        }),
+      onConfirmed: (res) => {
+        setConfirmSewOpen(false);
+        setSewNotes('');
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      if (confirmServer) confirmServer(() => setSewNotes(''), (msg) => onFeedback({ ok: false, text: msg }));
-      else setSewNotes('');
-    }
   };
 
   return (
@@ -217,11 +212,12 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!canWrite || !currentSpkMotif) return;
+                  if (!canWrite || !currentSpkMotif || isSubmitting) return;
                   if (sewQtyPcs <= 0 || sewQtyPcs > remainingSewingQuota) {
                     onFeedback({ ok: false, text: `Melebihi Sisa Kuota Bagi (${remainingSewingQuota} Pcs).` });
                     return;
                   }
+                  clearSubmitError();
                   setConfirmSewOpen(true);
                 }}
                 className="space-y-3.5 p-4 sm:p-5"
@@ -292,7 +288,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                         <button
                           type="button"
                           onClick={() => setSewQtyPcs(remainingSewingQuota)}
-                          className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
+                          className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
                         >
                           Maks ({remainingSewingQuota})
                         </button>
@@ -320,7 +316,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 {canWrite && (
                   <button
                     type="submit"
-                    disabled={remainingSewingQuota <= 0 || sewQtyPcs <= 0 || sewQtyPcs > remainingSewingQuota || !effectiveSewWorkerId}
+                    disabled={remainingSewingQuota <= 0 || sewQtyPcs <= 0 || sewQtyPcs > remainingSewingQuota || !effectiveSewWorkerId || isSubmitting}
                     className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Bagikan Garapan Jahit
@@ -331,16 +327,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           </div>
 
           <ButtoningProcessPanel
-            canWrite={canWrite}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            workers={workers}
-            sewingAssignments={sewingAssignments}
-            buttoningAssignments={buttoningAssignments}
-            onAssignButtoning={onAssignButtoning}
-            onFeedback={onFeedback}
+            canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+            workers={workers} sewingAssignments={sewingAssignments} buttoningAssignments={buttoningAssignments}
+            onAssignButtoning={onAssignButtoning} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm}
           />
         </div>
       )}
@@ -353,28 +342,15 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       <QcInProcessSamplingCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers} sewingAssignments={sewingAssignments} qcInProcessLogs={qcInProcessLogs} onRecordQcInProcessLog={onRecordQcInProcessLog} onFeedback={onFeedback} />
 
       <ButtoningTrackingTable
-        canWrite={canWrite}
-        spks={spks}
-        spkMotifs={spkMotifs}
-        models={models}
-        fabricMotifs={fabricMotifs}
-        workers={workers}
-        buttoningAssignments={buttoningAssignments}
-        qcInspections={qcInspections}
+        canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+        workers={workers} buttoningAssignments={buttoningAssignments} qcInspections={qcInspections}
       />
 
       {canWrite && (
         <OperGarapanModal
-          sourceAssignment={transferSource}
-          workers={workers}
-          spks={spks}
-          spkMotifs={spkMotifs}
-          fabricMotifs={fabricMotifs}
-          qcInspections={qcInspections}
-          onTransferSewing={onTransferSewing}
-          onFeedback={onFeedback}
-          afterServerConfirm={confirmServer}
-          onClose={() => setTransferSource(null)}
+          sourceAssignment={transferSource} workers={workers} spks={spks} spkMotifs={spkMotifs}
+          fabricMotifs={fabricMotifs} qcInspections={qcInspections} onTransferSewing={onTransferSewing}
+          onFeedback={onFeedback} afterServerConfirm={afterServerConfirm} onClose={() => setTransferSource(null)}
         />
       )}
 
@@ -388,8 +364,10 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             { label: 'Jumlah', value: `${sewQtyPcs} Pcs` },
             { label: 'Sisa Kuota', value: `${Math.max(0, remainingSewingQuota - sewQtyPcs)} Pcs` },
           ]}
+          isSubmitting={isSubmitting}
+          errorMessage={submitError}
           onConfirm={handleConfirmSewing}
-          onCancel={() => setConfirmSewOpen(false)}
+          onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmSewOpen(false); }}
         />
       )}
     </div>

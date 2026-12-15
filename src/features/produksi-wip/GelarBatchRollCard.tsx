@@ -183,7 +183,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
           type="button"
           onClick={onRemove}
           aria-label={`Hapus ${roll.qrCode} dari daftar gelar`}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-alora-border text-alora-muted hover:border-alora-danger-border hover:bg-alora-danger-soft hover:text-alora-danger"
+          className="inline-flex h-10 w-10 min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border border-alora-border text-alora-muted hover:border-alora-danger-border hover:bg-alora-danger-soft hover:text-alora-danger"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -210,7 +210,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
               <button
                 type="button"
                 onClick={() => onChange({ ...entry, yardReturned: roll.yardInitial })}
-                className="rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-[#14171A] hover:bg-alora-linen"
+                className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-[#14171A] hover:bg-alora-linen"
               >
                 1 Roll Utuh ({roll.yardInitial} yd)
               </button>
@@ -242,7 +242,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
                   key={chip}
                   type="button"
                   onClick={() => onChange({ ...entry, reason: chip })}
-                  className={`min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  className={`min-h-10 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                     entry.reason.toLowerCase() === chip
                       ? 'border-alora-danger bg-alora-danger text-white'
                       : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-linen'

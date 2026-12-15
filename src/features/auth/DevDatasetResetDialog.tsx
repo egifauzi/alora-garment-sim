@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, KeyRound, ShieldAlert } from 'lucide-react';
 import { ConfirmDialog, MarqueeTextInput } from '../../components/shared';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { CloudResetActionResult, DemoLedgerPresetTarget } from '../../services/demoLedgerTypes';
 
 export type DevResetAction = 'clear' | 'seed_ringkas' | 'seed_kaya' | null;
@@ -56,17 +57,16 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
   const [resetKey, setResetKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => { setResetKey(''); setErrorMsg(null); setSubmitting(false); }, [action]);
 
-  useEffect(() => {
-    if (!action || !isCloudLedgerActive) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) { e.preventDefault(); onCancel(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [action, isCloudLedgerActive, submitting, onCancel]);
+  useModalDialogA11y({
+    open: Boolean(action) && isCloudLedgerActive,
+    containerRef: dialogRef,
+    onClose: onCancel,
+    locked: submitting,
+  });
 
   const copy = getActionCopy(action, isCloudLedgerActive);
 
@@ -112,8 +112,10 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
       aria-describedby={descId}
     >
       <form
+        ref={dialogRef}
+        tabIndex={-1}
         onSubmit={(e) => void handleSubmit(e)}
-        className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6"
+        className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-5 shadow-xl focus:outline-none sm:rounded-2xl sm:p-6"
       >
         <div className="flex items-start gap-3.5">
           <div

@@ -12,7 +12,7 @@ import type {
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 
 const SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
 
@@ -34,6 +34,7 @@ export interface CuttingMatrixCardProps {
     permakMetersAdded?: number;
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
@@ -45,8 +46,10 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   remnantPermakStocks,
   onSaveCuttingBreakdown,
   onFeedback,
+  afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const [drafts, setDrafts] = useState<Record<string, MotifMatrixDraft>>({});
   const [pendingConfirmMotif, setPendingConfirmMotif] = useState<SpkMotifItem | null>(null);
 
@@ -76,21 +79,29 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   const handleConfirmSaveCutting = () => {
     if (!pendingConfirmMotif) return;
-    const draft = drafts[pendingConfirmMotif.id];
-    setPendingConfirmMotif(null);
-    if (!draft) return;
-    const res = onSaveCuttingBreakdown({
-      spkMotifId: pendingConfirmMotif.id,
-      sizeCutBreakdown: draft.sizes,
-      permakMetersAdded: draft.permakMetersAdded > 0 ? draft.permakMetersAdded : undefined,
-    });
     const targetMotifId = pendingConfirmMotif.id;
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const finalize = () => setDrafts((prev) => ({ ...prev, [targetMotifId]: { ...draft, permakMetersAdded: 0 } }));
-      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback({ ok: false, text: msg }));
-      else finalize();
+    const draft = drafts[targetMotifId];
+    if (!draft) {
+      clearSubmitError();
+      setPendingConfirmMotif(null);
+      return;
     }
+    runConfirmedMutation({
+      mutate: () =>
+        onSaveCuttingBreakdown({
+          spkMotifId: targetMotifId,
+          sizeCutBreakdown: draft.sizes,
+          permakMetersAdded: draft.permakMetersAdded > 0 ? draft.permakMetersAdded : undefined,
+        }),
+      onConfirmed: (res) => {
+        setDrafts((prev) => ({ ...prev, [targetMotifId]: { ...draft, permakMetersAdded: 0 } }));
+        setPendingConfirmMotif(null);
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
+    });
   };
 
   const cuttingWarnings = useMemo(() => {
@@ -222,8 +233,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         </div>
                         <button
                           type="button"
-                          onClick={() => setPendingConfirmMotif(sm)}
-                          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white sm:w-auto"
+                          disabled={isSubmitting}
+                          onClick={() => {
+                            clearSubmitError();
+                            setPendingConfirmMotif(sm);
+                          }}
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto"
                         >
                           <Save className="h-3.5 w-3.5" /> Simpan
                         </button>
@@ -331,8 +346,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         <td className="px-4 py-2.5 text-right">
                           <button
                             type="button"
-                            onClick={() => setPendingConfirmMotif(sm)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                            disabled={isSubmitting}
+                            onClick={() => {
+                              clearSubmitError();
+                              setPendingConfirmMotif(sm);
+                            }}
+                            className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
                           >
                             <Save className="h-3.5 w-3.5" /> Simpan
                           </button>
@@ -365,8 +384,14 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
               : []
           }
           warnings={cuttingWarnings}
+          isSubmitting={isSubmitting}
+          errorMessage={submitError}
           onConfirm={handleConfirmSaveCutting}
-          onCancel={() => setPendingConfirmMotif(null)}
+          onCancel={() => {
+            if (isSubmitting) return;
+            clearSubmitError();
+            setPendingConfirmMotif(null);
+          }}
         />
       )}
     </div>

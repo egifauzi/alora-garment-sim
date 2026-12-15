@@ -11,6 +11,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import {
   buildSpkMotifSwatchStack,
   ConfirmDialog,
@@ -41,6 +42,7 @@ export interface CustomerReturnQcCardProps {
     finalGrade: GarmentGrade;
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
@@ -54,7 +56,10 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
   initialQuery = '',
   onResolveCustomerReturnQc,
   onFeedback,
+  afterServerConfirm,
 }) => {
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const [pendingDecision, setPendingDecision] = useState<{
     ret: CustomerReturn;
     finalGrade: GarmentGrade;
@@ -107,9 +112,16 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
   const handleConfirm = () => {
     if (!pendingDecision) return;
     const { ret, finalGrade } = pendingDecision;
-    setPendingDecision(null);
-    const res = onResolveCustomerReturnQc({ returnId: ret.id, finalGrade });
-    onFeedback({ ok: res.ok, text: res.message });
+    runConfirmedMutation({
+      mutate: () => onResolveCustomerReturnQc({ returnId: ret.id, finalGrade }),
+      onConfirmed: (res) => {
+        setPendingDecision(null);
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
+    });
   };
 
   return (
@@ -213,15 +225,17 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setPendingDecision({ ret: cr, finalGrade: 'A' })}
-                            className="min-h-11 sm:min-h-10 rounded-xl bg-alora-success px-3 py-1.5 text-xs font-semibold text-white"
+                            disabled={isSubmitting}
+                            onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
+                            className="min-h-11 sm:min-h-10 rounded-xl bg-alora-success px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-55"
                           >
                             Grade A
                           </button>
                           <button
                             type="button"
-                            onClick={() => setPendingDecision({ ret: cr, finalGrade: 'B' })}
-                            className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger"
+                            disabled={isSubmitting}
+                            onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'B' }); }}
+                            className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger disabled:cursor-not-allowed disabled:opacity-55"
                           >
                             Grade B
                           </button>
@@ -312,15 +326,17 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => setPendingDecision({ ret: cr, finalGrade: 'A' })}
-                                  className="rounded-lg bg-alora-success px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-success-hover"
+                                  disabled={isSubmitting}
+                                  onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
+                                  className="min-h-10 rounded-lg bg-alora-success px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-success-hover disabled:cursor-not-allowed disabled:opacity-55"
                                 >
                                   Layak Grade A
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setPendingDecision({ ret: cr, finalGrade: 'B' })}
-                                  className="rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft"
+                                  disabled={isSubmitting}
+                                  onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'B' }); }}
+                                  className="min-h-10 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:cursor-not-allowed disabled:opacity-55"
                                 >
                                   Turun Grade B
                                 </button>
@@ -360,8 +376,14 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
               ]
             : []
         }
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirm}
-        onCancel={() => setPendingDecision(null)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setPendingDecision(null);
+        }}
       />
     </div>
   );

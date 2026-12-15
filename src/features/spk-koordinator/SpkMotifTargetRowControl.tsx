@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { SpkMotifEditLockResult } from '../../domain/spkMotifEditGuards';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import type { UpdateSpkMotifTargetRollsPayload } from '../../store/storeTypes';
 import type { ActionResult, SpkMotifItem } from '../../types';
@@ -49,17 +50,20 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
   const editFormRef = useRef<HTMLDivElement | null>(null);
   const [draftTarget, setDraftTarget] = useState(motif.targetRolls);
   const [targetError, setTargetError] = useState<string | null>(null);
+  const targetMut = useConfirmedMutation();
 
   useFormRevealAndFocus({ targetRef: editFormRef, revealSeq: editSeq });
 
   const handleStartEdit = () => {
     setDraftTarget(motif.targetRolls);
     setTargetError(null);
+    targetMut.clearSubmitError();
     setEditing(true);
     setEditSeq((s) => s + 1);
   };
 
   const handleSave = () => {
+    if (targetMut.isSubmitting) return;
     const cleanTarget = Math.floor(draftTarget);
     const err = validateSpkMotifTargetInput(cleanTarget, lock.currentlyIssuedRolls);
     if (err) {
@@ -68,19 +72,26 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
       return;
     }
     if (!onUpdateSpkMotifTargetRolls) return;
-    const res = onUpdateSpkMotifTargetRolls({
-      spkId,
-      spkMotifId: motif.spkMotif.id,
-      targetRolls: cleanTarget,
+    targetMut.runConfirmedMutation({
+      mutate: () =>
+        onUpdateSpkMotifTargetRolls({
+          spkId,
+          spkMotifId: motif.spkMotif.id,
+          targetRolls: cleanTarget,
+        }),
+      onConfirmed: (res) => {
+        setEditing(false);
+        setTargetError(null);
+        onFeedback?.({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        setTargetError(msg);
+        onFeedback?.({ ok: false, text: msg });
+      },
     });
-    onFeedback?.({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      setEditing(false);
-      setTargetError(null);
-    } else {
-      setTargetError(res.message);
-    }
   };
+
+  const activeError = targetError ?? targetMut.submitError;
 
   return (
     <div className="rounded-xl border border-alora-border bg-white px-3 py-2.5">
@@ -117,7 +128,7 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
           {lock.canRemove ? (
             <button
               type="button"
-              disabled={!canRemoveAction}
+              disabled={!canRemoveAction || targetMut.isSubmitting}
               onClick={() => onRequestRemove(motif)}
               className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:opacity-45"
             >
@@ -151,36 +162,42 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
               showStepper
               min={1}
               max={99}
+              disabled={targetMut.isSubmitting}
               ariaLabel={`Target Roll ${motif.motifCode}`}
               value={draftTarget}
               onChange={(nextVal) => {
                 setDraftTarget(nextVal);
                 setTargetError(null);
+                targetMut.clearSubmitError();
               }}
               className="w-40"
               inputClassName="rounded-xl bg-white font-bold text-[#14171A]"
             />
             <button
               type="button"
+              disabled={targetMut.isSubmitting}
               onClick={handleSave}
-              className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
-              Simpan
+              {targetMut.isSubmitting ? 'Menyimpan...' : 'Simpan'}
             </button>
             <button
               type="button"
+              disabled={targetMut.isSubmitting}
               onClick={() => {
+                if (targetMut.isSubmitting) return;
                 setEditing(false);
                 setTargetError(null);
+                targetMut.clearSubmitError();
               }}
-              className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+              className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
             >
               Batal
             </button>
           </div>
-          {targetError && (
+          {activeError && (
             <p role="alert" className="text-xs font-semibold text-alora-danger">
-              {targetError}
+              {activeError}
             </p>
           )}
         </div>

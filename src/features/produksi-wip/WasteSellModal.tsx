@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { ActionResult, WasteLog } from '../../types';
 import { formatQty, toWibDateKey } from '../../utils/formatters';
 import { ConfirmDialog, MarqueeTextInput, NumericInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 
 export interface WasteSellModalProps {
   sellingWaste: WasteLog | null;
@@ -25,12 +26,27 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
   onFeedback,
   afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [soldDate, setSoldDate] = useState<string>(() => toWibDateKey(new Date()));
   const [soldAmountRp, setSoldAmountRp] = useState<number>(0);
   const [soldBuyerNotes, setSoldBuyerNotes] = useState<string>('');
   const [confirmSoldOpen, setConfirmSoldOpen] = useState(false);
+
+  const handleCloseSafe = () => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    setConfirmSoldOpen(false);
+    onClose();
+  };
+
+  useModalDialogA11y({
+    open: Boolean(sellingWaste),
+    containerRef: dialogRef,
+    onClose: handleCloseSafe,
+    locked: isSubmitting,
+  });
 
   useEffect(() => {
     if (sellingWaste) {
@@ -38,23 +54,29 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
       setSoldAmountRp(0);
       setSoldBuyerNotes(sellingWaste.buyerNotes ?? '');
       setConfirmSoldOpen(false);
+      clearSubmitError();
     }
-  }, [sellingWaste]);
+  }, [sellingWaste?.id, clearSubmitError]);
 
   const handleConfirmSellWaste = () => {
-    setConfirmSoldOpen(false);
     if (!sellingWaste) return;
-    const res = onMarkWasteSold({
-      wasteId: sellingWaste.id,
-      soldDate,
-      soldAmountRp: Math.max(0, Math.round(soldAmountRp)),
-      buyerNotes: soldBuyerNotes.trim() || undefined,
+    runConfirmedMutation({
+      mutate: () =>
+        onMarkWasteSold({
+          wasteId: sellingWaste.id,
+          soldDate,
+          soldAmountRp: Math.max(0, Math.round(soldAmountRp)),
+          buyerNotes: soldBuyerNotes.trim() || undefined,
+        }),
+      onConfirmed: (res) => {
+        setConfirmSoldOpen(false);
+        onClose();
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      if (confirmServer) confirmServer(onClose, (msg) => onFeedback({ ok: false, text: msg }));
-      else onClose();
-    }
   };
 
   return (
@@ -66,16 +88,21 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
           aria-modal="true"
           aria-label="Catat Penjualan Waste / Majun"
         >
-          <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+          <div
+            ref={dialogRef}
+            tabIndex={-1}
+            className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+          >
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
               <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">
                 Catat Penjualan Waste / Majun
               </h3>
               <button
                 type="button"
-                onClick={onClose}
+                disabled={isSubmitting}
+                onClick={handleCloseSafe}
                 aria-label="Tutup form penjualan waste"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -83,6 +110,8 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (isSubmitting) return;
+                clearSubmitError();
                 setConfirmSoldOpen(true);
               }}
               className="space-y-3.5 p-4 sm:p-5"
@@ -140,14 +169,16 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]"
+                  disabled={isSubmitting}
+                  onClick={handleCloseSafe}
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                  disabled={isSubmitting}
+                  className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Simpan Terjual
                 </button>
@@ -170,8 +201,14 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
               ]
             : []
         }
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmSellWaste}
-        onCancel={() => setConfirmSoldOpen(false)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmSoldOpen(false);
+        }}
       />
     </>
   );

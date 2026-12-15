@@ -4,8 +4,8 @@ import {
   ConfirmDialog, EmptyState, EntityThumbnail, getInventoryCategoryIconUri,
   ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, useFilterScopedLimit,
 } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, InventoryCategory, InventoryItem, UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
@@ -29,7 +29,7 @@ export interface PendingAccessoryPricePanelProps {
 export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProps> = ({
   inventoryItems, currentUser, revealSeq = 0, onSetInventoryItemPrice, onFeedback,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
   const sectionRef = useRef<HTMLElement | null>(null);
   useFormRevealAndFocus({
     targetRef: sectionRef,
@@ -63,27 +63,33 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
       onFeedback({ ok: false, message: 'Masukkan harga satuan barang lebih dari Rp 0.' });
       return;
     }
+    clearSubmitError();
     setPendingConfirm({ item, unitPriceRp: Math.round(parsed), isUpdate });
   };
 
   const handleConfirmSave = () => {
     if (!pendingConfirm) return;
     const { item, unitPriceRp, isUpdate } = pendingConfirm;
-    const res = onSetInventoryItemPrice({
-      itemId: item.id, unitPriceRp,
-      reason: isUpdate ? 'Pembaruan harga satuan dari Laporan Valuasi' : 'Konfirmasi harga satuan barang baru',
+    runConfirmedMutation({
+      mutate: () =>
+        onSetInventoryItemPrice({
+          itemId: item.id,
+          unitPriceRp,
+          reason: isUpdate ? 'Pembaruan harga satuan dari Laporan Valuasi' : 'Konfirmasi harga satuan barang baru',
+        }),
+      onConfirmed: (res) => {
+        setPriceDrafts((prev) => {
+          const next = { ...prev };
+          delete next[item.id];
+          return next;
+        });
+        onFeedback(res);
+        setPendingConfirm(null);
+      },
+      onRejected: (message) => {
+        onFeedback({ ok: false, message });
+      },
     });
-    onFeedback(res);
-    setPendingConfirm(null);
-    if (res.ok) {
-      const clearDraft = () => setPriceDrafts((prev) => {
-        const next = { ...prev };
-        delete next[item.id];
-        return next;
-      });
-      if (store?.afterServerConfirm) store.afterServerConfirm(clearDraft);
-      else clearDraft();
-    }
   };
 
   const renderRow = (item: InventoryItem, idx: number, isUpdate: boolean) => {
@@ -218,8 +224,14 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
           { label: 'Barang', value: `${pendingConfirm.item.skuCode} • ${pendingConfirm.item.name}` },
           { label: 'Harga Baru', value: `${formatRp(pendingConfirm.unitPriceRp, currentUser)} / ${pendingConfirm.item.unit}` },
         ] : undefined}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmSave}
-        onCancel={() => setPendingConfirm(null)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setPendingConfirm(null);
+        }}
       />
     </>
   );

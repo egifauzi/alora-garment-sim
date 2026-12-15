@@ -1,19 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
-import {
-  getSpkAccessoryReturnAllowance,
-  isSpkEligibleForAccessoryMutation,
-} from '../../domain/inventoryReturnAllowance';
+import { getSpkAccessoryReturnAllowance, isSpkEligibleForAccessoryMutation } from '../../domain/inventoryReturnAllowance';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import { canViewFinancials, formatRp } from '../../utils/formatters';
-import type {
-  InventoryAllocationTarget,
-  InventoryCategory,
-  InventoryItem,
-  InventoryTxType,
-} from '../../types';
+import type { InventoryAllocationTarget, InventoryCategory, InventoryItem, InventoryTxType } from '../../types';
 import { AddInventoryItemFields } from './AddInventoryItemFields';
 import { InventorySetPriceFields, InventoryTxFormFields } from './InventoryTxFormFields';
 
@@ -72,19 +66,27 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const activeSpksRef = useRef(activeSpks);
+  activeSpksRef.current = activeSpks;
+  const eligibleReturnSpksRef = useRef(eligibleReturnSpks);
+  eligibleReturnSpksRef.current = eligibleReturnSpks;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
 
   useEffect(() => {
+    if (isSubmitting) return;
     const pool = modal?.kind === 'tx' && modal.txType === 'return_from_spk' ? eligibleReturnSpks : activeSpks;
     if (pool.length === 0) {
       if (spkId !== '') setSpkId('');
     } else if (!pool.some((s) => s.id === spkId)) {
       setSpkId(pool[0].id);
     }
-  }, [modal, activeSpks, eligibleReturnSpks, spkId]);
+  }, [modal, activeSpks, eligibleReturnSpks, spkId, isSubmitting]);
 
   useEffect(() => {
     if (!modal) return;
     setFormError(null);
+    clearSubmitError();
     setConfirmOpen(false);
     if (modal.kind === 'add_item') {
       setSkuCode(''); setItemName(''); setCategory('aksesoris'); setUnit('pcs');
@@ -103,12 +105,12 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       setAllocationTarget('spk');
       setSpkId(
         modal.txType === 'return_from_spk'
-          ? (eligibleReturnSpks[0]?.id ?? '')
-          : (activeSpks[0]?.id ?? '')
+          ? (eligibleReturnSpksRef.current[0]?.id ?? '')
+          : (activeSpksRef.current[0]?.id ?? '')
       );
       setNotes('');
     }
-  }, [modal, activeSpks, eligibleReturnSpks, showFinancials]);
+  }, [modal, showFinancials, clearSubmitError]);
 
   useEffect(() => {
     if (!modal || typeof window === 'undefined') return;
@@ -120,14 +122,17 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     return () => window.cancelAnimationFrame(raf);
   }, [modal]);
 
-  useEffect(() => {
-    if (!modal || confirmOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [modal, confirmOpen, onClose]);
+  const handleSafeClose = () => {
+    if (isSubmitting) return;
+    onClose();
+  };
+
+  useModalDialogA11y({
+    open: Boolean(modal && !(modal.kind === 'set_price' && !showFinancials)),
+    containerRef: dialogRef,
+    onClose: handleSafeClose,
+    locked: confirmOpen || isSubmitting,
+  });
 
   if (!modal || (modal.kind === 'set_price' && !showFinancials)) return null;
 
@@ -150,6 +155,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       const dup = inventoryItems.find((it) => it.id !== excludeId && it.skuCode.trim().toUpperCase() === cleanSku);
       if (dup) return reportError(`Kode SKU ${cleanSku} sudah digunakan oleh ${dup.name}.`);
       setFormError(null);
+      clearSubmitError();
       return setConfirmOpen(true);
     }
     if (modal.kind === 'set_price') {
@@ -158,6 +164,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         return reportError('Masukkan harga satuan barang lebih dari Rp 0.');
       }
       setFormError(null);
+      clearSubmitError();
       return setConfirmOpen(true);
     }
     const { txType, item } = modal;
@@ -187,50 +194,59 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       }
     }
     setFormError(null);
+    clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleExecute = () => {
-    setConfirmOpen(false);
-    const finish = (res: { ok: boolean; message: string }) => {
-      if (!res.ok) return reportError(res.message);
-      setFormError(null);
-      onNotify(true, res.message);
-      afterServerConfirm(onClose);
-    };
-    if (modal.kind === 'add_item') {
-      return finish(addInventoryItem({
-        skuCode, name: itemName, category, unit, minStock,
-        unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
-        photoUrl: photoUrl.trim() || undefined,
-      }));
-    }
-    if (modal.kind === 'edit_item') {
-      return finish(editInventoryItem({
-        itemId: modal.item.id, skuCode, name: itemName, category, unit, minStock,
-        unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
-        photoUrl: photoUrl.trim() ? photoUrl.trim() : null,
-      }));
-    }
-    if (modal.kind === 'set_price') {
-      return finish(setInventoryItemUnitPrice({
-        itemId: modal.item.id,
-        unitPriceRp: Math.round(Number(inUnitPriceInput)),
-        reason: notes.trim() || undefined,
-      }));
-    }
-    const { txType, item } = modal;
-    const parsedPrice =
-      showFinancials && txType === 'in' && inUnitPriceInput.trim() !== ''
+    const runMutate = (): { ok: boolean; message: string } => {
+      if (modal.kind === 'add_item') {
+        return addInventoryItem({
+          skuCode, name: itemName, category, unit, minStock,
+          unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
+          photoUrl: photoUrl.trim() || undefined,
+        });
+      }
+      if (modal.kind === 'edit_item') {
+        return editInventoryItem({
+          itemId: modal.item.id, skuCode, name: itemName, category, unit, minStock,
+          unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
+          photoUrl: photoUrl.trim() ? photoUrl.trim() : null,
+        });
+      }
+      if (modal.kind === 'set_price') {
+        return setInventoryItemUnitPrice({
+          itemId: modal.item.id,
+          unitPriceRp: Math.round(Number(inUnitPriceInput)),
+          reason: notes.trim() || undefined,
+        });
+      }
+      const { txType, item } = modal;
+      const parsedPrice = showFinancials && txType === 'in' && inUnitPriceInput.trim() !== ''
         ? Math.max(0, Number(inUnitPriceInput))
         : undefined;
-    const effTarget: InventoryAllocationTarget =
-      txType === 'return_from_spk' ? 'spk' : txType === 'out' ? allocationTarget : 'umum';
-    return finish(recordInventoryTransaction({
-      itemId: item.id, txType, allocationTarget: effTarget,
-      spkId: effTarget === 'spk' ? spkId : undefined,
-      qty, unitPriceRp: parsedPrice, notes: notes.trim() || undefined,
-    }));
+      const effTarget: InventoryAllocationTarget =
+        txType === 'return_from_spk' ? 'spk' : txType === 'out' ? allocationTarget : 'umum';
+      return recordInventoryTransaction({
+        itemId: item.id, txType, allocationTarget: effTarget,
+        spkId: effTarget === 'spk' ? spkId : undefined,
+        qty, unitPriceRp: parsedPrice, notes: notes.trim() || undefined,
+      });
+    };
+
+    runConfirmedMutation({
+      mutate: runMutate,
+      onConfirmed: (res) => {
+        setFormError(null);
+        setConfirmOpen(false);
+        onNotify(true, res.message);
+        onClose();
+      },
+      onRejected: (message) => {
+        setFormError(message);
+        onNotify(false, message);
+      },
+    });
   };
 
   const opnameDelta = modal.kind === 'tx' && modal.txType === 'opname' ? qty - modal.item.currentStock : 0;
@@ -280,18 +296,20 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       <div className="alora-scrim-frost fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4">
         <div
           ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="inv-modal-title"
-          className="alora-modal-enter max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl"
+          className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
         >
           <div className="flex items-center justify-between gap-2 border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
             <h3 id="inv-modal-title" className="font-display text-sm font-bold">{modalTitle}</h3>
             <button
               type="button"
-              onClick={onClose}
+              disabled={isSubmitting}
+              onClick={handleSafeClose}
               aria-label="Tutup dialog"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-alora-gold-muted hover:bg-white/10 hover:text-white"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-alora-gold-muted hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
             >
               <X className="h-4 w-4" />
             </button>
@@ -306,69 +324,48 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
 
             {isMasterForm ? (
               <AddInventoryItemFields
-                isEditMode={modal.kind === 'edit_item'}
-                showFinancials={showFinancials}
-                skuCode={skuCode}
-                onChangeSkuCode={(v) => { setFormError(null); setSkuCode(v); }}
-                itemName={itemName}
-                onChangeItemName={(v) => { setFormError(null); setItemName(v); }}
-                category={category}
-                onChangeCategory={(v) => { setFormError(null); setCategory(v); }}
-                unit={unit}
-                onChangeUnit={(v) => { setFormError(null); setUnit(v); }}
-                minStock={minStock}
-                onChangeMinStock={(v) => { setFormError(null); setMinStock(v); }}
-                unitPriceRp={newUnitPriceRp}
-                onChangeUnitPriceRp={(v) => { setFormError(null); setNewUnitPriceRp(v); }}
-                photoUrl={photoUrl}
-                onChangePhotoUrl={(v) => { setFormError(null); setPhotoUrl(v); }}
-                storageQuota={storageQuota}
-                storageQuotaExceeded={storageQuotaExceeded}
+                isEditMode={modal.kind === 'edit_item'} showFinancials={showFinancials}
+                skuCode={skuCode} onChangeSkuCode={(v) => { setFormError(null); setSkuCode(v); }}
+                itemName={itemName} onChangeItemName={(v) => { setFormError(null); setItemName(v); }}
+                category={category} onChangeCategory={(v) => { setFormError(null); setCategory(v); }}
+                unit={unit} onChangeUnit={(v) => { setFormError(null); setUnit(v); }}
+                minStock={minStock} onChangeMinStock={(v) => { setFormError(null); setMinStock(v); }}
+                unitPriceRp={newUnitPriceRp} onChangeUnitPriceRp={(v) => { setFormError(null); setNewUnitPriceRp(v); }}
+                photoUrl={photoUrl} onChangePhotoUrl={(v) => { setFormError(null); setPhotoUrl(v); }}
+                storageQuota={storageQuota} storageQuotaExceeded={storageQuotaExceeded}
               />
             ) : modal.kind === 'set_price' ? (
               <InventorySetPriceFields
-                item={modal.item}
-                currentUser={currentUser}
-                unitPriceInput={inUnitPriceInput}
-                onChangeUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
-                reason={notes}
-                onChangeReason={(v) => { setFormError(null); setNotes(v); }}
+                item={modal.item} currentUser={currentUser}
+                unitPriceInput={inUnitPriceInput} onChangeUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
+                reason={notes} onChangeReason={(v) => { setFormError(null); setNotes(v); }}
               />
             ) : (
               <InventoryTxFormFields
-                txType={modal.txType}
-                item={modal.item}
-                activeSpks={activeSpks}
-                inventoryTransactions={inventoryTransactions}
-                modelMap={modelMap}
-                spkMotifs={spkMotifs}
-                fabricMotifs={fabricMotifs}
-                qty={qty}
-                onChangeQty={(v) => { setFormError(null); setQty(v); }}
-                inUnitPriceInput={inUnitPriceInput}
-                onChangeInUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
-                allocationTarget={allocationTarget}
-                onChangeAllocationTarget={(v) => { setFormError(null); setAllocationTarget(v); }}
-                spkId={spkId}
-                onChangeSpkId={(v) => { setFormError(null); setSpkId(v); }}
-                notes={notes}
-                onChangeNotes={(v) => { setFormError(null); setNotes(v); }}
-                opnameDelta={opnameDelta}
-                showFinancials={showFinancials}
+                txType={modal.txType} item={modal.item} activeSpks={activeSpks}
+                inventoryTransactions={inventoryTransactions} modelMap={modelMap} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs}
+                qty={qty} onChangeQty={(v) => { setFormError(null); setQty(v); }}
+                inUnitPriceInput={inUnitPriceInput} onChangeInUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
+                allocationTarget={allocationTarget} onChangeAllocationTarget={(v) => { setFormError(null); setAllocationTarget(v); }}
+                spkId={spkId} onChangeSpkId={(v) => { setFormError(null); setSpkId(v); }}
+                notes={notes} onChangeNotes={(v) => { setFormError(null); setNotes(v); }}
+                opnameDelta={opnameDelta} showFinancials={showFinancials}
               />
             )}
 
             <div className="flex justify-end gap-2 border-t border-alora-border pt-3.5">
               <button
                 type="button"
-                onClick={onClose}
-                className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 font-semibold text-[#334155] hover:bg-alora-linen"
+                disabled={isSubmitting}
+                onClick={handleSafeClose}
+                className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 font-semibold text-white hover:bg-alora-navy-light"
+                disabled={isSubmitting}
+                className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
               >
                 Lanjut Konfirmasi
               </button>
@@ -383,8 +380,14 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         description={confirmDescription}
         variant={modal.kind === 'tx' && modal.txType === 'opname' && opnameDelta < 0 ? 'danger' : 'navy'}
         details={confirmDetails}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleExecute}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmOpen(false);
+        }}
       />
     </>
   );

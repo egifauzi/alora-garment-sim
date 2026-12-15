@@ -6,8 +6,8 @@ import {
   ListSearchBar,
   useFilterScopedLimit,
 } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type {
   ActionResult,
@@ -67,7 +67,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   onFeedback,
   initialSearch = '',
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addingNew, setAddingNew] = useState(false);
   const [editorRevealSeq, setEditorRevealSeq] = useState(0);
@@ -85,11 +85,11 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   });
 
   useEffect(() => {
-    if (editingId && !models.some((m) => m.id === editingId)) {
+    if (editingId && !models.some((m) => m.id === editingId) && !isSubmitting) {
       setEditingId(null);
       setConfirmSave(false);
     }
-  }, [models, editingId]);
+  }, [models, editingId, isSubmitting]);
 
   const filteredModels = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -142,17 +142,23 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
   };
 
   const commitUpsertModel = () => {
-    const res = onUpsertModel({
-      ...draft,
-      titikKancing: draft.closureType === 'button' ? Math.max(1, Math.floor(draft.titikKancing)) : 0,
-      effectiveFromDate: draft.effectiveFromDate?.trim() || undefined,
+    const currentDraft = draft;
+    runConfirmedMutation({
+      mutate: () =>
+        onUpsertModel({
+          ...currentDraft,
+          titikKancing: currentDraft.closureType === 'button' ? Math.max(1, Math.floor(currentDraft.titikKancing)) : 0,
+          effectiveFromDate: currentDraft.effectiveFromDate?.trim() || undefined,
+        }),
+      onConfirmed: (res) => {
+        onFeedback(res);
+        setConfirmSave(false);
+        cancelEditor();
+      },
+      onRejected: (message) => {
+        onFeedback({ ok: false, message });
+      },
     });
-    onFeedback(res);
-    setConfirmSave(false);
-    if (res.ok) {
-      if (store?.afterServerConfirm) store.afterServerConfirm(cancelEditor);
-      else cancelEditor();
-    }
   };
 
   return (
@@ -203,7 +209,10 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
               addingNew={addingNew}
               draft={draft}
               onChangeDraft={setDraft}
-              onSaveClick={() => setConfirmSave(true)}
+              onSaveClick={() => {
+                clearSubmitError();
+                setConfirmSave(true);
+              }}
               onCancel={cancelEditor}
             />
           </div>
@@ -282,8 +291,14 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
               : 'Semua baris belum dibayar',
           },
         ]}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={commitUpsertModel}
-        onCancel={() => setConfirmSave(false)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmSave(false);
+        }}
       />
     </div>
   );

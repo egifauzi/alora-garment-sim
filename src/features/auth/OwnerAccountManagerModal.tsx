@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Eye, EyeOff, KeyRound, UserCog, UserPlus, X } from 'lucide-react';
 import { AloraSelect, AtelierChoiceCard, MarqueeTextInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { ActionResult, UserProfile, UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 
@@ -38,7 +39,6 @@ const EXTRA_CAPABILITY_OPTIONS: Array<{ role: UserRole; label: string }> = [
 export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> = ({
   request, onClose, onCreateUser, onUpdateIdentity, onResetPin, onSuccess,
 }) => {
-  const store = useOptionalAloraStore();
   const titleId = useId();
   const extraCapsLabelId = useId();
   const [fullName, setFullName] = useState('');
@@ -48,13 +48,19 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
   const [pinCode, setPinCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const { isSubmitting: isConfirming, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+
+  const handleSafeClose = useCallback(() => {
+    if (isConfirming) return;
+    onClose();
+  }, [isConfirming, onClose]);
 
   useEffect(() => {
     if (!request) return;
     setErrorMsg(null);
-    setIsConfirming(false);
+    clearSubmitError();
     setShowPin(false);
     setPinCode('');
     if (request.mode === 'create') {
@@ -72,16 +78,14 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
       formRef.current?.querySelector<HTMLInputElement>(selector)?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [request]);
+  }, [request, clearSubmitError]);
 
-  useEffect(() => {
-    if (!request) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [request, onClose]);
+  useModalDialogA11y({
+    open: request !== null,
+    containerRef: dialogRef,
+    onClose: handleSafeClose,
+    locked: isConfirming,
+  });
 
   if (!request) return null;
 
@@ -92,31 +96,22 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
     e.preventDefault();
     if (isConfirming) return;
     setErrorMsg(null);
-    const res: ActionResult<unknown> =
-      request.mode === 'create'
-        ? onCreateUser({ fullName, identifier, role, extraCapabilities: extraCaps.filter((c) => c !== role), pinCode })
-        : request.mode === 'edit_identity'
-          ? onUpdateIdentity({ userId: request.user.id, fullName, identifier })
-          : onResetPin({ userId: request.user.id, newPinCode: pinCode });
-
-    if (!res.ok) {
-      setErrorMsg(res.message);
-      return;
-    }
-    const finalize = () => {
-      setIsConfirming(false);
-      onSuccess(res);
-      onClose();
-    };
-    if (store?.afterServerConfirm) {
-      setIsConfirming(true);
-      store.afterServerConfirm(finalize, (msg) => {
-        setIsConfirming(false);
+    const currentReq = request;
+    runConfirmedMutation({
+      mutate: () =>
+        currentReq.mode === 'create'
+          ? onCreateUser({ fullName, identifier, role, extraCapabilities: extraCaps.filter((c) => c !== role), pinCode })
+          : currentReq.mode === 'edit_identity'
+            ? onUpdateIdentity({ userId: currentReq.user.id, fullName, identifier })
+            : onResetPin({ userId: currentReq.user.id, newPinCode: pinCode }),
+      onConfirmed: (res) => {
+        onSuccess(res);
+        onClose();
+      },
+      onRejected: (msg) => {
         setErrorMsg(msg);
-      });
-    } else {
-      finalize();
-    }
+      },
+    });
   };
 
   const headerMeta =
@@ -148,7 +143,11 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="alora-modal-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-alora-border bg-alora-linen px-5 py-4">
           <div className="flex items-start gap-2.5">
             <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white">
@@ -161,9 +160,10 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={isConfirming}
+            onClick={handleSafeClose}
             aria-label="Tutup modal akun staf"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-[#334155] hover:bg-alora-stone"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-[#334155] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55"
           >
             <X className="h-4 w-4" />
           </button>
@@ -323,8 +323,9 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={onClose}
-              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen"
+              disabled={isConfirming}
+              onClick={handleSafeClose}
+              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
             >
               Batal
             </button>

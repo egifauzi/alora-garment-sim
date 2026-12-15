@@ -62,7 +62,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   const forceLotCheckbox = (borderCls: string) => (
     <label
       htmlFor="grn-force-new-lot"
-      className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border ${borderCls} bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A]`}
+      className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border ${borderCls} bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A]`}
     >
       <input
         id="grn-force-new-lot"
@@ -98,14 +98,14 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
                 aria-expanded={Boolean(showNewType)}
                 aria-controls={newTypeFormId}
                 onClick={onToggleNewType}
-                className="inline-flex min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-white"
+                className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-white"
               >
                 {showNewType ? 'Tutup Jenis Bahan' : '+ Jenis Bahan Baru'}
               </button>
               <button
                 type="button"
                 onClick={onOpenManageTypes}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy"
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy"
               >
                 <Settings2 className="h-3 w-3" />
                 <span>Kelola Jenis Bahan</span>
@@ -226,7 +226,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             <label htmlFor="grn-price-per-yard" className="text-xs font-semibold text-[#14171A]">
               Harga Beli / Yard (Rp) <span className="text-alora-danger">*</span>
             </label>
-            <label htmlFor="grn-pending-finance" className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-alora-warning-ink">
+            <label htmlFor="grn-pending-finance" className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-alora-warning-ink">
               <input
                 id="grn-pending-finance"
                 name="pendingFinance"

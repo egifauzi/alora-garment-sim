@@ -234,7 +234,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                     data-testid={`directory-cat-${tab.id}`}
                     aria-pressed={active}
                     onClick={() => handleSelectCategory(tab.id)}
-                    className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                       active
                         ? 'border-alora-navy bg-alora-navy text-white'
                         : 'border-alora-border bg-alora-linen text-[#334155] hover:border-alora-navy/50 hover:text-alora-navy'
@@ -268,7 +268,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                   data-testid={`directory-status-${st.id}`}
                   aria-pressed={active}
                   onClick={() => handleSelectStockStatus(st.id)}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active
                       ? st.id === 'minimum'
                         ? 'border-alora-warning bg-alora-warning-soft text-alora-warning-ink ring-1 ring-alora-warning'
@@ -313,7 +313,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                 data-testid="directory-view-list"
                 aria-pressed={viewStyle === 'list'}
                 onClick={() => setViewStyle('list')}
-                className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
                   viewStyle === 'list'
                     ? 'bg-alora-navy text-white'
                     : 'text-[#334155] hover:bg-alora-linen'
@@ -327,7 +327,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                 data-testid="directory-view-grid"
                 aria-pressed={viewStyle === 'grid'}
                 onClick={() => setViewStyle('grid')}
-                className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
                   viewStyle === 'grid'
                     ? 'bg-alora-navy text-white'
                     : 'text-[#334155] hover:bg-alora-linen'

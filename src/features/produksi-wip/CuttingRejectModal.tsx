@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertOctagon, QrCode, X } from 'lucide-react';
 import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { buildKnownQrCatalogSet, classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { describeFabricRollState, padRollNum } from '../gudang-kain/fabricUiHelpers';
 
@@ -42,12 +44,28 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
   afterServerConfirm,
 }) => {
   const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [yardReturned, setYardReturned] = useState<number>(0);
   const [defectCategory, setDefectCategory] = useState<string>('Belang');
   const [customNote, setCustomNote] = useState<string>('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const handleCloseModal = () => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    setConfirmOpen(false);
+    onSelectRollForReject(null);
+  };
+
+  useModalDialogA11y({
+    open: Boolean(selectedRoll),
+    containerRef: dialogRef,
+    onClose: handleCloseModal,
+    locked: isSubmitting,
+  });
 
   useEffect(() => {
     if (selectedRoll) {
@@ -55,8 +73,10 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
       setDefectCategory('Belang');
       setCustomNote('');
       setLocalError(null);
+      setConfirmOpen(false);
+      clearSubmitError();
     }
-  }, [selectedRoll]);
+  }, [selectedRoll?.id, clearSubmitError]);
 
   const knownCatalogQrs = useMemo(
     () =>
@@ -128,35 +148,36 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
 
   const handleSubmitReject = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite || !selectedRoll) return;
+    if (!canWrite || !selectedRoll || isSubmitting) return;
     if (!Number.isFinite(yardReturned) || yardReturned <= 0 || yardReturned > selectedRoll.yardInitial) {
       setLocalError(`Yard diretur wajib 0.1 s/d ${selectedRoll.yardInitial} yard.`);
       return;
     }
     setLocalError(null);
+    clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleConfirmReject = () => {
-    setConfirmOpen(false);
     if (!selectedRoll) return;
-    const res = onFlagDefectiveRoll({
-      qrCode: selectedRoll.qrCode,
-      yardReturned: Number(yardReturned.toFixed(2)),
-      defectReason: finalReason,
+    runConfirmedMutation({
+      mutate: () =>
+        onFlagDefectiveRoll({
+          qrCode: selectedRoll.qrCode,
+          yardReturned: Number(yardReturned.toFixed(2)),
+          defectReason: finalReason,
+        }),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        setLocalError(null);
+        onSelectRollForReject(null);
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        setLocalError(msg);
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const finalize = () => onSelectRollForReject(null);
-      if (confirmServer) {
-        confirmServer(finalize, (msg) => {
-          setLocalError(msg);
-          onFeedback({ ok: false, text: msg });
-        });
-      } else {
-        finalize();
-      }
-    }
   };
 
   return (
@@ -180,7 +201,11 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
           aria-modal="true"
           aria-label="Retur Roll Cacat ke Karantina"
         >
-          <div className="alora-modal-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+          <div
+            ref={dialogRef}
+            tabIndex={-1}
+            className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+          >
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-danger-hover px-4 py-3 text-white sm:px-5">
               <div className="flex items-center gap-2">
                 <AlertOctagon className="h-4 w-4 shrink-0 text-alora-warning-on-dark" />
@@ -188,9 +213,10 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onSelectRollForReject(null)}
+                disabled={isSubmitting}
+                onClick={handleCloseModal}
                 aria-label="Tutup form retur roll cacat"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-alora-danger-on-dark hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-alora-danger-on-dark hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -296,14 +322,15 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => onSelectRollForReject(null)}
-                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]"
+                  disabled={isSubmitting}
+                  onClick={handleCloseModal}
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  disabled={!canWrite}
+                  disabled={!canWrite || isSubmitting}
                   className="min-h-11 rounded-xl bg-alora-danger px-5 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45"
                 >
                   Pindahkan ke Karantina
@@ -330,8 +357,14 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
               ]
             : []
         }
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmReject}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmOpen(false);
+        }}
       />
     </>
   );

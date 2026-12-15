@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Edit3, X } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { ActionResult, UserProfile } from '../../types';
 import { formatRp } from '../../utils/formatters';
 
@@ -27,7 +28,8 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
   target, currentUser, onCorrect, onFeedback, onClose,
 }) => {
   const titleId = useId();
-  const store = useOptionalAloraStore();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
   const [newPriceRp, setNewPriceRp] = useState<number | null>(null);
   const [reason, setReason] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -38,45 +40,57 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
     setNewPriceRp(null);
     setReason('');
     setErrorMsg(null);
+    clearSubmitError();
     setConfirmOpen(false);
-  }, [target]);
+  }, [target, clearSubmitError]);
 
-  useEffect(() => {
-    if (!target || confirmOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [target, confirmOpen, onClose]);
+  const handleSafeClose = () => {
+    if (isSubmitting) return;
+    onClose();
+  };
+
+  useModalDialogA11y({
+    open: target !== null,
+    containerRef: dialogRef,
+    onClose: handleSafeClose,
+    locked: confirmOpen || isSubmitting,
+  });
 
   if (!target) return null;
 
   const handleRequestConfirm = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
     if (newPriceRp === null || !Number.isFinite(newPriceRp) || newPriceRp <= 0) {
       setErrorMsg('Masukkan harga koreksi per yard lebih dari Rp 0.');
       return;
     }
+    clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleConfirmExecute = () => {
     if (newPriceRp === null || !Number.isFinite(newPriceRp) || newPriceRp <= 0) return;
-    const res = onCorrect({
-      rollIds: target.rollIds,
-      newPricePerYardRp: newPriceRp,
-      reason: reason.trim() || undefined,
+    const priceToSave = newPriceRp;
+    const cleanReason = reason.trim() || undefined;
+    runConfirmedMutation({
+      mutate: () =>
+        onCorrect({
+          rollIds: target.rollIds,
+          newPricePerYardRp: priceToSave,
+          reason: cleanReason,
+        }),
+      onConfirmed: (res) => {
+        setErrorMsg(null);
+        setConfirmOpen(false);
+        onFeedback(res);
+        onClose();
+      },
+      onRejected: (message) => {
+        setErrorMsg(message);
+      },
     });
-    setConfirmOpen(false);
-    if (!res.ok) {
-      setErrorMsg(res.message);
-      return;
-    }
-    onFeedback(res);
-    if (store?.afterServerConfirm) store.afterServerConfirm(onClose);
-    else onClose();
   };
 
   const confirmDetails = [
@@ -96,7 +110,11 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+        >
           <div className="flex items-start justify-between gap-3 border-b border-alora-border bg-alora-linen px-5 py-4">
             <div className="flex items-start gap-2.5">
               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-alora-navy">
@@ -111,9 +129,10 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
             </div>
             <button
               type="button"
-              onClick={onClose}
+              disabled={isSubmitting}
+              onClick={handleSafeClose}
               aria-label="Tutup modal koreksi harga"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-[#334155] hover:bg-alora-stone"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-[#334155] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55"
             >
               <X className="h-4 w-4" />
             </button>
@@ -189,14 +208,16 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
             <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
               <button
                 type="button"
-                onClick={onClose}
-                className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen"
+                disabled={isSubmitting}
+                onClick={handleSafeClose}
+                className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                disabled={isSubmitting}
+                className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
               >
                 Lanjut Konfirmasi
               </button>
@@ -211,8 +232,14 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
         description={`Harga roll akan diubah dari ${formatRp(target.currentPriceRp, currentUser)} menjadi ${formatRp(newPriceRp ?? 0, currentUser)} per yard dan otomatis memperbarui valuasi serta HPP seri terkait.`}
         confirmLabel="Simpan Koreksi"
         details={confirmDetails}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmExecute}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmOpen(false);
+        }}
       />
     </>
   );

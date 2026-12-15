@@ -1,42 +1,61 @@
 import React, { useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { MarqueeTextInput, NumericInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import type { RepeatOrderResolution } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { padRollNum } from './fabricUiHelpers';
 
 interface NewFabricTypeFormProps {
-  onAdd: (code: string, name: string, desc?: string) => { ok: boolean; message: string };
+  onAdd: (
+    code: string,
+    name: string,
+    desc?: string,
+    onConfirmedReset?: () => void,
+  ) => { ok: boolean; message: string } | void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onClearError?: () => void;
   onClose: () => void;
 }
 
 export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
   onAdd,
+  isSubmitting,
+  errorMessage,
+  onClearError,
   onClose,
 }) => {
   const idPrefix = useId();
-  const store = useOptionalAloraStore();
+  const localMut = useConfirmedMutation();
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
+  const isControlled = isSubmitting !== undefined;
+  const busy = isControlled ? isSubmitting : localMut.isSubmitting;
+  const formError = isControlled ? (errorMessage ?? null) : localMut.submitError;
+
+  const clearErrors = () => {
+    onClearError?.();
+    localMut.clearSubmitError();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = onAdd(code, name, desc || undefined);
-    if (res.ok) {
-      const clearForm = () => {
-        setFormError(null);
-        setCode('');
-        setName('');
-        setDesc('');
-      };
-      if (store?.afterServerConfirm) store.afterServerConfirm(clearForm);
-      else clearForm();
-    } else {
-      setFormError(res.message);
+    if (busy) return;
+    const resetFields = () => {
+      setCode('');
+      setName('');
+      setDesc('');
+    };
+    if (isControlled) {
+      onAdd(code, name, desc || undefined, resetFields);
+      return;
     }
+    localMut.runConfirmedMutation({
+      mutate: () => onAdd(code, name, desc || undefined) ?? { ok: true, message: '' },
+      onConfirmed: resetFields,
+    });
   };
 
   return (
@@ -68,14 +87,15 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
             type="text"
             autoComplete="off"
             aria-required="true"
+            disabled={busy}
             value={code}
             onChange={(e) => {
-              setFormError(null);
+              clearErrors();
               setCode(e.target.value.toUpperCase());
             }}
             placeholder="cth: VOAL"
             maxLength={6}
-            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
+            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-55"
           />
         </div>
         <div className="sm:col-span-8">
@@ -91,13 +111,14 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
             type="text"
             autoComplete="off"
             aria-required="true"
+            disabled={busy}
             value={name}
             onChange={(e) => {
-              setFormError(null);
+              clearErrors();
               setName(e.target.value);
             }}
             placeholder="cth: Katun Voal Premium"
-            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+            className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-55"
           />
         </div>
       </div>
@@ -114,29 +135,34 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
           name="fabricTypeDescription"
           type="text"
           autoComplete="off"
+          disabled={busy}
           value={desc}
           onChange={(e) => {
-            setFormError(null);
+            clearErrors();
             setDesc(e.target.value);
           }}
           placeholder="cth: Jatuh lembut, cocok untuk gamis & tunik"
-          className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+          className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-55"
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
         <button
           type="button"
-          onClick={onClose}
-          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
+          disabled={busy}
+          onClick={() => {
+            if (!busy) onClose();
+          }}
+          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55"
         >
           Batal
         </button>
         <button
           type="submit"
-          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+          disabled={busy}
+          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
         >
-          Simpan Jenis Bahan
+          {busy ? 'Menyimpan...' : 'Simpan Jenis Bahan'}
         </button>
       </div>
     </form>
@@ -203,7 +229,7 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                       onChangeRollYards((prev) => prev.filter((_, i) => i !== idx))
                     }
                     aria-label={`Hapus roll ${padRollNum(rollNo)}`}
-                    className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-[#526071] hover:bg-alora-danger-soft hover:text-alora-danger"
+                    className="inline-flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg text-[#526071] hover:bg-alora-danger-soft hover:text-alora-danger"
                   >
                     <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                   </button>

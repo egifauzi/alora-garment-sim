@@ -5,9 +5,9 @@ import type {
   MasterModel, PieceRateLedgerRow, ProductionSpk, QcInspection, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
 import type { RecordQcInspectionPayload } from '../../store/storeTypes';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
 import { buildQcDraftIdempotencyKey, createCollisionSafeNonce } from '../../utils/idGenerator';
@@ -40,8 +40,8 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
   afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const inspectableRows = useMemo(
     () => sortQcQueueRows(sewingAssignments.map((sa) => ({ assignment: sa, uninspectedPcs: getUninspectedAssignmentPcs(sa, qcInspections) }))),
     [sewingAssignments, qcInspections]
@@ -91,7 +91,8 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     if (!selectedEntry) return;
     resetDraftInputs();
     setInlineSavedSummary(null);
-  }, [selectedEntry?.assignment.id]);
+    clearSubmitError();
+  }, [selectedEntry?.assignment.id, clearSubmitError]);
 
   const activeSa = selectedEntry?.assignment;
   const uninspectedCap = selectedEntry?.uninspectedPcs ?? 0;
@@ -141,33 +142,36 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   };
 
   const handleConfirmQc = () => {
-    setConfirmQcOpen(false);
     if (!activeSa) return;
-    const res = onRecordQcInspection({
-      sewingAssignmentId: activeSa.id, buttoningAssignmentId: resolvedPreferredBtnId,
-      passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed: reworkPanelPcs > 0 ? permakMetersUsed : 0,
-      gradeBKainPcs, gradeBJahitPcs,
-      ...(totalGradeB > 0
-        ? {
-            gradeBReason: effGradeB.primaryReason,
-            gradeBReasonBreakdown: effGradeB.breakdown,
-            gradeBReasonNote: gradeBReasonNote.trim() || undefined,
-          }
-        : {}),
-      ...(rejectTailorPcs > 0 ? { rejectTailorPcs, rejectReasonNote: rejectReasonNote.trim() || undefined } : {}),
-      idempotencyKey: buildQcDraftIdempotencyKey(activeSa.id, draftNonce),
-      notes: notes.trim() || undefined,
-    });
-    if (res.ok) {
-      const summary = buildFinalQcSavedSummary(draft, uninspectedCap);
-      const finalize = () => {
+    const summary = buildFinalQcSavedSummary(draft, uninspectedCap);
+    const idempotencyKey = buildQcDraftIdempotencyKey(activeSa.id, draftNonce);
+    runConfirmedMutation({
+      mutate: () =>
+        onRecordQcInspection({
+          sewingAssignmentId: activeSa.id, buttoningAssignmentId: resolvedPreferredBtnId,
+          passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed: reworkPanelPcs > 0 ? permakMetersUsed : 0,
+          gradeBKainPcs, gradeBJahitPcs,
+          ...(totalGradeB > 0
+            ? {
+                gradeBReason: effGradeB.primaryReason,
+                gradeBReasonBreakdown: effGradeB.breakdown,
+                gradeBReasonNote: gradeBReasonNote.trim() || undefined,
+              }
+            : {}),
+          ...(rejectTailorPcs > 0 ? { rejectTailorPcs, rejectReasonNote: rejectReasonNote.trim() || undefined } : {}),
+          idempotencyKey,
+          notes: notes.trim() || undefined,
+        }),
+      onConfirmed: (res) => {
+        setConfirmQcOpen(false);
         resetDraftInputs();
         setInlineSavedSummary(summary);
-      };
-      if (confirmServer) confirmServer(finalize, (msg) => onFeedback({ ok: false, text: msg }));
-      else finalize();
-    }
-    onFeedback({ ok: res.ok, text: res.message });
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
+    });
   };
 
   return (
@@ -230,10 +234,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             key={draftSeq}
             onSubmit={(e) => {
               e.preventDefault();
-              if (!canWrite || !liveValidation?.ok) {
+              if (!canWrite || isSubmitting || !liveValidation?.ok) {
                 if (liveValidation && !liveValidation.ok) onFeedback({ ok: false, text: liveValidation.message });
                 return;
               }
+              clearSubmitError();
               setConfirmQcOpen(true);
             }}
             className="space-y-4 p-4 sm:p-5"
@@ -252,7 +257,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label htmlFor="final-qc-grade-a" className="block text-xs font-bold text-alora-success-ink">Lolos Grade A (Pcs)</label>
                   {canWrite && uninspectedCap > 0 && (
-                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft">
+                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-10 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft">
                       Isi Sisa ({uninspectedCap})
                     </button>
                   )}
@@ -297,7 +302,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 )}
               </div>
               {canWrite && (
-                <button type="submit" disabled={!liveValidation?.ok || panelReworkBlocked} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
+                <button type="submit" disabled={!liveValidation?.ok || panelReworkBlocked || isSubmitting} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
                   <CheckCircle2 className="h-4 w-4" /> Simpan Hasil QC
                 </button>
               )}
@@ -309,7 +314,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
       </div>
 
       <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
-      <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} />
+      <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm} />
       <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 
       {canWrite && (
@@ -318,8 +323,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           title="Simpan Hasil Final QC?"
           description="Grade A masuk antrean Uap, Grade B masuk antrean batch Gudang Jadi Grade B, sedangkan Reject (Tanggung Jawab Penjahit) tercatat Rp 0 dan mengirim pengingat ke Finance."
           details={buildFinalQcConfirmDetails(draft)}
+          isSubmitting={isSubmitting}
+          errorMessage={submitError}
           onConfirm={handleConfirmQc}
-          onCancel={() => setConfirmQcOpen(false)}
+          onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmQcOpen(false); }}
         />
       )}
     </div>

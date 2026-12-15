@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, KeyRound, Pencil, Plus, Shield, UserPlus } from 'lucide-react';
 import { AloraSelect, ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import type { ActionResult, CompanySettings, UserProfile, UserRole } from '../../types';
 import { ROLE_PERMISSIONS, canViewFinancials, getEffectiveAllowedTabs } from '../../utils/formatters';
 import { OwnerAccountManagerModal, type OwnerAccountModalRequest } from './OwnerAccountManagerModal';
@@ -51,6 +52,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
 }) => {
   const [pendingChange, setPendingChange] = useState<PendingUserChange | null>(null);
   const [modalRequest, setModalRequest] = useState<OwnerAccountModalRequest | null>(null);
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
 
   const stageUserUpdate = (
     user: UserProfile,
@@ -58,7 +60,10 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
     nextExtra: UserRole[],
     nextActive: boolean,
     summaryLabel: string
-  ) => setPendingChange({ user, nextRole, nextExtra: nextExtra.filter((r) => r !== nextRole), nextActive, summaryLabel });
+  ) => {
+    clearSubmitError();
+    setPendingChange({ user, nextRole, nextExtra: nextExtra.filter((r) => r !== nextRole), nextActive, summaryLabel });
+  };
 
   const toggleExtraCapability = (user: UserProfile, cap: UserRole) => {
     const exists = user.extraCapabilities.includes(cap);
@@ -73,15 +78,23 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
 
   const confirmPendingChange = () => {
     if (!pendingChange) return;
-    onFeedback(
-      onUpdateUser({
-        userId: pendingChange.user.id,
-        role: pendingChange.nextRole,
-        extraCapabilities: pendingChange.nextExtra,
-        isActive: pendingChange.nextActive,
-      })
-    );
-    setPendingChange(null);
+    const change = pendingChange;
+    runConfirmedMutation({
+      mutate: () =>
+        onUpdateUser({
+          userId: change.user.id,
+          role: change.nextRole,
+          extraCapabilities: change.nextExtra,
+          isActive: change.nextActive,
+        }),
+      onConfirmed: (res) => {
+        onFeedback(res);
+        setPendingChange(null);
+      },
+      onRejected: (message) => {
+        onFeedback({ ok: false, message });
+      },
+    });
   };
 
   const renderUserIdentity = (u: UserProfile) => (
@@ -332,8 +345,14 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               ]
             : undefined
         }
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={confirmPendingChange}
-        onCancel={() => setPendingChange(null)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setPendingChange(null);
+        }}
       />
     </section>
   );

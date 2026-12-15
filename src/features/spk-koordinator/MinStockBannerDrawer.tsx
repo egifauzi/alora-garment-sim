@@ -186,7 +186,7 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
           type="button"
           aria-expanded={inlineExpanded}
           onClick={() => setInlineExpanded((v) => !v)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-white sm:min-h-9"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-white sm:min-h-10"
         >
           <span>{inlineExpanded ? 'Tutup Daftar' : 'Lihat Daftar'}</span>
           <ChevronDown className="alora-chevron h-3.5 w-3.5" data-open={inlineExpanded} />

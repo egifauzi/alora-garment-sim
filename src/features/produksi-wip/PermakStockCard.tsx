@@ -1,31 +1,14 @@
-import React, { useEffect, useMemo, useReducer, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Plus, Recycle, X } from 'lucide-react';
-import type {
-  ActionResult,
-  FabricMotif,
-  MasterModel,
-  ProductionSpk,
-  RemnantPermakStock,
-  SpkMotifItem,
-} from '../../types';
+import type { ActionResult, FabricMotif, MasterModel, ProductionSpk, RemnantPermakStock, SpkMotifItem } from '../../types';
 import {
-  AloraSelect,
-  EmptyState,
-  EntityThumbnail,
-  ListLoadMoreBar,
-  ListSearchBar,
-  MarqueeTextInput,
-  NumericInput,
-  type AloraSelectOption,
+  AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, NumericInput, type AloraSelectOption,
 } from '../../components/shared';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { formatQty } from '../../utils/formatters';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
-  PRODUKSI_LIST_PAGE_STEP,
-  buildSpkThumbnailOptions,
-  createProduksiListState,
-  matchesProduksiSearch,
-  reduceProduksiListState,
+  PRODUKSI_LIST_PAGE_STEP, buildSpkThumbnailOptions, createProduksiListState, matchesProduksiSearch, reduceProduksiListState,
 } from './produksiListHelpers';
 
 export interface PermakStockCardProps {
@@ -38,39 +21,30 @@ export interface PermakStockCardProps {
   initialQuery?: string;
   defaultModalOpen?: boolean;
   initialSpkId?: string;
-  onLogPermakManual: (params: {
-    motifId: string;
-    meters: number;
-    spkId?: string;
-    notes?: string;
-  }) => ActionResult;
+  onLogPermakManual: (params: { motifId: string; meters: number; spkId?: string; notes?: string }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const PermakStockCard: React.FC<PermakStockCardProps> = ({
-  canWrite,
-  spks,
-  models,
-  spkMotifs,
-  fabricMotifs,
-  remnantPermakStocks,
-  initialQuery = '',
-  defaultModalOpen = false,
-  initialSpkId = '',
-  onLogPermakManual,
-  onFeedback,
+  canWrite, spks, models, spkMotifs, fabricMotifs, remnantPermakStocks,
+  initialQuery = '', defaultModalOpen = false, initialSpkId = '', onLogPermakManual, onFeedback, afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation(afterServerConfirm);
+  const modalRef = useRef<HTMLDivElement | null>(null);
   const [modalOpen, setModalOpen] = useState(defaultModalOpen);
   const [motifId, setMotifId] = useState(fabricMotifs[0]?.id ?? '');
   const [meters, setMeters] = useState<number>(1);
   const [spkId, setSpkId] = useState<string>(initialSpkId);
   const [notes, setNotes] = useState('');
-  const [listState, dispatchList] = useReducer(
-    reduceProduksiListState,
-    initialQuery,
-    createProduksiListState,
-  );
+  const [listState, dispatchList] = useReducer(reduceProduksiListState, initialQuery, createProduksiListState);
+
+  const handleCloseModal = () => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    setModalOpen(false);
+  };
+  useModalDialogA11y({ open: modalOpen, containerRef: modalRef, onClose: handleCloseModal, locked: isSubmitting });
 
   useEffect(() => {
     if (!fabricMotifs.some((m) => m.id === motifId)) {
@@ -142,19 +116,24 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite || !motifId) return;
-    const res = onLogPermakManual({
-      motifId,
-      meters: Number(meters),
-      spkId: spkId || undefined,
-      notes: notes.trim() || 'Sisa kain permak',
+    if (!canWrite || !motifId || isSubmitting) return;
+    runConfirmedMutation({
+      mutate: () =>
+        onLogPermakManual({
+          motifId,
+          meters: Number(meters),
+          spkId: spkId || undefined,
+          notes: notes.trim() || 'Sisa kain permak',
+        }),
+      onConfirmed: (res) => {
+        setModalOpen(false);
+        setNotes('');
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const finalize = () => { setModalOpen(false); setNotes(''); };
-      if (store?.afterServerConfirm) store.afterServerConfirm(finalize, (msg) => onFeedback({ ok: false, text: msg }));
-      else finalize();
-    }
   };
 
   return (
@@ -170,6 +149,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
             onClick={() => {
               setMotifId(fabricMotifs[0]?.id ?? '');
               setMeters(1);
+              clearSubmitError();
               setModalOpen(true);
             }}
             className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
@@ -287,27 +267,26 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       )}
 
       {modalOpen && (
-        <div
-          className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Tambah Cadangan Permak"
-        >
-          <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Tambah Cadangan Permak">
+          <div ref={modalRef} tabIndex={-1} className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">
-                Tambah Cadangan Permak
-              </h3>
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Tambah Cadangan Permak</h3>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                disabled={isSubmitting}
+                onClick={handleCloseModal}
                 aria-label="Tutup form tambah cadangan permak"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSave} className="space-y-3.5 p-4 sm:p-5">
+              {submitError ? (
+                <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink">
+                  {submitError}
+                </div>
+              ) : null}
               <div>
                 <label htmlFor="permak-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">Motif Kain</label>
                 <AloraSelect
@@ -370,16 +349,18 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]"
+                  disabled={isSubmitting}
+                  onClick={handleCloseModal}
+                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                  disabled={isSubmitting || !motifId}
+                  className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  Simpan Meter
+                  {isSubmitting ? 'Menyimpan...' : 'Simpan Meter'}
                 </button>
               </div>
             </form>

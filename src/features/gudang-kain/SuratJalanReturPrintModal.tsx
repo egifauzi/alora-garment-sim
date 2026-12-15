@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { AloraSelect, ConfirmDialog, NumericInput, PrintA4Modal } from '../../components/shared';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   FabricMotif,
@@ -165,12 +166,16 @@ export const SuratJalanReturPrintModal: React.FC<
 
 interface SettleReturModalProps {
   target: SuratJalanRetur | null;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
   onConfirm: (settlementType: SupplierSettlementType, settlementAmountRp: number) => void;
   onClose: () => void;
 }
 
 export const SettleReturModal: React.FC<SettleReturModalProps> = ({
   target,
+  isSubmitting = false,
+  errorMessage = null,
   onConfirm,
   onClose,
 }) => {
@@ -178,13 +183,30 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
     useState<Exclude<SupplierSettlementType, 'pending'>>('no_settlement');
   const [amountRp, setAmountRp] = useState<number>(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const busy = Boolean(isSubmitting);
 
   useEffect(() => {
-    if (!target) return;
+    if (!target) {
+      setConfirmOpen(false);
+      return;
+    }
     setSettlementType('no_settlement');
     setAmountRp(0);
     setConfirmOpen(false);
   }, [target]);
+
+  const handleCloseSafe = () => {
+    if (busy) return;
+    onClose();
+  };
+
+  useModalDialogA11y({
+    open: Boolean(target),
+    containerRef: dialogRef,
+    onClose: handleCloseSafe,
+    locked: busy,
+  });
 
   if (!target) return null;
 
@@ -201,7 +223,11 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
         aria-modal="true"
         aria-label={`Tahap 2 Selesai Penyelesaian ${target.sjNumber}`}
       >
-        <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-4 shadow-lg sm:rounded-2xl sm:p-5">
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white p-4 shadow-lg focus:outline-none sm:rounded-2xl sm:p-5"
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="alora-type-subheading">
@@ -213,14 +239,20 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
             </div>
             <button
               type="button"
-              onClick={onClose}
+              disabled={busy}
+              onClick={handleCloseSafe}
               aria-label="Tutup dialog"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#334155] hover:bg-alora-linen hover:text-[#14171A]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#334155] hover:bg-alora-linen hover:text-[#14171A] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
           <div className="mt-3.5 space-y-3.5">
+            {errorMessage && !confirmOpen ? (
+              <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink">
+                {errorMessage}
+              </div>
+            ) : null}
             <div>
               <label htmlFor="alora-settle-retur-type" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                 Skema Penyelesaian Supplier
@@ -228,6 +260,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
               <AloraSelect
                 id="alora-settle-retur-type"
                 aria-label="Skema Penyelesaian Supplier"
+                disabled={busy}
                 value={settlementType}
                 onChange={(e) => {
                   const next = e.target.value as Exclude<SupplierSettlementType, 'pending'>;
@@ -256,6 +289,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
                 <NumericInput
                   id="alora-settle-retur-amount"
                   name="settlementAmountRp"
+                  disabled={busy}
                   value={amountRp}
                   onChange={setAmountRp}
                   min={minRequired}
@@ -273,18 +307,19 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
           <div className="mt-5 flex justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
-              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+              disabled={busy}
+              onClick={handleCloseSafe}
+              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
             >
               Batal
             </button>
             <button
               type="button"
-              disabled={!amountValid}
+              disabled={!amountValid || busy}
               onClick={() => setConfirmOpen(true)}
               className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
-              Lanjut Konfirmasi
+              {busy ? 'Menyimpan...' : 'Lanjut Konfirmasi'}
             </button>
           </div>
         </div>
@@ -301,11 +336,15 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
           { label: 'Skema Penyelesaian', value: SETTLEMENT_LABELS[settlementType] },
           { label: 'Nominal Dikonfirmasi', value: formatRp(effectiveAmountRp) },
         ]}
+        isSubmitting={busy}
+        errorMessage={errorMessage}
         onConfirm={() => {
-          setConfirmOpen(false);
+          if (busy) return;
           onConfirm(settlementType, effectiveAmountRp);
         }}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          if (!busy) setConfirmOpen(false);
+        }}
       />
     </>
   );

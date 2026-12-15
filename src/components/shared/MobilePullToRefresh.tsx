@@ -10,6 +10,7 @@ const TRIGGER_PULL_PX = 56;
 const MAX_PULL_PX = 168;
 const REFRESH_HOLD_MS = 220;
 const SLOW_NETWORK_THRESHOLD_MS = 2200;
+const DESKTOP_BREAKPOINT_PX = 768;
 
 const OFFLINE_MESSAGE =
   'Koneksi internet sedang terputus atau lemah. Tidak dapat memuat ulang data terbaru dari server; periksa sinyal Anda lalu coba lagi.';
@@ -160,8 +161,22 @@ export const MobilePullToRefresh: React.FC = () => {
       }
     };
     const clearOrigin = () => { startYRef.current = null; startXRef.current = null; };
+    const isDesktopViewport = () => window.innerWidth >= DESKTOP_BREAKPOINT_PX;
+    const abortActivePull = () => {
+      clearOrigin();
+      updatePull(0);
+      if (!refreshingRef.current && !showRefreshHoldRef.current) syncPullNavyDocumentFlag(false);
+    };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (isDesktopViewport()) {
+        if (startYRef.current !== null || pullPxRef.current > 0) abortActivePull();
+        return;
+      }
+      if (e.touches.length > 1) {
+        abortActivePull();
+        return;
+      }
       if (refreshingRef.current || e.touches.length !== 1) return;
       if (window.scrollY <= 0 && !hasOpenModalDialog()) {
         startYRef.current = e.touches[0].clientY;
@@ -170,6 +185,14 @@ export const MobilePullToRefresh: React.FC = () => {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if (isDesktopViewport()) {
+        if (startYRef.current !== null || pullPxRef.current > 0) abortActivePull();
+        return;
+      }
+      if (e.touches.length > 1) {
+        abortActivePull();
+        return;
+      }
       if (startYRef.current === null || refreshingRef.current || e.touches.length !== 1) return;
       if (window.scrollY > 0 || hasOpenModalDialog()) {
         clearOrigin();
@@ -194,6 +217,14 @@ export const MobilePullToRefresh: React.FC = () => {
     };
 
     const handleScroll = () => {
+      if (isDesktopViewport()) {
+        if (overscrollTopRef.current !== 0) {
+          overscrollTopRef.current = 0;
+          setOverscrollTopPx(0);
+        }
+        if (startYRef.current !== null || pullPxRef.current > 0) abortActivePull();
+        return;
+      }
       const nextOverscroll = window.scrollY < 0 ? Math.round(-window.scrollY) : 0;
       if (overscrollTopRef.current !== nextOverscroll) {
         overscrollTopRef.current = nextOverscroll;
@@ -208,6 +239,10 @@ export const MobilePullToRefresh: React.FC = () => {
     };
 
     const handleTouchEnd = () => {
+      if (isDesktopViewport()) {
+        if (startYRef.current !== null || pullPxRef.current > 0) abortActivePull();
+        return;
+      }
       if (startYRef.current === null) return;
       const reachedThreshold = pullPxRef.current >= TRIGGER_PULL_PX;
       clearOrigin();
@@ -216,17 +251,21 @@ export const MobilePullToRefresh: React.FC = () => {
       else if (!refreshingRef.current && !showRefreshHoldRef.current && window.scrollY >= 0) syncPullNavyDocumentFlag(false);
     };
 
+    const handleTouchCancel = () => {
+      abortActivePull();
+    };
+
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchCancel, { passive: true });
     return () => {
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchCancel);
     };
   }, [triggerRefresh]);
 
@@ -258,7 +297,7 @@ export const MobilePullToRefresh: React.FC = () => {
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
               <p className="leading-relaxed font-medium">{networkAlert}</p>
             </div>
-            <button type="button" onClick={() => setNetworkAlert(null)} aria-label="Tutup peringatan koneksi lemah" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-alora-danger-ink hover:bg-alora-danger-badge">
+            <button type="button" onClick={() => setNetworkAlert(null)} aria-label="Tutup peringatan koneksi lemah" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-alora-danger-ink hover:bg-alora-danger-badge">
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>

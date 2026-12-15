@@ -9,7 +9,7 @@ import type {
   ProductionSpk,
 } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
 import type { AloraSelectOption } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
@@ -42,22 +42,11 @@ export interface CreateSpkFormCardProps {
 }
 
 export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
-  canWrite,
-  models,
-  fabricTypes,
-  fabricMotifs,
-  fabricRolls,
-  datasetEpoch = 0,
-  selectedModelIdExternal,
-  onOpenNewModelModal,
-  onCancel,
-  onCreateSpk,
-  onFeedback,
-  onCreatedSuccess,
-  afterServerConfirm,
+  canWrite, models, fabricTypes, fabricMotifs, fabricRolls, datasetEpoch = 0,
+  selectedModelIdExternal, onOpenNewModelModal, onCancel, onCreateSpk,
+  onFeedback, onCreatedSuccess, afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const createMut = useConfirmedMutation(afterServerConfirm);
   const activeModels = useMemo(() => models.filter((m) => m.isActive), [models]);
   const activeMotifs = useMemo(() => fabricMotifs.filter((m) => m.isActive), [fabricMotifs]);
   const initialState = useMemo(
@@ -198,24 +187,28 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       onFeedback({ ok: false, text: 'Model berkancing wajib memiliki minimal 1 titik kancing pada SPK.' });
       return;
     }
+    createMut.clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleConfirmCreate = () => {
-    setConfirmOpen(false);
     if (!selectedModel) return;
-    const res = onCreateSpk({
+    const payload: CreateSpkPayload = {
       modelId: selectedModel.id,
       titikKancing: resolveSpkTitikFloor(selectedModel, titikKancing),
       notes: notes.trim() || undefined,
       motifs: motifRows.map((r) => ({ motifId: r.motifId, targetRolls: Math.max(1, Math.floor(r.targetRolls)) })),
+    };
+    createMut.runConfirmedMutation({
+      mutate: () => onCreateSpk(payload),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        onFeedback({ ok: true, text: res.message });
+        resetFormToDefaults();
+        onCreatedSuccess?.();
+      },
+      onRejected: (msg) => onFeedback({ ok: false, text: msg }),
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      const finalize = () => { resetFormToDefaults(); onCreatedSuccess?.(); };
-      if (confirmServer) confirmServer(finalize, (msg) => onFeedback({ ok: false, text: msg }));
-      else finalize();
-    }
   };
 
   const totalTargetRolls = motifRows.reduce((s, r) => s + Math.max(0, r.targetRolls), 0);
@@ -386,8 +379,10 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           { label: 'Target Produksi', value: `${motifRows.length} Motif (${totalTargetRolls} Roll)` },
         ]}
         warnings={spkWarnings}
+        isSubmitting={createMut.isSubmitting}
+        errorMessage={createMut.submitError}
         onConfirm={handleConfirmCreate}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => { if (!createMut.isSubmitting) { createMut.clearSubmitError(); setConfirmOpen(false); } }}
       />
     </div>
   );

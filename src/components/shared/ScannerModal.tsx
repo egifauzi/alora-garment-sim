@@ -4,6 +4,7 @@ import {
   playScanTone, primeScanAudio, useHidScanner,
   type ScanFailureEvent, type ScanSuccessEvent,
 } from '../../hooks/useHidScanner';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { MarqueeTextInput } from './OverflowMarqueePlaceholder';
 import { ScannerSelectableList, type ScannerSelectableItem } from './ScannerSelectableList';
@@ -61,6 +62,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [openSession, setOpenSession] = useState(0);
   const [localCommitLocked, setLocalCommitLocked] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const stagedRef = useRef<StagedEntry[]>(staged);
   const cameraLatchRef = useRef<CameraPresenceLatchState | null>(null);
@@ -121,30 +123,32 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     if (nextEntries.length > 0) { stagedRef.current = nextEntries; setStaged(nextEntries); }
   }, [open, initialCodesKey]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!isBusyNow()) onClose(); }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
-
   const handleCloseSafe = () => { if (!isBusyNow()) onClose(); };
+
+  useModalDialogA11y({
+    open,
+    containerRef: dialogRef,
+    onClose: handleCloseSafe,
+    locked: busy,
+    skipAutoFocus: true,
+  });
 
   const handleCommitCodes = (codes: string[]) => {
     if (isBusyNow() || codes.length === 0) return;
-    setCommitLock(true);
-    const hasSubmittingProp = isSubmitting !== undefined;
+    const isControlled = isSubmitting !== undefined;
+    commitLockedRef.current = true;
+    if (!isControlled) setLocalCommitLocked(true);
     try {
       onCommitBatch(codes);
     } catch (err) {
       setCommitLock(false);
       throw err;
     }
-    if (!hasSubmittingProp) {
-      queueMicrotask(() => { if (mountedRef.current && !isSubmittingRef.current) setCommitLock(false); });
-    }
+    queueMicrotask(() => {
+      if (!mountedRef.current || isSubmittingRef.current) return;
+      if (isControlled) commitLockedRef.current = false;
+      else setCommitLock(false);
+    });
   };
 
   const handleIngestCode = (raw: string, source: ScanInputSource = 'manual') => {
@@ -220,7 +224,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog" aria-modal="true" aria-label={title}
     >
-      <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-xl">
+      <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-xl">
         <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
           <div className="flex items-center gap-2.5">
             <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" />

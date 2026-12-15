@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRightLeft, X } from 'lucide-react';
 import type {
   ActionResult,
@@ -11,7 +11,8 @@ import type {
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
 import { AloraSelect, ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 
 export interface OperGarapanModalProps {
   sourceAssignment: SewingAssignment | null;
@@ -43,8 +44,9 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   onClose,
   afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const tailors = workers.filter(
     (w) =>
       w.isActive &&
@@ -61,13 +63,29 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   const [notes, setNotes] = useState<string>('Oper sisa garapan');
   const [confirmOpen, setConfirmOpen] = useState(false);
 
+  const handleCloseSafe = () => {
+    if (isSubmitting) return;
+    clearSubmitError();
+    setConfirmOpen(false);
+    onClose();
+  };
+
+  useModalDialogA11y({
+    open: Boolean(sourceAssignment),
+    containerRef: dialogRef,
+    onClose: handleCloseSafe,
+    locked: isSubmitting,
+  });
+
   useEffect(() => {
     if (sourceAssignment) {
       setTargetWorkerId((prev) => (tailors.some((t) => t.id === prev) ? prev : tailors[0]?.id ?? ''));
       setTransferPcs(Math.max(1, maxTransferable));
       setNotes('Oper sisa garapan');
+      setConfirmOpen(false);
+      clearSubmitError();
     }
-  }, [sourceAssignment?.id, workers.length]);
+  }, [sourceAssignment?.id, workers.length, clearSubmitError]);
 
   if (!sourceAssignment) return null;
 
@@ -78,51 +96,63 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   const targetWorker = workers.find((w) => w.id === targetWorkerId);
 
   const handleConfirm = () => {
-    setConfirmOpen(false);
-    const res = onTransferSewing({
-      sourceAssignmentId: sourceAssignment.id,
-      targetWorkerId,
-      transferPcs,
-      notes: notes.trim() || undefined,
+    runConfirmedMutation({
+      mutate: () =>
+        onTransferSewing({
+          sourceAssignmentId: sourceAssignment.id,
+          targetWorkerId,
+          transferPcs,
+          notes: notes.trim() || undefined,
+        }),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        onClose();
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      if (confirmServer) confirmServer(onClose, (msg) => onFeedback({ ok: false, text: msg }));
-      else onClose();
-    }
   };
 
   return (
-    <div
-      className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Oper Sisa Garapan"
-    >
-      <div className="alora-modal-enter max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-          <div className="flex items-center gap-2">
-            <ArrowRightLeft className="h-4 w-4 shrink-0 text-alora-gold" />
-            <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Oper Sisa Garapan</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup form oper sisa garapan"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable) return;
-            setConfirmOpen(true);
-          }}
-          className="space-y-3.5 p-4 sm:p-5"
+    <>
+      <div
+        className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Oper Sisa Garapan"
+      >
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
         >
+          <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
+            <div className="flex items-center gap-2">
+              <ArrowRightLeft className="h-4 w-4 shrink-0 text-alora-gold" />
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Oper Sisa Garapan</h3>
+            </div>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleCloseSafe}
+              aria-label="Tutup form oper sisa garapan"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (isSubmitting || !targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable) return;
+              clearSubmitError();
+              setConfirmOpen(true);
+            }}
+            className="space-y-3.5 p-4 sm:p-5"
+          >
           <div className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
             <div className="flex min-w-0 items-center gap-2.5">
               <EntityThumbnail
@@ -195,32 +225,39 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155]">
+            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55">
               Batal
             </button>
             <button
               type="submit"
-              disabled={maxTransferable <= 0 || !targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable}
+              disabled={isSubmitting || maxTransferable <= 0 || !targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable}
               className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45"
             >
               Konfirmasi Oper
             </button>
           </div>
         </form>
-
-        <ConfirmDialog
-          open={confirmOpen}
-          title="Oper Sisa Garapan?"
-          description="Kuota penjahit asal dikurangi dan dipindahkan ke penjahit penerima."
-          details={[
-            { label: 'Asal', value: srcWorker?.fullName ?? '-' },
-            { label: 'Tujuan', value: targetWorker?.fullName ?? '-' },
-            { label: 'Jumlah', value: `${transferPcs} Pcs` },
-          ]}
-          onConfirm={handleConfirm}
-          onCancel={() => setConfirmOpen(false)}
-        />
+        </div>
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Oper Sisa Garapan?"
+        description="Kuota penjahit asal dikurangi dan dipindahkan ke penjahit penerima."
+        details={[
+          { label: 'Asal', value: srcWorker?.fullName ?? '-' },
+          { label: 'Tujuan', value: targetWorker?.fullName ?? '-' },
+          { label: 'Jumlah', value: `${transferPcs} Pcs` },
+        ]}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
+        onConfirm={handleConfirm}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setConfirmOpen(false);
+        }}
+      />
+    </>
   );
 };

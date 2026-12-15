@@ -10,8 +10,8 @@ import {
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   ActionResult,
   FabricMotif,
@@ -58,7 +58,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   fabricTypes = [], suratJalanReturs = [], currentUser, pendingRollRevealSeq = 0, printOpen, onClosePrint,
   onSettleRollPrice, onCorrectRollPrice, onFeedback,
 }) => {
-  const store = useOptionalAloraStore();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
   const pendingSectionRef = useRef<HTMLElement | null>(null);
   useFormRevealAndFocus({
     targetRef: pendingSectionRef,
@@ -96,27 +96,34 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   const visibleConfirmed = useMemo(() => filteredConfirmed.slice(0, confirmedLimit), [filteredConfirmed, confirmedLimit]);
 
   useEffect(() => {
-    if (pendingSettlement && !pendingFinanceGroups.some((g) => g.key === pendingSettlement.groupKey)) {
+    if (
+      pendingSettlement &&
+      !isSubmitting &&
+      !submitError &&
+      !pendingFinanceGroups.some((g) => g.key === pendingSettlement.groupKey)
+    ) {
       setPendingSettlement(null);
     }
-  }, [pendingFinanceGroups, pendingSettlement]);
+  }, [pendingFinanceGroups, pendingSettlement, isSubmitting, submitError]);
 
   const handleConfirmSettlePrice = () => {
     if (!pendingSettlement) return;
     const { groupKey, rollIds, pricePerYardRp } = pendingSettlement;
-    const res = onSettleRollPrice(rollIds, pricePerYardRp);
-    onFeedback(res);
-    setPendingSettlement(null);
-    if (res.ok) {
-      const clearPriceInput = () =>
+    runConfirmedMutation({
+      mutate: () => onSettleRollPrice(rollIds, pricePerYardRp),
+      onConfirmed: (res) => {
         setPriceInputs((prev) => {
           const next = { ...prev };
           delete next[groupKey];
           return next;
         });
-      if (store?.afterServerConfirm) store.afterServerConfirm(clearPriceInput);
-      else clearPriceInput();
-    }
+        onFeedback(res);
+        setPendingSettlement(null);
+      },
+      onRejected: (message) => {
+        onFeedback({ ok: false, message });
+      },
+    });
   };
 
   return (
@@ -209,6 +216,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                   onFeedback({ ok: false, message: 'Masukkan harga faktur per yard lebih dari Rp 0.' });
                                   return;
                                 }
+                                clearSubmitError();
                                 setPendingSettlement({
                                   groupKey: grp.key, label: grp.motifLabel, arrivalDateLabel,
                                   rollIds: grp.rolls.map((r) => r.id), pricePerYardRp: parsed,
@@ -342,8 +350,14 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
               ]
             : undefined
         }
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmSettlePrice}
-        onCancel={() => setPendingSettlement(null)}
+        onCancel={() => {
+          if (isSubmitting) return;
+          clearSubmitError();
+          setPendingSettlement(null);
+        }}
       />
 
       <GrnPrintA4Modal

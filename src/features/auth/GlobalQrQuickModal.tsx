@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, QrCode, RotateCcw, X } from 'lucide-react';
 import { EntityThumbnail, getInventoryCategoryIconUri, ScannerModal, StatusBadge } from '../../components/shared';
 import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
   FabricRollStatus,
@@ -79,6 +80,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
 
   const [scannedResult, setScannedResult] = useState<ResolvedQrEntity | null>(null);
   const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
+  const resultDialogRef = useRef<HTMLDivElement | null>(null);
 
   const allowedTabs = useMemo(
     () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
@@ -99,18 +101,11 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
   }, [open]);
 
   const isResultScreen = open && Boolean(scannedResult || notFoundCode);
-  useEffect(() => {
-    if (!isResultScreen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isResultScreen, handleClose]);
+  useModalDialogA11y({
+    open: isResultScreen,
+    containerRef: resultDialogRef,
+    onClose: handleClose,
+  });
 
   if (!open) return null;
 
@@ -269,7 +264,18 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       aria-modal="true"
       aria-label="Hasil Inspeksi Label QR"
     >
-      <div className="alora-modal-enter flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+      <div
+        ref={resultDialogRef}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            handleClose();
+          }
+        }}
+        className="alora-modal-enter flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+      >
         <div className="flex shrink-0 items-center justify-between border-b border-alora-gold/25 bg-alora-navy px-4 py-3.5 text-white">
           <div className="flex items-center gap-2">
             <QrCode className="h-4 w-4 text-alora-gold-light" />

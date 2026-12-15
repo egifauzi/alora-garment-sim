@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Info, QrCode, X } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, ScannerModal, StatusBadge } from '../../components/shared';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidScanner';
+import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
@@ -38,39 +40,38 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
   onSubmitGelarBatchInspection, onFeedback, onClose, afterServerConfirm,
 }) => {
   const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation(afterServerConfirm);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [entries, setEntries] = useState<GelarDraftEntry[]>([]);
   const [qrInput, setQrInput] = useState('');
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
+  const handleCloseSafe = () => {
+    if (isSubmitting) return;
+    clearSubmitError(); setConfirmOpen(false); onClose();
+  };
+  useModalDialogA11y({ open: Boolean(open && activeSpk), containerRef: dialogRef, onClose: handleCloseSafe, locked: isSubmitting });
+
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
   const eligibleRolls = useMemo(() => {
     if (!activeSpk) return [];
-    return fabricRolls.filter(
-      (r) =>
-        r.yardReturned === 0 &&
-        ((r.spkId === activeSpk.id && r.status === 'issued_to_cutting') ||
-          (r.status === 'ditahan_meja_gelar' && r.previousSpkIdBeforeReturn === activeSpk.id))
-    );
+    return fabricRolls.filter((r) => r.yardReturned === 0 && (
+      (r.spkId === activeSpk.id && r.status === 'issued_to_cutting') ||
+      (r.status === 'ditahan_meja_gelar' && r.previousSpkIdBeforeReturn === activeSpk.id)
+    ));
   }, [activeSpk, fabricRolls]);
 
   const rollMap = useMemo(() => new Map(eligibleRolls.map((r) => [r.id, r])), [eligibleRolls]);
   const selectedIds = useMemo(() => new Set(entries.map((e) => e.rollId)), [entries]);
-  const unassignedRolls = useMemo(
-    () => eligibleRolls.filter((r) => !selectedIds.has(r.id)),
-    [eligibleRolls, selectedIds]
-  );
+  const unassignedRolls = useMemo(() => eligibleRolls.filter((r) => !selectedIds.has(r.id)), [eligibleRolls, selectedIds]);
 
   useEffect(() => {
     if (!open) return;
-    setEntries([]);
-    setQrInput('');
-    setCameraModalOpen(false);
-    setLocalError(null);
-    setConfirmOpen(false);
-  }, [open, activeSpk?.id]);
+    setEntries([]); setQrInput(''); setCameraModalOpen(false);
+    setLocalError(null); setConfirmOpen(false); clearSubmitError();
+  }, [open, activeSpk?.id, clearSubmitError]);
 
   const addRollById = (roll: FabricRoll, defaultDisp: GelarDraftEntry['disposition'] = 'defective_return_supplier') => {
     setLocalError(null);
@@ -99,30 +100,18 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
     addRollById(check.roll, hasDefect ? 'return_to_rack' : 'defective_return_supplier');
   };
 
-  useHidScanner({ enabled: open && !cameraModalOpen && !confirmOpen, onScanCode: ingestQrCode });
+  useHidScanner({ enabled: open && !cameraModalOpen && !confirmOpen && !isSubmitting, onScanCode: ingestQrCode });
 
   const redirectOptionsByMotif = useMemo(
-    () =>
-      activeSpk
-        ? buildGelarRedirectOptionsByMotif({ activeSpkId: activeSpk.id, eligibleRolls, spks, spkMotifs, models, fabricMotifs })
-        : new Map(),
+    () => activeSpk ? buildGelarRedirectOptionsByMotif({ activeSpkId: activeSpk.id, eligibleRolls, spks, spkMotifs, models, fabricMotifs }) : new Map(),
     [activeSpk, eligibleRolls, spks, spkMotifs, models, fabricMotifs]
   );
-
   const overTargetByRollId = useMemo(
     () => computeGelarRedirectOverTargetMap({ entries, rollMap, spkMotifs, fabricRolls, fabricMotifs }),
     [entries, rollMap, spkMotifs, fabricRolls, fabricMotifs]
   );
-
-  const selectableScannerItems = useMemo(
-    () => buildGelarSelectableScannerItems(eligibleRolls, motifMap),
-    [eligibleRolls, motifMap]
-  );
-
-  const stagedScannerQrs = useMemo(
-    () => entries.map((e) => rollMap.get(e.rollId)?.qrCode ?? '').filter(Boolean),
-    [entries, rollMap]
-  );
+  const selectableScannerItems = useMemo(() => buildGelarSelectableScannerItems(eligibleRolls, motifMap), [eligibleRolls, motifMap]);
+  const stagedScannerQrs = useMemo(() => entries.map((e) => rollMap.get(e.rollId)?.qrCode ?? '').filter(Boolean), [entries, rollMap]);
 
   if (!open || !activeSpk) return null;
 
@@ -142,34 +131,30 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
 
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || isSubmitting) return;
     const err = validateGelarEntries(entries, rollMap, overTargetByRollId);
-    if (err) {
-      setLocalError(err);
-      return;
-    }
+    if (err) { setLocalError(err); return; }
     setLocalError(null);
+    clearSubmitError();
     setConfirmOpen(true);
   };
 
   const handleConfirmBatch = () => {
-    setConfirmOpen(false);
-    const res = onSubmitGelarBatchInspection({ spkId: activeSpk.id, items: buildGelarInspectionItems(entries) });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (!res.ok) return;
-    if (confirmServer) confirmServer(onClose, (msg) => { setLocalError(msg); onFeedback({ ok: false, text: msg }); });
-    else onClose();
+    const items = buildGelarInspectionItems(entries);
+    runConfirmedMutation({
+      mutate: () => onSubmitGelarBatchInspection({ spkId: activeSpk.id, items }),
+      onConfirmed: (res) => {
+        setConfirmOpen(false); setLocalError(null); onClose();
+        onFeedback({ ok: true, text: res.message });
+      },
+      onRejected: (msg) => { setLocalError(msg); onFeedback({ ok: false, text: msg }); },
+    });
   };
 
   return (
     <>
-      <div
-        className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Scan Hasil Gelar (2 Tahap)"
-      >
-        <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+      <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Scan Hasil Gelar (2 Tahap)">
+        <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
           <div className="flex items-center justify-between gap-2 border-b border-alora-gold/30 bg-alora-navy px-4 py-3.5 text-white sm:px-5">
             <div className="flex items-center gap-2.5">
               <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" />
@@ -180,7 +165,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                 </p>
               </div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Tutup modal scan hasil gelar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white">
+            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} aria-label="Tutup modal scan hasil gelar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -313,12 +298,12 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
             </div>
 
             <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone">
+              <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55">
                 Batal
               </button>
               <button
                 type="submit"
-                disabled={!canWrite || entries.length === 0}
+                disabled={!canWrite || entries.length === 0 || isSubmitting}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <CheckCircle2 className="h-4 w-4 text-alora-gold-light" />
@@ -387,8 +372,10 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
           { label: 'Alihkan ke SPK Lain', value: `${counts.redirect} Roll` },
           { label: 'Tahan Sementara di Ruang Produksi', value: `${counts.hold} Roll` },
         ]}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
         onConfirm={handleConfirmBatch}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmOpen(false); }}
       />
     </>
   );

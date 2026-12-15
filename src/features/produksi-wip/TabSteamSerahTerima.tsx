@@ -21,7 +21,7 @@ import {
   NumericInput,
   type ThermalLabelItem,
 } from '../../components/shared';
-import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import {
   buildThermalLabelsForBatch,
@@ -64,8 +64,8 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   steamEntries, fgBatches, fgUnits, initialQueueQuery, onRecordSteamHandover, onPrintThermalLabels, onFeedback,
   afterServerConfirm,
 }) => {
-  const store = useOptionalAloraStore();
-  const confirmServer = afterServerConfirm ?? store?.afterServerConfirm;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(afterServerConfirm);
   const motifSteamRows = useMemo<MotifSteamQueueRow[]>(() => {
     return spkMotifs.map((sm) => {
       const spk = spks.find((s) => s.id === sm.spkId);
@@ -128,36 +128,44 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   }, [sortedSteamRows, selectedSpkMotifId]);
 
   useEffect(() => {
-    if (selectedRow) setSteamedPcs(selectedRow.available);
-  }, [selectedRow?.spkMotif.id, selectedRow?.available]);
+    if (!isSubmitting && selectedRow) setSteamedPcs(selectedRow.available);
+  }, [isSubmitting, selectedRow?.spkMotif.id, selectedRow?.available]);
 
   const handleConfirmSteam = () => {
-    setConfirmOpen(false);
     if (!selectedRow) return;
-    const res = onRecordSteamHandover({
-      spkMotifId: selectedRow.spkMotif.id,
-      steamedPcs,
-      trackingMode,
-      sizeLabel,
-      rackLocation: rackLocation.trim() || 'FG-A1',
+    const targetSpkMotifId = selectedRow.spkMotif.id;
+    const targetSteamedPcs = steamedPcs;
+    const targetTrackingMode = trackingMode;
+    const targetSizeLabel = sizeLabel;
+    const targetRack = rackLocation.trim() || 'FG-A1';
+    runConfirmedMutation({
+      mutate: () =>
+        onRecordSteamHandover({
+          spkMotifId: targetSpkMotifId,
+          steamedPcs: targetSteamedPcs,
+          trackingMode: targetTrackingMode,
+          sizeLabel: targetSizeLabel,
+          rackLocation: targetRack,
+        }),
+      onConfirmed: (res) => {
+        setConfirmOpen(false);
+        onFeedback({ ok: true, text: res.message });
+        if (res.data) {
+          const labelItems = buildThermalLabelsForBatch({
+            batch: res.data.batch,
+            units: res.data.units,
+            spks,
+            spkMotifs,
+            models,
+            fabricMotifs,
+          });
+          onPrintThermalLabels(labelItems);
+        }
+      },
+      onRejected: (msg) => {
+        onFeedback({ ok: false, text: msg });
+      },
     });
-    onFeedback({ ok: res.ok, text: res.message });
-    if (res.ok && res.data) {
-      const labelItems = buildThermalLabelsForBatch({
-        batch: res.data.batch,
-        units: res.data.units,
-        spks,
-        spkMotifs,
-        models,
-        fabricMotifs,
-      });
-      const finalize = () => onPrintThermalLabels(labelItems);
-      if (confirmServer) {
-        confirmServer(finalize, (msg) => onFeedback({ ok: false, text: msg }));
-      } else {
-        finalize();
-      }
-    }
   };
 
   return (
@@ -191,10 +199,13 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               onSubmit={(e) => {
                 e.preventDefault();
                 const cap = selectedRow?.available ?? 0;
-                if (!canWrite || steamedPcs <= 0 || steamedPcs > cap) {
-                  onFeedback({ ok: false, text: `Jumlah serah terima wajib 1 s/d ${cap} Pcs.` });
+                if (!canWrite || isSubmitting || steamedPcs <= 0 || steamedPcs > cap) {
+                  if (!isSubmitting && (steamedPcs <= 0 || steamedPcs > cap)) {
+                    onFeedback({ ok: false, text: `Jumlah serah terima wajib 1 s/d ${cap} Pcs.` });
+                  }
                   return;
                 }
+                clearSubmitError();
                 setConfirmOpen(true);
               }}
               className="space-y-4 p-4 sm:p-5"
@@ -208,7 +219,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                     <button
                       type="button"
                       onClick={() => setSteamedPcs(selectedRow?.available ?? 0)}
-                      className="inline-flex min-h-9 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
+                      className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
                     >
                       Isi Maks ({selectedRow?.available})
                     </button>
@@ -296,6 +307,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                 <button
                   type="submit"
                   disabled={
+                    isSubmitting ||
                     (selectedRow?.available ?? 0) <= 0 ||
                     steamedPcs <= 0 ||
                     steamedPcs > (selectedRow?.available ?? 0)
@@ -332,8 +344,14 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             },
             { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
           ]}
+          isSubmitting={isSubmitting}
+          errorMessage={submitError}
           onConfirm={handleConfirmSteam}
-          onCancel={() => setConfirmOpen(false)}
+          onCancel={() => {
+            if (isSubmitting) return;
+            clearSubmitError();
+            setConfirmOpen(false);
+          }}
         />
       )}
     </div>
