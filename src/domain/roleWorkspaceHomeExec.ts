@@ -124,7 +124,7 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
         tone: m.isZeroDrift ? 'success' : 'danger',
         accent: m.isZeroDrift ? 'emerald' : 'danger',
         detail: m.isZeroDrift
-          ? `WIP ${formatRp(m.buckets.wipAssetRp)} + Barang Jadi ${formatRp(m.buckets.fgAssetRp)} + HPP Terkirim ${formatRp(m.buckets.shippedCogsRp)} seimbang penuh.`
+          ? `WIP ${formatRp(m.buckets.wipAssetRp)} + Barang Jadi ${formatRp(m.buckets.fgAssetRp)} + HPP Terkirim ${formatRp(m.buckets.shippedCogsRp)} (Selisih Rp 0).`
           : (() => {
               const driftText = formatDriftAmount(m.conservationDriftExactRp);
               return driftText
@@ -237,7 +237,7 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
         tone: m.isZeroDrift ? 'success' : 'danger',
         accent: m.isZeroDrift ? 'emerald' : 'danger',
         detail: m.isZeroDrift
-          ? `Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)} terrekonsiliasi penuh tanpa selisih.`
+          ? `Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)} • Catatan gudang dan produksi cocok (Selisih Rp 0).`
           : (() => {
               const driftText = formatDriftAmount(m.conservationDriftExactRp);
               return driftText

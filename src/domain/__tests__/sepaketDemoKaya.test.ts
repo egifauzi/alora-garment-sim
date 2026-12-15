@@ -201,7 +201,8 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
       'kaya',
       React.createElement(DashboardPage)
     );
-    expect(dashboardHtml).toContain('Hitungan Potong Cocok');
+    expect(dashboardHtml).not.toContain('Hitungan Potong Cocok');
+    expect(dashboardHtml).not.toContain('Selisih Hitungan Potong');
     expect(dashboardHtml).toContain(formatRp(77_145_819, kaya.users[0]));
   });
 

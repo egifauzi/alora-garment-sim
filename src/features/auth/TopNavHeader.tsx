@@ -1,5 +1,8 @@
 import React, { useMemo } from 'react';
-import { LogOut, QrCode, Settings, ShieldCheck } from 'lucide-react';
+import {
+  ClipboardList, FileSpreadsheet, Layers, LayoutGrid, LogOut, PackageCheck,
+  QrCode, Scissors, Settings, ShieldCheck, Wallet, Wrench,
+} from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
 import { HorizontalScrollSlider } from '../../components/shared';
@@ -27,33 +30,27 @@ interface TopNavHeaderProps {
 interface CoreTabMeta {
   id: Exclude<NavTabId, 'pengaturan'>;
   label: string;
+  group: 'overview' | 'ops' | 'finance';
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 }
 
 const CORE_TABS: CoreTabMeta[] = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'perencanaan_spk', label: 'SPK & Model' },
-  { id: 'gudang_kain', label: 'Gudang Kain' },
-  { id: 'produksi_cutting_jahit', label: 'Produksi & QC' },
-  { id: 'gudang_jadi', label: 'Gudang Jadi' },
-  { id: 'aksesoris_sparepart', label: 'Aksesoris' },
-  { id: 'laporan_valuasi', label: 'Laporan & HPP' },
-  { id: 'payroll_borongan', label: 'Payroll' },
+  { id: 'dashboard', label: 'Dashboard', group: 'overview', icon: LayoutGrid },
+  { id: 'perencanaan_spk', label: 'SPK & Model', group: 'ops', icon: ClipboardList },
+  { id: 'gudang_kain', label: 'Gudang Kain', group: 'ops', icon: Layers },
+  { id: 'produksi_cutting_jahit', label: 'Produksi & QC', group: 'ops', icon: Scissors },
+  { id: 'gudang_jadi', label: 'Gudang Jadi', group: 'ops', icon: PackageCheck },
+  { id: 'aksesoris_sparepart', label: 'Aksesoris', group: 'ops', icon: Wrench },
+  { id: 'laporan_valuasi', label: 'Laporan & HPP', group: 'finance', icon: FileSpreadsheet },
+  { id: 'payroll_borongan', label: 'Payroll', group: 'finance', icon: Wallet },
 ];
 
 const SCAN_CAPABLE_ROLES: UserRole[] = [
-  'owner',
-  'koordinator_produksi',
-  'admin_gudang',
-  'admin_produksi',
-  'admin_inventory',
+  'owner', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
 ];
 
 const STOCK_ALERT_ROLES: UserRole[] = [
-  'owner',
-  'admin_finance',
-  'koordinator_produksi',
-  'admin_gudang',
-  'admin_inventory',
+  'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_inventory',
 ];
 
 export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
@@ -241,44 +238,45 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             rightAriaLabel="Geser menu modul ke kanan"
             fadeBg="linen"
           >
-            {visibleTabs.map((tab) => {
+            {visibleTabs.map((tab, idx) => {
               const isActive = activeTab === tab.id;
               const badgeCount = getBadgeForTab(tab.id);
+              const Icon = tab.icon;
+              const showDivider = idx > 0 && visibleTabs[idx - 1].group !== tab.group;
 
               return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onSelectTab(tab.id)}
-                  onPointerEnter={() => onPrefetchTab?.(tab.id)}
-                  onFocus={() => onPrefetchTab?.(tab.id)}
-                  className={`alora-topnav-tab relative inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 ${
-                    isActive
-                      ? 'text-white'
-                      : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
-                  }`}
-                >
-                  {isActive && (
-                    <span
+                <React.Fragment key={tab.id}>
+                  {showDivider && <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-alora-border/70" />}
+                  <button
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => onSelectTab(tab.id)}
+                    onPointerEnter={() => onPrefetchTab?.(tab.id)}
+                    onFocus={() => onPrefetchTab?.(tab.id)}
+                    className={`alora-topnav-tab relative inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 ${
+                      isActive ? 'text-white' : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
+                    }`}
+                  >
+                    {isActive && (
+                      <span aria-hidden="true" data-alora-glide-pill="true" className="alora-glide-pill border border-alora-gold/40 bg-alora-navy shadow-2xs" />
+                    )}
+                    <Icon
                       aria-hidden="true"
-                      data-alora-glide-pill="true"
-                      className="alora-glide-pill border border-alora-gold/40 bg-alora-navy shadow-2xs"
+                      strokeWidth={1.85}
+                      className={`relative z-10 h-3.5 w-3.5 shrink-0 ${isActive ? 'text-alora-gold-light opacity-100' : 'opacity-70'}`}
                     />
-                  )}
-                  <span className="relative z-10">{tab.label}</span>
-                  {badgeCount > 0 && (
-                    <span
-                      className={`relative z-10 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
-                        isActive
-                          ? 'bg-alora-gold text-alora-navy-dark'
-                          : 'bg-alora-danger-badge text-alora-danger-ink'
-                      }`}
-                    >
-                      {badgeCount}
-                    </span>
-                  )}
-                </button>
+                    <span className="relative z-10">{tab.label}</span>
+                    {badgeCount > 0 && (
+                      <span
+                        className={`relative z-10 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
+                          isActive ? 'bg-alora-gold text-alora-navy-dark' : 'bg-alora-danger-badge text-alora-danger-ink'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    )}
+                  </button>
+                </React.Fragment>
               );
             })}
           </HorizontalScrollSlider>

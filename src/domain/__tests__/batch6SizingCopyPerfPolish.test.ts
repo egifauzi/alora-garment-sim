@@ -121,10 +121,40 @@ describe('Batch 6 — Cutting Size Reference, Plain Reject, Anti-Slop Copy, 320p
       }),
     );
     expect(bannerHtml).toContain('<h1');
-    expect(bannerHtml).toContain('Hitungan Potong Cocok');
+    expect(bannerHtml).not.toContain('Hitungan Potong Cocok');
+    expect(bannerHtml).not.toContain('Selisih Hitungan Potong');
     expect(bannerHtml).not.toContain('Valuasi Real-Time');
     expect(bannerHtml).not.toContain('Unit Seimbang 100%');
     expect(bannerHtml).not.toContain('text-slate-200');
+
+    const unbalancedBannerHtml = renderToStaticMarkup(
+      React.createElement(ExecutiveAssetBanner, {
+        companyName: 'Alora Garment',
+        currentUser: owner,
+        allowedTabs: ['dashboard', 'laporan_valuasi'],
+        totalFactoryAssetRp: 18_074_200,
+        fabricAssetRp: 9_500_000,
+        accAssetRp: 1_463_000,
+        wipAssetRp: 5_870_664,
+        fgAssetRp: 1_240_536,
+        netShippedCogsRp: 651_918,
+        readyRollCount: 2,
+        readyYards: 290,
+        inventoryCount: 5,
+        cutPcs: 150,
+        preQcPcs: 85,
+        transitPcs: 28,
+        rejectPcs: 0,
+        fgTotalPcs: 23,
+        fgGradeA: 23,
+        fgGradeB: 0,
+        shippedPcs: 12,
+        unitBalanced: false,
+        onNavigateTab: () => undefined,
+      }),
+    );
+    expect(unbalancedBannerHtml).toContain('Selisih Hitungan Potong');
+    expect(unbalancedBannerHtml).toContain('Periksa Rekonsiliasi');
 
     const blank = createBlankAloraState(ringkas.companySettings, ringkas.users);
     const blankReport = calculateFactoryValuation({

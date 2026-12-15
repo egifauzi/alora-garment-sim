@@ -244,7 +244,8 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     };
 
     const html = renderDashboardWithDataset(mutated, 'ringkas');
-    expect(html).toContain('Hitungan Potong Cocok');
+    expect(html).not.toContain('Hitungan Potong Cocok');
+    expect(html).not.toContain('Selisih Hitungan Potong');
     expect(html).toContain('3 SPK');
     expect(html).toContain('tunggu rak');
     expect(html).toContain('ditahan gelar');
@@ -326,7 +327,8 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     expect(ringkasReport.conservationDriftExactRp).toBe(0);
 
     const ringkasHtml = renderDashboardWithDataset(ringkas, 'ringkas');
-    expect(ringkasHtml).toContain('Hitungan Potong Cocok');
+    expect(ringkasHtml).not.toContain('Hitungan Potong Cocok');
+    expect(ringkasHtml).not.toContain('Selisih Hitungan Potong');
     expect(ringkasHtml).toContain(formatRp(18_074_200, ringkas.users[0]));
     expect(ringkasHtml).not.toContain('overflow-x-auto');
     expect(ringkasHtml).toMatch(/\d{2}:\d{2}:\d{2}\s+WIB/);
@@ -352,7 +354,8 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     expect(kayaReport.conservationDriftExactRp).toBe(0);
 
     const kayaHtml = renderDashboardWithDataset(kaya, 'kaya');
-    expect(kayaHtml).toContain('Hitungan Potong Cocok');
+    expect(kayaHtml).not.toContain('Hitungan Potong Cocok');
+    expect(kayaHtml).not.toContain('Selisih Hitungan Potong');
     expect(kayaHtml).toContain('<h1 ');
     expect(kayaHtml).toContain('Rekonsiliasi Nilai Persediaan');
     expect(kayaHtml).not.toContain('Valuasi Real-Time');

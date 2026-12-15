@@ -351,7 +351,7 @@ export const GudangJadiPage: React.FC = () => {
           open={thermalOpen}
           heading={thermalHeading}
           items={thermalItems}
-          defaultPreset="40x30"
+          defaultPreset="50x30"
           onClose={() => setThermalOpen(false)}
         />
       )}

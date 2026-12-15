@@ -33,6 +33,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
   onNavigateTab,
 }) => {
   const gridColsClass = model.cards.length === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2';
+  const oddSpanClass = model.cards.length === 3 ? 'alora-odd-last-full' : 'alora-odd-last-full-all';
   const hasQuickJump = Boolean(spkMonitorQuickJump);
 
   return (
@@ -65,7 +66,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             <div
               className={
                 hasQuickJump
-                  ? 'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
+                  ? 'alora-odd-last-full grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
                   : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
               }
             >
@@ -132,7 +133,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             )}
           </div>
 
-          <div className={`alora-stagger grid grid-cols-1 gap-3.5 ${gridColsClass} lg:gap-4`}>
+          <div className={`alora-stagger ${oddSpanClass} grid grid-cols-1 gap-3.5 ${gridColsClass} lg:gap-4`}>
             {model.cards.map((card) => (
               <div
                 key={card.id}

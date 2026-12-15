@@ -111,7 +111,8 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     expect(afterPend.transitPcs).toBe(66);
 
     const dashHtml = renderWithStore(retB.data!.next, 'owner', 'kaya', React.createElement(DashboardPage));
-    expect(dashHtml).toContain('Hitungan Potong Cocok');
+    expect(dashHtml).not.toContain('Hitungan Potong Cocok');
+    expect(dashHtml).not.toContain('Selisih Hitungan Potong');
   });
 
   it('D-02: LaporanValuasiPage KPI Card 2 excludes removed defective fabric (Card 2 + Card 3 === Card 1)', () => {
@@ -289,7 +290,8 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
 
     expect(appSource).toContain('key={`${safeTab}-${datasetEpoch}`}');
     const appHtml = renderWithStore(s1.dataset, 'owner', 'kaya', React.createElement(App));
-    expect(appHtml).toContain('Hitungan Potong Cocok');
+    expect(appHtml).not.toContain('Hitungan Potong Cocok');
+    expect(appHtml).not.toContain('Selisih Hitungan Potong');
   });
 
   it('9-Step Live Store Mutation Sequence on Demo Kaya: maintains conservationDriftExactRp === 0 and unitBalanced === true at every step', () => {

@@ -245,7 +245,10 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
           canPrintQr && previewMotif && previewActiveRolls.length > 0
             ? {
                 label: `Cetak QR (${previewActiveRolls.length})`,
-                onClick: () => onPrintRolls(previewActiveRolls, previewMotif),
+                onClick: () => {
+                  setPreviewMotif(null);
+                  onPrintRolls(previewActiveRolls, previewMotif);
+                },
               }
             : undefined
         }

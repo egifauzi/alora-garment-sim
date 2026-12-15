@@ -76,6 +76,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
     hasOverflow && !expanded ? insights.slice(0, INITIAL_VISIBLE_INSIGHTS) : insights;
   const hiddenCount = insights.length - INITIAL_VISIBLE_INSIGHTS;
   const desktopColsClass = visibleInsights.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
+  const oddSpanClass = visibleInsights.length === 3 ? 'alora-odd-last-full' : 'alora-odd-last-full-all';
 
   return (
     <section className="space-y-2.5">
@@ -88,7 +89,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
         </span>
       </div>
 
-      <div className={`alora-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${desktopColsClass} lg:gap-4`}>
+      <div className={`alora-stagger ${oddSpanClass} grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${desktopColsClass} lg:gap-4`}>
         {visibleInsights.map((card) => {
           const meta = SEVERITY_META[card.severity];
           const Icon = meta.Icon;

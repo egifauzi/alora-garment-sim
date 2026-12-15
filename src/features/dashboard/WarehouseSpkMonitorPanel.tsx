@@ -182,7 +182,13 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                 </div>
 
                 {/* Motif-by-Motif Roll Fulfillment & Rack Availability */}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div
+                  className={`grid grid-cols-1 gap-2 ${
+                    row.motifRows.length <= 2
+                      ? 'alora-odd-last-full-all sm:grid-cols-2'
+                      : 'alora-odd-last-full alora-odd-last-full-lg-3 sm:grid-cols-2 lg:grid-cols-3'
+                  }`}
+                >
                   {row.motifRows.map((m) => (
                     <div
                       key={m.spkMotifId}

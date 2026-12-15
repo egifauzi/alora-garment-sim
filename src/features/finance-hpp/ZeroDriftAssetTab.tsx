@@ -313,7 +313,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         currentUser={currentUser}
       />
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6 lg:gap-4">
+      <div className="alora-stagger alora-odd-last-full grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6 lg:gap-4">
         <MetricCard
           label="Kebutuhan Umum Lantai"
           value={formatRp(report.unallocatedFloorSuppliesRp, currentUser)}
@@ -352,7 +352,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           sublabel="Terkunci pada riwayat pembayaran"
           accent="navy"
           icon={<CheckCircle2 className="h-4 w-4" />}
-          className="lg:col-span-3"
+          className="col-span-2 lg:col-span-3"
         />
       </div>
 

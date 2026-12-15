@@ -174,7 +174,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
           <span>Status Keseimbangan Buku Besar SPK:</span>
           <span className="tabular-nums">
             {isBalanced
-              ? 'SEIMBANG PENUH (SELISIH RP 0)'
+              ? 'COCOK (SELISIH RP 0)'
               : `SELISIH: ${formatRp(report.conservationDriftExactRp)}`}
           </span>
         </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
 import type { NavIntent, NavTabId, UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
@@ -205,12 +205,26 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           </span>
         </div>
 
-        {p.unitBalanced && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-alora-success-on-dark/40 bg-alora-success/20 px-2.5 py-0.5 text-xs font-bold tabular-nums text-alora-success-on-dark">
-            <CheckCircle2 className="h-3 w-3" />
-            <span>Hitungan Potong Cocok</span>
-          </span>
-        )}
+        {!p.unitBalanced &&
+          (p.allowedTabs.includes('laporan_valuasi') ? (
+            <button
+              type="button"
+              onClick={() => p.onNavigateTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-alora-danger-on-dark/50 bg-alora-danger/30 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-alora-danger/45"
+            >
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-danger-on-dark" />
+              <span>Selisih Hitungan Potong</span>
+              <span className="text-alora-danger-on-dark">• Periksa Rekonsiliasi</span>
+            </button>
+          ) : (
+            <span
+              role="alert"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-alora-danger-on-dark/50 bg-alora-danger/30 px-3 py-1 text-xs font-semibold text-white"
+            >
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-danger-on-dark" />
+              <span>Selisih Hitungan Potong</span>
+            </span>
+          ))}
       </div>
     </section>
   );

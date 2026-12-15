@@ -280,8 +280,9 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           {cameraOpen ? (
             <Suspense fallback={<div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#334155]">Memuat modul kamera QR...</div>}>
               <LazyQrCamera
+                paused={busy}
                 onDetected={(raw) => handleIngestCode(raw, 'camera')}
-                onCameraError={(msg) => { playScanTone('error'); setFeedback({ ok: false, text: msg }); }}
+                onCameraError={() => { playScanTone('error'); setFeedback(null); }}
               />
             </Suspense>
           ) : null}
