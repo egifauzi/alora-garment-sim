@@ -32,6 +32,7 @@ import {
 import { getReconciledAssetDisplayBuckets } from './valuationEngine';
 import {
   buildWarehouseSpkMonitorRows,
+  resolveWorklistStatus,
   type RoleWorklistCard,
   type RoleWorkspaceHomeModel,
 } from './roleWorkspaceHelpers';
@@ -103,6 +104,10 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       allowed,
       enablePayrollModule: params.enablePayrollModule,
       models: params.models,
+      totalFabricRolls: params.fabricRolls.length,
+      totalSpks: params.spks.length,
+      totalSuratJalanReturs: params.suratJalanReturs.length,
+      totalPieceRateRows: params.pieceRateLedger.length,
       pendingFinanceRolls,
       pausedSpkCount,
       unassignedKarantinaCount,
@@ -138,17 +143,23 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
         },
         {
           id: 'koord-paused-spk', stepTag: '02 • Penanganan Kendala', title: 'SPK Ditunda Kain Cacat',
-          metricBadge: pausedSpkCount > 0 ? `${pausedSpkCount} SPK` : 'Lancar',
-          tone: pausedSpkCount > 0 ? 'warning' : 'success', accent: pausedSpkCount > 0 ? 'warning' : 'emerald',
+          ...resolveWorklistStatus({
+            pendingCount: pausedSpkCount, hasRecords: params.spks.length > 0,
+            pendingBadge: `${pausedSpkCount} SPK`, doneBadge: 'Lancar', pendingTone: 'warning', pendingAccent: 'warning',
+          }),
           detail: pausedSpkCount > 0
             ? 'Tinjau SPK tertunda akibat kain cacat di Meja Gelar untuk koordinasi roll pengganti.'
-            : 'Seluruh seri SPK berjalan normal tanpa hambatan kain cacat.',
+            : params.spks.length === 0
+              ? 'Belum ada SPK produksi yang diterbitkan.'
+              : 'Seluruh seri SPK berjalan normal tanpa hambatan kain cacat.',
           actionLabel: 'Tinjau SPK Ditunda', targetTab: 'perencanaan_spk', targetIntent: { subTab: 'daftar_spk' },
         },
         {
           id: 'koord-fabric-ready', stepTag: '03 • Kesiapan Kain', title: 'Kesiapan Roll Kain per SPK',
-          metricBadge: unfulfilledMotifs > 0 ? `${unfulfilledMotifs} Motif Belum Penuh` : 'Terpenuhi',
-          tone: unfulfilledMotifs > 0 ? 'gold' : 'success', accent: unfulfilledMotifs > 0 ? 'gold' : 'emerald',
+          ...resolveWorklistStatus({
+            pendingCount: unfulfilledMotifs, hasRecords: activeSpks.length > 0,
+            pendingBadge: `${unfulfilledMotifs} Motif Belum Penuh`, doneBadge: 'Terpenuhi', pendingTone: 'gold', pendingAccent: 'gold',
+          }),
           detail: 'Cek kecukupan roll di rak gudang kain dibandingkan target roll masing-masing SPK aktif.',
           actionLabel: 'Pantau Kesiapan Kain', targetTab: 'gudang_kain', targetIntent: { subTab: 'scan_spk' },
         },
@@ -203,72 +214,44 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       },
       cards: filterCards([
         {
-          id: 'gdg-scan-in-kain',
-          stepTag: '01 • Terima Kain ke Rak',
-          title: 'Roll Kain Menunggu Scan Masuk',
-          metricBadge: `${totalPendingScanIn} Roll`,
-          tone: totalPendingScanIn > 0 ? 'warning' : 'success',
-          accent: totalPendingScanIn > 0 ? 'warning' : 'emerald',
+          id: 'gdg-scan-in-kain', stepTag: '01 • Terima Kain ke Rak', title: 'Roll Kain Menunggu Scan Masuk',
+          ...resolveWorklistStatus({
+            pendingCount: totalPendingScanIn, hasRecords: params.fabricRolls.length > 0,
+            pendingBadge: `${totalPendingScanIn} Roll`, doneBadge: `${totalPendingScanIn} Roll`, pendingTone: 'warning', pendingAccent: 'warning',
+          }),
           detail: `${pendingScanRolls} roll kedatangan supplier • ${pendingReturnRack} roll pengembalian dari Meja Gelar.`,
-          actionLabel: 'Scan Masuk ke Rak',
-          targetTab: 'gudang_kain',
-          targetIntent: { subTab: 'scan_spk' },
+          actionLabel: 'Scan Masuk ke Rak', targetTab: 'gudang_kain', targetIntent: { subTab: 'scan_spk' },
         },
         {
-          id: 'gdg-scan-out-spk',
-          stepTag: '02 • Distribusi ke Cutting',
-          title: 'Kebutuhan Kain SPK ke Meja Gelar',
-          metricBadge:
-            spksNeedingRolls > 0
-              ? `${spksNeedingRolls} SPK Butuh Roll`
-              : `${activeSpks.length} SPK Terpenuhi`,
-          tone: spksNeedingRolls > 0 ? 'gold' : 'success',
-          accent: spksNeedingRolls > 0 ? 'gold' : 'emerald',
-          detail:
-            'Keluarkan roll kain dari rak sesuai motif dan target roll SPK yang diterbitkan Koordinator.',
-          actionLabel: 'Scan Keluar ke SPK',
-          targetTab: 'gudang_kain',
-          targetIntent: { subTab: 'scan_spk', focusSection: 'scan_out_spk' },
+          id: 'gdg-scan-out-spk', stepTag: '02 • Distribusi ke Cutting', title: 'Kebutuhan Kain SPK ke Meja Gelar',
+          ...resolveWorklistStatus({
+            pendingCount: spksNeedingRolls, hasRecords: activeSpks.length > 0,
+            pendingBadge: `${spksNeedingRolls} SPK Butuh Roll`, doneBadge: `${activeSpks.length} SPK Terpenuhi`, pendingTone: 'gold', pendingAccent: 'gold',
+          }),
+          detail: 'Keluarkan roll kain dari rak sesuai motif dan target roll SPK yang diterbitkan Koordinator.',
+          actionLabel: 'Scan Keluar ke SPK', targetTab: 'gudang_kain', targetIntent: { subTab: 'scan_spk', focusSection: 'scan_out_spk' },
         },
         {
-          id: 'gdg-scan-in-fg',
-          stepTag: '03 • Terima Pasca Uap',
-          title: 'Barang Jadi Menunggu Scan Masuk',
-          metricBadge: pendingFgPcs > 0 ? `${pendingFgPcs} Pcs` : 'Tuntas',
-          tone: pendingFgPcs > 0 ? 'warning' : 'success',
-          accent: pendingFgPcs > 0 ? 'warning' : 'emerald',
-          detail:
-            'Serah terima batch & polybag dingin dari Tempat Uap siap dipindai masuk rak Gudang Jadi.',
-          actionLabel: 'Scan Masuk Pasca Uap',
-          targetTab: 'gudang_jadi',
-          targetIntent: { subTab: 'scan_masuk_uap' },
+          id: 'gdg-scan-in-fg', stepTag: '03 • Terima Pasca Uap', title: 'Barang Jadi Menunggu Scan Masuk',
+          ...resolveWorklistStatus({
+            pendingCount: pendingFgPcs, hasRecords: params.fgBatches.length > 0 || params.fgUnits.length > 0,
+            pendingBadge: `${pendingFgPcs} Pcs`, doneBadge: 'Tuntas', pendingTone: 'warning', pendingAccent: 'warning',
+          }),
+          detail: 'Serah terima batch & polybag dingin dari Tempat Uap siap dipindai masuk rak Gudang Jadi.',
+          actionLabel: 'Scan Masuk Pasca Uap', targetTab: 'gudang_jadi', targetIntent: { subTab: 'scan_masuk_uap' },
         },
         unassignedKarantinaCount > 0
           ? {
-              id: 'gdg-retur-supplier',
-              stepTag: '04 • Karantina Retur',
-              title: 'Surat Jalan Retur Supplier',
-              metricBadge: `${unassignedKarantinaCount} Roll`,
-              tone: 'danger',
-              accent: 'danger',
-              detail:
-                'Roll kain cacat dari Meja Gelar menunggu pembuatan & pengiriman fisik Surat Jalan Retur.',
-              actionLabel: 'Proses Retur Supplier',
-              targetTab: 'gudang_kain',
-              targetIntent: { subTab: 'retur_supplier' },
+              id: 'gdg-retur-supplier', stepTag: '04 • Karantina Retur', title: 'Surat Jalan Retur Supplier',
+              metricBadge: `${unassignedKarantinaCount} Roll`, tone: 'danger', accent: 'danger',
+              detail: 'Roll kain cacat dari Meja Gelar menunggu pembuatan & pengiriman fisik Surat Jalan Retur.',
+              actionLabel: 'Proses Retur Supplier', targetTab: 'gudang_kain', targetIntent: { subTab: 'retur_supplier' },
             }
           : {
-              id: 'gdg-outbound-fg',
-              stepTag: '04 • Pengiriman Outbound',
-              title: 'Stok Siap Kirim Gudang Jadi',
-              metricBadge: `${readyFgPcs} Pcs`,
-              tone: 'navy',
-              accent: 'navy',
-              detail:
-                'Proses pengiriman pesanan Per-Batch atau scan polybag Per-Pcs ke saluran penjualan.',
-              actionLabel: 'Buka Pengiriman FG',
-              targetTab: 'gudang_jadi',
-              targetIntent: { subTab: 'pengiriman' },
+              id: 'gdg-outbound-fg', stepTag: '04 • Pengiriman Barang Jadi', title: 'Stok Siap Kirim Gudang Jadi',
+              metricBadge: `${readyFgPcs} Pcs`, tone: 'navy', accent: 'navy',
+              detail: 'Proses pengiriman pesanan Per-Batch atau scan polybag Per-Pcs ke saluran penjualan.',
+              actionLabel: 'Buka Pengiriman Barang Jadi', targetTab: 'gudang_jadi', targetIntent: { subTab: 'pengiriman' },
             },
       ]),
     };
@@ -325,59 +308,38 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       heroOverline: 'Admin Produksi • Lantai Produksi & QC',
       heroTitle: 'Kendali Meja Gelar, Jahit, Sortir QC & Tempat Uap',
       heroSubtitle:
-        'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Rework/Reject, serta serah terima Pasca Uap.',
+        'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Jahit Ulang/Reject, serta serah terima Pasca Uap.',
       heroPrimaryAction: prodHeroAction,
       cards: filterCards([
         {
-          id: 'prod-cutting',
-          stepTag: '01 • Meja Gelar & Cutting',
-          title: 'Roll Kain di Meja Gelar',
-          metricBadge: `${rollsAtCutting} Roll`,
-          tone: rollsAtCutting > 0 ? 'navy' : 'neutral',
-          accent: 'navy',
-          detail:
-            'Catat matriks hasil potong, Cadangan Permak, Waste/Majun, serta temuan roll kain cacat.',
-          actionLabel: 'Buka Meja Gelar',
-          targetTab: 'produksi_cutting_jahit',
-          targetIntent: { subTab: 'cutting' },
+          id: 'prod-cutting', stepTag: '01 • Meja Gelar & Cutting', title: 'Roll Kain di Meja Gelar',
+          metricBadge: `${rollsAtCutting} Roll`, tone: rollsAtCutting > 0 ? 'navy' : 'neutral', accent: 'navy',
+          detail: 'Catat matriks hasil potong, Cadangan Permak, Waste/Majun, serta temuan roll kain cacat.',
+          actionLabel: 'Buka Meja Gelar', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'cutting' },
         },
         {
-          id: 'prod-sewing',
-          stepTag: '02 • Jahit & Kancing',
-          title: 'Kuota Potong Siap Bagi Jahit',
-          metricBadge: `${unallocatedSewingPcs} Pcs`,
-          tone: unallocatedSewingPcs > 0 ? 'gold' : 'success',
-          accent: unallocatedSewingPcs > 0 ? 'gold' : 'emerald',
-          detail:
-            'Bagikan garapan ke penjahit/CMT dan catat proses lubang & pasang kancing sesuai SPK.',
-          actionLabel: 'Bagi Garapan Jahit',
-          targetTab: 'produksi_cutting_jahit',
-          targetIntent: { subTab: 'sewing_button' },
+          id: 'prod-sewing', stepTag: '02 • Jahit & Kancing', title: 'Kuota Potong Siap Bagi Jahit',
+          ...resolveWorklistStatus({
+            pendingCount: unallocatedSewingPcs, hasRecords: params.spks.length > 0,
+            pendingBadge: `${unallocatedSewingPcs} Pcs`, doneBadge: `${unallocatedSewingPcs} Pcs`, pendingTone: 'gold', pendingAccent: 'gold',
+          }),
+          detail: 'Bagikan garapan ke penjahit/CMT dan catat proses lubang & pasang kancing sesuai SPK.',
+          actionLabel: 'Bagi Garapan Jahit', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'sewing_button' },
         },
         {
-          id: 'prod-final-qc',
-          stepTag: '03 • Final QC Sortir',
-          title: 'Antrean Pemeriksaan Final QC',
-          metricBadge: `${pendingQcPcs} Pcs`,
-          tone: pendingQcPcs > 0 ? 'warning' : 'success',
-          accent: pendingQcPcs > 0 ? 'warning' : 'emerald',
-          detail: 'Sortir garapan ke Grade A, Grade B, Rework, atau Reject Penjahit.',
-          actionLabel: 'Buka Final QC',
-          targetTab: 'produksi_cutting_jahit',
-          targetIntent: { subTab: 'final_qc' },
+          id: 'prod-final-qc', stepTag: '03 • Final QC Sortir', title: 'Antrean Pemeriksaan Final QC',
+          ...resolveWorklistStatus({
+            pendingCount: pendingQcPcs, hasRecords: params.sewingAssignments.length > 0,
+            pendingBadge: `${pendingQcPcs} Pcs`, doneBadge: `${pendingQcPcs} Pcs`, pendingTone: 'warning', pendingAccent: 'warning',
+          }),
+          detail: 'Sortir garapan ke Grade A, Grade B, Jahit Ulang, atau Reject.',
+          actionLabel: 'Buka Final QC', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'final_qc' },
         },
         {
-          id: 'prod-steam',
-          stepTag: '04 • Tempat Uap & FG',
-          title: 'Grade A Siap Uap & Serah Terima',
-          metricBadge: `${readyForSteamPcs} Pcs`,
-          tone: readyForSteamPcs > 0 ? 'success' : 'neutral',
-          accent: 'emerald',
-          detail:
-            'Catat serah terima Pasca Uap ke Gudang Jadi dan cetak stiker QR Per-Batch atau Per-Pcs.',
-          actionLabel: 'Proses Tempat Uap',
-          targetTab: 'produksi_cutting_jahit',
-          targetIntent: { subTab: 'steam_fg' },
+          id: 'prod-steam', stepTag: '04 • Tempat Uap & Barang Jadi', title: 'Grade A Siap Uap & Serah Terima',
+          metricBadge: `${readyForSteamPcs} Pcs`, tone: readyForSteamPcs > 0 ? 'success' : 'neutral', accent: 'emerald',
+          detail: 'Catat serah terima Pasca Uap ke Gudang Jadi dan cetak stiker QR Per-Batch atau Per-Pcs.',
+          actionLabel: 'Proses Tempat Uap', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'steam_fg' },
         },
       ]),
     };

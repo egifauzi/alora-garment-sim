@@ -12,7 +12,7 @@ import type {
 import { supabase } from '../services/supabaseClient';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
-import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
+import { isQuotaExceededError, measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
 import { getCloudLoginBlockReason, matchHybridUserLogin, resolveActiveSessionGuard } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { wrapActionsWithCloudGuard } from './guardCloudStoreActions';
@@ -46,7 +46,18 @@ export interface AloraStoreLiveValue extends AloraStoreContextValue {
   reloadCloudLedger: () => Promise<boolean>;
   requestCloudDatasetReset: (targetPreset: DemoLedgerPresetTarget, resetKey: string) => Promise<CloudResetActionResult>;
   dismissCloudNotice: () => void;
+  dismissStorageQuotaAlert: () => void;
+  moduleLoadErrorTab: NavTabId | null;
+  dismissModuleLoadError: () => void;
   afterServerConfirm: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
+}
+
+function safeWriteLocalStorage(key: string, value: string | null, onQuotaExceeded: () => void): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch (err) { if (isQuotaExceededError(err)) onQuotaExceeded(); }
 }
 
 export interface AloraStoreProviderProps {
@@ -86,6 +97,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const [splashReplayCount, setSplashReplayCount] = useState<number>(0);
   const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() => measureLocalStorageQuota());
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
+  const [moduleLoadErrorTab, setModuleLoadErrorTab] = useState<NavTabId | null>(null);
   const [activeTab, setActiveTabState] = useState<NavTabId>('dashboard');
   const [tabTransitionMode, setTabTransitionMode] = useState<TransitionMode>('none');
   const [navIntent, setNavIntent] = useState<ActiveNavIntent | null>(null);
@@ -132,9 +144,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const clearNavIntent = useCallback(() => setNavIntent(null), []);
   const commitTab = useCallback((tab: NavTabId, mode: TransitionMode) => {
-    activeTabRef.current = tab;
-    setTabTransitionMode(mode);
-    setActiveTabState(tab);
+    activeTabRef.current = tab; setModuleLoadErrorTab(null); setTabTransitionMode(mode); setActiveTabState(tab);
   }, []);
   const setActiveTab = useCallback((tab: NavTabId) => commitTab(tab, 'none'), [commitTab]);
 
@@ -162,38 +172,27 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) return;
       if (intent) { intentSeqRef.current += 1; setNavIntent({ tab: nextTab, seq: intentSeqRef.current, ...intent }); }
       else setNavIntent(null);
-      void runModuleTransition({ nextTab, getCurrentTab: () => activeTabRef.current, commitTab });
+      void runModuleTransition({ nextTab, getCurrentTab: () => activeTabRef.current, commitTab, onLoadError: (tab) => setModuleLoadErrorTab(tab) });
     },
     [effectiveAllowedTabs, commitTab]
   );
 
+  const markQuotaExceeded = useCallback(() => setStorageQuotaExceeded(true), []);
+
   useEffect(() => {
     if (isCloudLedgerActive || typeof window === 'undefined') return;
     const result = persistLocalStorageJson(STORAGE_KEY, dataset);
-    setStorageQuota(result.snapshot);
-    setStorageQuotaExceeded(result.quotaExceeded);
+    setStorageQuota(result.snapshot); setStorageQuotaExceeded(result.quotaExceeded);
   }, [dataset, isCloudLedgerActive]);
-
   useEffect(() => {
-    if (isCloudLedgerActive || typeof window === 'undefined') return;
-    window.localStorage.setItem(PRESET_STORAGE_KEY, simulationPreset ?? 'none');
-  }, [simulationPreset, isCloudLedgerActive]);
-
+    if (!isCloudLedgerActive) safeWriteLocalStorage(PRESET_STORAGE_KEY, simulationPreset ?? 'none', markQuotaExceeded);
+  }, [simulationPreset, isCloudLedgerActive, markQuotaExceeded]);
+  useEffect(() => { safeWriteLocalStorage(SESSION_USER_KEY, currentUserId, markQuotaExceeded); }, [currentUserId, markQuotaExceeded]);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (currentUserId) window.localStorage.setItem(SESSION_USER_KEY, currentUserId);
-    else window.localStorage.removeItem(SESSION_USER_KEY);
-  }, [currentUserId]);
-
+    safeWriteLocalStorage(DEV_SESSION_KEY, isDevToolsEnabled && isDevSession ? '1' : null, markQuotaExceeded);
+  }, [isDevToolsEnabled, isDevSession, markQuotaExceeded]);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (isDevToolsEnabled && isDevSession) window.localStorage.setItem(DEV_SESSION_KEY, '1');
-    else window.localStorage.removeItem(DEV_SESSION_KEY);
-  }, [isDevToolsEnabled, isDevSession]);
-
-  useEffect(() => {
-    if (!currentUser) return;
-    if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(activeTab)) {
+    if (currentUser && effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(activeTab)) {
       commitTab(effectiveAllowedTabs[0], 'none');
     }
   }, [currentUser, effectiveAllowedTabs, activeTab, commitTab]);
@@ -306,6 +305,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   );
 
   const dismissAuthNotice = useCallback(() => setAuthNotice(null), []);
+  const dismissStorageQuotaAlert = useCallback(() => setStorageQuotaExceeded(false), []);
+  const dismissModuleLoadError = useCallback(() => setModuleLoadErrorTab(null), []);
   const replaySplashScreen = useCallback(() => setSplashReplayCount((c) => c + 1), []);
   const logout = useCallback(() => {
     setAuthNotice(null); setCurrentUserId(null); setIsDevSession(false); setNavIntent(null); setTabTransitionMode('none');
@@ -346,7 +347,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       setActiveTab, navigateToTab, clearNavIntent, loginWithCredentials, loginAsRole, devSwitchRole,
       simulationPreset, datasetEpoch, loadSimulationDataset, resetSimulationData,
       clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
-      storageQuota, storageQuotaExceeded, isAuditSyncActive, auditSyncQueue,
+      storageQuota, storageQuotaExceeded, dismissStorageQuotaAlert, moduleLoadErrorTab, dismissModuleLoadError,
+      isAuditSyncActive, auditSyncQueue,
       auditSyncPendingCount, auditSyncFailedCount, auditSyncLastError,
       retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
       isCloudLedgerActive, cloudStatus, cloudVersion, cloudResetEpoch,
@@ -360,6 +362,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset, datasetEpoch,
       loadSimulationDataset, resetSimulationData, clearAllOperationalData,
       replaySplashScreen, logout, minStockAlerts, storageQuota, storageQuotaExceeded,
+      dismissStorageQuotaAlert, moduleLoadErrorTab, dismissModuleLoadError,
       isAuditSyncActive, auditSyncQueue, auditSyncPendingCount, auditSyncFailedCount,
       auditSyncLastError, retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
       isCloudLedgerActive, cloudStatus, cloudVersion, cloudResetEpoch,

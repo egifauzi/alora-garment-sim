@@ -8,8 +8,31 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
+import {
+  hasAllSizeBreakdownValue,
+  hasSizedBreakdownValues,
+  SIZED_GARMENT_SIZES,
+} from '../../utils/sizeBreakdownFormatters';
 
 export const CUTTING_SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
+
+export function shouldAutoShowAllSizeColumn(
+  breakdowns: readonly SizeCutBreakdown[]
+): boolean {
+  if (breakdowns.length === 0) return true;
+  if (breakdowns.some((b) => hasAllSizeBreakdownValue(b))) return true;
+  return !breakdowns.some((b) => hasSizedBreakdownValues(b));
+}
+
+export function resolveVisibleCuttingSizes(
+  breakdowns: readonly SizeCutBreakdown[],
+  forceShowAll: boolean
+): GarmentSize[] {
+  if (forceShowAll || shouldAutoShowAllSizeColumn(breakdowns)) {
+    return CUTTING_SIZES;
+  }
+  return [...SIZED_GARMENT_SIZES];
+}
 
 export const EMPTY_SIZE_BREAKDOWN: SizeCutBreakdown = {
   ALL: 0,

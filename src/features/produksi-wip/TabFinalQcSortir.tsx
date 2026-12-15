@@ -319,7 +319,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <NumericInput id="final-qc-grade-a" name="passedGradeAPcs" value={passedGradeAPcs} onChange={(v) => patchDraft({ passedGradeAPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Lolos Grade A (Pcs)" inputClassName="rounded-xl border-alora-success-border font-bold text-[#14171A]" />
               </div>
               <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5">
-                <label htmlFor="final-qc-rework-seam" className="mb-1 block text-xs font-bold text-[#14171A]">Rework Jahitan (0m)</label>
+                <label htmlFor="final-qc-rework-seam" className="mb-1 block text-xs font-bold text-[#14171A]">Rework Jahitan (tanpa kain permak)</label>
                 <NumericInput id="final-qc-rework-seam" name="reworkSeamPcs" value={reworkSeamPcs} onChange={(v) => patchDraft({ reworkSeamPcs: v })} min={0} max={uninspectedCap} showStepper disabled={!canWrite || uninspectedCap <= 0} ariaLabel="Rework Jahitan (Pcs)" inputClassName="rounded-xl font-bold text-[#14171A]" />
               </div>
             </div>
@@ -381,7 +381,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
       {canWrite && (
         <ConfirmDialog
           open={confirmQcOpen} title="Simpan Hasil Final QC?"
-          description="Grade A masuk antrean Uap, Grade B masuk antrean batch Gudang Jadi Grade B, sedangkan Reject (Tanggung Jawab Penjahit) tercatat Rp 0 dan mengirim pengingat ke Finance."
+          description="Grade A masuk antrean Uap, Grade B masuk antrean batch Gudang Jadi Grade B, sedangkan Reject dicatat terpisah dan tidak masuk stok jual."
           details={buildFinalQcConfirmDetails(draft)} isSubmitting={isSubmitting} errorMessage={submitError}
           onConfirm={handleConfirmQc}
           onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmQcOpen(false); }}

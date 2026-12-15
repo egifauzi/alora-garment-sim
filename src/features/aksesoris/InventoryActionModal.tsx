@@ -278,7 +278,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         { label: 'Kode & Nama', value: `${skuCode} • ${itemName}` },
         { label: 'Kategori / Satuan', value: `${category.charAt(0).toUpperCase()}${category.slice(1)} / ${unit}` },
         { label: 'Stok Minimum', value: `${minStock} ${unit}` },
-        { label: 'Foto Sampel', value: photoUrl.trim() ? 'Terpasang (WebP / URL)' : 'Ikon Kategori Otomatis (0 byte)' },
+        { label: 'Foto Sampel', value: photoUrl.trim() ? 'Foto terkompresi terpasang' : 'Ikon Kategori Otomatis (file kosong)' },
       ]
     : modal.kind === 'set_price'
     ? [

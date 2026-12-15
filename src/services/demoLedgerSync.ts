@@ -68,16 +68,16 @@ function parseResetResult(raw: unknown): DemoLedgerResetResult {
 
 export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null = supabase): DemoLedgerTransport | null {
   if (!client) return null;
-  const runRpc = async (fn: string, args?: Record<string, unknown>, fb = 'Koneksi ke Supabase terputus.') => {
+  const runRpc = async (fn: string, args?: Record<string, unknown>, fb = 'Koneksi ke server data pabrik terputus.') => {
     const { data, error } = args ? await client.rpc(fn, args) : await client.rpc(fn);
     if (error) throw new Error(error.message || fb);
     return data as unknown;
   };
   return {
-    getLedger: async () => parseSnapshot(await runRpc('get_demo_shared_ledger', undefined, 'Gagal memuat buku besar bersama Supabase.')),
-    getMeta: async () => parseMeta(await runRpc('get_demo_shared_ledger_meta', undefined, 'Gagal memeriksa versi buku besar Supabase.')),
+    getLedger: async () => parseSnapshot(await runRpc('get_demo_shared_ledger', undefined, 'Gagal memuat data bersama dari server pabrik.')),
+    getMeta: async () => parseMeta(await runRpc('get_demo_shared_ledger_meta', undefined, 'Gagal memeriksa versi data di server pabrik.')),
     initIfEmpty: async (dataset, preset) =>
-      parseSnapshot(await runRpc('init_demo_shared_ledger_if_empty', { p_dataset: dataset, p_preset: preset }, 'Gagal inisialisasi buku besar bersama Supabase.')),
+      parseSnapshot(await runRpc('init_demo_shared_ledger_if_empty', { p_dataset: dataset, p_preset: preset }, 'Gagal menyiapkan data awal di server pabrik.')),
     saveLedger: async (p) => {
       try {
         return parseSaveResult(await runRpc('save_demo_shared_ledger', {
@@ -85,7 +85,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
           p_dataset: p.dataset, p_actor_name: p.actorName, p_actor_role: p.actorRole, p_action_label: p.actionLabel,
         }));
       } catch (err) {
-        return { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : 'Koneksi ke Supabase terputus.' };
+        return { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : 'Koneksi ke server data pabrik terputus.' };
       }
     },
     resetLedger: async (p) => {
@@ -94,7 +94,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
           p_reset_key: p.resetKey, p_preset: p.preset, p_dataset: p.dataset, p_actor_name: p.actorName,
         }));
       } catch (err) {
-        return { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : 'Koneksi ke Supabase terputus.' };
+        return { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : 'Koneksi ke server data pabrik terputus.' };
       }
     },
   };
@@ -124,8 +124,8 @@ function clearLocalShadowLedger(): void {
   try { window.localStorage.removeItem(STORAGE_KEY); window.localStorage.removeItem(PRESET_STORAGE_KEY); } catch { /* ignore */ }
 }
 const OFFLINE_BLOCK_NOTICE: CloudLedgerNotice = {
-  kind: 'offline_refused', title: 'Koneksi Internet Terputus — Penyimpanan Ditolak',
-  message: 'Perubahan tidak dapat disimpan saat offline. Aplikasi menolak penyimpanan lokal agar buku besar bersama Supabase tetap konsisten.',
+  kind: 'offline_refused', title: 'Koneksi Internet Terputus, Penyimpanan Ditolak',
+  message: 'Perubahan tidak dapat disimpan saat offline. Aplikasi menolak penyimpanan lokal agar data di server pabrik tetap konsisten.',
 };
 
 export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
@@ -178,8 +178,8 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
         cloudStatus: 'offline_error',
         cloudNotice: {
           kind: isBoot ? 'boot_offline' : 'offline_refused',
-          title: isBoot ? 'Gagal Terhubung ke Buku Besar Supabase' : 'Gagal Memuat Ulang dari Supabase',
-          message: `Koneksi ke server Supabase terputus${detail}. Penyimpanan dinonaktifkan agar tidak terbentuk salinan lokal terpisah. Periksa internet lalu muat ulang.`,
+          title: isBoot ? 'Gagal Terhubung ke Server Data Pabrik' : 'Gagal Memuat Ulang dari Server Data Pabrik',
+          message: `Koneksi ke server data pabrik terputus${detail}. Penyimpanan dinonaktifkan agar tidak terbentuk salinan lokal terpisah. Periksa internet lalu muat ulang.`,
         },
       });
       return false;
@@ -191,10 +191,10 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       setState({ cloudNotice: OFFLINE_BLOCK_NOTICE });
       return 'Koneksi internet terputus. Perubahan tidak disimpan ke server maupun lokal; sambungkan internet lalu coba lagi.';
     }
-    if (state.cloudStatus === 'booting') return 'Sedang memuat buku besar bersama dari Supabase. Tunggu sebentar lalu coba lagi.';
-    if (state.cloudStatus === 'saving') return 'Penyimpanan sebelumnya sedang dikirim ke Supabase. Tunggu sebentar lalu coba lagi.';
+    if (state.cloudStatus === 'booting') return 'Sedang memuat data bersama dari server pabrik. Tunggu sebentar lalu coba lagi.';
+    if (state.cloudStatus === 'saving') return 'Penyimpanan sebelumnya sedang dikirim ke server data pabrik. Tunggu sebentar lalu coba lagi.';
     if (state.cloudStatus === 'conflict') return 'Ada pembaruan data baru dari pengguna lain di server. Muat ulang data terbaru terlebih dahulu.';
-    if (state.cloudStatus === 'offline_error') return 'Koneksi ke buku besar Supabase bermasalah. Muat ulang data terbaru dari server terlebih dahulu.';
+    if (state.cloudStatus === 'offline_error') return 'Koneksi ke server data pabrik bermasalah. Muat ulang data terbaru dari server terlebih dahulu.';
     return null;
   };
 
@@ -207,7 +207,7 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       options.onApplyDatasetOnly(confirmedDataset);
       setState({
         cloudNotice: {
-          kind: 'conservation_refused', title: 'Penyimpanan Ditolak — Ketidakseimbangan Neraca',
+          kind: 'conservation_refused', title: 'Penyimpanan Ditolak: Ketidakseimbangan Neraca',
           message: msg, unsavedSummary,
         },
       });
@@ -262,11 +262,11 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       });
       return { confirmed: false, code: res.code, message: msg };
     }
-    const errMsg = 'Koneksi ke Supabase terputus saat menyimpan. Perubahan dikembalikan dan tidak disimpan secara lokal agar buku besar bersama tetap konsisten.';
+    const errMsg = 'Koneksi ke server data pabrik terputus saat menyimpan. Perubahan dikembalikan dan tidak disimpan secara lokal agar data bersama tetap konsisten.';
     setState({
       cloudStatus: 'offline_error',
       cloudNotice: {
-        kind: 'offline_refused', title: 'Gagal Menyimpan ke Server Supabase',
+        kind: 'offline_refused', title: 'Gagal Menyimpan ke Server Data Pabrik',
         message: errMsg, unsavedSummary,
       },
     });
@@ -285,8 +285,8 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
     catch { res = { ok: false, code: 'NETWORK_ERROR' }; }
     if (!res.ok) {
       return res.code === 'INVALID_RESET_KEY'
-        ? { ok: false, code: 'INVALID_RESET_KEY', message: 'Kunci reset ditolak oleh server Supabase. Pastikan Kunci Reset Pengelola Demo benar; data tidak diubah.' }
-        : { ok: false, code: 'NETWORK_ERROR', message: 'Koneksi ke Supabase terputus. Reset dibatalkan agar buku besar tetap konsisten.' };
+        ? { ok: false, code: 'INVALID_RESET_KEY', message: 'Kunci reset ditolak oleh server data pabrik. Pastikan Kunci Reset Pengelola Demo benar; data tidak diubah.' }
+        : { ok: false, code: 'NETWORK_ERROR', message: 'Koneksi ke server data pabrik terputus. Reset dibatalkan agar data tetap konsisten.' };
     }
     const nextPreset: SimulationPreset = targetPreset === 'kosong' ? null : targetPreset;
     confirmedDataset = nextDataset;
@@ -386,7 +386,7 @@ export function useDemoLedgerSyncController(options: UseDemoLedgerSyncOptions): 
   const requestCloudDatasetReset = useCallback(
     (targetPreset: DemoLedgerPresetTarget, resetKey: string, actorName: string): Promise<CloudResetActionResult> =>
       session ? session.requestReset(targetPreset, resetKey, actorName)
-        : Promise.resolve({ ok: false, code: 'NETWORK_ERROR', message: 'Sinkronisasi buku besar bersama Supabase tidak aktif.' }), [session]);
+        : Promise.resolve({ ok: false, code: 'NETWORK_ERROR', message: 'Sinkronisasi server data pabrik tidak aktif.' }), [session]);
   const dismissCloudNotice = useCallback(() => session?.dismissNotice(), [session]);
 
   return { isCloudLedgerActive, ...state, getSyncSaveBlockReason, commitCloudMutation, reloadCloudLedger, requestCloudDatasetReset, dismissCloudNotice };

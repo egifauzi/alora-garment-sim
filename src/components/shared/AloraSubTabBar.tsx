@@ -163,8 +163,9 @@ export function AloraSubTabBar<T extends string>({
               onClick={() => onSelect(item.id)}
               className="alora-subtab-btn"
             >
+              {active ? <i aria-hidden="true" data-alora-glide-pill="true" className="alora-glide-pill alora-subtab-glide-pill" /> : null}
               {item.icon}
-              <span className="alora-subtab-label">{item.label}</span>
+              <span className="alora-subtab-label relative z-10">{item.label}</span>
               {item.badge ?? null}
             </button>
           );

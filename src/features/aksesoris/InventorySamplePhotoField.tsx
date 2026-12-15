@@ -61,7 +61,7 @@ export const InventorySamplePhotoField: React.FC<
           ? ' (ukuran di atas target 25 KB)'
           : '';
       setSizeInfo(
-        `~${formatKb(result.sizeBytes)} WebP (${result.width}x${result.height}px)${targetNote}`
+        `~${formatKb(result.sizeBytes)} foto terkompresi (${result.width}x${result.height}px)${targetNote}`
       );
     } catch (err) {
       setErrorMsg(
@@ -90,8 +90,8 @@ export const InventorySamplePhotoField: React.FC<
           </div>
           <p className="text-xs leading-relaxed text-[#334155]">
             Cukup 1 foto per SKU untuk membedakan kancing, benang, atau label
-            serupa. Otomatis dikompres ke WebP {INVENTORY_SAMPLE_MAX_DIMENSION}
-            px. Kosongkan untuk ikon kategori otomatis (0 byte).
+            serupa. Foto otomatis diperkecil hingga {INVENTORY_SAMPLE_MAX_DIMENSION}
+            px agar ringan. Kosongkan untuk ikon kategori otomatis (file kosong).
           </p>
           {sizeInfo ? (
             <div className="text-xs font-semibold tabular-nums text-alora-success-ink">
@@ -100,8 +100,8 @@ export const InventorySamplePhotoField: React.FC<
           ) : photoUrl ? (
             <div className="text-xs text-[#334155]">
               {photoUrl.startsWith('http')
-                ? 'Sumber: URL Storage'
-                : 'Sumber: Foto Sampel WebP'}
+                ? 'Sumber: Tautan Foto Server'
+                : 'Sumber: Foto Sampel Terkompresi'}
             </div>
           ) : null}
         </div>
@@ -130,7 +130,7 @@ export const InventorySamplePhotoField: React.FC<
           <Camera className="h-3.5 w-3.5 text-alora-gold-ink" />
           <span>
             {compressing
-              ? 'Mengompres WebP...'
+              ? 'Memproses foto terkompresi...'
               : photoUrl
               ? 'Ganti Foto Sampel'
               : 'Unggah Foto Sampel'}
@@ -164,8 +164,8 @@ export const InventorySamplePhotoField: React.FC<
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-warning" />
           <span>
             {storageQuotaExceeded
-              ? 'Penyimpanan lokal browser penuh. Hapus foto sampel yang tidak perlu atau aktifkan URL Supabase Storage.'
-              : `Penyimpanan lokal terpakai ${storageQuota.usagePercent}%. Foto bersifat opsional per-SKU — gunakan hanya untuk item yang mirip secara visual.`}
+              ? 'Penyimpanan lokal browser penuh. Hapus foto sampel yang tidak perlu atau gunakan penyimpanan foto di server data pabrik.'
+              : `Penyimpanan lokal terpakai ${storageQuota.usagePercent}%. Foto bersifat opsional per-SKU, gunakan hanya untuk item yang mirip secara visual.`}
           </span>
         </div>
       ) : null}
@@ -255,15 +255,15 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
           <div className="min-w-0 space-y-0.5">
             <div className="font-display text-sm font-bold text-[#14171A]">
               {exceeded
-                ? 'Kuota Penyimpanan Lokal Penuh — Perubahan Terbaru Belum Tersimpan di Browser'
+                ? 'Kuota Penyimpanan Lokal Penuh: Perubahan Terbaru Belum Tersimpan di Browser'
                 : isCritical
                 ? 'Penyimpanan Lokal Hampir Penuh (>= 90%)'
                 : 'Penggunaan Penyimpanan Lokal Mendekati Batas (>= 75%)'}
             </div>
             <p className="alora-type-caption">
               Foto sampel bersifat opsional per-SKU (barang generik cukup memakai
-              ikon kategori 0 byte) dan skema data siap berpindah ke URL
-              Supabase Storage saat Go-Live.
+              ikon kategori otomatis tanpa beban memori) dan data foto siap
+              dihubungkan ke server data pabrik.
             </p>
           </div>
         </div>

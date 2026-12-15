@@ -23,6 +23,7 @@ import {
 } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import {
   buildThermalLabelsForBatch,
   SteamBatchHistoryCard,
@@ -115,6 +116,10 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   const selectedRow = useMemo(
     () => sortedSteamRows.find((r) => r.spkMotif.id === selectedSpkMotifId) ?? sortedSteamRows[0],
     [sortedSteamRows, selectedSpkMotifId],
+  );
+  const selectedSizeRef = useMemo(
+    () => formatCuttingSizeReference(selectedRow?.spkMotif.sizeCutBreakdown),
+    [selectedRow],
   );
 
   useEffect(() => {
@@ -210,6 +215,17 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               }}
               className="space-y-4 p-4 sm:p-5"
             >
+              {selectedRow && selectedSizeRef ? (
+                <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs tabular-nums text-[#334155]">
+                  <div className="font-semibold text-[#14171A]">
+                    <span className="text-alora-navy">{selectedRow.spk?.spkCode}</span> • {selectedRow.motif?.motifName ?? selectedRow.spkMotif.motifId}
+                  </div>
+                  <div className="mt-0.5">
+                    Acuan Potong: <strong className="text-alora-navy">{selectedSizeRef}</strong> (Siap Uap: {selectedRow.available} Pcs)
+                  </div>
+                </div>
+              ) : null}
+
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label htmlFor="steam-pcs" className="text-xs font-semibold text-[#14171A]">
@@ -343,6 +359,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung',
             },
             { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
+            ...(selectedSizeRef ? [{ label: 'Acuan Potong', value: selectedSizeRef }] : []),
           ]}
           isSubmitting={isSubmitting}
           errorMessage={submitError}

@@ -9,8 +9,9 @@ import { ConfirmDialog, EmptyState, EntityThumbnail, NumericInput } from '../../
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import {
   buildCuttingConfirmDetails, buildInitialCuttingDrafts, computeCuttingMatrixWarnings,
-  CUTTING_SIZES, getCuttingMatrixLockNote, isCuttingMatrixLockedSpk, isCuttingMotifRowLocked,
-  patchCuttingDraftPermak, patchCuttingDraftSize, sumCutSizes, type MotifMatrixDraft,
+  getCuttingMatrixLockNote, isCuttingMatrixLockedSpk, isCuttingMotifRowLocked,
+  patchCuttingDraftPermak, patchCuttingDraftSize, resolveVisibleCuttingSizes,
+  shouldAutoShowAllSizeColumn, sumCutSizes, type MotifMatrixDraft,
 } from './cuttingMatrixHelpers';
 
 export interface CuttingMatrixCardProps {
@@ -37,6 +38,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
     useConfirmedMutation(afterServerConfirm);
   const [drafts, setDrafts] = useState<Record<string, MotifMatrixDraft>>({});
   const [pendingConfirmMotif, setPendingConfirmMotif] = useState<SpkMotifItem | null>(null);
+  const [showAllColumnOverride, setShowAllColumnOverride] = useState(false);
 
   const isSpkLocked = isCuttingMatrixLockedSpk(activeSpk);
   const lockedMotifIds = useMemo(
@@ -55,6 +57,10 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   useEffect(() => {
     setDrafts(buildInitialCuttingDrafts(motifsInSpk));
   }, [motifsInSpk]);
+
+  useEffect(() => {
+    setShowAllColumnOverride(false);
+  }, [activeSpk?.id]);
 
   useEffect(() => {
     if (pendingConfirmMotif && lockedMotifIds.has(pendingConfirmMotif.id)) {
@@ -132,20 +138,44 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
     [motifsInSpk, fabricMotifs, drafts, remnantPermakStocks, lockedMotifIds]
   );
 
+  const activeBreakdowns = useMemo(
+    () => rows.map((row) => (canWrite ? row.draft.sizes : row.sm.sizeCutBreakdown)),
+    [rows, canWrite]
+  );
+  const autoShowAllColumn = useMemo(
+    () => shouldAutoShowAllSizeColumn(activeBreakdowns),
+    [activeBreakdowns]
+  );
+  const visibleSizes = useMemo(
+    () => resolveVisibleCuttingSizes(activeBreakdowns, showAllColumnOverride),
+    [activeBreakdowns, showAllColumnOverride]
+  );
+
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-      <div className="flex items-start gap-2.5 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-        <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-alora-navy" />
-        <div>
-          <h2 className="alora-type-subheading">
-            Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
-          </h2>
-          <p className="mt-0.5 alora-type-caption">
-            {canWrite
-              ? 'Catat realisasi potong per ukuran beserta wajib input sisa kain layak pakai ke Cadangan Permak (meter) per motif.'
-              : 'Realisasi potong per ukuran dan motif untuk SPK terpilih.'}
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-2.5 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-alora-navy" />
+          <div>
+            <h2 className="alora-type-subheading">
+              Hasil Cutting per Motif &amp; Ukuran {activeSpk ? `(${activeSpk.spkCode})` : ''}
+            </h2>
+            <p className="mt-0.5 alora-type-caption">
+              {canWrite
+                ? 'Catat realisasi potong per ukuran beserta wajib input sisa kain layak pakai ke Cadangan Permak (meter) per motif.'
+                : 'Realisasi potong per ukuran dan motif untuk SPK terpilih.'}
+            </p>
+          </div>
         </div>
+        {canWrite && rows.length > 0 && !autoShowAllColumn ? (
+          <button
+            type="button"
+            onClick={() => setShowAllColumnOverride((prev) => !prev)}
+            className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+          >
+            {showAllColumnOverride ? 'Sembunyikan ALL' : 'Tampilkan ALL'}
+          </button>
+        ) : null}
       </div>
 
       {canWrite && (hasAnyLockedRow || activeSpk?.status === 'ditunda_kain_cacat') && lockNote ? (
@@ -192,7 +222,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                 {canWrite ? (
                   <>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {CUTTING_SIZES.map((sz) => (
+                      {visibleSizes.map((sz) => (
                         <div key={sz} className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
                           <label htmlFor={`cut-mobile-${sm.id}-${sz}`} className="w-10 shrink-0 text-xs font-bold text-[#334155]">{sz}</label>
                           <NumericInput
@@ -224,8 +254,8 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                     </div>
                   </>
                 ) : (
-                  <div className="grid grid-cols-5 divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen text-center">
-                    {CUTTING_SIZES.map((sz) => (
+                  <div className={`grid ${visibleSizes.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen text-center`}>
+                    {visibleSizes.map((sz) => (
                       <div key={sz} className="px-2 py-2">
                         <div className="text-xs font-semibold text-[#334155]">{sz}</div>
                         <div className="mt-0.5 text-xs font-bold tabular-nums text-[#14171A]">{sm.sizeCutBreakdown[sz] ?? 0}</div>
@@ -243,7 +273,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
               <thead>
                 <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-2.5">Motif Kain</th>
-                  {CUTTING_SIZES.map((sz) => <th key={sz} className="px-2 py-2.5 text-center">{sz}</th>)}
+                  {visibleSizes.map((sz) => <th key={sz} className="px-2 py-2.5 text-center">{sz}</th>)}
                   <th className="px-4 py-2.5 text-right">Total Potong</th>
                   {canWrite && <th className="px-4 py-2.5 text-right">+ Sisa Permak (m)</th>}
                   {canWrite && <th className="px-4 py-2.5 text-right">Simpan</th>}
@@ -265,7 +295,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                         </div>
                       </div>
                     </td>
-                    {CUTTING_SIZES.map((sz) => (
+                    {visibleSizes.map((sz) => (
                       <td key={sz} className={canWrite ? 'px-1.5 py-2.5 text-center' : 'px-2 py-2.5 text-center font-semibold tabular-nums text-[#14171A]'}>
                         {canWrite ? (
                           <>

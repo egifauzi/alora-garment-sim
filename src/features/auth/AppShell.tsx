@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import {
   AuditSyncAlertBanner,
   CloudLedgerAlertBanner,
   MobilePullToRefresh,
 } from '../../components/shared';
+import { AppErrorBoundary } from '../../components/shared/AppErrorBoundary';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
@@ -35,6 +37,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     cloudVersion,
     isDevToolsEnabled,
     isDevSession,
+    storageQuotaExceeded,
+    dismissStorageQuotaAlert,
+    moduleLoadErrorTab,
+    dismissModuleLoadError,
   } = useAloraStore();
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
@@ -124,9 +130,74 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         onLogout={logout}
       />
 
-      <div className="no-print alora-shell-container pt-3 empty:hidden">
+      <div className="no-print alora-shell-container space-y-2 pt-3 empty:hidden">
         <CloudLedgerAlertBanner />
         <AuditSyncAlertBanner />
+        {storageQuotaExceeded && (
+          <div
+            role="alert"
+            data-testid="storage-quota-alert-banner"
+            className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-4 py-3 text-xs text-alora-danger-ink shadow-2xs"
+          >
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="font-semibold">Memori perangkat penuh</div>
+                <p className="mt-0.5 leading-relaxed">
+                  Perubahan terbaru belum tersimpan secara lokal di browser ini. Hapus sebagian foto atau cadangkan data terlebih dahulu.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissStorageQuotaAlert}
+              aria-label="Tutup peringatan memori perangkat penuh"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Tutup</span>
+            </button>
+          </div>
+        )}
+        {moduleLoadErrorTab && (
+          <div
+            role="alert"
+            data-testid="module-load-error-banner"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink shadow-2xs"
+          >
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" aria-hidden="true" />
+              <p className="min-w-0 leading-relaxed">
+                Gagal memuat tampilan modul yang dipilih. Periksa koneksi jaringan atau coba muat ulang.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigateToTab(moduleLoadErrorTab)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
+                <span>Coba Muat Ulang Modul</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { if (typeof window !== 'undefined') window.location.reload(); }}
+                className="min-h-9 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+              >
+                Muat Ulang Halaman
+              </button>
+              <button
+                type="button"
+                onClick={dismissModuleLoadError}
+                aria-label="Tutup peringatan gagal memuat modul"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-alora-warning-border bg-white text-alora-warning-ink hover:bg-alora-warning-badge"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <main
@@ -146,7 +217,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           transitionKey={activeTab}
           transitionMode={tabTransitionMode}
         >
-          {children}
+          <AppErrorBoundary
+            scope="module"
+            resetKey={`${activeTab}-${datasetEpoch}`}
+            onReset={() => navigateToTab(activeTab)}
+          >
+            {children}
+          </AppErrorBoundary>
         </PageTransitionStage>
       </main>
 
@@ -157,7 +234,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2"
         >
           <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
-            <span>Buku Besar Bersama Supabase Terhubung • Versi #{cloudVersion}</span>
+            <span>Data Server Tersambung • Versi #{cloudVersion}</span>
           </div>
         </footer>
       )}

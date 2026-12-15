@@ -129,7 +129,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('dashboard')}
-            className="alora-topbar-brand-btn flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
+            className="alora-topbar-brand-btn alora-topnav-brand-lockup flex min-h-11 min-w-0 items-center gap-2 text-left sm:gap-3"
           >
             <span
               data-testid="topbar-brand-emblem"
@@ -165,7 +165,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             </div>
           </button>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="alora-topnav-utility-pills flex shrink-0 items-center gap-1.5 sm:gap-2">
             {canScanQuick && (
               <button
                 type="button"
@@ -206,7 +206,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 <div className="text-xs font-semibold leading-none text-alora-linen">
                   {currentUser.fullName}
                 </div>
-                <div className="mt-1 text-xs leading-none text-slate-300">
+                <div className="mt-1 text-xs leading-none text-[#E6DEC8]">
                   {roleSpec.label}
                 </div>
               </div>
@@ -253,16 +253,23 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                   onClick={() => onSelectTab(tab.id)}
                   onPointerEnter={() => onPrefetchTab?.(tab.id)}
                   onFocus={() => onPrefetchTab?.(tab.id)}
-                  className={`alora-topnav-tab inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 ${
+                  className={`alora-topnav-tab relative inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 ${
                     isActive
-                      ? 'border border-alora-gold/40 bg-alora-navy text-white shadow-2xs'
+                      ? 'text-white'
                       : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
                   }`}
                 >
-                  <span>{tab.label}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      data-alora-glide-pill="true"
+                      className="alora-glide-pill border border-alora-gold/40 bg-alora-navy shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
                   {badgeCount > 0 && (
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
+                      className={`relative z-10 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none tabular-nums ${
                         isActive
                           ? 'bg-alora-gold text-alora-navy-dark'
                           : 'bg-alora-danger-badge text-alora-danger-ink'

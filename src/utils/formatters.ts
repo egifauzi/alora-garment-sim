@@ -127,7 +127,7 @@ export const ROLE_DOMAIN_BADGE: Record<UserRole, string> = {
   owner: 'Valuasi & Tata Kelola',
   admin_finance: 'Valuasi, HPP & Payroll',
   koordinator_produksi: 'Kendali SPK & Alur',
-  admin_gudang: 'Logistik Kain & FG',
+  admin_gudang: 'Logistik Kain & Barang Jadi',
   admin_produksi: 'Lantai Produksi & QC',
   admin_inventory: 'Stok Aksesoris & Part',
 };

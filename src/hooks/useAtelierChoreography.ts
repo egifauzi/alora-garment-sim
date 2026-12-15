@@ -36,12 +36,19 @@ export function isBelowScrollRevealThreshold(rectTop: number, viewportHeight: nu
   return viewportHeight > 0 && rectTop > viewportHeight * SCROLL_REVEAL_VIEWPORT_RATIO;
 }
 
+function resolveGlideTarget(el: HTMLElement): HTMLElement {
+  return typeof el.querySelector === 'function'
+    ? el.querySelector<HTMLElement>('[data-alora-glide-pill="true"]') ?? el
+    : el;
+}
+
 export function runFlipPillGlide(target: HTMLElement, prev: RectLike | null, reducedMotion: boolean): boolean {
-  if (reducedMotion || typeof target.animate !== 'function') return false;
-  const delta = computeFlipDelta(prev, target.getBoundingClientRect());
+  const glideEl = resolveGlideTarget(target);
+  if (reducedMotion || typeof glideEl.animate !== 'function') return false;
+  const delta = computeFlipDelta(prev, glideEl.getBoundingClientRect());
   if (!delta) return false;
   try {
-    target.animate(
+    glideEl.animate(
       [{ transform: `translate3d(${delta.dx}px, ${delta.dy}px, 0)` }, { transform: 'none' }],
       { duration: ATELIER_GLIDE_MS, easing: ATELIER_COUTURE_EASING },
     );
@@ -127,15 +134,16 @@ export function useAtelierChoreography({
     if (!nav) return;
     const activeBtn = nav.querySelector<HTMLElement>('button[aria-current="page"]');
     if (activeBtn) {
+      const glideEl = resolveGlideTarget(activeBtn);
       const prev = prevNavPillRef.current;
-      if (prev && prev.el !== activeBtn) runFlipPillGlide(activeBtn, prev.rect, reducedMotionRef.current);
-      prevNavPillRef.current = { el: activeBtn, rect: activeBtn.getBoundingClientRect() };
+      if (prev && prev.el !== activeBtn) runFlipPillGlide(glideEl, prev.rect, reducedMotionRef.current);
+      prevNavPillRef.current = { el: activeBtn, rect: glideEl.getBoundingClientRect() };
     } else {
       prevNavPillRef.current = null;
     }
     const snapshot = () => {
       const current = nav.querySelector<HTMLElement>('button[aria-current="page"]');
-      if (current) prevNavPillRef.current = { el: current, rect: current.getBoundingClientRect() };
+      if (current) prevNavPillRef.current = { el: current, rect: resolveGlideTarget(current).getBoundingClientRect() };
     };
     nav.addEventListener('pointerdown', snapshot, { passive: true });
     return () => nav.removeEventListener('pointerdown', snapshot);
@@ -151,9 +159,10 @@ export function useAtelierChoreography({
     const syncTrack = (track: Element, allowAnimate: boolean) => {
       const activeBtn = track.querySelector<HTMLElement>('.alora-subtab-btn[data-active="true"]');
       if (!activeBtn) return;
+      const glideEl = resolveGlideTarget(activeBtn);
       const prev = trackLastActive.get(track);
-      if (allowAnimate && prev && prev.el !== activeBtn) runFlipPillGlide(activeBtn, prev.rect, reducedMotionRef.current);
-      trackLastActive.set(track, { el: activeBtn, rect: activeBtn.getBoundingClientRect() });
+      if (allowAnimate && prev && prev.el !== activeBtn) runFlipPillGlide(glideEl, prev.rect, reducedMotionRef.current);
+      trackLastActive.set(track, { el: activeBtn, rect: glideEl.getBoundingClientRect() });
     };
     const seedTracks = () => mainEl.querySelectorAll('.alora-subtab-track').forEach((t) => syncTrack(t, false));
     seedTracks();

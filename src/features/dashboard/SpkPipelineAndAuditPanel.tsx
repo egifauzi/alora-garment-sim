@@ -290,7 +290,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                               </div>
                             </td>
                             <td className="px-2 py-3 text-right tabular-nums">
-                              <span className={countTone(row.motifCount, 'text-[#334155]')}>{row.motifCount} mtf</span>
+                              <span className={countTone(row.motifCount, 'text-[#334155]')}>{row.motifCount} Motif</span>
                               <span className="text-[#526071]"> / </span>
                               <span className={countTone(row.rollsOut, 'text-[#334155]')}>{row.rollsOut} roll</span>
                             </td>

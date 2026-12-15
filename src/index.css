@@ -921,6 +921,7 @@ input.alora-marquee-input-active::placeholder {
 
 .alora-subtab-track {
   display: flex;
+  isolation: isolate;
   align-items: center;
   gap: 0.25rem;
   overflow-x: auto;
@@ -928,6 +929,31 @@ input.alora-marquee-input-active::placeholder {
   border: 1px solid var(--color-alora-border);
   background: var(--color-alora-linen);
   padding: 0.25rem;
+}
+
+nav[aria-label="Navigasi Modul"] {
+  isolation: isolate;
+}
+
+[data-alora-glide-pill="true"] {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.alora-subtab-glide-pill {
+  background: #FFFFFF;
+  border: 1px solid rgba(146, 138, 122, 0.55);
+  box-shadow:
+    0 1px 3px rgba(11, 29, 58, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.alora-subtab-btn > :not([data-alora-glide-pill="true"]) {
+  position: relative;
+  z-index: 1;
 }
 
 .alora-subtab-btn {
@@ -992,7 +1018,7 @@ input.alora-marquee-input-active::placeholder {
   bottom: 1px;
   width: 3rem;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
 }
 
 .alora-subtab-fade-left {
@@ -1021,7 +1047,7 @@ input.alora-marquee-input-active::placeholder {
   position: absolute;
   top: 1px;
   bottom: 1px;
-  z-index: 2;
+  z-index: 3;
   display: inline-flex;
   width: 2.5rem;
   align-items: center;
@@ -1051,12 +1077,10 @@ input.alora-marquee-input-active::placeholder {
 }
 
 .alora-subtab-btn[data-active='true'] {
-  background: #FFFFFF;
+  background: transparent;
   color: var(--color-alora-navy);
-  border-color: rgba(146, 138, 122, 0.55);
-  box-shadow:
-    0 1px 3px rgba(11, 29, 58, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 @keyframes aloraGoldFilamentIn {
@@ -1077,6 +1101,7 @@ input.alora-marquee-input-active::placeholder {
   left: 14%;
   right: 14%;
   height: 1.5px;
+  z-index: 2;
   border-radius: 9999px;
   background: linear-gradient(
     90deg,
@@ -1261,6 +1286,96 @@ input.alora-marquee-input-active::placeholder {
   max-width: 76rem;
 }
 
+/* NEW-29: Ultra-compact 320px..359px (iPhone SE) zero-overflow & zero-clipping guard */
+@media (max-width: 359px) {
+  .alora-shell-container {
+    padding-left: max(0.5rem, calc(env(safe-area-inset-left, 0px) + 0.375rem));
+    padding-right: max(0.5rem, calc(env(safe-area-inset-right, 0px) + 0.375rem));
+  }
+
+  .alora-vt-header [data-alora-topbar-navy="true"] > .alora-shell-container {
+    gap: 0.375rem;
+  }
+
+  .alora-topnav-brand-lockup {
+    gap: 0.375rem;
+  }
+
+  .alora-topnav-brand-lockup [data-testid="topbar-brand-emblem"] {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+
+  .alora-topnav-brand-lockup [data-testid="topbar-brand-text-stack"] {
+    min-height: 1.75rem;
+  }
+
+  .alora-topnav-brand-lockup .alora-brand-wordmark {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+  }
+
+  .alora-topnav-utility-pills {
+    gap: 0.25rem;
+  }
+
+  .alora-topnav-action {
+    height: 2.5rem;
+    width: 2.25rem;
+  }
+
+  .alora-topnav-tab {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+  }
+
+  .alora-login-shell {
+    padding-left: max(0.5rem, calc(env(safe-area-inset-left, 0px) + 0.375rem));
+    padding-right: max(0.5rem, calc(env(safe-area-inset-right, 0px) + 0.375rem));
+  }
+
+  .alora-login-card > div:first-child {
+    padding: 0.75rem;
+  }
+
+  .alora-login-card .alora-glass-dark {
+    padding: 0.625rem;
+  }
+
+  .alora-login-card [data-testid="login-brand-lockup"] {
+    gap: 0.5rem;
+  }
+
+  .alora-login-card [data-testid="login-brand-emblem"] {
+    height: 2.75rem;
+    width: 2.75rem;
+  }
+
+  .alora-login-card [data-testid="login-brand-wavy-divider"] {
+    height: 2.75rem;
+    width: 0.625rem;
+  }
+
+  .alora-login-card [data-testid="login-brand-wordmark-primary"] {
+    font-size: 1.25rem;
+    letter-spacing: 0.14em;
+  }
+
+  .alora-login-card [data-testid="login-brand-wordmark-secondary"] {
+    font-size: 0.75rem;
+    letter-spacing: 0.24em;
+  }
+
+  .alora-login-card [data-testid="login-brand-subtitle"] {
+    white-space: normal;
+    letter-spacing: 0.02em;
+  }
+
+  .alora-login-card > div:last-child {
+    padding: 0.875rem;
+  }
+}
+
 /* Fix #11b — Dynamic Deep Navy pull-to-refresh root backdrop */
 html[data-alora-pull-navy="true"],
 html[data-alora-pull-navy="true"] body {
@@ -1365,6 +1480,7 @@ html[data-alora-pull-navy="true"] body {
   .alora-subtab-btn,
   .alora-subtab-btn > svg,
   .alora-subtab-btn:not(:disabled):active,
+  [data-alora-glide-pill="true"],
   .alora-subtab-chevron,
   .alora-choice-card,
   .alora-choice-card:not(:disabled):active,

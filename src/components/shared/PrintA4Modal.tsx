@@ -121,7 +121,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
               <h3 className="font-display text-sm font-semibold">
                 Pratinjau Cetak A4: {documentTitle}
               </h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-[#E6DEC8]">
                 Kop resmi {companySettings.companyName} ({companySettings.address})
               </p>
             </div>
@@ -129,7 +129,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup pratinjau dokumen"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#E6DEC8] hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>

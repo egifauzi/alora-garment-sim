@@ -7,6 +7,7 @@ import {
   ListSearchBar,
   type EntitySecondarySwatch,
 } from '../../components/shared';
+import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -126,6 +127,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
           <div className="max-h-60 overflow-y-auto lg:max-h-[460px] divide-y divide-alora-border">
             {visibleRows.map((row) => {
               const isSelected = row.spkMotif.id === selectedSpkMotifId;
+              const sizeRef = formatCuttingSizeReference(row.spkMotif.sizeCutBreakdown);
               const rowContent = (
                 <>
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -151,6 +153,11 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
                       <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                         Lolos A: {row.passedA} • Sudah Uap: {row.steamed}
                       </div>
+                      {sizeRef ? (
+                        <div className="mt-0.5 text-xs tabular-nums text-alora-navy">
+                          Acuan Potong: <span className="font-semibold">{sizeRef}</span>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <span

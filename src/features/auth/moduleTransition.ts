@@ -9,6 +9,7 @@ export interface RunModuleTransitionOptions {
   commitTab: (tab: NavTabId, mode: TransitionMode) => void;
   getLoaded?: (tab: NavTabId) => unknown;
   loadModule?: (tab: NavTabId) => Promise<unknown>;
+  onLoadError?: (tab: NavTabId, error: unknown) => void;
   flush?: (fn: () => void) => void;
   doc?: Document | null;
   win?: Window | null;
@@ -43,6 +44,7 @@ export async function runModuleTransition(
     commitTab,
     getLoaded = getLoadedModule,
     loadModule = loadTabModule,
+    onLoadError,
     win = typeof window !== 'undefined' ? window : null,
   } = options;
 
@@ -54,7 +56,8 @@ export async function runModuleTransition(
   if (!getLoaded(nextTab)) {
     try {
       await loadModule(nextTab);
-    } catch {
+    } catch (err) {
+      if (seq === activeNavSeq) onLoadError?.(nextTab, err);
       return;
     }
     if (seq !== activeNavSeq) return;

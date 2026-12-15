@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { MinStockAlertPanel } from '../../features/dashboard/MinStockAlertPanel';
 import { SpkPipelineAndAuditPanel } from '../../features/dashboard/SpkPipelineAndAuditPanel';
@@ -244,7 +244,7 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     };
 
     const html = renderDashboardWithDataset(mutated, 'ringkas');
-    expect(html).toContain('Unit Seimbang 100%');
+    expect(html).toContain('Hitungan Potong Cocok');
     expect(html).toContain('3 SPK');
     expect(html).toContain('tunggu rak');
     expect(html).toContain('ditahan gelar');
@@ -326,7 +326,7 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     expect(ringkasReport.conservationDriftExactRp).toBe(0);
 
     const ringkasHtml = renderDashboardWithDataset(ringkas, 'ringkas');
-    expect(ringkasHtml).toContain('Unit Seimbang 100%');
+    expect(ringkasHtml).toContain('Hitungan Potong Cocok');
     expect(ringkasHtml).toContain(formatRp(18_074_200, ringkas.users[0]));
     expect(ringkasHtml).not.toContain('overflow-x-auto');
     expect(ringkasHtml).toMatch(/\d{2}:\d{2}:\d{2}\s+WIB/);
@@ -352,10 +352,24 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     expect(kayaReport.conservationDriftExactRp).toBe(0);
 
     const kayaHtml = renderDashboardWithDataset(kaya, 'kaya');
-    expect(kayaHtml).toContain('Unit Seimbang 100%');
+    expect(kayaHtml).toContain('Hitungan Potong Cocok');
+    expect(kayaHtml).toContain('<h1 ');
+    expect(kayaHtml).toContain('Rekonsiliasi Nilai Persediaan');
+    expect(kayaHtml).not.toContain('Valuasi Real-Time');
+    expect(kayaHtml).not.toContain('Alur Unit Seimbang');
+    expect(kayaHtml).not.toContain('Bukti Rekonsiliasi Zero-Drift');
+    expect(kayaHtml).not.toContain('text-slate-200');
+    expect(kayaHtml).not.toContain('text-slate-300');
     expect(kayaHtml).toContain(formatRp(77_145_819, kaya.users[0]));
     expect(kayaHtml).toContain('Sebagian Gudang');
     expect(kayaHtml).not.toContain('overflow-x-auto');
     expect(kayaHtml).toMatch(/\d{2}:\d{2}:\d{2}\s+WIB/);
+
+    const blankHtml = renderDashboardWithDataset(createBlankAloraState(), 'ringkas');
+    expect(blankHtml).toContain('<h1 ');
+    expect(blankHtml).toContain('Belum Ada Data');
+    expect(blankHtml).not.toContain('>Lengkap<');
+    expect(blankHtml).not.toContain('>Lancar<');
+    expect(blankHtml).not.toContain('>Tuntas<');
   });
 });

@@ -18,6 +18,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
+import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import { FG_LIST_PAGE_STEP, filterOutboundLogs } from './fgUiHelpers';
 
 interface FgOutboundHistoryTableProps {
@@ -115,6 +116,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
               const mdl = spk ? modelMap.get(spk.modelId) : undefined;
               const sm = spkMotifMap.get(out.spkMotifId);
               const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+              const sizeRef = formatCuttingSizeReference(sm?.sizeCutBreakdown);
 
               return (
                 <div key={out.id} className="space-y-2 p-4">
@@ -145,6 +147,13 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                         <div className="text-xs text-[#334155]">
                           {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
                         </div>
+                        {batch?.sizeLabel || sizeRef ? (
+                          <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
+                            {batch?.sizeLabel ? `Ukuran ${batch.sizeLabel}` : ''}
+                            {batch?.sizeLabel && sizeRef ? ' • ' : ''}
+                            {sizeRef ? `Acuan Potong: ${sizeRef}` : ''}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                     <div className="text-right">
@@ -202,6 +211,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                   const mdl = spk ? modelMap.get(spk.modelId) : undefined;
                   const sm = spkMotifMap.get(out.spkMotifId);
                   const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+                  const sizeRef = formatCuttingSizeReference(sm?.sizeCutBreakdown);
 
                   return (
                     <tr key={out.id} className="hover:bg-alora-linen">
@@ -235,6 +245,13 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                             <div className="text-xs text-[#334155]">
                               {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : ''}
                             </div>
+                            {batch?.sizeLabel || sizeRef ? (
+                              <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
+                                {batch?.sizeLabel ? `Ukuran ${batch.sizeLabel}` : ''}
+                                {batch?.sizeLabel && sizeRef ? ' • ' : ''}
+                                {sizeRef ? `Acuan Potong: ${sizeRef}` : ''}
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       </td>

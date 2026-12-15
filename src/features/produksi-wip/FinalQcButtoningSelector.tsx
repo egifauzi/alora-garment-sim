@@ -159,7 +159,7 @@ export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
 }) => (
   <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3.5 space-y-2.5">
     <div className="flex items-center justify-between gap-2">
-      <span className="text-xs font-bold text-alora-warning-ink">Rework Ganti Panel (&gt;0m)</span>
+      <span className="text-xs font-bold text-alora-warning-ink">Rework Ganti Panel (pakai kain permak)</span>
       <span className="text-xs font-semibold tabular-nums text-alora-warning-ink">
         Saldo: {formatQty(permakBalanceMeters, 'm')}
       </span>
@@ -206,10 +206,10 @@ export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
           <AlertTriangle className="h-4 w-4 shrink-0 text-alora-danger" />
           <span>
             {permakBalanceMeters <= 0
-              ? 'Saldo Cadangan Permak 0.00 m — alihkan ke Grade B!'
+              ? 'Saldo kain sisa permak kosong (0 m), alihkan ke Grade B.'
               : permakMetersUsed <= 0
-                ? 'Isi Meter Kain Permak (>0m) atau alihkan ke Grade B.'
-                : `Melebihi saldo permak (${permakBalanceMeters} m).`}
+                ? 'Isi Meter Kain Permak (pakai kain permak) atau alihkan ke Grade B.'
+                : `Melebihi saldo kain permak (${formatQty(permakBalanceMeters, 'm')}).`}
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">

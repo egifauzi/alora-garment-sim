@@ -5,18 +5,9 @@ import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import type {
-  FabricRollStatus,
-  FgBatchStatus,
-  FgUnitStatus,
-  InventoryCategory,
-  NavIntent,
-  NavTabId,
+  FabricRollStatus, FgBatchStatus, FgUnitStatus, InventoryCategory, NavIntent, NavTabId,
 } from '../../types';
-import {
-  formatQty,
-  getEffectiveAllowedTabs,
-  normalizeQrPayload,
-} from '../../utils/formatters';
+import { formatQty, getEffectiveAllowedTabs, normalizeQrPayload } from '../../utils/formatters';
 
 interface GlobalQrQuickModalProps {
   open: boolean;
@@ -65,17 +56,8 @@ const INV_CATEGORY_ID: Record<InventoryCategory, string> = {
 
 export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, onClose }) => {
   const {
-    currentUser,
-    companySettings,
-    fabricRolls,
-    fabricMotifs,
-    fgBatches,
-    fgUnits,
-    spks,
-    spkMotifs,
-    models,
-    inventoryItems,
-    navigateToTab,
+    currentUser, companySettings, fabricRolls, fabricMotifs, fgBatches, fgUnits,
+    spks, spkMotifs, models, inventoryItems, navigateToTab,
   } = useAloraStore();
 
   const [scannedResult, setScannedResult] = useState<ResolvedQrEntity | null>(null);
@@ -94,18 +76,11 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
   }, [onClose]);
 
   useEffect(() => {
-    if (!open) {
-      setScannedResult(null);
-      setNotFoundCode(null);
-    }
+    if (!open) { setScannedResult(null); setNotFoundCode(null); }
   }, [open]);
 
   const isResultScreen = open && Boolean(scannedResult || notFoundCode);
-  useModalDialogA11y({
-    open: isResultScreen,
-    containerRef: resultDialogRef,
-    onClose: handleClose,
-  });
+  useModalDialogA11y({ open: isResultScreen, containerRef: resultDialogRef, onClose: handleClose });
 
   if (!open) return null;
 
@@ -284,7 +259,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           <button
             type="button"
             onClick={handleClose}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#E6DEC8] hover:bg-white/10 hover:text-white"
             aria-label="Tutup hasil inspeksi label QR"
           >
             <X className="h-4 w-4" />
@@ -348,11 +323,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         <div className="flex shrink-0 gap-2 border-t border-alora-border bg-alora-linen px-5 py-3">
           <button
             type="button"
-            onClick={() => {
-              primeScanAudio();
-              setScannedResult(null);
-              setNotFoundCode(null);
-            }}
+            onClick={() => { primeScanAudio(); setScannedResult(null); setNotFoundCode(null); }}
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
           >
             <RotateCcw className="h-3.5 w-3.5" />

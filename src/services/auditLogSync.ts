@@ -114,11 +114,11 @@ export function createSupabaseAuditRpcTransport(
     try {
       const { data, error } = await client.rpc('record_audit_log', payload);
       if (error) {
-        return { data: null, error: { message: error.message || 'Gagal mencatat audit ke Supabase.', code: error.code } };
+        return { data: null, error: { message: error.message || 'Gagal mencatat riwayat aktivitas ke server data pabrik.', code: error.code } };
       }
       return { data: typeof data === 'string' ? data : null, error: null };
     } catch (err) {
-      const message = err instanceof Error && err.message.trim() ? err.message : 'Koneksi ke server audit Supabase gagal.';
+      const message = err instanceof Error && err.message.trim() ? err.message : 'Koneksi ke server data pabrik gagal.';
       return { data: null, error: { message } };
     }
   };
@@ -133,10 +133,10 @@ export async function syncAuditEntryViaRpc(
     if (!res.error && typeof res.data === 'string' && res.data.trim().length > 0) {
       return { ok: true, remoteId: res.data.trim() };
     }
-    const errorMessage = res.error?.message?.trim() || 'RPC record_audit_log tidak mengembalikan UUID audit yang valid.';
+    const errorMessage = res.error?.message?.trim() || 'Server data pabrik tidak mengembalikan ID catatan aktivitas yang valid.';
     return { ok: false, errorMessage, errorCode: res.error?.code };
   } catch (err) {
-    const errorMessage = err instanceof Error && err.message.trim() ? err.message : 'Gagal menjalankan sinkronisasi audit RPC.';
+    const errorMessage = err instanceof Error && err.message.trim() ? err.message : 'Gagal mengirim catatan aktivitas ke koneksi server.';
     return { ok: false, errorMessage };
   }
 }

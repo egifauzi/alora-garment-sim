@@ -1,5 +1,5 @@
 import React, { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Lottie, type LottieHandle } from 'lottie-react';
+import { LottieLight, type LottieHandle } from 'lottie-react';
 import { AloraLogo } from '../brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../brand/AloraPrintBrandLockup';
 import aloraLogoRevealLottie from './aloraLogoRevealLottie.json';
@@ -82,7 +82,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
   const [visible, setVisible] = useState<boolean>(() => {
     if (replayTrigger > 0 || !oncePerSession || typeof window === 'undefined') return true;
-    return window.sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1';
+    try { return window.sessionStorage.getItem(SPLASH_SESSION_KEY) !== '1'; } catch { return true; }
   });
   const [exiting, setExiting] = useState(false);
   const [emblemHandoffActive, setEmblemHandoffActive] = useState(false);
@@ -204,7 +204,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
     if (completedRef.current) return;
     completedRef.current = true; exitingRef.current = false;
     clearMainArrivalSettle(); restoreTargetEmblem();
-    if (typeof window !== 'undefined' && oncePerSession) window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
+    if (typeof window !== 'undefined' && oncePerSession) { try { window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1'); } catch { /* ignore storage quota/privacy block */ } }
     setVisible(false); setExiting(false); onCompleteRef.current?.();
   }, [oncePerSession, clearMainArrivalSettle, restoreTargetEmblem]);
 
@@ -309,7 +309,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
             {!reducedMotion && isValidLottie && !lottieFailed && (
               <div className={`absolute inset-0 transition-opacity duration-200 ${emblemSettled ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
                 <SplashLottieBoundary fallback={crispEmblem}>
-                  <Lottie key={replayTrigger} lottieRef={lottieRef} src={aloraLogoRevealLottie} loop={false} speed={LOTTIE_PLAYBACK_SPEED} segment={LOTTIE_REVEAL_SEGMENT} autoplay={!reducedMotion} subscriptions={lottieSubscriptions} aria-label="Animasi Emblem Alora Garment" className="h-full w-full" />
+                  <LottieLight key={replayTrigger} lottieRef={lottieRef} src={aloraLogoRevealLottie} loop={false} speed={LOTTIE_PLAYBACK_SPEED} segment={LOTTIE_REVEAL_SEGMENT} autoplay={!reducedMotion} subscriptions={lottieSubscriptions} aria-label="Animasi Emblem Alora Garment" className="h-full w-full" />
                 </SplashLottieBoundary>
               </div>
             )}
@@ -374,7 +374,7 @@ export const AloraSplashScreen: React.FC<AloraSplashScreenProps> = ({
 
       <div
         data-testid="alora-splash-tap-hint"
-        className={`pointer-events-none absolute bottom-6 left-1/2 z-30 -translate-x-1/2 select-none whitespace-nowrap text-[0.6875rem] tracking-[0.08em] text-[#E6DEC8]/45 sm:bottom-8 ${
+        className={`pointer-events-none absolute bottom-6 left-1/2 z-30 -translate-x-1/2 select-none whitespace-nowrap text-[0.6875rem] tracking-[0.08em] text-[#E6DEC8]/75 sm:bottom-8 ${
           exiting ? 'opacity-0 transition-opacity duration-150' : reducedMotion ? 'opacity-100' : 'alora-splash-tap-hint-enter'
         }`}
       >

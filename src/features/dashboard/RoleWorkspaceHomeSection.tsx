@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, ArrowRight, CheckCircle2, ClipboardList } from 'lucide-react';
+import { ArrowDown, ArrowRight, ClipboardList } from 'lucide-react';
 import { StatusBadge } from '../../components/shared';
 import type { RoleWorkspaceHomeModel } from '../../domain/roleWorkspaceBlueprint';
 import type { NavIntent, NavTabId } from '../../types';
@@ -29,7 +29,6 @@ const ACCENT_BORDER: Record<RoleWorkspaceHomeModel['cards'][number]['accent'], s
 export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> = ({
   model,
   showHeroBanner,
-  unitBalanced,
   spkMonitorQuickJump,
   onNavigateTab,
 }) => {
@@ -55,23 +54,11 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
           </svg>
           <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              {hasQuickJump ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
-                  {unitBalanced && (
-                    <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold leading-none text-alora-success-on-dark">
-                      <CheckCircle2 className="h-3 w-3 shrink-0" />
-                      <span>Alur Unit Seimbang</span>
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
-              )}
+              <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
               <h1 className="font-display mt-1 text-xl font-bold tracking-[-0.02em] text-alora-linen sm:text-2xl">
                 {model.heroTitle}
               </h1>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-200 sm:text-sm">
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#E6DEC8] sm:text-sm">
                 {model.heroSubtitle}
               </p>
             </div>
@@ -82,12 +69,6 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                   : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
               }
             >
-              {!hasQuickJump && unitBalanced && (
-                <span className="alora-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-alora-success-on-dark">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Alur Unit Seimbang</span>
-                </span>
-              )}
               {spkMonitorQuickJump && (
                 <button
                   type="button"

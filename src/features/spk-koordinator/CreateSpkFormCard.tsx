@@ -1,29 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FilePlus2, Plus, RotateCcw } from 'lucide-react';
-import type {
-  ActionResult,
-  FabricMotif,
-  FabricRoll,
-  FabricType,
-  MasterModel,
-  ProductionSpk,
-} from '../../types';
+import type { ActionResult, FabricMotif, FabricRoll, FabricType, MasterModel, ProductionSpk } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
 import type { AloraSelectOption } from '../../components/shared';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
-import {
-  SpkMotifRowsEditor,
-  type MotifDraftRow,
-  type MotifStockStat,
-} from './SpkMotifRowsEditor';
-import {
-  clearSpkCreateDraft,
-  resolveInitialSpkCreateState,
-  resolveSpkTitikFloor,
-  writeSpkCreateDraft,
-} from './spkDraftCache';
+import { SpkMotifRowsEditor, type MotifDraftRow, type MotifStockStat } from './SpkMotifRowsEditor';
+import { clearSpkCreateDraft, resolveInitialSpkCreateState, resolveSpkTitikFloor, writeSpkCreateDraft } from './spkDraftCache';
 
 export interface CreateSpkFormCardProps {
   canWrite: boolean;
@@ -263,8 +247,31 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       ) : activeModels.length === 0 || activeMotifs.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            title="Data Master Belum Lengkap"
-            description="Pastikan minimal 1 Model Pakaian dan 1 Motif Kain Gudang sudah terdaftar sebelum membuat SPK."
+            title={
+              activeModels.length === 0 && activeMotifs.length === 0
+                ? 'Prasyarat SPK Belum Lengkap (0 Model, 0 Motif Kain)'
+                : activeModels.length === 0
+                  ? 'Belum Ada Model Pakaian Aktif (0 Model)'
+                  : 'Belum Ada Motif Kain Aktif (0 Motif Kain)'
+            }
+            description={
+              activeModels.length === 0 && activeMotifs.length === 0
+                ? 'Saat ini tersedia 0 Model Pakaian aktif dan 0 Motif Kain aktif. Tambahkan minimal 1 Model Pakaian lalu terima minimal 1 Motif Kain di Gudang Kain sebelum membuat SPK.'
+                : activeModels.length === 0
+                  ? `Saat ini tersedia 0 Model Pakaian aktif (${activeMotifs.length} Motif Kain siap). Tambahkan minimal 1 Model Pakaian terlebih dahulu.`
+                  : `Saat ini tersedia ${activeModels.length} Model Pakaian aktif, namun 0 Motif Kain aktif. Catat penerimaan roll kain pada menu Gudang Kain terlebih dahulu.`
+            }
+            action={
+              activeModels.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={onOpenNewModelModal}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Tambah Model Baru
+                </button>
+              ) : undefined
+            }
           />
         </div>
       ) : (
@@ -285,12 +292,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               />
               {selectedModel && (
                 <div className="mt-2 flex items-center gap-2">
-                  <EntityThumbnail
-                    src={selectedModel.samplePhotoUrl}
-                    alt={selectedModel.modelName}
-                    fallbackCode={selectedModel.modelCode}
-                    size="md"
-                  />
+                  <EntityThumbnail src={selectedModel.samplePhotoUrl} alt={selectedModel.modelName} fallbackCode={selectedModel.modelCode} size="md" />
                   <StatusBadge label={selectedModel.category} tone="neutral" />
                   <StatusBadge label={CLOSURE_LABEL[selectedModel.closureType]} tone={selectedModel.closureType === 'button' ? 'navy' : 'neutral'} />
                 </div>
@@ -340,13 +342,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               })
             }
             onChangeTargetRolls={(rowKey, nextTarget) =>
-              setMotifRows((prev) =>
-                prev.map((r) => (r.rowKey === rowKey ? { ...r, targetRolls: nextTarget } : r))
-              )
+              setMotifRows((prev) => prev.map((r) => (r.rowKey === rowKey ? { ...r, targetRolls: nextTarget } : r)))
             }
-            onRemoveRow={(rowKey) =>
-              setMotifRows((prev) => prev.filter((r) => r.rowKey !== rowKey))
-            }
+            onRemoveRow={(rowKey) => setMotifRows((prev) => prev.filter((r) => r.rowKey !== rowKey))}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">

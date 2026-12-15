@@ -176,7 +176,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                         Grade A: {q.passedGradeAPcs}
                       </span>
                       <span className="text-alora-warning-ink">
-                        • Rwk: {q.reworkSeamPcs + q.reworkPanelPcs}
+                        • Jahit Ulang: {q.reworkSeamPcs + q.reworkPanelPcs}
                       </span>
                       <span className="font-bold text-alora-danger">
                         • Grade B: {q.gradeBKainPcs + q.gradeBJahitPcs}
@@ -210,7 +210,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                     <th className="px-4 py-2.5">SPK &amp; Motif</th>
                     <th className="px-4 py-2.5">Penjahit</th>
                     <th className="px-4 py-2.5 text-right">Grade A</th>
-                    <th className="px-4 py-2.5 text-right">Rework (0m / Panel)</th>
+                    <th className="px-4 py-2.5 text-right">Rework (Tanpa / Pakai Kain Permak)</th>
                     <th className="px-4 py-2.5 text-right">Grade B (Kain / Jahit)</th>
                     <th className="px-4 py-2.5 text-right">Reject</th>
                     <th className="px-4 py-2.5">Catatan</th>

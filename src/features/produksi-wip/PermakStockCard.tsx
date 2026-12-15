@@ -93,8 +93,8 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
     }
     return motifRows.map(({ motif: m, balanceMeters: bal }) => ({
       value: m.id,
-      label: `${m.motifCode} — ${m.motifName}`,
-      sublabel: `${m.colorVariant} • Saldo: ${bal.toFixed(2)} m`,
+      label: `${m.motifCode} - ${m.motifName}`,
+      sublabel: `${m.colorVariant} • Saldo: ${formatQty(bal, 'm')}`,
       thumbnailSrc: m.photoUrl,
       thumbnailAlt: m.motifName,
       thumbnailColorHint: m.colorVariant,
@@ -143,7 +143,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <div className="flex items-center gap-2">
           <Recycle className="h-4 w-4 text-alora-navy" />
-          <h3 className="alora-type-subheading">Cadangan Permak (Meter)</h3>
+          <h3 className="alora-type-subheading">Stok Kain Sisa Permak (Meter)</h3>
         </div>
         {canWrite && fabricMotifs.length > 0 && (
           <button
@@ -175,14 +175,14 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
         <div className="p-4">
           <EmptyState
             title="Belum ada motif kain terdaftar."
-            description="Registrasikan motif kain di Gudang Kain agar saldo Cadangan Permak dapat dicatat."
+            description="Registrasikan motif kain di Gudang Kain agar saldo Stok Kain Sisa Permak dapat dicatat."
           />
         </div>
       ) : filteredMotifRows.length === 0 ? (
         <div className="p-4">
           <EmptyState
             title="Tidak ada motif kain yang cocok dengan pencarian."
-            description="Ubah atau bersihkan kata kunci pencarian motif Cadangan Permak."
+            description="Ubah atau bersihkan kata kunci pencarian motif Stok Kain Sisa Permak."
           />
         </div>
       ) : (
@@ -269,10 +269,10 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
       )}
 
       {modalOpen && (
-        <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Tambah Cadangan Permak">
+        <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Tambah Stok Kain Sisa Permak">
           <div ref={modalRef} tabIndex={-1} className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
-              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Tambah Cadangan Permak</h3>
+              <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Tambah Stok Kain Sisa Permak</h3>
               <button
                 type="button"
                 disabled={isSubmitting}

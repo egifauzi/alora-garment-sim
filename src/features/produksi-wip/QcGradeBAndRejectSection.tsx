@@ -170,17 +170,17 @@ export function buildFinalQcConfirmDetails(d: FinalQcDraft): Array<{ label: stri
     GRADE_B_REASON_LABELS[eff.primaryReason];
   const details: Array<{ label: string; value: string }> = [
     { label: 'Lolos Grade A', value: `${d.passedGradeAPcs} Pcs` },
-    { label: 'Rework (0m / Panel)', value: `${d.reworkSeamPcs} Pcs / ${d.reworkPanelPcs} Pcs (${d.permakMetersUsed} m)` },
+    { label: 'Rework (Tanpa / Pakai Kain Permak)', value: `${d.reworkSeamPcs} Pcs / ${d.reworkPanelPcs} Pcs (${d.permakMetersUsed} m)` },
     {
       label: 'Grade B (Kain / Jahit)',
       value: eff.totalGradeB > 0
-        ? `${eff.gradeBKainPcs} Pcs / ${eff.gradeBJahitPcs} Pcs — ${reasonLabel}`
+        ? `${eff.gradeBKainPcs} Pcs / ${eff.gradeBJahitPcs} Pcs (${reasonLabel})`
         : '0 Pcs / 0 Pcs',
     },
   ];
   if (d.rejectTailorPcs > 0) {
     details.push({
-      label: 'Reject (Tanggung Jawab Penjahit)',
+      label: 'Reject',
       value: `${d.rejectTailorPcs} Pcs${d.rejectReasonNote.trim() ? ` (${d.rejectReasonNote.trim()})` : ''}`,
     });
   }
@@ -220,7 +220,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
       <div className="space-y-2.5 rounded-xl border border-alora-border-strong bg-alora-linen p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-xs font-bold text-[#14171A]">Grade B — Bukan Kesalahan Penjahit</span>
-          <span className="text-xs font-medium text-[#334155]">Tidak memotong upah penjahit (0%)</span>
+          <span className="text-xs font-medium text-[#334155]">Faktor bahan, sisa kain, atau hasil perbaikan</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
@@ -263,7 +263,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-xs font-bold text-alora-danger-ink">Grade B — Tanggung Jawab Penjahit</span>
           <span className="text-xs font-medium text-alora-danger-ink">
-            Ditandai kuning-merah di Payroll untuk penyesuaian upah
+            Dicatat sebagai temuan mutu jahitan pada laporan QC
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -301,7 +301,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <AlertOctagon className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
-            <span className="text-xs font-bold text-alora-danger-ink">Reject (Tanggung Jawab Penjahit)</span>
+            <span className="text-xs font-bold text-alora-danger-ink">Reject</span>
           </div>
           {rejectTailorPcs > 0 && (
             <span className="rounded-md border border-alora-danger-border bg-alora-danger-badge px-2 py-0.5 text-xs font-semibold tabular-nums text-alora-danger-ink">
@@ -310,7 +310,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
           )}
         </div>
         <p className="text-xs text-[#334155]">
-          Upah jahit Rp 0 • Tidak masuk stok jual • Pengingat potongan ganti rugi otomatis dikirim ke Finance.
+          Barang tidak layak jual • Tidak masuk stok Gudang Jadi • Dicatat terpisah pada laporan QC.
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -320,7 +320,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
               value={rejectTailorPcs}
               onChange={(v) => onPatchDraft({ rejectTailorPcs: v })}
               min={0} max={uninspectedCap} showStepper disabled={disabled}
-              ariaLabel="Reject Tanggung Jawab Penjahit (Pcs)"
+              ariaLabel="Jumlah Reject (Pcs)"
               inputClassName="rounded-xl border-alora-danger-border font-bold text-[#14171A]"
             />
           </div>

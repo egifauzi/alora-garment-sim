@@ -211,7 +211,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </ul>
           </div>
 
-          <div className="relative z-10 mt-8 hidden border-t border-white/12 pt-3.5 text-xs text-slate-300 lg:block">
+          <div className="relative z-10 mt-8 hidden border-t border-white/12 pt-3.5 text-xs text-[#E6DEC8] lg:block">
             Zona Waktu Pencatatan Buku Besar: <span className="font-semibold text-alora-gold-light">Asia/Jakarta (WIB)</span>
           </div>
         </div>

@@ -182,12 +182,15 @@ describe('QC Loop Round 1 Fix Package — Multi-Reason Grade B, 4-Input QC Camps
       }),
     );
     expect(htmlAtZero).toContain('Grade B — Bukan Kesalahan Penjahit');
-    expect(htmlAtZero).toContain('Tidak memotong upah penjahit (0%)');
+    expect(htmlAtZero).toContain('Faktor bahan, sisa kain, atau hasil perbaikan');
     expect(htmlAtZero).toContain('Cacat Kain Supplier (Pcs)');
     expect(htmlAtZero).toContain('Habis Bahan / Permak Habis (Pcs)');
     expect(htmlAtZero).toContain('Hasil Rework (Pcs)');
     expect(htmlAtZero).toContain('Grade B — Tanggung Jawab Penjahit');
-    expect(htmlAtZero).toContain('Ditandai kuning-merah di Payroll untuk penyesuaian upah');
+    expect(htmlAtZero).toContain('Dicatat sebagai temuan mutu jahitan pada laporan QC');
+    expect(htmlAtZero).not.toContain('0%');
+    expect(htmlAtZero).not.toContain('Payroll');
+    expect(htmlAtZero).not.toContain('Rp 0');
     expect(htmlAtZero).toContain('Kesalahan Penjahit (Pcs)');
     expect(htmlAtZero).toContain('id="final-qc-gradeb-note"');
     expect(htmlAtZero).not.toContain('<select');

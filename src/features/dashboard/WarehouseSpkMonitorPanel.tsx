@@ -127,7 +127,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                       )}
                       {isPaused && row.spk.pauseReason && (
                         <p className="mt-1 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1 text-xs font-medium text-alora-warning-ink">
-                          Kendala: {row.spk.pauseReason} — scan keluar roll pengganti akan melanjutkan SPK.
+                          Kendala: {row.spk.pauseReason}. Scan keluar roll pengganti akan melanjutkan SPK.
                         </p>
                       )}
                     </div>
@@ -238,7 +238,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                     </strong>
                   </span>
                   <span>
-                    Siap Jual FG: <strong className="text-[#14171A]">{row.readyFgPcs} Pcs</strong>
+                    Siap Jual Barang Jadi: <strong className="text-[#14171A]">{row.readyFgPcs} Pcs</strong>
                   </span>
                   <span>
                     Terkirim: <strong className="text-[#14171A]">{row.shippedFgPcs} Pcs</strong>

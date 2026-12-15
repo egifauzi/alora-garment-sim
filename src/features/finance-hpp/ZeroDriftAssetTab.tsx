@@ -260,7 +260,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
               </div>
             ))}
             <div className="rounded-xl border border-alora-gold/45 bg-alora-navy p-4 text-white">
-              <div className="text-xs font-medium text-slate-300">
+              <div className="text-xs font-medium text-[#E6DEC8]">
                 Total Persediaan Aktif di Dalam Pabrik
               </div>
               <div className="mt-1 font-display text-lg font-bold tabular-nums text-alora-gold-light">

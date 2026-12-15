@@ -170,7 +170,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
           <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
             <div>
               <h3 className="font-display text-sm font-semibold">{heading}</h3>
-              <p className="text-xs text-slate-300 tabular-nums">
+              <p className="text-xs text-[#E6DEC8] tabular-nums">
                 Stiker Thermal Tempel ({items.length} label siap cetak)
               </p>
             </div>
@@ -178,7 +178,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup modal cetak stiker"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#E6DEC8] hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>

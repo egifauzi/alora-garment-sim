@@ -34,7 +34,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
         className="no-print mb-3 flex items-center gap-2.5 rounded-2xl border border-alora-info-border bg-alora-info-soft px-4 py-3 text-xs font-medium text-alora-info-ink shadow-2xs print:hidden"
       >
         <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-alora-info" aria-hidden="true" />
-        <span>Menghubungkan ke Buku Besar Bersama Supabase...</span>
+        <span>Menghubungkan ke server data pabrik...</span>
       </section>
     );
   }
@@ -44,7 +44,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
     (cloudStatus === 'offline_error'
       ? {
           kind: 'offline_refused',
-          title: 'Koneksi ke Buku Besar Supabase Terputus',
+          title: 'Koneksi ke Server Data Pabrik Terputus',
           message:
             'Penyimpanan dinonaktifkan sementara agar tidak terjadi salinan lokal terpisah. Sambungkan internet lalu muat ulang data terbaru.',
         }

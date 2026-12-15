@@ -268,7 +268,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         </div>
                       </div>
                       <div className="px-1">
-                        <div className="text-xs font-medium text-alora-muted">Uap/FG</div>
+                        <div className="text-xs font-medium text-alora-muted">Uap / Jadi</div>
                         <div className={`mt-0.5 leading-tight ${spkActiveNumClass(totals.steamedPcs)}`}>
                           {totals.steamedPcs}
                           <span className="block text-xs font-medium text-alora-passive">{pct}%</span>
@@ -285,7 +285,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         {spk.titikKancing > 0 ? (
                           <strong className={spkActiveNumClass(totals.buttonedPcs)}>
                             {totals.buttonedPcs} Pcs{' '}
-                            <span className="font-normal text-alora-passive">({spk.titikKancing} ttk)</span>
+                            <span className="font-normal text-alora-passive">({spk.titikKancing} Titik)</span>
                           </strong>
                         ) : (
                           <span className="text-alora-passive">—</span>
@@ -329,7 +329,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                                 <span>• Kancing: <strong className={spkActiveNumClass(m.buttonedPcs)}>{m.buttonedPcs}</strong></span>
                               )}
                               <span>
-                                • A/Rwk/B:{' '}
+                                • A / Jahit Ulang / B:{' '}
                                 <strong className={m.passedGradeA > 0 ? 'text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</strong>
                                 /<span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{m.reworkTotal}</span>
                                 /<strong className={m.gradeBTotal > 0 ? 'text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</strong>

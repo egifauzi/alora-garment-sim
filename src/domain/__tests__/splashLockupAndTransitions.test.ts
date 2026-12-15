@@ -128,7 +128,7 @@ describe('Splash Choreography (5.95s), Context-Aware Handoff, Bowed Silk 1150ms 
     expect(splashHtml).toContain('pointer-events-auto');
     expect(splashHtml).toContain('bottom-6');
     expect(splashHtml).toContain('sm:bottom-8');
-    expect(splashHtml).toContain('text-[#E6DEC8]/45');
+    expect(splashHtml).toContain('text-[#E6DEC8]/75');
 
     const { fs, path, srcRoot } = await resolveSrcRoot();
     const splashSrc = fs.readFileSync(path.join(srcRoot, 'components/splash/AloraSplashScreen.tsx'), 'utf8');

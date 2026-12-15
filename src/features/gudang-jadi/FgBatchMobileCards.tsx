@@ -16,6 +16,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgBatchMobileCardsProps {
@@ -80,6 +81,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
         const mdl = spk ? modelMap.get(spk.modelId) : undefined;
         const sm = spkMotifMap.get(batch.spkMotifId);
         const motif = sm ? motifMap.get(sm.motifId) : undefined;
+        const sizeRef = formatCuttingSizeReference(sm?.sizeCutBreakdown);
         const batchUnits =
           batch.trackingMode === 'per_pcs'
             ? fgUnits.filter((u) => u.batchId === batch.id)
@@ -167,6 +169,12 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                 {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''}
               </span>
             </div>
+
+            {sizeRef ? (
+              <div className="text-xs tabular-nums text-[#334155]">
+                Acuan Potong: <span className="font-semibold text-[#14171A]">{sizeRef}</span>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-center text-xs tabular-nums">
               <div>

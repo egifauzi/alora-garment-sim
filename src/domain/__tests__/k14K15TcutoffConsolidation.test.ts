@@ -309,7 +309,7 @@ describe('Follow-Up Consolidation — K-14 Simplified Total, K-15 Companion Thum
         onClose: () => undefined,
       })
     );
-    expect(settleHtml).toContain('Tutup Dokumen Fisik (Tanpa Refund — Barang Baru via GRN Normal)');
+    expect(settleHtml).toContain('Tutup Dokumen Fisik (Tanpa Refund, Barang Baru via Penerimaan Kain Normal)');
     expect(settleHtml).not.toContain('Ganti Roll Baru');
   });
 

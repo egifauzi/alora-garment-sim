@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, QrCode, ZoomIn } from 'lucide-react';
-import { AloraSelect, ScannerModal, StatusBadge, SwatchPreviewModal } from '../../components/shared';
+import { AloraSelect, EmptyState, ScannerModal, StatusBadge, SwatchPreviewModal } from '../../components/shared';
 import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -208,19 +208,12 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <FabricScanInPanel
-          canWrite={canWrite}
-          rackTarget={rackTarget}
-          rackInputRef={rackInputRef}
-          pendingScanInRolls={pendingScanInRolls}
-          returnFromGelarRolls={returnFromGelarRolls}
-          entryType={entryType}
-          receivingLocation={receivingLocation}
-          motifMap={motifMap}
-          spkMap={spkMap}
-          onChangeEntryType={handleChangeEntryType}
-          onChangeReceivingLocation={setReceivingLocation}
-          onChangeRackTarget={setRackTarget}
-          onOpenScanIn={() => setScanInOpen(true)}
+          canWrite={canWrite} rackTarget={rackTarget} rackInputRef={rackInputRef}
+          pendingScanInRolls={pendingScanInRolls} returnFromGelarRolls={returnFromGelarRolls}
+          entryType={entryType} receivingLocation={receivingLocation}
+          motifMap={motifMap} spkMap={spkMap}
+          onChangeEntryType={handleChangeEntryType} onChangeReceivingLocation={setReceivingLocation}
+          onChangeRackTarget={setRackTarget} onOpenScanIn={() => setScanInOpen(true)}
         />
 
         <div
@@ -239,85 +232,87 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
           </div>
 
           <div className="flex-1 space-y-4 p-5">
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label
-                  htmlFor="alora-scan-out-spk"
-                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-                >
-                  Pilih SPK Produksi
-                </label>
-                <div className="flex items-center gap-2">
-                  <AloraSelect
-                    id="alora-scan-out-spk"
-                    aria-label="Pilih SPK Produksi"
-                    value={selectedSpkId}
-                    onChange={(e) => setSelectedSpkId(e.target.value)}
-                    options={spkSelectOptions}
-                    searchable
-                    searchPlaceholder="Cari kode SPK, model, motif, warna..."
-                    showSelectedThumbnail
-                    className="min-w-0 flex-1 font-semibold"
-                  />
-                  {selectedSpk ? (
+            {activeSpks.length === 0 ? (
+              <EmptyState
+                title="Belum ada SPK aktif untuk distribusi kain."
+                description="Buat SPK baru pada menu Perencanaan SPK terlebih dahulu agar roll kain di rak dapat dipindai keluar ke Meja Cutting."
+              />
+            ) : (
+              <>
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+                  <div className="flex-1">
+                    <label htmlFor="alora-scan-out-spk" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                      Pilih SPK Produksi
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <AloraSelect
+                        id="alora-scan-out-spk"
+                        aria-label="Pilih SPK Produksi"
+                        value={selectedSpkId}
+                        onChange={(e) => setSelectedSpkId(e.target.value)}
+                        options={spkSelectOptions}
+                        searchable
+                        searchPlaceholder="Cari kode SPK, model, motif, warna..."
+                        showSelectedThumbnail
+                        className="min-w-0 flex-1 font-semibold"
+                      />
+                      {selectedSpk ? (
+                        <button
+                          type="button"
+                          onClick={() => setSpkPreviewOpen(true)}
+                          aria-label={`Pratinjau motif ${selectedSpk.spkCode}`}
+                          title="Pratinjau motif & model SPK"
+                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 text-xs font-semibold text-alora-navy hover:bg-white"
+                        >
+                          <ZoomIn className="h-4 w-4 text-alora-gold-ink" aria-hidden="true" />
+                          <span className="hidden sm:inline">Motif</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                  {canWrite && selectedSpk ? (
                     <button
                       type="button"
-                      onClick={() => setSpkPreviewOpen(true)}
-                      aria-label={`Pratinjau motif ${selectedSpk.spkCode}`}
-                      title="Pratinjau motif & model SPK"
-                      className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 text-xs font-semibold text-alora-navy hover:bg-white"
+                      onClick={() => setScanOutOpen(true)}
+                      className={
+                        allSelectedSpkTargetsMet
+                          ? 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
+                          : 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light'
+                      }
                     >
-                      <ZoomIn className="h-4 w-4 text-alora-gold-ink" aria-hidden="true" />
-                      <span className="hidden sm:inline">Motif</span>
+                      <QrCode className={allSelectedSpkTargetsMet ? 'h-4 w-4 text-alora-gold-ink' : 'h-4 w-4 text-alora-gold'} />
+                      <span>{allSelectedSpkTargetsMet ? 'Tambah Roll Ekstra' : `Scan ke ${selectedSpk.spkCode}`}</span>
                     </button>
                   ) : null}
                 </div>
-              </div>
-              {canWrite && selectedSpk ? (
-                <button
-                  type="button"
-                  onClick={() => setScanOutOpen(true)}
-                  className={
-                    allSelectedSpkTargetsMet
-                      ? 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
-                      : 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light'
-                  }
-                >
-                  <QrCode className={allSelectedSpkTargetsMet ? 'h-4 w-4 text-alora-gold-ink' : 'h-4 w-4 text-alora-gold'} />
-                  <span>{allSelectedSpkTargetsMet ? 'Tambah Roll Ekstra' : `Scan ke ${selectedSpk.spkCode}`}</span>
-                </button>
-              ) : null}
-            </div>
 
-            {selectedSpk?.status === 'ditunda_kain_cacat' ? (
-              <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs text-alora-warning-ink">
-                <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-warning" />
-                  <span>Ditunda (Kain Cacat)</span>
-                  {formatSpkPausedDaysBadge(selectedSpk.pausedAt) ? (
-                    <StatusBadge
-                      label={formatSpkPausedDaysBadge(selectedSpk.pausedAt)!}
-                      tone="danger"
-                      size="sm"
-                    />
-                  ) : null}
-                </div>
-                <p className="mt-1">
-                  {selectedSpk.pauseReason ? `${selectedSpk.pauseReason}. ` : ''}
-                  Scan keluar roll pengganti akan otomatis melanjutkan SPK ke Proses Cutting.
-                </p>
-              </div>
-            ) : null}
+                {selectedSpk?.status === 'ditunda_kain_cacat' ? (
+                  <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs text-alora-warning-ink">
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-warning" />
+                      <span>Ditunda (Kain Cacat)</span>
+                      {formatSpkPausedDaysBadge(selectedSpk.pausedAt) ? (
+                        <StatusBadge label={formatSpkPausedDaysBadge(selectedSpk.pausedAt)!} tone="danger" size="sm" />
+                      ) : null}
+                    </div>
+                    <p className="mt-1">
+                      {selectedSpk.pauseReason ? `${selectedSpk.pauseReason}. ` : ''}
+                      Scan keluar roll pengganti akan otomatis melanjutkan SPK ke Proses Cutting.
+                    </p>
+                  </div>
+                ) : null}
 
-            {selectedSpk ? (
-              <FabricSpkMotifList
-                selectedSpk={selectedSpk}
-                selectedModel={selectedModel}
-                selectedSpkMotifRows={selectedSpkMotifRows}
-                fabricRolls={fabricRolls}
-                motifMap={motifMap}
-              />
-            ) : null}
+                {selectedSpk ? (
+                  <FabricSpkMotifList
+                    selectedSpk={selectedSpk}
+                    selectedModel={selectedModel}
+                    selectedSpkMotifRows={selectedSpkMotifRows}
+                    fabricRolls={fabricRolls}
+                    motifMap={motifMap}
+                  />
+                ) : null}
+              </>
+            )}
           </div>
         </div>
       </div>

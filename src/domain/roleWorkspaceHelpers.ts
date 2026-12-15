@@ -83,6 +83,27 @@ export interface WarehouseSpkMonitorRow {
   pausedDaysBadge: string | null;
 }
 
+export function resolveWorklistStatus(params: {
+  pendingCount: number;
+  hasRecords: boolean;
+  pendingBadge: string;
+  doneBadge: string;
+  pendingTone: BadgeTone;
+  pendingAccent: RoleWorklistCard['accent'];
+}): Pick<RoleWorklistCard, 'metricBadge' | 'tone' | 'accent'> {
+  if (params.pendingCount > 0) {
+    return {
+      metricBadge: params.pendingBadge,
+      tone: params.pendingTone,
+      accent: params.pendingAccent,
+    };
+  }
+  if (!params.hasRecords) {
+    return { metricBadge: 'Belum Ada Data', tone: 'neutral', accent: 'navy' };
+  }
+  return { metricBadge: params.doneBadge, tone: 'success', accent: 'emerald' };
+}
+
 export function getModuleRoleHeaderMeta(
   moduleId: OperationalModuleId,
   viewer: UserProfile | null,
@@ -112,7 +133,7 @@ export function getModuleRoleHeaderMeta(
         return {
           overline: 'Gudang Bahan Baku',
           title: 'Persediaan Kain Roll & Distribusi Meja Gelar',
-          subtitle: 'Penerimaan GRN kain roll, scan masuk rak, distribusi ke SPK, dan Surat Jalan Retur supplier.',
+          subtitle: 'Penerimaan kain roll, scan masuk rak, distribusi ke SPK, dan Surat Jalan Retur supplier.',
         };
       }
       if (isFinance && !isOwner && !isKoord) {
@@ -148,7 +169,7 @@ export function getModuleRoleHeaderMeta(
         ? {
             overline: 'Gudang Barang Jadi',
             title: 'Stok Siap Jual, Terima Pasca Uap & Pengiriman',
-            subtitle: 'Scan masuk barang jadi pasca uap (Per-Batch & Per-Pcs), pengiriman outbound, dan retur pelanggan.',
+            subtitle: 'Scan masuk barang jadi pasca uap (Per-Batch & Per-Pcs), pengiriman barang jadi, dan retur pelanggan.',
           }
         : {
             overline: isOwner ? 'Pengawasan Gudang Barang Jadi' : 'Pantauan Stok Barang Jadi',

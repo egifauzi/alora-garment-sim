@@ -177,7 +177,7 @@ describe('M2 Cara 3 Phase 1 — Shared Supabase Demo Ledger, Reset Guard, Confli
       })
     );
     expect(shellHtml).toContain('data-testid="cloud-ledger-live-footer"');
-    expect(shellHtml).toContain('Buku Besar Bersama Supabase Terhubung');
+    expect(shellHtml).toContain('Data Server Tersambung');
     expect(shellHtml).not.toContain('Panel Kendali DEV');
   });
 

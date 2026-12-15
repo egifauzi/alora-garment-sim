@@ -29,36 +29,12 @@ export interface TabMejaGelarCuttingProps {
   initialRollQuery?: string;
   selectedSpkIdExternal?: string;
   onSelectSpkId?: (spkId: string) => void;
-  onFlagDefectiveRoll: (params: {
-    qrCode: string;
-    yardReturned: number;
-    defectReason: string;
-  }) => ActionResult<FabricRoll>;
-  onSubmitGelarBatchInspection?: (
-    payload: SubmitGelarBatchInspectionPayload
-  ) => ActionResult<{ processedCount: number; paused: boolean }>;
-  onSaveCuttingBreakdown: (params: {
-    spkMotifId: string;
-    sizeCutBreakdown: SizeCutBreakdown;
-    permakMetersAdded?: number;
-  }) => ActionResult;
-  onLogPermakManual: (params: {
-    motifId: string;
-    meters: number;
-    spkId?: string;
-    notes?: string;
-  }) => ActionResult;
-  onLogWasteMajun: (params: {
-    weightKg: number;
-    spkId?: string;
-    buyerNotes?: string;
-  }) => ActionResult<WasteLog>;
-  onMarkWasteSold: (params: {
-    wasteId: string;
-    soldDate: string;
-    soldAmountRp: number;
-    buyerNotes?: string;
-  }) => ActionResult;
+  onFlagDefectiveRoll: (params: { qrCode: string; yardReturned: number; defectReason: string }) => ActionResult<FabricRoll>;
+  onSubmitGelarBatchInspection?: (payload: SubmitGelarBatchInspectionPayload) => ActionResult<{ processedCount: number; paused: boolean }>;
+  onSaveCuttingBreakdown: (params: { spkMotifId: string; sizeCutBreakdown: SizeCutBreakdown; permakMetersAdded?: number }) => ActionResult;
+  onLogPermakManual: (params: { motifId: string; meters: number; spkId?: string; notes?: string }) => ActionResult;
+  onLogWasteMajun: (params: { weightKg: number; spkId?: string; buyerNotes?: string }) => ActionResult<WasteLog>;
+  onMarkWasteSold: (params: { wasteId: string; soldDate: string; soldAmountRp: number; buyerNotes?: string }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
@@ -137,6 +113,14 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
         : [],
     [activeSpk, fabricRolls],
   );
+  const cuttingRollsCount = useMemo(
+    () =>
+      fabricRolls.filter(
+        (r) => r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk',
+      ).length,
+    [fabricRolls],
+  );
+  const hasCuttingRolls = cuttingRollsCount > 0;
   const activeModel = activeSpk
     ? models.find((m) => m.id === activeSpk.modelId)
     : undefined;
@@ -217,14 +201,26 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               ) : null}
               <button
                 type="button"
+                disabled={!hasCuttingRolls}
+                title={
+                  hasCuttingRolls
+                    ? undefined
+                    : 'Belum ada roll kain aktif di Meja Gelar Cutting untuk dipindai.'
+                }
                 onClick={() => setScannerOpen(true)}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
               >
                 <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
               </button>
             </div>
           )}
         </div>
+
+        {canWrite && !hasCuttingRolls ? (
+          <div className="border-b border-alora-border bg-alora-linen/60 px-4 py-2 text-xs text-alora-muted sm:px-5">
+            Tombol Scan Kain Reject / Cacat nonaktif karena belum ada roll aktif di Meja Gelar Cutting.
+          </div>
+        ) : null}
 
         {activeSpk?.status === 'ditunda_kain_cacat' ? (
           <div className="flex flex-wrap items-start justify-between gap-2 border-b border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink sm:px-5">

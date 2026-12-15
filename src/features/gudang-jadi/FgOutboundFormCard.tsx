@@ -18,6 +18,7 @@ import type {
   ProductionSpk,
   SpkMotifItem,
 } from '../../types';
+import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
 import {
   FG_OUTBOUND_UNIT_PAGE_STEP,
@@ -88,10 +89,11 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         const mdl = spk ? modelMap.get(spk.modelId) : undefined;
         const sm = spkMotifMap.get(b.spkMotifId);
         const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+        const sizeRef = formatCuttingSizeReference(sm?.sizeCutBreakdown);
         return {
           value: b.id,
           label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}`,
-          sublabel: `${spk?.spkCode ?? b.spkId} • ${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}`,
+          sublabel: `${spk?.spkCode ?? b.spkId} • ${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • Ukuran ${b.sizeLabel} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}${sizeRef ? ` • Acuan Potong: ${sizeRef}` : ''}`,
           badge: `${b.inStockPcs} Pcs`,
           thumbnailSrc: (mtf?.photoUrl || undefined) ?? mdl?.samplePhotoUrl,
           thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
@@ -101,6 +103,14 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         };
       }),
     [readyBatches, spkMap, modelMap, spkMotifMap, motifMap]
+  );
+
+  const selectedSizeRef = useMemo(
+    () =>
+      selectedBatch
+        ? formatCuttingSizeReference(spkMotifMap.get(selectedBatch.spkMotifId)?.sizeCutBreakdown)
+        : null,
+    [selectedBatch, spkMotifMap]
   );
 
   return (
@@ -218,8 +228,13 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                     {selectedMotif
                       ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})`
                       : selectedBatch.spkMotifId}{' '}
-                    • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
+                    • Ukuran {selectedBatch.sizeLabel} • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
                   </div>
+                  {selectedSizeRef ? (
+                    <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
+                      Acuan Potong: <span className="font-semibold text-[#14171A]">{selectedSizeRef}</span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
               <div className="flex items-center gap-2 text-xs tabular-nums">

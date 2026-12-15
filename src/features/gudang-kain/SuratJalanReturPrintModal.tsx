@@ -231,7 +231,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="alora-type-subheading">
-                Tahap 2 — Selesai Penyelesaian ({target.sjNumber})
+                Tahap 2: Selesai Penyelesaian ({target.sjNumber})
               </h3>
               <p className="alora-type-caption mt-1">
                 Tutup dokumen fisik retur atau catat penerimaan uang refund / memo dari {target.supplierName}.
@@ -270,7 +270,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
                 className="min-w-0 w-full font-semibold"
               >
                 <option value="no_settlement">
-                  Tutup Dokumen Fisik (Tanpa Refund — Barang Baru via GRN Normal)
+                  Tutup Dokumen Fisik (Tanpa Refund, Barang Baru via Penerimaan Kain Normal)
                 </option>
                 <option value="refund">Catat Uang Masuk Refund Supplier</option>
                 <option value="credit_note">Nota Kredit / Catatan Memo</option>
@@ -300,7 +300,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
               </div>
             ) : (
               <p className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2.5 text-xs text-[#334155]">
-                Dokumen ditutup secara fisik tanpa pencatatan klaim nilai. Apabila supplier mengirim roll pengganti, terima sebagai kiriman kain baru normal melalui GRN Gudang Kain.
+                Dokumen ditutup secara fisik tanpa pencatatan klaim nilai. Apabila supplier mengirim roll pengganti, terima sebagai kiriman kain baru normal melalui Penerimaan Kain di Gudang Kain.
               </p>
             )}
           </div>
@@ -327,7 +327,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Konfirmasi Tahap 2 — Selesai Penyelesaian"
+        title="Konfirmasi Tahap 2: Selesai Penyelesaian"
         description="Tahap 2 Finance akan diselesaikan dan status dokumen dikunci menjadi Selesai Retur."
         confirmLabel="Selesai Penyelesaian"
         details={[

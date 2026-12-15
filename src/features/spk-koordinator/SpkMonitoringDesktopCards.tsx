@@ -99,8 +99,8 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
               <th className="px-3 py-3 text-right">Cutting</th>
               <th className="px-3 py-3 text-right">Jahit</th>
               <th className="px-3 py-3 text-right">Kancing</th>
-              <th className="px-3 py-3 text-right">QC (A / Rwk / B)</th>
-              <th className="px-3 py-3 text-right">Uap &amp; FG</th>
+              <th className="px-3 py-3 text-right">QC (A / Jahit Ulang / B)</th>
+              <th className="px-3 py-3 text-right">Uap &amp; Barang Jadi</th>
             </tr>
           </thead>
         </table>
@@ -218,7 +218,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                   </td>
                   <td className="px-3 py-3 text-right">
                     <div className="font-bold tabular-nums text-alora-navy">
-                      {totals.steamedPcs} Uap • {totals.fgScannedInA + totals.fgScannedInB} FG
+                      {totals.steamedPcs} Uap • {totals.fgScannedInA + totals.fgScannedInB} Jadi
                     </div>
                     <div className="mt-1 flex items-center justify-end gap-1.5">
                       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-alora-border-strong">
@@ -268,7 +268,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                         <td className="px-3 py-2.5 text-right tabular-nums text-[#334155]">
                           {spk.titikKancing > 0 ? (
                             <span className={spkActiveNumClass(m.buttonedPcs)}>
-                              {m.buttonedPcs} <span className="font-normal text-[#526071]">({m.buttonedPcs * spk.titikKancing} ttk)</span>
+                              {m.buttonedPcs} <span className="font-normal text-[#526071]">({m.buttonedPcs * spk.titikKancing} Titik)</span>
                             </span>
                           ) : (
                             <span className="text-[#526071]">—</span>
@@ -289,7 +289,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums text-[#334155]">
-                          <span className={spkActiveNumClass(m.steamedPcs)}>{m.steamedPcs}</span> Uap • FG{' '}
+                          <span className={spkActiveNumClass(m.steamedPcs)}>{m.steamedPcs}</span> Uap • Jadi{' '}
                           <span className={spkActiveNumClass(fgTotal)}>{fgTotal}</span>
                         </td>
                       </tr>

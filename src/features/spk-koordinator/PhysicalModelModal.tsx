@@ -115,7 +115,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
     try {
       const res = await compressImageFile(file, 900, 0.78);
       setSamplePhotoUrl(res.dataUrl);
-      setPhotoInfo(`WebP ${res.width}x${res.height}px (${Math.max(1, Math.round(res.sizeBytes / 1024))} KB)`);
+      setPhotoInfo(`Foto terkompresi ${res.width}x${res.height}px (${Math.max(1, Math.round(res.sizeBytes / 1024))} KB)`);
     } catch (err) {
       setFeedback({ ok: false, text: err instanceof Error ? err.message : 'Gagal mengompresi foto sampel.' });
     } finally {
@@ -333,7 +333,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor="physical-model-photo" className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
                   <ImagePlus className="h-3.5 w-3.5" />
-                  <span>{compressing ? 'Mengompresi...' : 'Upload Foto Sampel'}</span>
+                  <span>{compressing ? 'Memproses foto...' : 'Unggah Foto Sampel'}</span>
                   <input id="physical-model-photo" name="samplePhoto" type="file" accept="image/*" disabled={!canWrite || compressing} onChange={handlePhotoChange} className="hidden" />
                 </label>
                 {samplePhotoUrl && canWrite && (

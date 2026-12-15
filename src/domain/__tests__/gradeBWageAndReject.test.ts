@@ -328,8 +328,12 @@ describe('Package 3 & 4.5 — Grade B Reason, Payroll Highlight, Reject Reminder
     );
     expect(sectionHtml).toContain('Alasan Grade B');
     expect(sectionHtml).toContain('id="final-qc-gradeb-note"');
-    expect(sectionHtml).toContain('Reject (Tanggung Jawab Penjahit)');
-    expect(sectionHtml).toContain('Upah jahit Rp 0 • Tidak masuk stok jual • Pengingat potongan ganti rugi otomatis dikirim ke Finance.');
+    expect(sectionHtml).toContain('>Reject<');
+    expect(sectionHtml).toContain('Barang tidak layak jual • Tidak masuk stok Gudang Jadi • Dicatat terpisah pada laporan QC.');
+    expect(sectionHtml).not.toContain('Rp 0');
+    expect(sectionHtml).not.toContain('Upah jahit');
+    expect(sectionHtml).not.toContain('0%');
+    expect(sectionHtml).not.toContain('Payroll');
     expect(sectionHtml).toContain('id="final-qc-reject-note"');
 
     const sampleQc: QcInspection = {

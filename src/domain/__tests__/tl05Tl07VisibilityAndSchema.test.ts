@@ -334,7 +334,7 @@ describe('TL-03.1 + TL-05.2/3 + TL-06.3 + TL-07 — Visibility, Insights & Local
     expect(mobileOnlyHtml).toContain('aria-expanded="false"');
     expect(mobileOnlyHtml).toContain('Kancing:');
     expect(mobileOnlyHtml).toContain('70 Pcs');
-    expect(mobileOnlyHtml).toContain('(5 ttk)');
+    expect(mobileOnlyHtml).toContain('(5 Titik)');
     expect(mobileOnlyHtml).toContain('>—<');
   });
 

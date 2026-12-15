@@ -1,12 +1,20 @@
 import type { InventoryItem, MasterModel, MinStockAlert, NavTabId } from '../types';
 import { formatRp } from '../utils/formatters';
 import type { ReconciledAssetDisplayBuckets } from './valuationEngine';
-import type { RoleWorklistCard, RoleWorkspaceHomeModel } from './roleWorkspaceHelpers';
+import {
+  resolveWorklistStatus,
+  type RoleWorklistCard,
+  type RoleWorkspaceHomeModel,
+} from './roleWorkspaceHelpers';
 
 export interface ExecutiveHomeMetrics {
   allowed: ReadonlySet<NavTabId>;
   enablePayrollModule: boolean;
   models: readonly MasterModel[];
+  totalFabricRolls?: number;
+  totalSpks?: number;
+  totalSuratJalanReturs?: number;
+  totalPieceRateRows?: number;
   pendingFinanceRolls: number;
   pausedSpkCount: number;
   unassignedKarantinaCount: number;
@@ -28,10 +36,16 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
   const filterCards = (cards: RoleWorklistCard[]) =>
     cards.filter((c) => m.allowed.has(c.targetTab));
   const pendingSupplierReturnCount = m.unassignedKarantinaCount + m.unsettledSjCount;
+  const hasRolls = m.totalFabricRolls === undefined ? true : m.totalFabricRolls > 0;
+  const hasSpks = m.totalSpks === undefined ? true : m.totalSpks > 0;
+  const hasReturnContext =
+    m.totalFabricRolls === undefined && m.totalSuratJalanReturs === undefined
+      ? true
+      : (m.totalFabricRolls ?? 0) > 0 || (m.totalSuratJalanReturs ?? 0) > 0;
 
   return {
     sectionOverline: 'Beranda Eksekutif • Pengawasan & Tata Kelola',
-    sectionHeading: 'Pantauan Pengecualian & Bukti Rekonsiliasi',
+    sectionHeading: 'Pantauan Pengecualian & Rekonsiliasi Persediaan',
     sectionSubheading:
       'Klik kartu untuk langsung membuka rincian audit tanpa berpindah-pindah menu.',
     heroOverline: 'Beranda Eksekutif',
@@ -42,14 +56,21 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
       {
         id: 'exec-pending-roll-price',
         stepTag: 'Verifikasi Faktur',
-        title: 'Harga Roll GRN Menunggu Nota',
-        metricBadge: m.pendingFinanceRolls > 0 ? `${m.pendingFinanceRolls} Roll` : 'Lengkap',
-        tone: m.pendingFinanceRolls > 0 ? 'danger' : 'success',
-        accent: m.pendingFinanceRolls > 0 ? 'danger' : 'emerald',
+        title: 'Harga Penerimaan Kain Menunggu Nota',
+        ...resolveWorklistStatus({
+          pendingCount: m.pendingFinanceRolls,
+          hasRecords: hasRolls,
+          pendingBadge: `${m.pendingFinanceRolls} Roll`,
+          doneBadge: 'Lengkap',
+          pendingTone: 'danger',
+          pendingAccent: 'danger',
+        }),
         detail:
           m.pendingFinanceRolls > 0
             ? 'Roll kain baru tiba menunggu konfirmasi harga per yard agar valuasi HPP akurat.'
-            : 'Seluruh roll kain masuk telah memiliki harga faktur terkonfirmasi.',
+            : !hasRolls
+              ? 'Belum ada penerimaan kain roll yang tercatat di gudang.'
+              : 'Seluruh roll kain masuk telah memiliki harga faktur terkonfirmasi.',
         actionLabel: 'Buka Harga Roll Pending',
         targetTab: 'laporan_valuasi',
         targetIntent: { subTab: 'rekonsiliasi_aset', focusSection: 'pending_roll_price' },
@@ -58,13 +79,20 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
         id: 'exec-paused-spk',
         stepTag: 'Kendala Produksi',
         title: 'SPK Ditunda (Kain Cacat)',
-        metricBadge: m.pausedSpkCount > 0 ? `${m.pausedSpkCount} SPK` : 'Lancar',
-        tone: m.pausedSpkCount > 0 ? 'warning' : 'success',
-        accent: m.pausedSpkCount > 0 ? 'warning' : 'emerald',
+        ...resolveWorklistStatus({
+          pendingCount: m.pausedSpkCount,
+          hasRecords: hasSpks,
+          pendingBadge: `${m.pausedSpkCount} SPK`,
+          doneBadge: 'Lancar',
+          pendingTone: 'warning',
+          pendingAccent: 'warning',
+        }),
         detail:
           m.pausedSpkCount > 0
             ? 'Seri SPK tertunda di Meja Gelar menunggu penggantian roll kain atau keputusan Koordinator.'
-            : 'Tidak ada SPK yang tertunda akibat temuan kain cacat di Meja Gelar.',
+            : !hasSpks
+              ? 'Belum ada SPK produksi yang diterbitkan.'
+              : 'Tidak ada SPK yang tertunda akibat temuan kain cacat di Meja Gelar.',
         actionLabel: 'Pantau Daftar SPK',
         targetTab: 'perencanaan_spk',
         targetIntent: { subTab: 'daftar_spk' },
@@ -73,19 +101,25 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
         id: 'exec-supplier-return',
         stepTag: 'Retur Supplier',
         title: 'Karantina & Klaim Retur Supplier',
-        metricBadge:
-          pendingSupplierReturnCount > 0 ? `${pendingSupplierReturnCount} Antrean` : 'Tuntas',
-        tone: pendingSupplierReturnCount > 0 ? 'warning' : 'success',
-        accent: pendingSupplierReturnCount > 0 ? 'warning' : 'emerald',
-        detail: `${m.unassignedKarantinaCount} roll di Karantina Retur • ${m.unsettledSjCount} Surat Jalan Retur belum tuntas penyelesaian Finance.`,
+        ...resolveWorklistStatus({
+          pendingCount: pendingSupplierReturnCount,
+          hasRecords: hasReturnContext,
+          pendingBadge: `${pendingSupplierReturnCount} Antrean`,
+          doneBadge: 'Tuntas',
+          pendingTone: 'warning',
+          pendingAccent: 'warning',
+        }),
+        detail: !hasReturnContext
+          ? 'Belum ada penerimaan kain atau catatan retur supplier.'
+          : `${m.unassignedKarantinaCount} roll di Karantina Retur • ${m.unsettledSjCount} Surat Jalan Retur belum tuntas penyelesaian Finance.`,
         actionLabel: 'Pantau Retur Supplier',
         targetTab: 'gudang_kain',
         targetIntent: { subTab: 'retur_supplier' },
       },
       {
         id: 'exec-zero-drift',
-        stepTag: 'Konservasi Buku Besar',
-        title: 'Bukti Rekonsiliasi Zero-Drift',
+        stepTag: 'Rekonsiliasi Persediaan',
+        title: 'Rekonsiliasi Nilai Persediaan',
         metricBadge: m.isZeroDrift ? 'Selisih Rp 0' : 'Perlu Audit',
         tone: m.isZeroDrift ? 'success' : 'danger',
         accent: m.isZeroDrift ? 'emerald' : 'danger',
@@ -108,6 +142,12 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
 export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHomeModel {
   const filterCards = (cards: RoleWorklistCard[]) =>
     cards.filter((c) => m.allowed.has(c.targetTab));
+  const hasRolls = m.totalFabricRolls === undefined ? true : m.totalFabricRolls > 0;
+  const hasReturnContext =
+    m.totalFabricRolls === undefined && m.totalSuratJalanReturs === undefined
+      ? true
+      : (m.totalFabricRolls ?? 0) > 0 || (m.totalSuratJalanReturs ?? 0) > 0;
+  const hasLedger = m.totalPieceRateRows === undefined ? true : m.totalPieceRateRows > 0;
 
   const payrollCard: RoleWorklistCard =
     m.enablePayrollModule && m.allowed.has('payroll_borongan')
@@ -115,9 +155,14 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
           id: 'fin-payroll-queue',
           stepTag: '03 • Payroll Borongan',
           title: 'Upah Penjahit & Kompensasi QC',
-          metricBadge: m.unpaidLedgerCount > 0 ? `${m.unpaidLedgerCount} Item` : 'Lunas',
-          tone: m.unpaidLedgerCount > 0 ? 'gold' : 'success',
-          accent: m.unpaidLedgerCount > 0 ? 'gold' : 'emerald',
+          ...resolveWorklistStatus({
+            pendingCount: m.unpaidLedgerCount,
+            hasRecords: hasLedger,
+            pendingBadge: `${m.unpaidLedgerCount} Item`,
+            doneBadge: 'Lunas',
+            pendingTone: 'gold',
+            pendingAccent: 'gold',
+          }),
           detail:
             'Tinjau koreksi Grade B, potongan reject penjahit, dan proses pembayaran periode fleksibel.',
           actionLabel: 'Buka Payroll Borongan',
@@ -149,11 +194,16 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
     cards: filterCards([
       {
         id: 'fin-pending-roll-price',
-        stepTag: '01 • Harga Nota GRN',
+        stepTag: '01 • Harga Penerimaan Kain',
         title: 'Roll Kain Menunggu Harga Faktur',
-        metricBadge: m.pendingFinanceRolls > 0 ? `${m.pendingFinanceRolls} Roll` : 'Lengkap',
-        tone: m.pendingFinanceRolls > 0 ? 'danger' : 'success',
-        accent: m.pendingFinanceRolls > 0 ? 'danger' : 'emerald',
+        ...resolveWorklistStatus({
+          pendingCount: m.pendingFinanceRolls,
+          hasRecords: hasRolls,
+          pendingBadge: `${m.pendingFinanceRolls} Roll`,
+          doneBadge: 'Lengkap',
+          pendingTone: 'danger',
+          pendingAccent: 'danger',
+        }),
         detail:
           'Lengkapi harga beli per yard dari faktur supplier untuk roll yang diterima Admin Gudang.',
         actionLabel: 'Konfirmasi Harga Nota',
@@ -164,11 +214,16 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
         id: 'fin-supplier-settle',
         stepTag: '02 • Klaim Retur',
         title: 'Penyelesaian Finansial Retur Supplier',
-        metricBadge: m.unsettledSjCount > 0 ? `${m.unsettledSjCount} SJ` : 'Tuntas',
-        tone: m.unsettledSjCount > 0 ? 'warning' : 'success',
-        accent: m.unsettledSjCount > 0 ? 'warning' : 'emerald',
+        ...resolveWorklistStatus({
+          pendingCount: m.unsettledSjCount,
+          hasRecords: hasReturnContext,
+          pendingBadge: `${m.unsettledSjCount} SJ`,
+          doneBadge: 'Tuntas',
+          pendingTone: 'warning',
+          pendingAccent: 'warning',
+        }),
         detail:
-          'Catat penyelesaian Tahap 2 (Nota Kredit, Pengembalian Dana, atau Ganti Roll) untuk Surat Jalan Retur.',
+          'Catat penyelesaian Tahap 2 (Nota Kredit, Pengembalian Dana, atau Tutup Dokumen Fisik) untuk Surat Jalan Retur.',
         actionLabel: 'Selesaikan Retur Supplier',
         targetTab: 'gudang_kain',
         targetIntent: { subTab: 'retur_supplier' },
@@ -177,7 +232,7 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
       {
         id: 'fin-zero-drift',
         stepTag: '04 • Rekonsiliasi',
-        title: 'Bukti Rekonsiliasi Zero-Drift',
+        title: 'Rekonsiliasi Nilai Persediaan',
         metricBadge: m.isZeroDrift ? 'Selisih Rp 0' : 'Perlu Audit',
         tone: m.isZeroDrift ? 'success' : 'danger',
         accent: m.isZeroDrift ? 'emerald' : 'danger',
@@ -226,9 +281,14 @@ export function buildInventoryRoleHome(params: {
         id: 'inv-low-stock',
         stepTag: '01 • Stok Kritis',
         title: 'Aksesoris & Part di Bawah Minimum',
-        metricBadge: accAlerts > 0 ? `${accAlerts} Item` : 'Aman',
-        tone: accAlerts > 0 ? 'danger' : 'success',
-        accent: accAlerts > 0 ? 'danger' : 'emerald',
+        ...resolveWorklistStatus({
+          pendingCount: accAlerts,
+          hasRecords: params.inventoryItems.length > 0,
+          pendingBadge: `${accAlerts} Item`,
+          doneBadge: 'Aman',
+          pendingTone: 'danger',
+          pendingAccent: 'danger',
+        }),
         detail:
           'Segera catat penerimaan stok masuk untuk benang, kancing, kemasan, atau jarum yang menipis.',
         actionLabel: 'Lihat Daftar Barang',

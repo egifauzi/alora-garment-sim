@@ -294,8 +294,8 @@ describe('Paket Tindak Lanjut PT Putaran A-2 — Two-Stage Selesai Retur (PT-6) 
         target: st1.suratJalanReturs[0], onConfirm: () => undefined, onClose: () => undefined,
       })
     );
-    expect(settleModalHtml).toContain('Tutup Dokumen Fisik (Tanpa Refund — Barang Baru via GRN Normal)');
-    expect(settleModalHtml).toContain('GRN Gudang Kain');
+    expect(settleModalHtml).toContain('Tutup Dokumen Fisik (Tanpa Refund, Barang Baru via Penerimaan Kain Normal)');
+    expect(settleModalHtml).toContain('Penerimaan Kain di Gudang Kain');
     expect(settleModalHtml).not.toContain('Nilai klaim awal Surat Jalan');
     expect(settleModalHtml).not.toContain('Ganti Roll Baru');
 

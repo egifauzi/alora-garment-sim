@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { NavIntent, NavTabId, UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
@@ -63,7 +63,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       share: pct(p.fabricAssetRp),
       subtext: fabricSubtext,
       shareClass: 'text-alora-gold-light',
-      subClass: 'text-slate-200',
+      subClass: 'text-[#E6DEC8]',
       targetTab: 'gudang_kain',
       targetIntent: { subTab: 'stok_masuk' },
     },
@@ -73,7 +73,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       share: pct(p.accAssetRp),
       subtext: `${p.inventoryCount} item aksesoris, kemasan & jarum`,
       shareClass: 'text-alora-gold-light',
-      subClass: 'text-slate-200',
+      subClass: 'text-[#E6DEC8]',
       targetTab: 'aksesoris_sparepart',
       targetIntent: { subTab: 'daftar_barang' },
     },
@@ -83,7 +83,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       share: pct(p.wipAssetRp),
       subtext: wipSubtext,
       shareClass: 'text-alora-gold-light',
-      subClass: 'text-slate-200',
+      subClass: 'text-[#E6DEC8]',
       targetTab: 'produksi_cutting_jahit',
       targetIntent: { subTab: 'sewing_button' },
     },
@@ -122,13 +122,9 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
 
       <div className="relative z-10 flex flex-col gap-4 border-b border-white/12 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-alora-gold/40 bg-alora-navy-light px-3 py-1 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Valuasi Real-Time • Khusus Owner &amp; Finance</span>
-          </div>
-          <h2 className="font-display mt-2.5 text-lg font-semibold tracking-[-0.02em] text-alora-linen sm:text-xl">
+          <h1 className="font-display text-lg font-semibold tracking-[-0.02em] text-alora-linen sm:text-xl">
             Total Nilai Aset Persediaan &amp; Produksi {p.companyName}
-          </h2>
+          </h1>
           <div className="alora-type-display-kpi font-display mt-1 break-words tabular-nums text-white">
             {formatRp(p.totalFactoryAssetRp, p.currentUser)}
           </div>
@@ -186,7 +182,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
         })}
       </div>
 
-      <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-3.5 text-xs text-slate-200">
+      <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-3.5 text-xs text-[#E6DEC8]">
         <div className="flex flex-wrap items-center gap-2 tabular-nums">
           <span className="font-semibold text-alora-gold-light">Alur Unit SPK:</span>
           <span>{p.cutPcs} potong =</span>
@@ -212,7 +208,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
         {p.unitBalanced && (
           <span className="inline-flex items-center gap-1 rounded-full border border-alora-success-on-dark/40 bg-alora-success/20 px-2.5 py-0.5 text-xs font-bold tabular-nums text-alora-success-on-dark">
             <CheckCircle2 className="h-3 w-3" />
-            <span>Unit Seimbang 100%</span>
+            <span>Hitungan Potong Cocok</span>
           </span>
         )}
       </div>

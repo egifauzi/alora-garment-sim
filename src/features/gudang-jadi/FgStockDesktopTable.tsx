@@ -16,6 +16,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgStockDesktopTableProps {
@@ -110,6 +111,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
               const mdl = spk ? modelMap.get(spk.modelId) : undefined;
               const sm = spkMotifMap.get(batch.spkMotifId);
               const motif = sm ? motifMap.get(sm.motifId) : undefined;
+              const sizeRef = formatCuttingSizeReference(sm?.sizeCutBreakdown);
               const batchUnits =
                 batch.trackingMode === 'per_pcs'
                   ? fgUnits.filter((u) => u.batchId === batch.id)
@@ -193,6 +195,11 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                     <div className="text-xs text-[#334155]">
                       Ukuran {batch.sizeLabel}
                     </div>
+                    {sizeRef ? (
+                      <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
+                        Acuan Potong: {sizeRef}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="text-sm font-bold tabular-nums text-[#14171A]">

@@ -160,12 +160,12 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
               <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" />
               <div>
                 <h3 className="font-display text-sm font-semibold">Scan Hasil Gelar (2 Tahap) — {activeSpk.spkCode}</h3>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[#E6DEC8]">
                   Tahap 1 di Meja Gelar: tandai roll cacat, kembalikan roll utuh ke rak, alihkan ke SPK lain, atau tahan sementara
                 </p>
               </div>
             </div>
-            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} aria-label="Tutup modal scan hasil gelar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55">
+            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} aria-label="Tutup modal scan hasil gelar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#E6DEC8] hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-55">
               <X className="h-4 w-4" />
             </button>
           </div>
