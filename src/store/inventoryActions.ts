@@ -8,7 +8,8 @@ import type {
   MinStockAlert,
   UserProfile,
 } from '../types';
-import { hasRoleCapability } from '../utils/formatters';
+import { canViewFinancials, hasRoleCapability } from '../utils/formatters';
+import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -67,7 +68,7 @@ export function applyAddInventoryItem(
     category: InventoryCategory;
     unit: string;
     minStock: number;
-    unitPriceRp: number;
+    unitPriceRp?: number;
     photoUrl?: string;
   },
   actor?: UserProfile | null
@@ -93,15 +94,20 @@ export function applyAddInventoryItem(
     };
   }
   const cleanedPhoto = params.photoUrl?.trim();
+  const canSetPrice = actor ? canViewFinancials(actor) : true;
+  const resolvedUnitPriceRp =
+    canSetPrice && params.unitPriceRp !== undefined && Number.isFinite(params.unitPriceRp)
+      ? Math.max(0, params.unitPriceRp)
+      : 0;
   const item: InventoryItem = {
-    id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: createUniqueEntityId('inv', new Set(state.inventoryItems.map((i) => i.id))),
     skuCode: normalizedSku,
     name: trimmedName,
     category: params.category,
     unit: params.unit.trim() || 'pcs',
     currentStock: 0,
     minStock: Math.max(0, params.minStock),
-    unitPriceRp: Math.max(0, params.unitPriceRp),
+    unitPriceRp: resolvedUnitPriceRp,
     ...(cleanedPhoto ? { photoUrl: cleanedPhoto } : {}),
     updatedAt: new Date().toISOString(),
   };
@@ -141,7 +147,7 @@ export function applyEditInventoryItem(
     category: InventoryCategory;
     unit: string;
     minStock: number;
-    unitPriceRp: number;
+    unitPriceRp?: number;
     photoUrl?: string | null;
   }
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
@@ -182,6 +188,12 @@ export function applyEditInventoryItem(
       ? undefined
       : params.photoUrl.trim();
 
+  const canEditPrice = canViewFinancials(actor);
+  const resolvedUnitPriceRp =
+    canEditPrice && params.unitPriceRp !== undefined && Number.isFinite(params.unitPriceRp)
+      ? Math.max(0, params.unitPriceRp)
+      : existing.unitPriceRp;
+
   const updated: InventoryItem = {
     id: existing.id,
     skuCode: normalizedSku,
@@ -190,7 +202,7 @@ export function applyEditInventoryItem(
     unit: params.unit.trim() || existing.unit,
     currentStock: existing.currentStock,
     minStock: Math.max(0, params.minStock),
-    unitPriceRp: Math.max(0, params.unitPriceRp),
+    unitPriceRp: resolvedUnitPriceRp,
     ...(resolvedPhoto ? { photoUrl: resolvedPhoto } : {}),
     updatedAt: new Date().toISOString(),
   };
@@ -260,7 +272,16 @@ export function applyInventoryTransaction(
   }
 
   const now = new Date().toISOString();
-  const unitPrice = params.unitPriceRp ?? item.unitPriceRp;
+  const canSetPrice = canViewFinancials(actor);
+  const incomingPrice =
+    canSetPrice &&
+    params.txType === 'in' &&
+    params.unitPriceRp !== undefined &&
+    Number.isFinite(params.unitPriceRp) &&
+    params.unitPriceRp > 0
+      ? params.unitPriceRp
+      : undefined;
+  const unitPrice = incomingPrice ?? item.unitPriceRp;
   let newStock = item.currentStock;
   if (params.txType === 'in' || params.txType === 'return_from_spk') {
     newStock = item.currentStock + params.qty;
@@ -271,7 +292,7 @@ export function applyInventoryTransaction(
   }
 
   const tx: InventoryTransaction = {
-    id: `itx-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    id: createUniqueEntityId('itx', new Set(state.inventoryTransactions.map((t) => t.id))),
     itemId: item.id,
     txType: params.txType,
     allocationTarget: target,
@@ -287,7 +308,7 @@ export function applyInventoryTransaction(
       ? {
           ...i,
           currentStock: newStock,
-          unitPriceRp: params.txType === 'in' && params.unitPriceRp ? params.unitPriceRp : i.unitPriceRp,
+          unitPriceRp: incomingPrice ?? i.unitPriceRp,
           updatedAt: now,
         }
       : i

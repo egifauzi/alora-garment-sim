@@ -111,3 +111,46 @@ export function matchHybridUserLogin(
 
   return { kind: 'user', user: matched };
 }
+
+export const INACTIVE_SESSION_LOGOUT_MESSAGE =
+  'Sesi Anda diakhiri otomatis karena akun ini telah dinonaktifkan oleh Owner.';
+
+export interface ActiveSessionGuardResult {
+  activeUser: UserProfile | null;
+  shouldEvictSession: boolean;
+  logoutNotice: string | null;
+}
+
+/**
+ * Evaluates whether a persisted or active `currentUserId` is permitted to remain signed in.
+ * Blocks inactive accounts immediately on boot and triggers automatic logout on remote sync,
+ * while avoiding false eviction of custom cloud accounts during the brief initial cloud boot fetch.
+ */
+export function resolveActiveSessionGuard(params: {
+  currentUserId: string | null;
+  users: ReadonlyArray<UserProfile>;
+  isCloudLedgerActive: boolean;
+  cloudStatus: string;
+}): ActiveSessionGuardResult {
+  if (!params.currentUserId) {
+    return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
+  }
+
+  const matched = params.users.find((u) => u.id === params.currentUserId) ?? null;
+  if (matched) {
+    if (!matched.isActive) {
+      return {
+        activeUser: null,
+        shouldEvictSession: true,
+        logoutNotice: INACTIVE_SESSION_LOGOUT_MESSAGE,
+      };
+    }
+    return { activeUser: matched, shouldEvictSession: false, logoutNotice: null };
+  }
+
+  if (params.isCloudLedgerActive && params.cloudStatus === 'booting') {
+    return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
+  }
+
+  return { activeUser: null, shouldEvictSession: true, logoutNotice: null };
+}

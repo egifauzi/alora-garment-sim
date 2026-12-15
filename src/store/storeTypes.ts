@@ -303,7 +303,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     category: InventoryCategory;
     unit: string;
     minStock: number;
-    unitPriceRp: number;
+    unitPriceRp?: number;
     photoUrl?: string;
   }) => ActionResult<InventoryItem>;
   editInventoryItem: (params: {
@@ -313,7 +313,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     category: InventoryCategory;
     unit: string;
     minStock: number;
-    unitPriceRp: number;
+    unitPriceRp?: number;
     photoUrl?: string | null;
   }) => ActionResult<InventoryItem>;
   recordInventoryTransaction: (params: {

@@ -8,6 +8,7 @@ import type {
   WorkerPayrollSummary,
 } from '../types';
 import { toWibDateKey } from '../utils/formatters';
+import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
 
 export function computePieceRateBaseRp(row: {
   roleCategory: PieceRateLedgerRow['roleCategory'];
@@ -260,9 +261,13 @@ export function markPayrollRangePaid(params: {
   }
 
   const nowIso = params.nowIso ?? new Date().toISOString();
-  const runSeq = params.existingRuns.length + 1;
-  const runId = `prun-${Date.now()}-${runSeq}`;
-  const runCode = `PAY-${params.toDate.replace(/-/g, '')}-${String(runSeq).padStart(3, '0')}`;
+  const dateStamp = params.toDate.replace(/-/g, '');
+  const { code: runCode } = allocateNextSequentialCode(
+    params.existingRuns.map((r) => r.runCode),
+    (seq) => `PAY-${dateStamp}-${String(seq).padStart(3, '0')}`,
+    params.existingRuns.length + 1
+  );
+  const runId = createUniqueEntityId('prun', new Set(params.existingRuns.map((r) => r.id)));
   const targetSet = new Set(summary.rowIds);
 
   const updatedLedger = params.ledger.map((row) =>

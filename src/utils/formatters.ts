@@ -155,7 +155,7 @@ export function getEffectiveAllowedTabs(
   user: UserProfile | null,
   enablePayrollModule: boolean
 ): RolePermissionSpec['allowedTabs'] {
-  if (!user) return [];
+  if (!user || !user.isActive) return [];
   const base = new Set(ROLE_PERMISSIONS[user.role].allowedTabs);
   for (const extra of user.extraCapabilities) {
     for (const tab of ROLE_PERMISSIONS[extra].allowedTabs) {

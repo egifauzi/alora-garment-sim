@@ -11,6 +11,7 @@ import {
   formatSupplierReturnStatus,
   hasRoleCapability,
 } from '../utils/formatters';
+import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
 import type { AloraDataset } from './storeTypes';
 
 type MakeAuditLogFn = (
@@ -58,10 +59,14 @@ export function applyCreateSuratJalanReturAction(
   }
 
   const now = new Date().toISOString();
-  const seq = state.suratJalanReturs.length + 1;
+  const { code: sjNumber } = allocateNextSequentialCode(
+    state.suratJalanReturs.map((s) => s.sjNumber),
+    (seq) => `SJR-ALR-${String(seq).padStart(4, '0')}`,
+    state.suratJalanReturs.length + 1
+  );
   const sj: SuratJalanRetur = {
-    id: `sjr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    sjNumber: `SJR-ALR-${String(seq).padStart(4, '0')}`,
+    id: createUniqueEntityId('sjr', new Set(state.suratJalanReturs.map((s) => s.id))),
+    sjNumber,
     supplierName: firstSupplier,
     status: 'karantina_retur',
     settlementType: 'pending',

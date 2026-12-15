@@ -5,6 +5,7 @@ import type {
   UserProfile,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
+import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -63,9 +64,8 @@ export function applyRecordQcInProcessLog(
   const cleanNotes = params.notes?.trim() || undefined;
 
   const now = new Date().toISOString();
-  const salt = Math.random().toString(36).slice(2, 6);
   const entry: QcInProcessLog = {
-    id: `qcip-${Date.now()}-${salt}`,
+    id: createUniqueEntityId('qcip', new Set(state.qcInProcessLogs.map((l) => l.id))),
     spkId: spk.id,
     spkMotifId: spkMotif.id,
     ...(resolvedAssignmentId ? { sewingAssignmentId: resolvedAssignmentId } : {}),

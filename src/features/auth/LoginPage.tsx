@@ -17,7 +17,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   quietBoot = false,
   splashActive = false,
 }) => {
-  const { companySettings, loginWithCredentials } = useAloraStore();
+  const { companySettings, loginWithCredentials, authNotice, dismissAuthNotice } = useAloraStore();
   const [identifier, setIdentifier] = useState('');
   const [pinOrPassword, setPinOrPassword] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -78,6 +78,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (authNotice) dismissAuthNotice();
 
     if (!identifier.trim() || !pinOrPassword.trim()) {
       setErrorMsg('Username / email kerja dan PIN / kata sandi wajib diisi.');
@@ -230,10 +231,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </p>
             </div>
 
-            {errorMsg && (
+            {(errorMsg ?? authNotice) && (
               <div role="alert" className="alora-toast-enter mt-5 flex items-start gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-3 text-xs font-medium text-alora-danger-ink">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" />
-                <span>{errorMsg}</span>
+                <span>{errorMsg ?? authNotice}</span>
               </div>
             )}
 
@@ -257,7 +258,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     readOnly={isDisarmed || undefined}
                     tabIndex={splashActive ? -1 : undefined}
                     value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+                    onChange={(e) => { if (authNotice) dismissAuthNotice(); setIdentifier(e.target.value); }}
                     onPointerDown={quietBoot ? armCredentials : undefined}
                     onTouchStart={quietBoot ? armCredentials : undefined}
                     onMouseDown={quietBoot ? armCredentials : undefined}
@@ -290,7 +291,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     readOnly={isDisarmed || undefined}
                     tabIndex={splashActive ? -1 : undefined}
                     value={pinOrPassword}
-                    onChange={(e) => setPinOrPassword(e.target.value)}
+                    onChange={(e) => { if (authNotice) dismissAuthNotice(); setPinOrPassword(e.target.value); }}
                     onPointerDown={quietBoot ? armCredentials : undefined}
                     onTouchStart={quietBoot ? armCredentials : undefined}
                     onMouseDown={quietBoot ? armCredentials : undefined}

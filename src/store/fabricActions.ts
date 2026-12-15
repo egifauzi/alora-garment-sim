@@ -10,10 +10,8 @@ import type {
   SuratJalanRetur,
   UserProfile,
 } from '../types';
-import {
-  hasRoleCapability,
-  normalizeQrPayload,
-} from '../utils/formatters';
+import { hasRoleCapability } from '../utils/formatters';
+import { allocateNextRollQrs, createUniqueEntityId } from '../utils/idGenerator';
 import {
   applyCreateSuratJalanReturAction,
   applyUpdateSuratJalanStatusAction,
@@ -39,7 +37,7 @@ export function makeAuditLog(
   summary: string
 ): AuditLogEntry {
   return {
-    id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: createUniqueEntityId('aud'),
     actorName: actor?.fullName ?? 'Sistem',
     actorRole: actor?.role ?? 'owner',
     actionCode,
@@ -81,7 +79,7 @@ export function applyAddFabricType(
     };
   }
   const ft: FabricType = {
-    id: `ft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: createUniqueEntityId('ft', new Set(state.fabricTypes.map((t) => t.id))),
     code: cleanCode,
     name: cleanName,
     description,
@@ -216,7 +214,7 @@ export function applyReceiveFabricRolls(
     nextMotifs = state.fabricMotifs.map((m) => (m.id === targetMotif.id ? targetMotif : m));
   } else {
     targetMotif = {
-      id: `mtf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      id: createUniqueEntityId('mtf', new Set(state.fabricMotifs.map((m) => m.id))),
       fabricTypeId: fType.id,
       motifCode: res.motifCode,
       motifName: payload.motifName.trim(),
@@ -229,17 +227,15 @@ export function applyReceiveFabricRolls(
     nextMotifs = [...state.fabricMotifs, targetMotif];
   }
 
-  const maxQrSeq = state.fabricRolls.reduce((mx, r) => {
-    const num = Number.parseInt(r.qrCode.replace(/\D/g, ''), 10);
-    return Number.isFinite(num) ? Math.max(mx, num) : mx;
-  }, 0);
-  const baseSeq = Math.max(state.fabricRolls.length + 1, maxQrSeq + 1);
-  const uidSalt = Math.random().toString(36).slice(2, 5);
+  const allocatedQrs = allocateNextRollQrs(state.fabricRolls, yardList.length);
+  const usedRollIds = new Set(state.fabricRolls.map((r) => r.id));
   const newRolls: FabricRoll[] = yardList.map((yardVal, i) => {
     const rackLoc = payload.rackLocation.trim() || 'RAK-A1';
+    const rollId = createUniqueEntityId('roll', usedRollIds);
+    usedRollIds.add(rollId);
     return {
-      id: `roll-${Date.now()}-${uidSalt}-${i}`,
-      qrCode: normalizeQrPayload(`ALR-R-${String(baseSeq + i).padStart(6, '0')}`),
+      id: rollId,
+      qrCode: allocatedQrs[i],
       motifId: targetMotif.id,
       rollNumber: res.startRollNumber + i,
       supplierName: payload.supplierName.trim() || 'Supplier Kain',

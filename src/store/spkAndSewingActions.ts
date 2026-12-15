@@ -19,6 +19,7 @@ import type {
   WasteLog,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
+import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import { applyFlagDefectiveRollWithPause } from './gelarDefectActions';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
@@ -44,11 +45,14 @@ export function applyCreateMultiMotifSpk(
   }
 
   const now = new Date().toISOString();
-  const seq = state.spks.length + 1;
-  const spkSalt = Math.random().toString(36).slice(2, 6);
+  const { code: spkCode } = allocateNextSequentialCode(
+    state.spks.map((s) => s.spkCode),
+    (seq) => `SPK-2612-${String(seq).padStart(3, '0')}`,
+    state.spks.length + 1
+  );
   const spk: ProductionSpk = {
-    id: `spk-${Date.now()}-${seq}-${spkSalt}`,
-    spkCode: `SPK-2612-${String(seq).padStart(3, '0')}`,
+    id: createUniqueEntityId('spk', new Set(state.spks.map((s) => s.id))),
+    spkCode,
     modelId: model.id,
     titikKancing: model.closureType === 'button' ? Math.floor(rawTitik) : 0,
     status: 'planned',
@@ -58,14 +62,19 @@ export function applyCreateMultiMotifSpk(
     updatedAt: now,
   };
 
-  const newSpkMotifs: SpkMotifItem[] = payload.motifs.map((m, idx) => ({
-    id: `spkm-${Date.now()}-${idx}`,
-    spkId: spk.id,
-    motifId: m.motifId,
-    targetRolls: Math.max(1, m.targetRolls),
-    sizeCutBreakdown: { ALL: 0, S: 0, M: 0, L: 0, XL: 0 },
-    totalCutPcs: 0,
-  }));
+  const usedSpkmIds = new Set(state.spkMotifs.map((m) => m.id));
+  const newSpkMotifs: SpkMotifItem[] = payload.motifs.map((m) => {
+    const spkmId = createUniqueEntityId('spkm', usedSpkmIds);
+    usedSpkmIds.add(spkmId);
+    return {
+      id: spkmId,
+      spkId: spk.id,
+      motifId: m.motifId,
+      targetRolls: Math.max(1, m.targetRolls),
+      sizeCutBreakdown: { ALL: 0, S: 0, M: 0, L: 0, XL: 0 },
+      totalCutPcs: 0,
+    };
+  });
 
   const log = makeAuditLog(actor, 'CREATE_SPK', 'production_spk', spk.id, `Membuat ${spk.spkCode} (${model.modelName})`);
   return {
@@ -124,7 +133,7 @@ export function applySaveCuttingBreakdown(
     nextRemnantStocks = existing
       ? nextRemnantStocks.map((rs) => (rs.motifId === sm.motifId ? { ...rs, balanceMeters: rs.balanceMeters + params.permakMetersAdded!, updatedAt: now } : rs))
       : [...nextRemnantStocks, { motifId: sm.motifId, balanceMeters: params.permakMetersAdded, updatedAt: now }];
-    nextRemnantTxs = [{ id: `rmtx-${Date.now()}`, motifId: sm.motifId, spkId: sm.spkId, txType: 'in_from_cutting', meters: params.permakMetersAdded, notes: 'Sisa cutting ke permak', createdAt: now }, ...nextRemnantTxs];
+    nextRemnantTxs = [{ id: createUniqueEntityId('rmtx', new Set(nextRemnantTxs.map((t) => t.id))), motifId: sm.motifId, spkId: sm.spkId, txType: 'in_from_cutting', meters: params.permakMetersAdded, notes: 'Sisa cutting ke permak', createdAt: now }, ...nextRemnantTxs];
   }
 
   const log = makeAuditLog(actor, 'SAVE_CUTTING', 'spk_motifs', sm.id, `Simpan potong ${totalCut} Pcs`);
@@ -167,7 +176,7 @@ export function applyWasteAndPermakHelpers(
     const nextStocks = existing
       ? state.remnantPermakStocks.map((r) => (r.motifId === action.motifId ? { ...r, balanceMeters: r.balanceMeters + action.meters, updatedAt: now } : r))
       : [...state.remnantPermakStocks, { motifId: action.motifId, balanceMeters: action.meters, updatedAt: now }];
-    const tx: RemnantPermakTx = { id: `rmtx-${Date.now()}`, motifId: action.motifId, spkId: action.spkId, txType: 'in_from_cutting', meters: action.meters, notes: action.notes || 'Tambah cadangan permak', createdAt: now };
+    const tx: RemnantPermakTx = { id: createUniqueEntityId('rmtx', new Set(state.remnantPermakTxs.map((t) => t.id))), motifId: action.motifId, spkId: action.spkId, txType: 'in_from_cutting', meters: action.meters, notes: action.notes || 'Tambah cadangan permak', createdAt: now };
     return { ok: true, message: `Saldo Cadangan Permak bertambah ${action.meters} meter.`, data: { next: { ...state, remnantPermakStocks: nextStocks, remnantPermakTxs: [tx, ...state.remnantPermakTxs] } } };
   }
   if (action.kind === 'waste_add') {
@@ -175,7 +184,7 @@ export function applyWasteAndPermakHelpers(
     const cleanNote = (action.buyerNotes ?? action.notes)?.trim() || undefined;
     const spk = action.spkId ? state.spks.find((s) => s.id === action.spkId) : undefined;
     const waste: WasteLog = {
-      id: `wst-${Date.now()}`,
+      id: createUniqueEntityId('wst', new Set(state.wasteLogs.map((w) => w.id))),
       spkId: action.spkId,
       weightKg: action.weightKg,
       status: 'stored',
@@ -239,9 +248,8 @@ export function applyAssignSewingWork(
   const check = validateSewingAssignment({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs });
   if (!check.ok) return { ok: false, message: check.message };
 
-  const sewSalt = Math.random().toString(36).slice(2, 6);
   const assignment: SewingAssignment = {
-    id: `sew-${Date.now()}-${state.sewingAssignments.length + 1}-${sewSalt}`,
+    id: createUniqueEntityId('sew', new Set(state.sewingAssignments.map((s) => s.id))),
     spkId: sm.spkId,
     spkMotifId: sm.id,
     workerId: worker.id,
@@ -283,9 +291,8 @@ export function applyTransferSewingWork(
   const check = validateSewingTransfer({ sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs });
   if (!check.ok) return { ok: false, message: check.message };
 
-  const xferSalt = Math.random().toString(36).slice(2, 6);
   const newAssignment: SewingAssignment = {
-    id: `sew-${Date.now()}-${state.sewingAssignments.length + 1}-${xferSalt}`,
+    id: createUniqueEntityId('sew', new Set(state.sewingAssignments.map((s) => s.id))),
     spkId: src.spkId,
     spkMotifId: src.spkMotifId,
     workerId: targetWorker.id,
@@ -337,9 +344,8 @@ export function applyAssignButtoning(
   if (!check.ok) return { ok: false, message: check.message };
 
   const now = new Date().toISOString();
-  const btnSalt = Math.random().toString(36).slice(2, 6);
   const buttoning: ButtoningAssignment = {
-    id: `btn-${Date.now()}-${state.buttoningAssignments.length + 1}-${btnSalt}`,
+    id: createUniqueEntityId('btn', new Set(state.buttoningAssignments.map((b) => b.id))),
     spkId: spk.id,
     spkMotifId: sm.id,
     sewingAssignmentId: params.sewingAssignmentId,

@@ -13,7 +13,7 @@ import { supabase } from '../services/supabaseClient';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
 import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
-import { matchHybridUserLogin } from './authSessionHelpers';
+import { matchHybridUserLogin, resolveActiveSessionGuard } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { wrapActionsWithCloudGuard } from './guardCloudStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
@@ -30,6 +30,8 @@ export type { DatasetSwapState };
 
 export interface AloraStoreLiveValue extends AloraStoreContextValue {
   isDevToolsEnabled: boolean;
+  authNotice: string | null;
+  dismissAuthNotice: () => void;
   simulationPreset: SimulationPreset;
   datasetEpoch: number;
   loadSimulationDataset: (preset: SimulationPresetId) => void;
@@ -67,8 +69,14 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const [dataset, setDataset] = useState<AloraDataset>(() => (isCloudLedgerMode ? hydrateAloraState(null) : loadPersistedState()));
   const [simulationPreset, setSimulationPreset] = useState<SimulationPreset>(() => (isCloudLedgerMode ? 'ringkas' : loadPersistedPreset()));
   const [datasetEpoch, setDatasetEpoch] = useState<number>(0);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(loadPersistedUserId);
-  const [isDevSession, setIsDevSession] = useState<boolean>(() => loadPersistedDevSession(isDevToolsEnabled));
+  const initialSessionGuard = useMemo(() => {
+    const rawId = loadPersistedUserId();
+    return { rawId, guard: resolveActiveSessionGuard({ currentUserId: rawId, users: dataset.users, isCloudLedgerActive: isCloudLedgerMode, cloudStatus: isCloudLedgerMode ? 'booting' : 'idle' }) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(() => (initialSessionGuard.guard.shouldEvictSession ? null : initialSessionGuard.rawId));
+  const [authNotice, setAuthNotice] = useState<string | null>(() => initialSessionGuard.guard.logoutNotice);
+  const [isDevSession, setIsDevSession] = useState<boolean>(() => (initialSessionGuard.guard.shouldEvictSession ? false : loadPersistedDevSession(isDevToolsEnabled)));
   const [splashReplayCount, setSplashReplayCount] = useState<number>(0);
   const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() => measureLocalStorageQuota());
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
@@ -123,12 +131,19 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   }, []);
   const setActiveTab = useCallback((tab: NavTabId) => commitTab(tab, 'none'), [commitTab]);
 
-  const currentUser: UserProfile | null = useMemo(
-    () => dataset.users.find((u) => u.id === currentUserId) ?? null,
-    [dataset.users, currentUserId]
+  const sessionGuard = useMemo(
+    () => resolveActiveSessionGuard({ currentUserId, users: dataset.users, isCloudLedgerActive, cloudStatus }),
+    [currentUserId, dataset.users, isCloudLedgerActive, cloudStatus]
   );
+  const currentUser: UserProfile | null = sessionGuard.activeUser;
   const currentUserRef = useRef<UserProfile | null>(currentUser);
   currentUserRef.current = currentUser;
+
+  useEffect(() => {
+    if (!sessionGuard.shouldEvictSession) return;
+    setCurrentUserId(null); setIsDevSession(false); setNavIntent(null); setTabTransitionMode('none');
+    if (sessionGuard.logoutNotice) setAuthNotice(sessionGuard.logoutNotice);
+  }, [sessionGuard.shouldEvictSession, sessionGuard.logoutNotice]);
 
   const effectiveAllowedTabs = useMemo(() => {
     if (!currentUser) return [] as NavTabId[];
@@ -220,10 +235,10 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       const matched = matchHybridUserLogin(dataset.users, identifier, pinOrPassword, { devPanelEnabled: isDevToolsEnabled });
       if (matched.kind === 'error') return { ok: false, message: matched.message };
       if (matched.kind === 'dev') {
-        setIsDevSession(true); setCurrentUserId(matched.ownerUser.id); setNavIntent(null); setActiveTab('dashboard');
+        setAuthNotice(null); setIsDevSession(true); setCurrentUserId(matched.ownerUser.id); setNavIntent(null); setActiveTab('dashboard');
         return { ok: true, message: 'Mode DEV diaktifkan.', data: matched.ownerUser };
       }
-      setIsDevSession(false); setCurrentUserId(matched.user.id); setNavIntent(null);
+      setAuthNotice(null); setIsDevSession(false); setCurrentUserId(matched.user.id); setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(matched.user, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${matched.user.fullName}`, data: matched.user };
@@ -237,7 +252,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
         dataset.users.find((u) => u.id === roleOrUserId) ??
         dataset.users.find((u) => u.role === roleOrUserId && u.isActive);
       if (!target || !target.isActive) return { ok: false, message: 'Akun pengguna tidak ditemukan atau nonaktif.' };
-      setCurrentUserId(target.id); setNavIntent(null);
+      setAuthNotice(null); setCurrentUserId(target.id); setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${target.fullName}`, data: target };
@@ -250,7 +265,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       if (!isDevToolsEnabled) return { ok: false, message: 'Panel DEV dinonaktifkan pada mode produksi.' };
       const target = dataset.users.find((u) => u.role === role && u.isActive);
       if (!target) return { ok: false, message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.` };
-      setIsDevSession(true); setCurrentUserId(target.id); setNavIntent(null);
+      setAuthNotice(null); setIsDevSession(true); setCurrentUserId(target.id); setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `DEV switch ke ${target.fullName}`, data: target };
@@ -283,9 +298,10 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
     [rawRequestCloudReset]
   );
 
+  const dismissAuthNotice = useCallback(() => setAuthNotice(null), []);
   const replaySplashScreen = useCallback(() => setSplashReplayCount((c) => c + 1), []);
   const logout = useCallback(() => {
-    setCurrentUserId(null); setIsDevSession(false); setNavIntent(null); setTabTransitionMode('none');
+    setAuthNotice(null); setCurrentUserId(null); setIsDevSession(false); setNavIntent(null); setTabTransitionMode('none');
   }, []);
 
   const minStockAlerts = useMemo(() => computeMinStockAlerts(dataset), [dataset]);
@@ -319,7 +335,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const value: AloraStoreLiveValue = useMemo(
     () => ({
       ...dataset, ...bound, currentUser, isDevSession: isDevToolsEnabled && isDevSession,
-      isDevToolsEnabled, splashReplayCount, activeTab, tabTransitionMode, navIntent,
+      isDevToolsEnabled, authNotice, dismissAuthNotice, splashReplayCount, activeTab, tabTransitionMode, navIntent,
       setActiveTab, navigateToTab, clearNavIntent, loginWithCredentials, loginAsRole, devSwitchRole,
       simulationPreset, datasetEpoch, loadSimulationDataset, resetSimulationData,
       clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
@@ -332,7 +348,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       valuationReport, getValuationByPeriod, getPayrollSummary,
     }),
     [
-      dataset, bound, currentUser, isDevToolsEnabled, isDevSession, splashReplayCount, activeTab,
+      dataset, bound, currentUser, isDevToolsEnabled, authNotice, dismissAuthNotice, isDevSession, splashReplayCount, activeTab,
       tabTransitionMode, navIntent, setActiveTab, navigateToTab, clearNavIntent,
       loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset, datasetEpoch,
       loadSimulationDataset, resetSimulationData, clearAllOperationalData,

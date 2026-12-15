@@ -14,7 +14,12 @@ import {
   type GarmentSize, type PieceRateLedgerRow, type QcInspection,
   type RemnantPermakStock, type SteamEntry, type UserProfile,
 } from '../types';
-import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
+import { hasRoleCapability } from '../utils/formatters';
+import {
+  allocateNextFgBatchQr,
+  allocateNextFgUnitQrs,
+  createUniqueEntityId,
+} from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, RecordQcInspectionPayload } from './storeTypes';
 
@@ -71,9 +76,10 @@ export function applyRecordQcInspection(
 
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
-  const salt = Math.random().toString(36).slice(2, 6);
+  const qcId = createUniqueEntityId('qc', new Set(state.qcInspections.map((q) => q.id)));
+  const salt = qcId.slice(-9);
   const qc: QcInspection = {
-    id: `qc-${nowMs}-${salt}`,
+    id: qcId,
     spkId: spk.id,
     spkMotifId: sm.id,
     sewingAssignmentId: sa.id,
@@ -104,7 +110,7 @@ export function applyRecordQcInspection(
     );
     nextRemnantTxs = [
       {
-        id: `rmtx-${Date.now()}`,
+        id: createUniqueEntityId('rmtx', new Set(nextRemnantTxs.map((t) => t.id))),
         motifId: sm.motifId,
         spkId: spk.id,
         txType: 'used_in_qc_rework',
@@ -125,7 +131,7 @@ export function applyRecordQcInspection(
 
   if (params.passedGradeAPcs > 0) {
     newLedgerRows.push({
-      id: `prl-${Date.now()}-${salt}-sewA`, qcInspectionId: qc.id, spkId: spk.id, spkMotifId: sm.id,
+      id: createUniqueEntityId('prl-sewA'), qcInspectionId: qc.id, spkId: spk.id, spkMotifId: sm.id,
       modelId: model.id, workerId: sa.workerId, roleCategory: 'sewing', gradeAttributed: 'A',
       qtyPcs: params.passedGradeAPcs, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
       grossPayRp: computePieceRateGrossRp({
@@ -167,14 +173,14 @@ export function applyRecordQcInspection(
     });
     const btnPct = state.companySettings.gradeBButtonReductionPct ?? 10;
     const btnCursor: GradeBBucketCursor = { bucketIdx: 0, usedInBucketPcs: 0 };
-    btnSlices.forEach((slice, sliceIdx) => {
+    btnSlices.forEach((slice) => {
       if (slice.qtyPcs <= 0) return;
       const ba = slice.assignment;
       const subParts =
         slice.grade === 'B'
           ? splitButtoningGradeBSliceByReasons(slice.qtyPcs, gradeBBuckets, btnCursor)
           : [{ reason: undefined, qtyPcs: slice.qtyPcs }];
-      subParts.forEach((part, partIdx) => {
+      subParts.forEach((part) => {
         const pushBtnRow = (
           workerId: string,
           roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang',
@@ -186,7 +192,7 @@ export function applyRecordQcInspection(
           const baseBtn = part.qtyPcs * spk.titikKancing * unitRateRp;
           const btnAdj = isGradeB ? -Math.round((baseBtn * btnPct) / 100) : 0;
           newLedgerRows.push({
-            id: `prl-${nowMs}-${salt}-${tag}-${slice.grade}-${sliceIdx}-${partIdx}`,
+            id: createUniqueEntityId(`prl-${tag}-${slice.grade}`),
             qcInspectionId: qc.id, buttoningAssignmentId: ba.id, spkId: spk.id, spkMotifId: sm.id,
             modelId: model.id, workerId, roleCategory, gradeAttributed: slice.grade,
             qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: btnAdj,
@@ -216,12 +222,12 @@ export function applyRecordQcInspection(
 
   let nextFgBatches = state.fgBatches;
   if (totalGradeB > 0) {
-    const bSeq = nextFgBatches.length + 101;
+    const batchAlloc = allocateNextFgBatchQr(nextFgBatches);
     nextFgBatches = [
       ...nextFgBatches,
       {
-        id: `fgb-${Date.now()}-B`,
-        batchQr: normalizeQrPayload(`ALR-B-${String(bSeq).padStart(5, '0')}`),
+        id: createUniqueEntityId('fgb-B', new Set(nextFgBatches.map((b) => b.id))),
+        batchQr: batchAlloc.batchQr,
         spkId: spk.id,
         spkMotifId: sm.id,
         grade: 'B',
@@ -294,9 +300,8 @@ export function applyRecordSteamHandover(
   if (!check.ok) return { ok: false, message: check.message };
 
   const now = new Date().toISOString();
-  const sSalt = Math.random().toString(36).slice(2, 6);
   const steam: SteamEntry = {
-    id: `stm-${Date.now()}-${sSalt}`,
+    id: createUniqueEntityId('stm', new Set(state.steamEntries.map((s) => s.id))),
     spkId: sm.spkId,
     spkMotifId: sm.id,
     steamedGradeAPcs: params.steamedPcs,
@@ -304,11 +309,10 @@ export function applyRecordSteamHandover(
     steamedAt: now,
   };
 
-  const bSeq = state.fgBatches.length + 101;
-  const batchQr = normalizeQrPayload(`ALR-B-${String(bSeq).padStart(5, '0')}`);
+  const batchAlloc = allocateNextFgBatchQr(state.fgBatches);
   const batch: FinishedGoodsBatch = {
-    id: `fgb-${Date.now()}-${sSalt}`,
-    batchQr,
+    id: createUniqueEntityId('fgb', new Set(state.fgBatches.map((b) => b.id))),
+    batchQr: batchAlloc.batchQr,
     spkId: sm.spkId,
     spkMotifId: sm.id,
     grade: 'A',
@@ -324,11 +328,14 @@ export function applyRecordSteamHandover(
 
   const units: FinishedGoodsUnit[] = [];
   if (params.trackingMode === 'per_pcs') {
-    const uBase = state.fgUnits.length + 1;
-    for (let i = 0; i < params.steamedPcs; i++) {
+    const unitQrs = allocateNextFgUnitQrs(state.fgUnits, batchAlloc.seq, params.steamedPcs);
+    const usedUnitIds = new Set(state.fgUnits.map((u) => u.id));
+    for (let i = 0; i < unitQrs.length; i++) {
+      const unitId = createUniqueEntityId('fgu', usedUnitIds);
+      usedUnitIds.add(unitId);
       units.push({
-        id: `fgu-${Date.now()}-${i}`,
-        unitQr: normalizeQrPayload(`ALR-U-${String(bSeq).padStart(3, '0')}${String(uBase + i).padStart(4, '0')}`),
+        id: unitId,
+        unitQr: unitQrs[i],
         batchId: batch.id,
         sizeLabel: params.sizeLabel ?? 'MIX',
         status: 'pending_scan_in',

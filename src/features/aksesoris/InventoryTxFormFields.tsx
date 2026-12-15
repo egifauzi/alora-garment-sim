@@ -40,6 +40,7 @@ interface InventoryTxFormFieldsProps {
   notes: string;
   onChangeNotes: (v: string) => void;
   opnameDelta: number;
+  showFinancials?: boolean;
 }
 
 export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
@@ -60,6 +61,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
   notes,
   onChangeNotes,
   opnameDelta,
+  showFinancials = true,
 }) => {
   const allocationLabelId = useId();
   const motifMap = useMemo(
@@ -187,7 +189,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           />
         </div>
 
-        {txType === 'in' ? (
+        {txType === 'in' && showFinancials ? (
           <div>
             <label htmlFor="inv-tx-unit-price" className="mb-1.5 block font-semibold text-[#14171A]">
               Harga Beli Satuan Baru Rp (Opsional)

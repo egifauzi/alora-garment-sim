@@ -25,6 +25,7 @@ const INPUT_CLS =
 
 interface AddInventoryItemFieldsProps {
   isEditMode?: boolean;
+  showFinancials?: boolean;
   skuCode: string;
   onChangeSkuCode: (v: string) => void;
   itemName: string;
@@ -45,6 +46,7 @@ interface AddInventoryItemFieldsProps {
 
 export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
   isEditMode = false,
+  showFinancials = true,
   skuCode,
   onChangeSkuCode,
   itemName,
@@ -66,8 +68,8 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
     <div className="space-y-3.5">
       {isEditMode ? (
         <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs text-[#334155]">
-          Edit master hanya mengubah identitas barang, stok minimum, harga acuan,
-          dan foto sampel. Jumlah stok fisik tidak berubah dari form ini.
+          Edit master hanya mengubah identitas barang, stok minimum
+          {showFinancials ? ', harga acuan,' : ''} dan foto sampel. Jumlah stok fisik tidak berubah dari form ini.
         </div>
       ) : (
         <div>
@@ -148,7 +150,7 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={`grid grid-cols-1 gap-3 ${showFinancials ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
         <div>
           <label
             htmlFor="inv-item-unit"
@@ -184,25 +186,27 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
             inputClassName="rounded-xl bg-white text-xs font-semibold text-[#14171A]"
           />
         </div>
-        <div>
-          <label
-            htmlFor="inv-unit-price"
-            className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-          >
-            Harga Beli / Satuan (Rp)
-          </label>
-          <NumericInput
-            id="inv-unit-price"
-            name="unitPriceRp"
-            min={0}
-            formatThousands
-            placeholder="0"
-            ariaLabel="Harga Beli per Satuan Rp"
-            value={unitPriceRp}
-            onChange={onChangeUnitPriceRp}
-            inputClassName="rounded-xl bg-white text-xs font-semibold text-[#14171A]"
-          />
-        </div>
+        {showFinancials ? (
+          <div>
+            <label
+              htmlFor="inv-unit-price"
+              className="mb-1.5 block text-xs font-semibold text-[#14171A]"
+            >
+              Harga Beli / Satuan (Rp)
+            </label>
+            <NumericInput
+              id="inv-unit-price"
+              name="unitPriceRp"
+              min={0}
+              formatThousands
+              placeholder="0"
+              ariaLabel="Harga Beli per Satuan Rp"
+              value={unitPriceRp}
+              onChange={onChangeUnitPriceRp}
+              inputClassName="rounded-xl bg-white text-xs font-semibold text-[#14171A]"
+            />
+          </div>
+        ) : null}
       </div>
 
       <InventorySamplePhotoField

@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
+import { canViewFinancials } from '../../utils/formatters';
 import type {
   InventoryAllocationTarget,
   InventoryCategory,
@@ -36,10 +37,11 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   onClose,
 }) => {
   const {
-    inventoryItems, spks, spkMotifs, fabricMotifs, models,
+    currentUser, inventoryItems, spks, spkMotifs, fabricMotifs, models,
     storageQuota, storageQuotaExceeded,
     addInventoryItem, editInventoryItem, recordInventoryTransaction, afterServerConfirm,
   } = useAloraStore();
+  const showFinancials = canViewFinancials(currentUser);
 
   const activeSpks = useMemo(() => spks.filter((s) => s.status !== 'cancelled'), [spks]);
   const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
@@ -86,7 +88,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       setCategory(modal.item.category);
       setUnit(modal.item.unit);
       setMinStock(modal.item.minStock);
-      setNewUnitPriceRp(modal.item.unitPriceRp);
+      setNewUnitPriceRp(showFinancials ? modal.item.unitPriceRp : 0);
       setPhotoUrl(modal.item.photoUrl ?? '');
     } else {
       setQty(modal.txType === 'opname' ? modal.item.currentStock : 1);
@@ -95,7 +97,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
       setSpkId(activeSpks[0]?.id ?? '');
       setNotes('');
     }
-  }, [modal, activeSpks]);
+  }, [modal, activeSpks, showFinancials]);
 
   useEffect(() => {
     if (!modal || typeof window === 'undefined') return;
@@ -175,7 +177,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         category,
         unit,
         minStock,
-        unitPriceRp: newUnitPriceRp,
+        unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
         photoUrl: photoUrl.trim() || undefined,
       });
       if (!res.ok) {
@@ -195,7 +197,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         category,
         unit,
         minStock,
-        unitPriceRp: newUnitPriceRp,
+        unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
         photoUrl: photoUrl.trim() ? photoUrl.trim() : null,
       });
       if (!res.ok) {
@@ -209,7 +211,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     }
     const { txType, item } = modal;
     const parsedPrice =
-      txType === 'in' && inUnitPriceInput.trim() !== ''
+      showFinancials && txType === 'in' && inUnitPriceInput.trim() !== ''
         ? Math.max(0, Number(inUnitPriceInput))
         : undefined;
     const effTarget: InventoryAllocationTarget =
@@ -283,6 +285,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
             {isMasterForm ? (
               <AddInventoryItemFields
                 isEditMode={modal.kind === 'edit_item'}
+                showFinancials={showFinancials}
                 skuCode={skuCode}
                 onChangeSkuCode={(v) => { setFormError(null); setSkuCode(v); }}
                 itemName={itemName}
@@ -319,6 +322,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                 notes={notes}
                 onChangeNotes={(v) => { setFormError(null); setNotes(v); }}
                 opnameDelta={opnameDelta}
+                showFinancials={showFinancials}
               />
             )}
 

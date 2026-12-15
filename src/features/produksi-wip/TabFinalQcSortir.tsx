@@ -10,6 +10,7 @@ import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEng
 import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
+import { buildQcDraftIdempotencyKey, createCollisionSafeNonce } from '../../utils/idGenerator';
 import { ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge, buildSpkMotifSwatchStack, type ThermalLabelItem } from '../../components/shared';
 import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector, QcPanelReworkSection } from './FinalQcButtoningSelector';
@@ -56,6 +57,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const { gradeBKainPcs, gradeBJahitPcs, totalGradeB } = effGradeB;
   const [confirmQcOpen, setConfirmQcOpen] = useState(false);
   const [draftSeq, setDraftSeq] = useState<number>(1);
+  const [draftNonce, setDraftNonce] = useState<string>(() => createCollisionSafeNonce());
   const [inlineSavedSummary, setInlineSavedSummary] = useState<string | null>(null);
   const [qcFormRevealSeq, setQcFormRevealSeq] = useState(0);
   const qcFormRef = useRef<HTMLDivElement | null>(null);
@@ -76,6 +78,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     setDraft(EMPTY_FINAL_QC_DRAFT);
     setSelectedBtnAssignmentId('');
     setDraftSeq((s) => s + 1);
+    setDraftNonce(createCollisionSafeNonce());
   };
 
   useEffect(() => {
@@ -152,7 +155,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           }
         : {}),
       ...(rejectTailorPcs > 0 ? { rejectTailorPcs, rejectReasonNote: rejectReasonNote.trim() || undefined } : {}),
-      idempotencyKey: `qc-draft-${activeSa.id}-${draftSeq}`,
+      idempotencyKey: buildQcDraftIdempotencyKey(activeSa.id, draftNonce),
       notes: notes.trim() || undefined,
     });
     if (res.ok) {

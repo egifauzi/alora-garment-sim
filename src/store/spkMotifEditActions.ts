@@ -10,6 +10,7 @@ import type {
   UserProfile,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
+import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import type {
   AddMotifToSpkPayload,
@@ -45,9 +46,8 @@ export function applyAddMotifToSpk(
   }
 
   const now = new Date().toISOString();
-  const salt = Math.random().toString(36).slice(2, 6);
   const spkMotif: SpkMotifItem = {
-    id: `spkm-${Date.now()}-${salt}`,
+    id: createUniqueEntityId('spkm', new Set(state.spkMotifs.map((m) => m.id))),
     spkId: spk.id,
     motifId: motif.id,
     targetRolls: payload.targetRolls,

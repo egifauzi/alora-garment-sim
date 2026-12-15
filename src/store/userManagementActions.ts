@@ -1,5 +1,6 @@
 import type { ActionResult, UserProfile, UserRole } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
+import { createUniqueEntityId } from '../utils/idGenerator';
 import { normalizeAccountIdentifier } from './authSessionHelpers';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
@@ -66,7 +67,7 @@ export function applyCreateUserAccount(
   );
   const now = new Date().toISOString();
   const user: UserProfile = {
-    id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: createUniqueEntityId('usr', new Set(state.users.map((u) => u.id))),
     username: normalized.username,
     email: normalized.email,
     fullName: cleanName,

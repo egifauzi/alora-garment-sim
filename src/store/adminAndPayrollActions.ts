@@ -11,6 +11,7 @@ import {
   type WorkerType,
 } from '../types';
 import { formatRp, hasRoleCapability } from '../utils/formatters';
+import { createUniqueEntityId } from '../utils/idGenerator';
 import {
   applyCorrectRollPriceOp,
   applySettleRollPriceOp,
@@ -159,7 +160,7 @@ export function applyAdminAndPayrollHelpers(
       };
     }
     const worker: Worker = {
-      id: existing?.id ?? `wrk-${Date.now()}`,
+      id: existing?.id ?? createUniqueEntityId('wrk', new Set(state.workers.map((w) => w.id))),
       workerCode: normalizedCode,
       fullName: op.fullName.trim(),
       workerType: op.workerType,

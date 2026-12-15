@@ -321,7 +321,7 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     expect(btn.ok).toBe(true);
     expect(asRole('admin_produksi').recordQcInspection({ sewingAssignmentId: sew.data!.id, buttoningAssignmentId: btn.data!.id, passedGradeAPcs: 15, reworkSeamPcs: 1, reworkPanelPcs: 1, permakMetersUsed: 0.8, gradeBKainPcs: 2, gradeBJahitPcs: 1 }).ok).toBe(true);
     const qcGradeBBatch = state.fgBatches.find((b) => b.spkMotifId === 'spkm-k009-espresso' && b.grade === 'B' && b.status === 'pending_scan_in')!;
-    expect(qcGradeBBatch.batchQr).toBe('ALR-B-00112');
+    expect(qcGradeBBatch.batchQr).toBe('ALR-B-00212');
     const steam = asRole('admin_produksi').recordSteamHandover({ spkMotifId: 'spkm-k009-espresso', steamedPcs: 14, trackingMode: 'per_pcs', sizeLabel: 'MIX', rackLocation: 'FG-C2' });
     expect(steam.ok).toBe(true);
     assertStep();

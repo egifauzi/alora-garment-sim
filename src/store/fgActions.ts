@@ -8,6 +8,7 @@ import type {
   UserProfile,
 } from '../types';
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
+import { allocateNextFgBatchQr, createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -115,7 +116,7 @@ export function applyRecordFgOutbound(
   );
 
   const outbound: OutboundLog = {
-    id: `out-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: createUniqueEntityId('out', new Set(state.outboundLogs.map((o) => o.id))),
     batchId: batch.id,
     spkId: batch.spkId,
     spkMotifId: batch.spkMotifId,
@@ -205,7 +206,7 @@ export function applyLogCustomerReturn(
     };
   }
   const cr: CustomerReturn = {
-    id: `cret-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: createUniqueEntityId('cret', new Set(state.customerReturns.map((r) => r.id))),
     outboundId: cleanOutboundId,
     batchId: batch.id,
     spkId: batch.spkId,
@@ -271,13 +272,8 @@ export function applyResolveCustomerReturnQc(
           : b
       );
     } else {
-      let seq = nextBatches.length + 101;
-      let batchQr = normalizeQrPayload(`ALR-B-${String(seq).padStart(5, '0')}`);
-      while (nextBatches.some((b) => b.batchQr === batchQr)) {
-        seq += 1;
-        batchQr = normalizeQrPayload(`ALR-B-${String(seq).padStart(5, '0')}`);
-      }
-      targetBatchId = `fgb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-ret`;
+      const { batchQr } = allocateNextFgBatchQr(nextBatches);
+      targetBatchId = createUniqueEntityId('fgb-ret', new Set(nextBatches.map((b) => b.id)));
       nextBatches = [
         ...nextBatches,
         {

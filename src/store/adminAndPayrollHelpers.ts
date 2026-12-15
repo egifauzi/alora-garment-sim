@@ -5,6 +5,7 @@ import {
   formatRp,
   hasRoleCapability,
 } from '../utils/formatters';
+import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset, UpsertModelPayload } from './storeTypes';
 
@@ -195,7 +196,7 @@ export function applyUpsertModelOp(
 
   const canSetRates = canActorEditTariffs(actor);
   const model: MasterModel = {
-    id: existing?.id ?? `mdl-${Date.now()}`,
+    id: existing?.id ?? createUniqueEntityId('mdl', new Set(state.models.map((m) => m.id))),
     modelCode: normalizedCode,
     modelName: payload.modelName.trim(),
     category: payload.category.trim() || 'Reguler',
