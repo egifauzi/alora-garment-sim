@@ -180,7 +180,7 @@ describe('Wave 2 Core Fixes', () => {
       for (const lbl of steamLabels) {
         expect(lbl.subtitle).toContain('Ukuran MIX');
         expect(lbl.subtitle).not.toContain('Size ALL');
-        expect(lbl.metaRight).toBe('MIX');
+        expect(lbl.metaRight).toBe('MIX • GRD-A');
       }
 
       const unitLabel = buildUnitThermalLabel(units[0], batch, next.spks[0], next.models[0], next.fabricMotifs[0]);

@@ -71,12 +71,14 @@ export function buildBatchThermalLabel(
 ): ThermalLabelItem {
   const modelPart = model?.modelName ?? spk?.spkCode ?? batch.spkId;
   const motifPart = motif ? `${motif.motifName} (${motif.colorVariant})` : '';
+  const isGradeB = batch.grade === 'B';
   return {
     qrCode: batch.batchQr,
-    title: `${modelPart} — ${motifPart}`.trim(),
+    title: motifPart ? `${modelPart} • ${motifPart}` : modelPart,
     subtitle: `${spk?.spkCode ?? ''} | Ukuran ${batch.sizeLabel} | ${batch.initialPcs} Pcs | ${batch.rackLocation}`,
     metaRight: `GRADE ${batch.grade}`,
-    isFinishedGoods: true,
+    isFinishedGoods: !isGradeB,
+    thermalHandling: isGradeB ? 'grade_b_direct' : 'steam_cooldown',
   };
 }
 
@@ -89,12 +91,14 @@ export function buildUnitThermalLabel(
 ): ThermalLabelItem {
   const modelPart = model?.modelName ?? spk?.spkCode ?? batch.spkId;
   const motifPart = motif ? `${motif.motifName}` : '';
+  const isGradeB = batch.grade === 'B';
   return {
     qrCode: unit.unitQr,
-    title: `${modelPart} • ${motifPart}`.trim(),
+    title: motifPart ? `${modelPart} • ${motifPart}` : modelPart,
     subtitle: `${spk?.spkCode ?? ''} | Ukuran ${unit.sizeLabel} | Batch ${batch.batchQr}`,
-    metaRight: `GRADE ${batch.grade}`,
-    isFinishedGoods: true,
+    metaRight: `${unit.sizeLabel} • GRD-${batch.grade}`,
+    isFinishedGoods: !isGradeB,
+    thermalHandling: isGradeB ? 'grade_b_direct' : 'steam_cooldown',
   };
 }
 

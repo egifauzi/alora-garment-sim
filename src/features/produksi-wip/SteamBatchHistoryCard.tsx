@@ -40,30 +40,31 @@ export function buildThermalLabelsForBatch(params: {
   const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
   const sm = spkMotifs.find((x) => x.id === batch.spkMotifId);
   const motif = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
-  const title = `${model?.modelName ?? 'Alora'} — ${motif?.motifName ?? ''}`;
+  const isGradeB = batch.grade === 'B';
+  const thermalHandling = isGradeB ? 'grade_b_direct' : 'steam_cooldown';
+  const isFinishedGoods = !isGradeB;
+  const modelName = model?.modelName ?? 'Alora';
+  const title = motif?.motifName ? `${modelName} • ${motif.motifName}` : modelName;
 
   if (batch.trackingMode === 'per_pcs' && units.length > 0) {
-    return units.map((u) => {
-      const sizeText = u.sizeLabel === 'MIX' ? 'Ukuran MIX' : `Size ${u.sizeLabel}`;
-      return {
-        qrCode: u.unitQr,
-        title,
-        subtitle: `${spk?.spkCode ?? ''} • ${sizeText} • Grade ${batch.grade}`,
-        metaRight: u.sizeLabel,
-        isFinishedGoods: true,
-      };
-    });
+    return units.map((u) => ({
+      qrCode: u.unitQr,
+      title,
+      subtitle: `${spk?.spkCode ?? ''} • ${u.sizeLabel === 'MIX' ? 'Ukuran MIX' : `Size ${u.sizeLabel}`} • Grade ${batch.grade}`,
+      metaRight: `${u.sizeLabel} • GRD-${batch.grade}`,
+      isFinishedGoods,
+      thermalHandling,
+    }));
   }
 
-  return [
-    {
-      qrCode: batch.batchQr,
-      title,
-      subtitle: `${spk?.spkCode ?? ''} • ${batch.initialPcs} Pcs (${batch.sizeLabel})`,
-      metaRight: `GRD-${batch.grade}`,
-      isFinishedGoods: true,
-    },
-  ];
+  return [{
+    qrCode: batch.batchQr,
+    title,
+    subtitle: `${spk?.spkCode ?? ''} • ${batch.initialPcs} Pcs (${batch.sizeLabel})`,
+    metaRight: `GRADE ${batch.grade}`,
+    isFinishedGoods,
+    thermalHandling,
+  }];
 }
 
 function resolveSteamBatchWarehouseStatus(
@@ -233,7 +234,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                             <span className="font-mono font-semibold text-alora-navy">
                               {spk?.spkCode}
                             </span>{' '}
-                            — {mtf?.motifName}
+                            • {mtf?.motifName}
                           </div>
                           <div className="text-xs tabular-nums text-[#334155]">
                             {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'}{' '}

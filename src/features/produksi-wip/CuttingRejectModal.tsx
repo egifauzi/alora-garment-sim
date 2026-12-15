@@ -114,7 +114,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
 
   const handleScannedSingle = (qrCodes: string[]) => {
     const code = normalizeQrPayload(qrCodes[0] ?? '');
-    const roll = fabricRolls.find((r) => r.qrCode === code);
+    const roll = fabricRolls.find((r) => normalizeQrPayload(r.qrCode) === code);
     onCloseScanner();
     if (roll) onSelectRollForReject(roll);
   };

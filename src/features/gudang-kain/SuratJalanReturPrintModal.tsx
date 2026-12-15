@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { AloraSelect, ConfirmDialog, NumericInput, PrintA4Modal } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   FabricMotif,
   FabricRoll,
@@ -33,6 +34,8 @@ interface SuratJalanReturPrintModalProps {
 export const SuratJalanReturPrintModal: React.FC<
   SuratJalanReturPrintModalProps
 > = ({ sj, rolls, motifMap, actorName, isWarehouseActor = true, onClose }) => {
+  const optionalStore = useOptionalAloraStore();
+  const companyName = optionalStore?.companySettings.companyName?.trim();
   const stages = sj ? deriveSjReturStageInfo(sj) : null;
   return (
     <PrintA4Modal
@@ -42,7 +45,7 @@ export const SuratJalanReturPrintModal: React.FC<
       subtitle={sj ? `Kepada Yth: ${sj.supplierName}` : undefined}
       signatures={[
         {
-          roleTitle: 'Admin Gudang Alora',
+          roleTitle: companyName ? `Admin Gudang ${companyName}` : 'Admin Gudang',
           personName: sj?.shippedBy ?? (isWarehouseActor ? actorName : undefined),
         },
         { roleTitle: 'Pengirim / Ekspedisi' },

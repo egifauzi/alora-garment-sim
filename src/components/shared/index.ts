@@ -10,6 +10,7 @@ export * from './SelectOptionThumb';
 export * from './inventoryCategoryIcons';
 export * from './ScannerModal';
 export * from './ScannerSelectableList';
+export * from './AloraPrintPortal';
 export * from './ThermalLabelModal';
 export * from './PrintA4Modal';
 export * from './NumericInput';

@@ -114,7 +114,13 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
 
   const handlePrint = (batch: FinishedGoodsBatch) =>
     onPrintThermalLabels(
-      buildThermalLabelsForBatch({ batch, units: [], spks, spkMotifs, models, fabricMotifs }),
+      buildThermalLabelsForBatch({ batch, units: [], spks, spkMotifs, models, fabricMotifs }).map(
+        (item) => ({
+          ...item,
+          isFinishedGoods: false,
+          thermalHandling: 'grade_b_direct' as const,
+        }),
+      ),
     );
 
   return (
@@ -129,8 +135,8 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
           </h3>
           <p className="mt-0.5 alora-type-caption">
             {canPrintQr
-              ? 'Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B sebelum scan masuk Gudang Jadi.'
-              : 'Daftar batch hasil sortir Grade B (stok obral) untuk serah terima ke Gudang Jadi.'}
+              ? 'Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B (tanpa uap) sebelum scan masuk Gudang Jadi.'
+              : 'Daftar batch hasil sortir Grade B (stok obral, tanpa uap) untuk serah terima ke Gudang Jadi.'}
           </p>
         </div>
       </div>
@@ -192,7 +198,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                           <StatusBadge label={spk?.spkCode ?? batch.spkId} tone="navy" size="sm" mono />
                         </div>
                         <div className="truncate font-semibold text-[#14171A]">
-                          {mdl?.modelName ? `${mdl.modelName} — ` : ''}
+                          {mdl?.modelName ? `${mdl.modelName} • ` : ''}
                           {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId}
                         </div>
                       </div>

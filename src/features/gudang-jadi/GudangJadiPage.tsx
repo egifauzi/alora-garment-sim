@@ -5,6 +5,7 @@ import {
   type AloraSubTabItem,
   FeedbackBanner,
   MetricCard,
+  resolveThermalHandling,
   StatusBadge,
   ThermalLabelModal,
 } from '../../components/shared';
@@ -126,6 +127,19 @@ export const GudangJadiPage: React.FC = () => {
     },
     [resolveBatchMeta]
   );
+
+  const thermalHeading = useMemo(() => {
+    if (
+      thermalItems.length > 0 &&
+      thermalItems.every((item) => resolveThermalHandling(item) === 'grade_b_direct')
+    ) {
+      return 'Cetak Label QR Barang Jadi Grade B (Tanpa Uap)';
+    }
+    if (thermalItems.some((item) => resolveThermalHandling(item) === 'steam_cooldown')) {
+      return 'Cetak Label QR Barang Jadi (Tempel Setelah Uap Dingin)';
+    }
+    return 'Cetak Label QR Barang Jadi';
+  }, [thermalItems]);
 
   const displayBuckets = useMemo(
     () => getReconciledAssetDisplayBuckets(valuationReport),
@@ -336,7 +350,7 @@ export const GudangJadiPage: React.FC = () => {
       {canPrintQr && (
         <ThermalLabelModal
           open={thermalOpen}
-          heading="Cetak Label QR Barang Jadi (Tempel Setelah Dingin)"
+          heading={thermalHeading}
           items={thermalItems}
           defaultPreset="40x30"
           onClose={() => setThermalOpen(false)}

@@ -37,34 +37,43 @@ export interface ScannerModalProps {
   selectableItems?: ScannerSelectableItem[];
   selectableEmptyText?: string;
   initialStagedCodes?: string[];
+  isSubmitting?: boolean;
   onCommitBatch: (qrCodes: string[]) => void;
   onClose: () => void;
 }
 
-interface StagedEntry {
-  qrCode: string;
-  label: string;
+interface StagedEntry { qrCode: string; label: string; }
+
+function buildInitialStagedEntries(codes?: string[]): StagedEntry[] {
+  return Array.from(new Set((codes ?? []).map(normalizeQrPayload).filter(Boolean)))
+    .map((qrCode) => ({ qrCode, label: qrCode }));
 }
 
 export const ScannerModal: React.FC<ScannerModalProps> = ({
   open, title, subtitle, mode = 'staged_batch', successTone = 'scan_in', deferSingleSuccessTone = false,
   expectedCount, selectedLabel = 'Roll Terpilih', validateCode, selectableItems,
-  selectableEmptyText, initialStagedCodes, onCommitBatch, onClose,
+  selectableEmptyText, initialStagedCodes, isSubmitting, onCommitBatch, onClose,
 }) => {
   const scanInputId = useId();
   const [inputValue, setInputValue] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [staged, setStaged] = useState<StagedEntry[]>(() =>
-    (initialStagedCodes ?? []).map((raw) => {
-      const qrCode = normalizeQrPayload(raw);
-      return { qrCode, label: qrCode };
-    }),
-  );
+  const [staged, setStaged] = useState<StagedEntry[]>(() => buildInitialStagedEntries(initialStagedCodes));
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [openSession, setOpenSession] = useState(0);
+  const [localCommitLocked, setLocalCommitLocked] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const stagedRef = useRef<StagedEntry[]>(staged);
   const cameraLatchRef = useRef<CameraPresenceLatchState | null>(null);
+  const commitLockedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const prevIsSubmittingRef = useRef(Boolean(isSubmitting));
+  const isSubmittingRef = useRef(Boolean(isSubmitting));
+  isSubmittingRef.current = Boolean(isSubmitting);
+
+  const busy = Boolean(isSubmitting) || localCommitLocked;
+  const isBusyNow = () => isSubmittingRef.current || commitLockedRef.current;
+  const initialCodesKey = (initialStagedCodes ?? []).map(normalizeQrPayload).filter(Boolean).join('|');
+  const setCommitLock = (locked: boolean) => { commitLockedRef.current = locked; setLocalCommitLocked(locked); };
 
   const commitStaged = (nextOrUpdater: StagedEntry[] | ((prev: StagedEntry[]) => StagedEntry[])) => {
     const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(stagedRef.current) : nextOrUpdater;
@@ -78,14 +87,20 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     [selectableItems],
   );
 
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
+
   useEffect(() => {
+    const curr = Boolean(isSubmitting);
+    if (prevIsSubmittingRef.current && !curr) setCommitLock(false);
+    prevIsSubmittingRef.current = curr;
+  }, [isSubmitting]);
+
+  useEffect(() => {
+    setCommitLock(false);
     if (!open) return;
     primeScanAudio();
     setInputValue('');
-    const initialEntries = (initialStagedCodes ?? []).map((raw) => {
-      const qrCode = normalizeQrPayload(raw);
-      return { qrCode, label: qrCode };
-    });
+    const initialEntries = buildInitialStagedEntries(initialStagedCodes);
     stagedRef.current = initialEntries;
     setStaged(initialEntries);
     cameraLatchRef.current = null;
@@ -93,11 +108,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     setCameraOpen(false);
     setOpenSession((prev) => prev + 1);
     const focusTimer = window.setTimeout(() => {
-      if (
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(pointer: fine)').matches
-      ) {
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches) {
         inputRef.current?.focus();
       }
     }, 40);
@@ -105,15 +116,39 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   }, [open]);
 
   useEffect(() => {
+    if (!open || !initialCodesKey || stagedRef.current.length > 0) return;
+    const nextEntries = buildInitialStagedEntries(initialStagedCodes);
+    if (nextEntries.length > 0) { stagedRef.current = nextEntries; setStaged(nextEntries); }
+  }, [open, initialCodesKey]);
+
+  useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!isBusyNow()) onClose(); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
+  const handleCloseSafe = () => { if (!isBusyNow()) onClose(); };
+
+  const handleCommitCodes = (codes: string[]) => {
+    if (isBusyNow() || codes.length === 0) return;
+    setCommitLock(true);
+    const hasSubmittingProp = isSubmitting !== undefined;
+    try {
+      onCommitBatch(codes);
+    } catch (err) {
+      setCommitLock(false);
+      throw err;
+    }
+    if (!hasSubmittingProp) {
+      queueMicrotask(() => { if (mountedRef.current && !isSubmittingRef.current) setCommitLock(false); });
+    }
+  };
+
   const handleIngestCode = (raw: string, source: ScanInputSource = 'manual') => {
+    if (isBusyNow()) return;
     const gate = evaluateCameraScanGate(cameraLatchRef.current, raw, source);
     cameraLatchRef.current = gate.nextLatch;
     if (!gate.shouldProcess) return;
@@ -131,6 +166,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
       return;
     }
 
+    let entryLabel = 'Siap diproses';
     if (validateCode) {
       const check = validateCode(code);
       if (!check.valid) {
@@ -138,26 +174,17 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
         setFeedback({ ok: false, text: check.errorMessage || `QR ${code} tidak valid.` });
         return;
       }
-      if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone(successTone);
-      if (mode === 'single') {
-        onCommitBatch([code]);
-        return;
-      }
-      commitStaged((prev) => [...prev, { qrCode: code, label: check.label ?? 'Terverifikasi' }]);
-      setFeedback({ ok: true, text: `Dipilih: ${code}` });
-      return;
+      entryLabel = check.label ?? 'Terverifikasi';
     }
 
     if (!(mode === 'single' && deferSingleSuccessTone)) playScanTone(successTone);
-    if (mode === 'single') {
-      onCommitBatch([code]);
-      return;
-    }
-    commitStaged((prev) => [...prev, { qrCode: code, label: 'Siap diproses' }]);
+    if (mode === 'single') { handleCommitCodes([code]); return; }
+    commitStaged((prev) => [...prev, { qrCode: code, label: entryLabel }]);
     setFeedback({ ok: true, text: `Dipilih: ${code}` });
   };
 
   const handleToggleCode = (raw: string) => {
+    if (isBusyNow()) return;
     const code = normalizeQrPayload(raw);
     if (!code) return;
     if (stagedRef.current.some((s) => s.qrCode === code)) {
@@ -169,19 +196,29 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     handleIngestCode(code, 'list');
   };
 
-  useHidScanner({ enabled: open, onScanCode: (code) => handleIngestCode(code, 'hid') });
+  const handleRemoveStaged = (qrCode: string) => {
+    if (isBusyNow()) return;
+    cameraLatchRef.current = clearCameraLatchForCode(cameraLatchRef.current, qrCode);
+    commitStaged((prev) => prev.filter((p) => p.qrCode !== qrCode));
+  };
+
+  const handleClearStaged = () => {
+    if (isBusyNow()) return;
+    cameraLatchRef.current = null;
+    commitStaged([]);
+    setFeedback(null);
+  };
+
+  useHidScanner({ enabled: open && !busy, onScanCode: (code) => handleIngestCode(code, 'hid') });
 
   if (!open) return null;
 
-  const canCommit =
-    staged.length > 0 && (!expectedCount || staged.length === expectedCount);
+  const canCommit = staged.length > 0 && (!expectedCount || staged.length === expectedCount);
 
   return (
     <div
       className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
+      role="dialog" aria-modal="true" aria-label={title}
     >
       <div className="alora-modal-enter flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-xl">
         <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
@@ -193,10 +230,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
             </div>
           </div>
           <button
-            type="button"
-            onClick={onClose}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
-            aria-label="Tutup pemindai"
+            type="button" disabled={busy} onClick={handleCloseSafe} aria-label="Tutup pemindai"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
           >
             <X className="h-4 w-4" />
           </button>
@@ -206,37 +241,31 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!inputValue.trim()) return;
+              if (isBusyNow() || !inputValue.trim()) return;
               handleIngestCode(inputValue, 'manual');
               setInputValue('');
             }}
             className="flex flex-col gap-2 sm:flex-row"
           >
-            <label htmlFor={scanInputId} className="sr-only">
-              Kode QR manual atau hasil pemindaian
-            </label>
+            <label htmlFor={scanInputId} className="sr-only">Kode QR manual atau hasil pemindaian</label>
             <MarqueeTextInput
-              ref={inputRef}
-              id={scanInputId}
-              name="qrCodeScan"
-              data-scan-input="true"
-              type="text"
-              autoComplete="off"
-              aria-label="Kode QR manual atau hasil pemindaian"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value.toUpperCase())}
-              placeholder="Scan atau ketik kode QR..."
-              wrapperClassName="flex-1"
-              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:font-sans placeholder:normal-case focus:border-alora-navy focus:outline-none"
+              ref={inputRef} id={scanInputId} name="qrCodeScan" data-scan-input="true" type="text" autoComplete="off"
+              disabled={busy} aria-label="Kode QR manual atau hasil pemindaian" value={inputValue}
+              onChange={(e) => { if (!isBusyNow()) setInputValue(e.target.value.toUpperCase()); }}
+              placeholder="Scan atau ketik kode QR..." wrapperClassName="flex-1"
+              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:font-sans placeholder:normal-case focus:border-alora-navy focus:outline-none disabled:opacity-60"
             />
             <div className="flex gap-2">
-              <button type="submit" className="min-h-11 sm:min-h-10 flex-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">
+              <button
+                type="submit" disabled={busy}
+                className="min-h-11 sm:min-h-10 flex-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45 sm:flex-none"
+              >
                 Tambah
               </button>
               <button
-                type="button"
-                onClick={() => { primeScanAudio(); cameraLatchRef.current = null; setCameraOpen((v) => !v); }}
-                className="inline-flex min-h-11 sm:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone sm:flex-none"
+                type="button" disabled={busy}
+                onClick={() => { if (isBusyNow()) return; primeScanAudio(); cameraLatchRef.current = null; setCameraOpen((v) => !v); }}
+                className="inline-flex min-h-11 sm:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45 sm:flex-none"
               >
                 <Camera className="h-4 w-4" />
                 {cameraOpen ? 'Tutup Kamera' : 'Kamera HP'}
@@ -245,13 +274,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           </form>
 
           {cameraOpen ? (
-            <Suspense
-              fallback={
-                <div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#334155]">
-                  Memuat modul kamera QR...
-                </div>
-              }
-            >
+            <Suspense fallback={<div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#334155]">Memuat modul kamera QR...</div>}>
               <LazyQrCamera
                 onDetected={(raw) => handleIngestCode(raw, 'camera')}
                 onCameraError={(msg) => { playScanTone('error'); setFeedback({ ok: false, text: msg }); }}
@@ -261,20 +284,12 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
 
           {feedback ? (
             feedback.ok ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex items-start gap-1.5 px-1 text-xs font-medium text-alora-success-ink"
-              >
+              <div role="status" aria-live="polite" className="flex items-start gap-1.5 px-1 text-xs font-medium text-alora-success-ink">
                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-success" aria-hidden="true" />
                 <span className="min-w-0 break-words">{feedback.text}</span>
               </div>
             ) : (
-              <div
-                role="alert"
-                aria-live="assertive"
-                className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink"
-              >
+              <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
                 <span className="min-w-0 break-words">{feedback.text}</span>
               </div>
@@ -283,13 +298,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
 
           {selectableItems !== undefined ? (
             <ScannerSelectableList
-              key={openSession}
-              items={selectableItems}
-              stagedQrs={stagedQrs}
-              emptyText={selectableEmptyText}
-              toggleable={mode === 'staged_batch'}
-              onSelect={(qr) => handleIngestCode(qr, 'list')}
-              onToggle={handleToggleCode}
+              key={openSession} items={selectableItems} stagedQrs={stagedQrs} emptyText={selectableEmptyText}
+              toggleable={mode === 'staged_batch'} onSelect={(qr) => handleIngestCode(qr, 'list')} onToggle={handleToggleCode}
             />
           ) : null}
 
@@ -299,19 +309,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 <span className="font-semibold text-[#14171A]">
                   {selectedLabel}{' '}
                   <span className="font-bold tabular-nums text-alora-navy">
-                    ({staged.length}
-                    {expectedCount ? ` / ${expectedCount}` : ''})
+                    ({staged.length}{expectedCount ? ` / ${expectedCount}` : ''})
                   </span>
                 </span>
                 {staged.length > 1 ? (
                   <button
-                    type="button"
-                    onClick={() => {
-                      cameraLatchRef.current = null;
-                      commitStaged([]);
-                      setFeedback(null);
-                    }}
-                    className="text-xs font-semibold text-alora-danger-ink hover:underline"
+                    type="button" disabled={busy} onClick={handleClearStaged}
+                    className="text-xs font-semibold text-alora-danger-ink hover:underline disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Bersihkan
                   </button>
@@ -328,29 +332,18 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 <div className="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
                   {staged.map((item) => {
                     const matched = selectableByQr.get(normalizeQrPayload(item.qrCode));
-                    const showChipThumb = Boolean(
-                      matched && (matched.showThumbnail || matched.thumbnailSrc),
-                    );
+                    const showChipThumb = Boolean(matched && (matched.showThumbnail || matched.thumbnailSrc));
                     return (
                       <span
                         key={item.qrCode}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2 text-xs text-[#14171A]"
                       >
-                        {showChipThumb && matched ? (
-                          <SelectOptionThumb option={matched} size="sm" />
-                        ) : null}
+                        {showChipThumb && matched ? <SelectOptionThumb option={matched} size="sm" /> : null}
                         <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
                         <button
-                          type="button"
-                          onClick={() => {
-                            cameraLatchRef.current = clearCameraLatchForCode(
-                              cameraLatchRef.current,
-                              item.qrCode,
-                            );
-                            commitStaged((prev) => prev.filter((p) => p.qrCode !== item.qrCode));
-                          }}
-                          className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger"
+                          type="button" disabled={busy} onClick={() => handleRemoveStaged(item.qrCode)}
                           aria-label={`Batal pilih ${item.qrCode}`}
+                          className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -366,20 +359,18 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
         {mode === 'staged_batch' ? (
           <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <button
-              type="button"
-              onClick={onClose}
-              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
+              type="button" disabled={busy} onClick={handleCloseSafe}
+              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
             >
               Batal
             </button>
             <button
-              type="button"
-              disabled={!canCommit}
-              onClick={() => onCommitBatch(staged.map((s) => s.qrCode))}
+              type="button" disabled={!canCommit || busy}
+              onClick={() => handleCommitCodes(stagedRef.current.map((s) => s.qrCode))}
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Check className="h-4 w-4" />
-              Konfirmasi Batch ({staged.length})
+              {busy ? 'Menyimpan...' : `Konfirmasi Batch (${staged.length})`}
             </button>
           </div>
         ) : null}

@@ -1395,6 +1395,10 @@ html[data-alora-pull-navy="true"] body {
   }
 }
 
+#alora-print-portal {
+  display: none;
+}
+
 @media print {
   body {
     background: #FFFFFF !important;
@@ -1464,5 +1468,33 @@ html[data-alora-pull-navy="true"] body {
 
   .no-print {
     display: none !important;
+  }
+
+  html[data-alora-print-portal="active"] body > *:not(#alora-print-portal) {
+    display: none !important;
+  }
+
+  html[data-alora-print-portal="active"] #alora-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  #alora-print-portal .alora-brand-wordmark {
+    font-family: var(--font-brand-wordmark, "Cinzel", "Cormorant Garamond", Georgia, serif) !important;
+    color: #000000 !important;
+  }
+
+  #alora-print-portal thead {
+    display: table-header-group;
+  }
+
+  #alora-print-portal tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

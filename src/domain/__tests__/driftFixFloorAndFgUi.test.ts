@@ -141,8 +141,9 @@ describe('Drift Fix Wave 2B — Floor UI (A2, A3 Cancelled Lock, A6 Grade B QR &
     });
     expect(labels).toHaveLength(1);
     expect(normalizeQrPayload(labels[0].qrCode)).toBe(gradeBBatch.batchQr);
-    expect(labels[0].metaRight).toBe('GRD-B');
-    expect(labels[0].isFinishedGoods).toBe(true);
+    expect(labels[0].metaRight).toBe('GRADE B');
+    expect(labels[0].isFinishedGoods).toBe(false);
+    expect(labels[0].thermalHandling).toBe('grade_b_direct');
 
     state = applyScanInFgBatchOrUnits(state, gudang, { batchId: gradeBBatch.id, scannedQrs: [gradeBBatch.batchQr] }).data!.next;
     const spkMap = new Map(state.spks.map((s) => [s.id, s]));

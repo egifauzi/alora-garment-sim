@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, QrCode, RotateCcw, X } from 'lucide-react';
 import { EntityThumbnail, getInventoryCategoryIconUri, ScannerModal, StatusBadge } from '../../components/shared';
 import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
@@ -84,6 +84,33 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
     [currentUser, companySettings.enablePayrollModule]
   );
+
+  const handleClose = useCallback(() => {
+    setScannedResult(null);
+    setNotFoundCode(null);
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) {
+      setScannedResult(null);
+      setNotFoundCode(null);
+    }
+  }, [open]);
+
+  const isResultScreen = open && Boolean(scannedResult || notFoundCode);
+  useEffect(() => {
+    if (!isResultScreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isResultScreen, handleClose]);
 
   if (!open) return null;
 
@@ -219,12 +246,6 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     setNotFoundCode(clean);
   };
 
-  const handleCloseAll = () => {
-    setScannedResult(null);
-    setNotFoundCode(null);
-    onClose();
-  };
-
   if (!scannedResult && !notFoundCode) {
     return (
       <ScannerModal
@@ -236,7 +257,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         onCommitBatch={(codes) => {
           if (codes[0]) resolveScannedCode(codes[0]);
         }}
-        onClose={handleCloseAll}
+        onClose={handleClose}
       />
     );
   }
@@ -248,23 +269,23 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       aria-modal="true"
       aria-label="Hasil Inspeksi Label QR"
     >
-      <div className="alora-modal-enter w-full max-w-md overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-alora-gold/25 bg-alora-navy px-4 py-3.5 text-white">
+      <div className="alora-modal-enter flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-alora-gold/25 bg-alora-navy px-4 py-3.5 text-white">
           <div className="flex items-center gap-2">
             <QrCode className="h-4 w-4 text-alora-gold-light" />
             <h3 className="font-display text-sm font-semibold">Hasil Inspeksi Label QR</h3>
           </div>
           <button
             type="button"
-            onClick={handleCloseAll}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+            onClick={handleClose}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
             aria-label="Tutup hasil inspeksi label QR"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
           {scannedResult ? (
             <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between gap-2">
@@ -301,7 +322,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                       type="button"
                       onClick={() => {
                         navigateToTab(target.tab, target.intent);
-                        handleCloseAll();
+                        handleClose();
                       }}
                       className="inline-flex min-h-11 w-full items-center justify-between rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
                     >
@@ -316,28 +337,28 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
               Kode QR <strong className="font-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, maupun aksesoris.
             </div>
           )}
+        </div>
 
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                primeScanAudio();
-                setScannedResult(null);
-                setNotFoundCode(null);
-              }}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Scan QR Lain
-            </button>
-            <button
-              type="button"
-              onClick={handleCloseAll}
-              className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
-            >
-              Selesai
-            </button>
-          </div>
+        <div className="flex shrink-0 gap-2 border-t border-alora-border bg-alora-linen px-5 py-3">
+          <button
+            type="button"
+            onClick={() => {
+              primeScanAudio();
+              setScannedResult(null);
+              setNotFoundCode(null);
+            }}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Scan QR Lain
+          </button>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone"
+          >
+            Selesai
+          </button>
         </div>
       </div>
     </div>

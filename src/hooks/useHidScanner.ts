@@ -31,11 +31,40 @@ export function useHidScanner({
 }: UseHidScannerOptions): void {
   const bufferRef = useRef('');
   const lastKeyTimeRef = useRef(0);
+  const clearTimerRef = useRef<number | null>(null);
   const callbackRef = useRef(onScanCode);
   callbackRef.current = onScanCode;
 
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+    const cancelClearTimer = () => {
+      if (clearTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+      }
+    };
+
+    const resetBuffer = () => {
+      cancelClearTimer();
+      bufferRef.current = '';
+      lastKeyTimeRef.current = 0;
+    };
+
+    if (!enabled || typeof window === 'undefined') {
+      resetBuffer();
+      return;
+    }
+
+    const inactivityClearMs = Math.max(180, maxInterKeyMs * 3);
+    const maxTerminatorGapMs = maxInterKeyMs * 2.5;
+
+    const scheduleInactivityClear = () => {
+      cancelClearTimer();
+      clearTimerRef.current = window.setTimeout(() => {
+        clearTimerRef.current = null;
+        bufferRef.current = '';
+        lastKeyTimeRef.current = 0;
+      }, inactivityClearMs);
+    };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -51,28 +80,34 @@ export function useHidScanner({
 
       const now = performance.now();
       if (e.key === 'Enter' || e.key === 'Tab') {
-        if (bufferRef.current.length >= minLength) {
+        const isFreshBurst =
+          lastKeyTimeRef.current > 0 && now - lastKeyTimeRef.current <= maxTerminatorGapMs;
+        if (bufferRef.current.length >= minLength && isFreshBurst) {
           e.preventDefault();
           const code = normalizeQrPayload(bufferRef.current);
-          bufferRef.current = '';
+          resetBuffer();
           if (code) callbackRef.current(code);
         } else {
-          bufferRef.current = '';
+          resetBuffer();
         }
         return;
       }
 
       if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (now - lastKeyTimeRef.current > maxInterKeyMs) {
+        if (lastKeyTimeRef.current === 0 || now - lastKeyTimeRef.current > maxInterKeyMs) {
           bufferRef.current = e.key;
         } else {
           bufferRef.current += e.key;
         }
         lastKeyTimeRef.current = now;
+        scheduleInactivityClear();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      resetBuffer();
+    };
   }, [enabled, maxInterKeyMs, minLength]);
 }

@@ -328,9 +328,9 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
         <ThermalLabelModal
           open={Boolean(thermalLabelItems)}
           heading={
-            thermalLabelItems?.some((i) => i.metaRight === 'GRD-B')
-              ? 'Cetak Stiker QR Batch Grade B (50×30mm)'
-              : 'Cetak Stiker QR Barang Jadi (Pasca Uap Dingin)'
+            thermalLabelItems?.some((i) => i.thermalHandling === 'grade_b_direct' || i.metaRight === 'GRADE B')
+              ? 'Cetak Label QR Batch Grade B (Tanpa Uap)'
+              : 'Cetak Label QR Barang Jadi (Tempel Setelah Uap Dingin)'
           }
           items={thermalLabelItems ?? []}
           onClose={() => setThermalLabelItems(null)}

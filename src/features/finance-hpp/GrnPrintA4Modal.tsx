@@ -1,5 +1,6 @@
 import React from 'react';
 import { PrintA4Modal } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   FabricMotif,
   FabricRoll,
@@ -142,18 +143,29 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
   isBalanced,
   onClose,
 }) => {
+  const optionalStore = useOptionalAloraStore();
   if (!open) return null;
+
+  const currentUser = optionalStore?.currentUser ?? null;
+  const users = optionalStore?.users ?? [];
+  const preparerName =
+    currentUser?.role === 'admin_finance'
+      ? currentUser.fullName
+      : users.find((u) => u.role === 'admin_finance' && u.isActive)?.fullName;
+  const ownerName =
+    users.find((u) => u.role === 'owner' && u.isActive)?.fullName ??
+    users.find((u) => u.role === 'owner')?.fullName;
 
   return (
     <PrintA4Modal
       open={open}
       documentTitle="Laporan Valuasi Persediaan & HPP Pabrik"
-      documentCode={`VAL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`}
+      documentCode={`VAL-${toWibDateKey(new Date().toISOString()).replace(/-/g, '')}`}
       subtitle="Rekonsiliasi Nilai Persediaan & Beban Pokok Produksi"
       signatures={[
-        { roleTitle: 'Disusun Oleh (Admin Finance)' },
+        { roleTitle: 'Disusun Oleh (Admin Finance)', personName: preparerName },
         { roleTitle: 'Diperiksa Oleh' },
-        { roleTitle: 'Disetujui Oleh (Owner)', personName: 'Pak Salas' },
+        { roleTitle: 'Disetujui Oleh (Owner)', personName: ownerName },
       ]}
       onClose={onClose}
     >
@@ -222,7 +234,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
                     <td className="border-r border-black px-2 py-1">
                       {ev.motifName} ({ev.supplierName})
                     </td>
-                    <td className="border-r border-black px-2 py-1">{ev.spkCode ?? '—'}</td>
+                    <td className="border-r border-black px-2 py-1">{ev.spkCode ?? '-'}</td>
                     <td className="border-r border-black px-2 py-1 text-right">
                       {formatQty(ev.yardRemoved, 'yd')}
                     </td>

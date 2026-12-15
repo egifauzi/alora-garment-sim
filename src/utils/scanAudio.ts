@@ -168,8 +168,12 @@ function createEmptyCounts(): Record<ScanSoundEvent, number> {
   };
 }
 
+const GLOBAL_UNLOCK_EVENTS: ReadonlyArray<keyof WindowEventMap> = ['pointerdown', 'touchstart', 'keydown'];
+
 let sharedAudioCtx: AudioContext | null = null;
 let globalUnlockInstalled = false;
+let globalUnlockHandler: (() => void) | null = null;
+let globalUnlockTarget: Pick<Window, 'removeEventListener'> | null = null;
 let diag: ScanAudioDiagnostics = {
   contextState: 'uninitialized',
   primed: false,
@@ -209,7 +213,19 @@ function getOrCreateAudioContext(): AudioContext | null {
   const Ctx = resolveAudioContextCtor();
   if (!Ctx) return null;
   if (!sharedAudioCtx || (sharedAudioCtx.state as string) === 'closed') {
-    sharedAudioCtx = new Ctx({ latencyHint: 'interactive' });
+    const nextCtx = new Ctx({ latencyHint: 'interactive' });
+    sharedAudioCtx = nextCtx;
+    try {
+      nextCtx.onstatechange = () => {
+        if (sharedAudioCtx !== nextCtx) return;
+        const nextState = String(nextCtx.state);
+        diag.contextState = nextState;
+        if (nextState !== 'running') diag.primed = false;
+        syncWindowDiag();
+      };
+    } catch {
+      // Ignore read-only onstatechange in minimal mock environments
+    }
   }
   diag.contextState = String(sharedAudioCtx.state);
   syncWindowDiag();
@@ -336,17 +352,16 @@ export function playScanTone(kind: ScanSoundEvent): void {
 }
 
 export function installGlobalScanAudioUnlock(): void {
-  if (globalUnlockInstalled || typeof window === 'undefined') return;
+  if (globalUnlockInstalled || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
   globalUnlockInstalled = true;
-  const events: ReadonlyArray<keyof WindowEventMap> = ['pointerdown', 'touchstart', 'keydown'];
-  const onFirstGesture = () => {
+  const onUserGesture = () => {
+    if (sharedAudioCtx && (sharedAudioCtx.state as string) === 'running') return;
     primeScanAudio();
-    if (sharedAudioCtx && (sharedAudioCtx.state as string) === 'running') {
-      for (const evt of events) window.removeEventListener(evt, onFirstGesture, true);
-    }
   };
-  for (const evt of events) {
-    window.addEventListener(evt, onFirstGesture, { capture: true, passive: true });
+  globalUnlockHandler = onUserGesture;
+  globalUnlockTarget = window;
+  for (const evt of GLOBAL_UNLOCK_EVENTS) {
+    window.addEventListener(evt, onUserGesture, { capture: true, passive: true });
   }
 }
 
@@ -356,17 +371,24 @@ export function getScanAudioDiagnostics(): ScanAudioDiagnostics {
 }
 
 export function resetScanAudioForTests(): void {
+  if (sharedAudioCtx) {
+    try { sharedAudioCtx.onstatechange = null; } catch { /* ignore */ }
+  }
+  if (globalUnlockHandler) {
+    const targets = new Set<Pick<Window, 'removeEventListener'>>();
+    if (globalUnlockTarget && typeof globalUnlockTarget.removeEventListener === 'function') targets.add(globalUnlockTarget);
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') targets.add(window);
+    for (const target of targets) {
+      for (const evt of GLOBAL_UNLOCK_EVENTS) target.removeEventListener(evt, globalUnlockHandler, true);
+    }
+  }
   sharedAudioCtx = null;
   globalUnlockInstalled = false;
+  globalUnlockHandler = null;
+  globalUnlockTarget = null;
   diag = {
-    contextState: 'uninitialized',
-    primed: false,
-    lastToneKind: null,
-    lastCategory: null,
-    playCount: 0,
-    successCount: 0,
-    errorCount: 0,
-    countsByKind: createEmptyCounts(),
+    contextState: 'uninitialized', primed: false, lastToneKind: null, lastCategory: null,
+    playCount: 0, successCount: 0, errorCount: 0, countsByKind: createEmptyCounts(),
   };
   syncWindowDiag();
 }

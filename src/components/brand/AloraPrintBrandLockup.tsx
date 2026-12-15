@@ -32,10 +32,10 @@ export const AloraPrintBrandLockup: React.FC<AloraPrintBrandLockupProps> = ({
 }) => {
   if (variant === 'thermal') {
     return (
-      <div className={`flex items-center gap-1 ${className}`.trim()}>
+      <div className={`flex min-w-0 flex-1 items-center gap-1 ${className}`.trim()}>
         <AloraLogo variant="monochrome" size="xs" showWordmark={false} />
         <span
-          className="alora-brand-wordmark text-[0.5rem] font-semibold leading-none tracking-[0.13em] text-black uppercase"
+          className="alora-brand-wordmark truncate text-[0.5rem] font-semibold leading-none tracking-[0.13em] text-black uppercase"
           style={BRAND_WORDMARK_STYLE}
         >
           {companyName}
