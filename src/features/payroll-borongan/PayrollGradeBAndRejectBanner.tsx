@@ -189,7 +189,12 @@ export const PayrollGradeBAndRejectBanner: React.FC<PayrollGradeBAndRejectBanner
               const hasUnpaidRow = sa
                 ? pieceRateLedger.some((r) => r.workerId === sa.workerId && r.status === 'unpaid')
                 : false;
-              const baseRefRate = model?.sewingRateRp && model.sewingRateRp > 0 ? model.sewingRateRp : 10_000;
+              const modelRate = model
+                ? worker?.workerType === 'cmt_maklon' && model.cmtRateRp > 0
+                  ? model.cmtRateRp
+                  : model.sewingRateRp
+                : 0;
+              const baseRefRate = modelRate > 0 ? modelRate : 10_000;
               const suggestedDeductionRp = -Math.round(baseRefRate * rejectPcs);
               const suggestedNote = `Potongan ganti rugi Reject ${rejectPcs} Pcs (${spkCode}${qc.rejectReasonNote ? ` — ${qc.rejectReasonNote}` : ''})`;
 

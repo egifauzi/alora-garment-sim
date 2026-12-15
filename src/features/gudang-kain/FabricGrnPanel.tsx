@@ -24,6 +24,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   } = useAloraStore();
 
   const activeFabricTypes = useMemo(() => fabricTypes.filter((t) => t.isActive !== false), [fabricTypes]);
+  const showFinancials = canViewFinancials(currentUser);
 
   const [expanded, setExpanded] = useState(true);
   const [showNewType, setShowNewType] = useState(false);
@@ -38,7 +39,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   const [supplierName, setSupplierName] = useState('');
   const [rackLocation, setRackLocation] = useState('AREA-TERIMA');
   const [minStockYards, setMinStockYards] = useState(120);
-  const [pendingFinance, setPendingFinance] = useState(() => !canViewFinancials(currentUser));
+  const [pendingFinance, setPendingFinance] = useState(() => !showFinancials);
+  const effectivePendingFinance = !showFinancials || pendingFinance;
   const [pricePerYardRp, setPricePerYardRp] = useState(0);
   const [forceNewLot, setForceNewLot] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
@@ -59,8 +61,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   });
 
   useEffect(() => {
-    setPendingFinance(!canViewFinancials(currentUser));
-  }, [currentUser]);
+    setPendingFinance(!showFinancials);
+  }, [showFinancials]);
 
   useEffect(() => {
     if (activeFabricTypes.length === 0) {
@@ -124,7 +126,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
     if (emptyIdx !== -1) {
       return onNotify(false, `Panjang yard untuk ${padRollNum(resolution.startRollNumber + emptyIdx)} belum diisi.`);
     }
-    if (!pendingFinance && pricePerYardRp <= 0) {
+    if (!effectivePendingFinance && pricePerYardRp <= 0) {
       return onNotify(false, 'Isi harga beli per yard atau centang Menunggu Nota.');
     }
     setConfirmOpen(true);
@@ -146,8 +148,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
       rollYards: validYards,
       rollCount: validYards.length,
       yardPerRoll: validYards[0],
-      pricePerYardRp: pendingFinance ? 0 : pricePerYardRp,
-      priceStatus: pendingFinance ? 'pending_finance' : 'confirmed',
+      pricePerYardRp: effectivePendingFinance ? 0 : pricePerYardRp,
+      priceStatus: effectivePendingFinance ? 'pending_finance' : 'confirmed',
       forceNewLot,
     });
 
@@ -159,7 +161,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
         setMotifName('');
         setColorVariant('');
         setPricePerYardRp(0);
-        setPendingFinance(!canViewFinancials(currentUser));
+        setPendingFinance(!showFinancials);
         setForceNewLot(false);
         setRollYards([null]);
         onPrintRolls(saved.rolls, saved.motif);
@@ -254,7 +256,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
               onChangeRackLocation={setRackLocation}
               minStockYards={minStockYards}
               onChangeMinStockYards={setMinStockYards}
-              pendingFinance={pendingFinance}
+              showFinancials={showFinancials}
+              pendingFinance={effectivePendingFinance}
               onChangePendingFinance={setPendingFinance}
               pricePerYardRp={pricePerYardRp}
               onChangePricePerYardRp={setPricePerYardRp}
@@ -309,7 +312,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
           { label: 'Motif & Warna', value: `${motifName.trim()} (${colorVariant.trim() || 'Standar'})` },
           { label: 'Kode Motif & Roll', value: `${resolution.motifCode} (${padRollNum(resolution.startRollNumber)}–${padRollNum(resolution.endRollNumber)})` },
           { label: 'Total Roll / Yard', value: `${rollYards.length} Roll • ${formatQty(totalYards, 'Yard')}` },
-          { label: 'Status Harga Beli', value: pendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },
+          { label: 'Status Harga Beli', value: effectivePendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },
         ]}
         onConfirm={handleExecuteGrn}
         onCancel={() => setConfirmOpen(false)}

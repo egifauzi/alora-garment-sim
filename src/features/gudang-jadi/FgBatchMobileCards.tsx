@@ -16,7 +16,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { FG_BATCH_STATUS_META } from './fgUiHelpers';
+import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgBatchMobileCardsProps {
   batches: FinishedGoodsBatch[];
@@ -78,7 +78,6 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
         const mdl = spk ? modelMap.get(spk.modelId) : undefined;
         const sm = spkMotifMap.get(batch.spkMotifId);
         const motif = sm ? motifMap.get(sm.motifId) : undefined;
-        const stMeta = FG_BATCH_STATUS_META[batch.status];
         const batchUnits =
           batch.trackingMode === 'per_pcs'
             ? fgUnits.filter((u) => u.batchId === batch.id)
@@ -86,6 +85,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
         const pendingUnitCount = batchUnits.filter(
           (u) => u.status === 'pending_scan_in'
         ).length;
+        const stMeta = resolveFgBatchDisplayStatus(batch, pendingUnitCount);
         const fgLoc = resolveActualFgBatchLocation(batch, pendingUnitCount);
         const needsScanIn =
           batch.trackingMode === 'batch'
@@ -131,7 +131,16 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   </div>
                 </div>
               </div>
-              <StatusBadge label={stMeta.label} tone={stMeta.tone} />
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <StatusBadge label={stMeta.label} tone={stMeta.tone} />
+                {batch.trackingMode === 'per_pcs' && batch.inStockPcs > 0 && pendingUnitCount > 0 ? (
+                  <StatusBadge
+                    label={`${pendingUnitCount} Menunggu Scan`}
+                    tone="warning"
+                    size="sm"
+                  />
+                ) : null}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">

@@ -66,6 +66,22 @@ export function buildThermalLabelsForBatch(params: {
   ];
 }
 
+function resolveSteamBatchWarehouseStatus(
+  b: Pick<FinishedGoodsBatch, 'status' | 'inStockPcs' | 'shippedPcs'>,
+  pendingUnits: number,
+): { label: string; tone: 'warning' | 'success' | 'neutral' } {
+  if (pendingUnits > 0 && (b.inStockPcs > 0 || b.shippedPcs > 0)) {
+    return { label: 'Sebagian Scan-In', tone: 'warning' };
+  }
+  if (b.status === 'pending_scan_in' || pendingUnits > 0) {
+    return { label: 'Menunggu Scan-In', tone: 'warning' };
+  }
+  if (b.status === 'in_stock') {
+    return { label: 'Sudah Scan-In', tone: 'success' };
+  }
+  return { label: 'Habis', tone: 'neutral' };
+}
+
 export interface SteamBatchHistoryCardProps {
   canPrintQr?: boolean;
   spks: ProductionSpk[];
@@ -102,13 +118,12 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
         const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
         const sm = spkMotifs.find((x) => x.id === b.spkMotifId);
         const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
-        const fgLoc = resolveActualFgBatchLocation(b);
-        const statusText =
-          b.status === 'pending_scan_in'
-            ? 'Menunggu Scan-In'
-            : b.status === 'in_stock'
-              ? 'Sudah Scan-In'
-              : 'Habis';
+        const pendingUnits =
+          b.trackingMode === 'per_pcs'
+            ? fgUnits.filter((u) => u.batchId === b.id && u.status === 'pending_scan_in').length
+            : 0;
+        const fgLoc = resolveActualFgBatchLocation(b, pendingUnits);
+        const statusText = resolveSteamBatchWarehouseStatus(b, pendingUnits).label;
         return matchesProduksiSearch(listState.query, [
           b.batchQr,
           spk?.spkCode,
@@ -125,7 +140,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
           b.status,
         ]);
       }),
-    [fgBatches, spks, models, spkMotifs, fabricMotifs, listState.query],
+    [fgBatches, fgUnits, spks, models, spkMotifs, fabricMotifs, listState.query],
   );
 
   const visibleBatches = useMemo(
@@ -187,7 +202,10 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                     })
                   : undefined;
                 const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
-                const pendingUnits = batchUnits.filter((u) => u.status === 'pending_scan_in').length;
+                const pendingUnits =
+                  b.trackingMode === 'per_pcs'
+                    ? batchUnits.filter((u) => u.status === 'pending_scan_in').length
+                    : 0;
                 const fgLoc = resolveActualFgBatchLocation(b, pendingUnits);
 
                 return (
@@ -280,8 +298,12 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         })
                       : undefined;
                     const batchUnits = fgUnits.filter((u) => u.batchId === b.id);
-                    const pendingUnits = batchUnits.filter((u) => u.status === 'pending_scan_in').length;
+                    const pendingUnits =
+                      b.trackingMode === 'per_pcs'
+                        ? batchUnits.filter((u) => u.status === 'pending_scan_in').length
+                        : 0;
                     const fgLoc = resolveActualFgBatchLocation(b, pendingUnits);
+                    const warehouseStatus = resolveSteamBatchWarehouseStatus(b, pendingUnits);
 
                     return (
                       <tr key={b.id} className="hover:bg-alora-linen">
@@ -324,14 +346,8 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         </td>
                         <td className="px-4 py-2.5">
                           <StatusBadge
-                            label={
-                              b.status === 'pending_scan_in'
-                                ? 'Menunggu Scan-In'
-                                : b.status === 'in_stock'
-                                  ? 'Sudah Scan-In'
-                                  : 'Habis'
-                            }
-                            tone={b.status === 'pending_scan_in' ? 'warning' : 'success'}
+                            label={warehouseStatus.label}
+                            tone={warehouseStatus.tone}
                           />
                         </td>
                         {canPrintQr ? (

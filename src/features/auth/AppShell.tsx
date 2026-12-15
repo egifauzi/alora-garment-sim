@@ -83,10 +83,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     return () => window.clearTimeout(timer);
   }, [shimmerSeq]);
 
-  const effectiveTabs = useMemo(() => {
-    const raw = getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule);
-    return raw.filter((tab) => (tab === 'pengaturan' ? currentUser?.role === 'owner' : true));
-  }, [currentUser, companySettings.enablePayrollModule]);
+  const effectiveTabs = useMemo(
+    () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
+    [currentUser, companySettings.enablePayrollModule]
+  );
 
   useEffect(() => {
     if (effectiveTabs.length === 0) return;

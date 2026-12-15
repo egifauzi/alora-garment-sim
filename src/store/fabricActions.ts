@@ -10,7 +10,7 @@ import type {
   SuratJalanRetur,
   UserProfile,
 } from '../types';
-import { hasRoleCapability } from '../utils/formatters';
+import { canViewFinancials, hasRoleCapability } from '../utils/formatters';
 import { allocateNextRollQrs, createUniqueEntityId } from '../utils/idGenerator';
 import {
   applyCreateSuratJalanReturAction,
@@ -168,7 +168,8 @@ export function applySetFabricTypeActive(
 export function applyReceiveFabricRolls(
   state: AloraDataset,
   actor: UserProfile | null,
-  payload: ReceiveFabricRollsPayload
+  payload: ReceiveFabricRollsPayload,
+  options?: { enforceFinancialPriceGuard?: boolean }
 ): ActionResult<{ next: AloraDataset; motif: FabricMotif; rolls: FabricRoll[] }> {
   if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
     return { ok: false, message: 'Penerimaan roll kain hanya diizinkan untuk Admin Gudang.' };
@@ -229,6 +230,9 @@ export function applyReceiveFabricRolls(
 
   const allocatedQrs = allocateNextRollQrs(state.fabricRolls, yardList.length);
   const usedRollIds = new Set(state.fabricRolls.map((r) => r.id));
+  const mustDeferToFinance =
+    payload.priceStatus === 'pending_finance' ||
+    (Boolean(options?.enforceFinancialPriceGuard) && !canViewFinancials(actor));
   const newRolls: FabricRoll[] = yardList.map((yardVal, i) => {
     const rackLoc = payload.rackLocation.trim() || 'RAK-A1';
     const rollId = createUniqueEntityId('roll', usedRollIds);
@@ -243,8 +247,8 @@ export function applyReceiveFabricRolls(
       yardInitial: yardVal,
       yardUsedInSpk: 0,
       yardReturned: 0,
-      pricePerYardRp: Math.max(0, payload.pricePerYardRp),
-      priceStatus: payload.priceStatus ?? 'confirmed',
+      pricePerYardRp: mustDeferToFinance ? 0 : Math.max(0, payload.pricePerYardRp),
+      priceStatus: mustDeferToFinance ? 'pending_finance' : (payload.priceStatus ?? 'confirmed'),
       status: 'pending_scan_in',
       receivedAt: now,
       rollHistory: [{ at: now, actorName: actor.fullName, action: 'grn', receivingLocation: rackLoc }],

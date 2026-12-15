@@ -162,6 +162,9 @@ export function getEffectiveAllowedTabs(
       base.add(tab);
     }
   }
+  if (user.role !== 'owner') {
+    base.delete('pengaturan');
+  }
   if (!enablePayrollModule) {
     base.delete('payroll_borongan');
   }

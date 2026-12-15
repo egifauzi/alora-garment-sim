@@ -3,15 +3,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
 import { SEED_USERS } from '../data/seedMasterAndFabric';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
+import { INACTIVE_SESSION_LOGOUT_MESSAGE } from '../store/authSessionHelpers';
 import { hydrateAloraDatasetObject, PRESET_STORAGE_KEY, STORAGE_KEY } from '../store/storeHydration';
 import type { AloraDataset, SimulationPreset } from '../store/storeTypes';
 import type { UserRole } from '../types';
 import type {
   CloudLedgerActor, CloudLedgerNotice, CloudMutationOutcome, CloudResetActionResult, DemoLedgerMeta,
-  DemoLedgerPresetTarget, DemoLedgerResetResult, DemoLedgerSaveResult, DemoLedgerSessionState,
-  DemoLedgerSnapshot, DemoLedgerSyncController, DemoLedgerTransport,
+  DemoLedgerPresetTarget, DemoLedgerResetResult, DemoLedgerSaveResult, DemoLedgerSessionOptions,
+  DemoLedgerSessionState, DemoLedgerSnapshot, DemoLedgerSyncController, DemoLedgerTransport,
+  UseDemoLedgerSyncOptions,
 } from './demoLedgerTypes';
 import { supabase } from './supabaseClient';
+
+export type { DemoLedgerSessionOptions, UseDemoLedgerSyncOptions };
 
 const VALID_ROLES: ReadonlySet<string> = new Set<UserRole>([
   'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
@@ -115,13 +119,6 @@ export function hasActiveFormEditInMain(): boolean {
   return Boolean(document.getElementById('alora-main-content')?.contains(active));
 }
 
-export interface DemoLedgerSessionOptions {
-  transport: DemoLedgerTransport;
-  initialDataset: AloraDataset;
-  onStateChange: (state: DemoLedgerSessionState) => void;
-  onApplyRemoteSnapshot: (payload: { dataset: AloraDataset; preset: SimulationPreset; bumpEpoch: boolean; clearAuditQueue?: boolean }) => void;
-  onApplyDatasetOnly: (dataset: AloraDataset) => void;
-}
 function clearLocalShadowLedger(): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try { window.localStorage.removeItem(STORAGE_KEY); window.localStorage.removeItem(PRESET_STORAGE_KEY); } catch { /* ignore */ }
@@ -145,6 +142,26 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
     if (!disposed) options.onStateChange(state);
   };
 
+  const isCurrentActorDeactivatedIn = (nextDataset: AloraDataset): boolean => {
+    const uid = options.getCurrentUserId?.();
+    if (!uid) return false;
+    return !nextDataset.users.some((u) => u.id === uid && u.isActive);
+  };
+
+  const applyConfirmedSnapshot = (
+    snap: Extract<DemoLedgerSnapshot, { initialized: true }>,
+    clean: AloraDataset,
+    forceBumpEpoch: boolean
+  ) => {
+    const bumpEpoch = forceBumpEpoch || snap.resetEpoch !== state.cloudResetEpoch;
+    confirmedDataset = clean;
+    setState({
+      cloudStatus: 'synced', cloudVersion: snap.version, cloudResetEpoch: snap.resetEpoch,
+      cloudUpdatedByName: snap.updatedByName, cloudUpdatedAt: snap.updatedAt, cloudNotice: null,
+    });
+    options.onApplyRemoteSnapshot({ dataset: clean, preset: snap.preset, bumpEpoch });
+  };
+
   const hydrateFromServer = async (isBoot: boolean): Promise<boolean> => {
     if (isBoot) { disposed = false; clearLocalShadowLedger(); }
     try {
@@ -152,13 +169,7 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       if (!snap.initialized) snap = await options.transport.initIfEmpty(createInitialAloraState(), 'ringkas');
       if (!snap.initialized) throw new Error('Buku besar bersama gagal diinisialisasi.');
       if (disposed) return false;
-      const clean = hydrateAloraDatasetObject(snap.dataset);
-      confirmedDataset = clean;
-      setState({
-        cloudStatus: 'synced', cloudVersion: snap.version, cloudResetEpoch: snap.resetEpoch,
-        cloudUpdatedByName: snap.updatedByName, cloudUpdatedAt: snap.updatedAt, cloudNotice: null,
-      });
-      options.onApplyRemoteSnapshot({ dataset: clean, preset: snap.preset, bumpEpoch: true });
+      applyConfirmedSnapshot(snap, hydrateAloraDatasetObject(snap.dataset), true);
       return true;
     } catch (err) {
       if (disposed) return false;
@@ -222,6 +233,19 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
     }
     options.onApplyDatasetOnly(confirmedDataset);
     if (!res.ok && (res.code === 'VERSION_CONFLICT' || res.code === 'RESET_EPOCH_CHANGED')) {
+      if (options.getCurrentUserId?.()) {
+        try {
+          const snap = await options.transport.getLedger();
+          if (disposed) return { confirmed: false, code: 'DISPOSED', message: 'Sesi sinkronisasi telah ditutup.' };
+          if (snap.initialized) {
+            const clean = hydrateAloraDatasetObject(snap.dataset);
+            if (isCurrentActorDeactivatedIn(clean)) {
+              applyConfirmedSnapshot(snap, clean, false);
+              return { confirmed: false, code: res.code, message: INACTIVE_SESSION_LOGOUT_MESSAGE };
+            }
+          }
+        } catch { /* Fall through to standard conflict banner */ }
+      }
       const isReset = res.code === 'RESET_EPOCH_CHANGED';
       const msg = isReset
         ? 'Dataset bersama di server baru saja direset pengelola demo. Muat ulang data terbaru terlebih dahulu; catatan ketikan terakhir Anda ditampilkan di bawah.'
@@ -282,10 +306,23 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       if (disposed || state.cloudStatus !== 'synced' || !meta.initialized) return;
       if (meta.version === state.cloudVersion && meta.resetEpoch === state.cloudResetEpoch) return;
       if (hasActiveFormEditInMain()) {
+        if (options.getCurrentUserId?.()) {
+          try {
+            const snap = await options.transport.getLedger();
+            if (disposed || state.cloudStatus !== 'synced') return;
+            if (snap.initialized) {
+              const clean = hydrateAloraDatasetObject(snap.dataset);
+              if (isCurrentActorDeactivatedIn(clean)) {
+                applyConfirmedSnapshot(snap, clean, false);
+                return;
+              }
+            }
+          } catch { /* Fall through to remote_update_while_editing notice */ }
+        }
         setState({
           cloudNotice: {
             kind: 'remote_update_while_editing', title: 'Pembaruan Baru Tersedia di Server',
-            message: 'Pengguna lain baru saja memperbarui data di server. Ketikan formulir Anda tidak disentuh — simpan atau salin catatan Anda lalu muat ulang.',
+            message: 'Pengguna lain baru saja memperbarui data di server. Ketikan formulir Anda tidak disentuh. Simpan atau salin catatan Anda lalu muat ulang.',
             updatedByName: meta.updatedByName, lastActionLabel: meta.lastActionLabel,
             remoteVersion: meta.version, remoteResetEpoch: meta.resetEpoch, remotePreset: meta.preset, updatedAt: meta.updatedAt,
           },
@@ -294,11 +331,7 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       }
       const snap = await options.transport.getLedger();
       if (disposed || state.cloudStatus !== 'synced' || !snap.initialized) return;
-      const bumpEpoch = snap.resetEpoch !== state.cloudResetEpoch;
-      const clean = hydrateAloraDatasetObject(snap.dataset);
-      confirmedDataset = clean;
-      setState({ cloudVersion: snap.version, cloudResetEpoch: snap.resetEpoch, cloudUpdatedByName: snap.updatedByName, cloudUpdatedAt: snap.updatedAt, cloudNotice: null });
-      options.onApplyRemoteSnapshot({ dataset: clean, preset: snap.preset, bumpEpoch });
+      applyConfirmedSnapshot(snap, hydrateAloraDatasetObject(snap.dataset), false);
     } catch { /* Passive poll errors do not disrupt active viewing */ } finally { polling = false; }
   };
 
@@ -308,14 +341,6 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
     getSyncSaveBlockReason, commitMutation, requestReset, checkRemoteMeta,
     dismissNotice: () => setState({ cloudNotice: null }), dispose: () => { disposed = true; },
   };
-}
-
-export interface UseDemoLedgerSyncOptions {
-  customTransport?: DemoLedgerTransport | null;
-  initialDataset: AloraDataset;
-  onApplyRemoteSnapshot: DemoLedgerSessionOptions['onApplyRemoteSnapshot'];
-  onApplyDatasetOnly: DemoLedgerSessionOptions['onApplyDatasetOnly'];
-  pollIntervalMs?: number;
 }
 
 export function useDemoLedgerSyncController(options: UseDemoLedgerSyncOptions): DemoLedgerSyncController {
@@ -330,9 +355,12 @@ export function useDemoLedgerSyncController(options: UseDemoLedgerSyncOptions): 
   applySnapRef.current = options.onApplyRemoteSnapshot;
   const applyDatasetRef = useRef(options.onApplyDatasetOnly);
   applyDatasetRef.current = options.onApplyDatasetOnly;
+  const getCurrentUserIdRef = useRef(options.getCurrentUserId);
+  getCurrentUserIdRef.current = options.getCurrentUserId;
   const initialRef = useRef(options.initialDataset);
   const session = useMemo(() => (activeTransport ? createDemoLedgerSession({
     transport: activeTransport, initialDataset: initialRef.current, onStateChange: setState,
+    getCurrentUserId: () => getCurrentUserIdRef.current?.() ?? null,
     onApplyRemoteSnapshot: (p) => applySnapRef.current(p), onApplyDatasetOnly: (d) => applyDatasetRef.current(d),
   }) : null), [activeTransport]);
 

@@ -1,7 +1,11 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
 import { EmptyState, LogTimestampGrid, StatusBadge } from '../../components/shared';
-import { redactFinancialAuditSummary, type AuditSyncStatus } from '../../services/auditLogSync';
+import {
+  isStrictlyFinancialAuditEntry,
+  redactFinancialAuditSummary,
+  type AuditSyncStatus,
+} from '../../services/auditLogSync';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { AuditLogEntry } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
@@ -37,7 +41,10 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   const queueStatusMap = new Map<string, AuditSyncStatus>(
     (store?.auditSyncQueue ?? []).map((item) => [item.entry.id, item.status])
   );
-  const recentLogs = auditLogs.slice(0, 10);
+  const visibleAuditLogs = showFinancials
+    ? auditLogs
+    : auditLogs.filter((log) => !isStrictlyFinancialAuditEntry(log));
+  const recentLogs = visibleAuditLogs.slice(0, 10);
   const renderSummary = (summary: string) => redactFinancialAuditSummary(summary, showFinancials);
 
   return (
@@ -50,7 +57,7 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
             <p className="alora-type-caption mt-0.5">Catatan waktu Indonesia Barat (WIB).</p>
           </div>
         </div>
-        <StatusBadge label={`${auditLogs.length} Catatan`} tone="neutral" />
+        <StatusBadge label={`${visibleAuditLogs.length} Catatan`} tone="neutral" />
       </div>
 
       {recentLogs.length === 0 ? (

@@ -109,9 +109,22 @@ export function applyRecordFgOutbound(
       : state.fgUnits;
 
   const newInStock = batch.inStockPcs - params.qtyPcs;
+  const hasPendingUnits =
+    batch.trackingMode === 'per_pcs' &&
+    nextUnits.some((u) => u.batchId === batch.id && u.status === 'pending_scan_in');
   const nextBatches = state.fgBatches.map((b) =>
     b.id === batch.id
-      ? { ...b, inStockPcs: newInStock, shippedPcs: b.shippedPcs + params.qtyPcs, status: newInStock === 0 ? ('depleted' as const) : ('in_stock' as const) }
+      ? {
+          ...b,
+          inStockPcs: newInStock,
+          shippedPcs: b.shippedPcs + params.qtyPcs,
+          status:
+            newInStock > 0
+              ? ('in_stock' as const)
+              : hasPendingUnits
+                ? ('pending_scan_in' as const)
+                : ('depleted' as const),
+        }
       : b
   );
 
@@ -255,9 +268,21 @@ export function applyResolveCustomerReturnQc(
       );
     }
   } else {
+    const hasPendingUnits =
+      sourceBatch?.trackingMode === 'per_pcs' &&
+      state.fgUnits.some((u) => u.batchId === cr.batchId && u.status === 'pending_scan_in');
     nextBatches = nextBatches.map((b) =>
       b.id === cr.batchId
-        ? { ...b, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs), status: b.inStockPcs === 0 ? ('depleted' as const) : b.status }
+        ? {
+            ...b,
+            shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs),
+            status:
+              b.inStockPcs === 0
+                ? hasPendingUnits
+                  ? ('pending_scan_in' as const)
+                  : ('depleted' as const)
+                : b.status,
+          }
         : b
     );
     const existingB = nextBatches.find(

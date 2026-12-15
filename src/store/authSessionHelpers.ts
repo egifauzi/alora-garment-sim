@@ -131,8 +131,14 @@ export function resolveActiveSessionGuard(params: {
   users: ReadonlyArray<UserProfile>;
   isCloudLedgerActive: boolean;
   cloudStatus: string;
+  cloudHydrated?: boolean;
 }): ActiveSessionGuardResult {
   if (!params.currentUserId) {
+    return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
+  }
+
+  const cloudHydrated = params.cloudHydrated ?? params.cloudStatus !== 'booting';
+  if (params.isCloudLedgerActive && params.cloudStatus === 'offline_error' && !cloudHydrated) {
     return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
   }
 
@@ -153,4 +159,19 @@ export function resolveActiveSessionGuard(params: {
   }
 
   return { activeUser: null, shouldEvictSession: true, logoutNotice: null };
+}
+
+export function getCloudLoginBlockReason(params: {
+  isCloudLedgerActive: boolean;
+  cloudStatus: string;
+  cloudVersion: number;
+}): string | null {
+  if (!params.isCloudLedgerActive) return null;
+  if (params.cloudStatus === 'booting') {
+    return 'Sedang memuat data akun terbaru dari server. Coba sesaat lagi.';
+  }
+  if (params.cloudStatus === 'offline_error' && params.cloudVersion === 0) {
+    return 'Tidak dapat memverifikasi akun karena koneksi server terputus. Periksa internet lalu muat ulang.';
+  }
+  return null;
 }

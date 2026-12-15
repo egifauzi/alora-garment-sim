@@ -103,6 +103,29 @@ export interface DemoLedgerSessionState {
   cloudNotice: CloudLedgerNotice | null;
 }
 
+export interface DemoLedgerSessionOptions {
+  transport: DemoLedgerTransport;
+  initialDataset: AloraDataset;
+  getCurrentUserId?: () => string | null;
+  onStateChange: (state: DemoLedgerSessionState) => void;
+  onApplyRemoteSnapshot: (payload: {
+    dataset: AloraDataset;
+    preset: SimulationPreset;
+    bumpEpoch: boolean;
+    clearAuditQueue?: boolean;
+  }) => void;
+  onApplyDatasetOnly: (dataset: AloraDataset) => void;
+}
+
+export interface UseDemoLedgerSyncOptions {
+  customTransport?: DemoLedgerTransport | null;
+  initialDataset: AloraDataset;
+  getCurrentUserId?: () => string | null;
+  onApplyRemoteSnapshot: DemoLedgerSessionOptions['onApplyRemoteSnapshot'];
+  onApplyDatasetOnly: DemoLedgerSessionOptions['onApplyDatasetOnly'];
+  pollIntervalMs?: number;
+}
+
 export interface DemoLedgerSyncController extends DemoLedgerSessionState {
   isCloudLedgerActive: boolean;
   getSyncSaveBlockReason: () => string | null;

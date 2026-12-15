@@ -316,6 +316,11 @@ export interface AloraStoreContextValue extends AloraDataset {
     unitPriceRp?: number;
     photoUrl?: string | null;
   }) => ActionResult<InventoryItem>;
+  setInventoryItemUnitPrice: (params: {
+    itemId: string;
+    unitPriceRp: number;
+    reason?: string;
+  }) => ActionResult<InventoryItem>;
   recordInventoryTransaction: (params: {
     itemId: string;
     txType: InventoryTxType;

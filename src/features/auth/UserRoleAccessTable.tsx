@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, KeyRound, Pencil, Plus, Shield, UserPlus } from 'lucide-react';
 import { AloraSelect, ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
 import type { ActionResult, CompanySettings, UserProfile, UserRole } from '../../types';
-import { ROLE_PERMISSIONS, getEffectiveAllowedTabs } from '../../utils/formatters';
+import { ROLE_PERMISSIONS, canViewFinancials, getEffectiveAllowedTabs } from '../../utils/formatters';
 import { OwnerAccountManagerModal, type OwnerAccountModalRequest } from './OwnerAccountManagerModal';
 
 interface UserRoleAccessTableProps {
@@ -234,9 +234,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
           <div className="divide-y divide-alora-border md:hidden">
             {users.map((u) => {
               const isSelfOwner = u.id === currentUser.id && u.role === 'owner';
-              const effectiveCount = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule).filter(
-                (t) => t !== 'pengaturan' || u.role === 'owner'
-              ).length;
+              const effectiveCount = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule).length;
               return (
                 <div key={u.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -275,9 +273,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               <tbody className="divide-y divide-alora-border">
                 {users.map((u) => {
                   const isSelfOwner = u.id === currentUser.id && u.role === 'owner';
-                  const effectiveTabs = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule).filter(
-                    (t) => t !== 'pengaturan' || u.role === 'owner'
-                  );
+                  const effectiveTabs = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule);
                   return (
                     <tr key={u.id} className="transition-colors duration-150 hover:bg-alora-linen">
                       <td className="px-4 py-3 align-top">{renderUserIdentity(u)}</td>
@@ -288,7 +284,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                           {effectiveTabs.length} Menu
                         </span>
                         <div className="mt-0.5 text-xs text-[#334155]">
-                          {ROLE_PERMISSIONS[u.role].canViewFinancials ? 'Akses Finansial' : 'Fisik Operasional'}
+                          {canViewFinancials(u) ? 'Akses Finansial' : 'Fisik Operasional'}
                         </div>
                       </td>
                       <td className="px-4 py-3 align-top">

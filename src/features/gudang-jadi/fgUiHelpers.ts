@@ -32,6 +32,19 @@ export const FG_BATCH_STATUS_META: Record<
   depleted: { label: 'Habis Terkirim', tone: 'neutral' },
 };
 
+export function resolveFgBatchDisplayStatus(
+  batch: Pick<FinishedGoodsBatch, 'status' | 'trackingMode' | 'inStockPcs'>,
+  pendingUnitCount = 0,
+): { label: string; tone: BadgeTone } {
+  if (batch.trackingMode === 'per_pcs' && pendingUnitCount > 0) {
+    if (batch.inStockPcs > 0) {
+      return { label: 'Siap Jual', tone: 'success' };
+    }
+    return { label: 'Menunggu Scan Masuk', tone: 'warning' };
+  }
+  return FG_BATCH_STATUS_META[batch.status];
+}
+
 export const FG_UNIT_STATUS_META: Record<
   FgUnitStatus,
   { label: string; tone: BadgeTone }
@@ -167,7 +180,8 @@ export function filterFgBatches(params: {
     const mdl = spk ? params.modelMap.get(spk.modelId) : undefined;
     const sm = params.spkMotifMap.get(b.spkMotifId);
     const mtf = sm ? params.motifMap.get(sm.motifId) : undefined;
-    const fgLoc = resolveActualFgBatchLocation(b);
+    const pendingCount = params.pendingUnitCountByBatch.get(b.id) ?? 0;
+    const fgLoc = resolveActualFgBatchLocation(b, pendingCount);
     return (
       b.batchQr.toLowerCase().includes(q) ||
       b.rackLocation.toLowerCase().includes(q) ||

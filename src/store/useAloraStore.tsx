@@ -13,7 +13,7 @@ import { supabase } from '../services/supabaseClient';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
 import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
-import { matchHybridUserLogin, resolveActiveSessionGuard } from './authSessionHelpers';
+import { getCloudLoginBlockReason, matchHybridUserLogin, resolveActiveSessionGuard } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
 import { wrapActionsWithCloudGuard } from './guardCloudStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
@@ -71,10 +71,16 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const [datasetEpoch, setDatasetEpoch] = useState<number>(0);
   const initialSessionGuard = useMemo(() => {
     const rawId = loadPersistedUserId();
-    return { rawId, guard: resolveActiveSessionGuard({ currentUserId: rawId, users: dataset.users, isCloudLedgerActive: isCloudLedgerMode, cloudStatus: isCloudLedgerMode ? 'booting' : 'idle' }) };
+    const guard = resolveActiveSessionGuard({
+      currentUserId: rawId, users: dataset.users, isCloudLedgerActive: isCloudLedgerMode,
+      cloudStatus: isCloudLedgerMode ? 'booting' : 'idle', cloudHydrated: !isCloudLedgerMode,
+    });
+    return { rawId, guard };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => (initialSessionGuard.guard.shouldEvictSession ? null : initialSessionGuard.rawId));
+  const currentUserIdRef = useRef<string | null>(currentUserId);
+  currentUserIdRef.current = currentUserId;
   const [authNotice, setAuthNotice] = useState<string | null>(() => initialSessionGuard.guard.logoutNotice);
   const [isDevSession, setIsDevSession] = useState<boolean>(() => (initialSessionGuard.guard.shouldEvictSession ? false : loadPersistedDevSession(isDevToolsEnabled)));
   const [splashReplayCount, setSplashReplayCount] = useState<number>(0);
@@ -120,6 +126,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
     requestCloudDatasetReset: rawRequestCloudReset, dismissCloudNotice,
   } = useDemoLedgerSyncController({
     customTransport: activeLedgerTransport, initialDataset: dataset,
+    getCurrentUserId: () => currentUserIdRef.current,
     onApplyRemoteSnapshot: handleApplyRemoteSnapshot, onApplyDatasetOnly: handleApplyDatasetOnly,
   });
 
@@ -132,8 +139,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const setActiveTab = useCallback((tab: NavTabId) => commitTab(tab, 'none'), [commitTab]);
 
   const sessionGuard = useMemo(
-    () => resolveActiveSessionGuard({ currentUserId, users: dataset.users, isCloudLedgerActive, cloudStatus }),
-    [currentUserId, dataset.users, isCloudLedgerActive, cloudStatus]
+    () => resolveActiveSessionGuard({ currentUserId, users: dataset.users, isCloudLedgerActive, cloudStatus, cloudHydrated: !isCloudLedgerActive || cloudVersion > 0 }),
+    [currentUserId, dataset.users, isCloudLedgerActive, cloudStatus, cloudVersion]
   );
   const currentUser: UserProfile | null = sessionGuard.activeUser;
   const currentUserRef = useRef<UserProfile | null>(currentUser);
@@ -145,12 +152,10 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
     if (sessionGuard.logoutNotice) setAuthNotice(sessionGuard.logoutNotice);
   }, [sessionGuard.shouldEvictSession, sessionGuard.logoutNotice]);
 
-  const effectiveAllowedTabs = useMemo(() => {
-    if (!currentUser) return [] as NavTabId[];
-    return getEffectiveAllowedTabs(currentUser, dataset.companySettings.enablePayrollModule).filter(
-      (tab) => (tab === 'pengaturan' ? currentUser.role === 'owner' : true)
-    );
-  }, [currentUser, dataset.companySettings.enablePayrollModule]);
+  const effectiveAllowedTabs = useMemo(
+    () => getEffectiveAllowedTabs(currentUser, dataset.companySettings.enablePayrollModule),
+    [currentUser, dataset.companySettings.enablePayrollModule]
+  );
 
   const navigateToTab = useCallback(
     (nextTab: NavTabId, intent?: NavIntent) => {
@@ -220,18 +225,16 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   );
 
   const afterServerConfirm = useCallback(
-    (onConfirmed: () => void, onRejected?: (message: string) => void) => {
-      runAfterServerConfirmation(
-        isCloudLedgerActive ? lastCommitPromiseRef.current : null,
-        onConfirmed,
-        onRejected
-      );
-    },
+    (onConfirmed: () => void, onRejected?: (message: string) => void) =>
+      runAfterServerConfirmation(isCloudLedgerActive ? lastCommitPromiseRef.current : null, onConfirmed, onRejected),
     [isCloudLedgerActive]
   );
 
+  const cloudLoginBlock = getCloudLoginBlockReason({ isCloudLedgerActive, cloudStatus, cloudVersion });
+
   const loginWithCredentials = useCallback(
     (identifier: string, pinOrPassword: string): ActionResult<UserProfile> => {
+      if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
       const matched = matchHybridUserLogin(dataset.users, identifier, pinOrPassword, { devPanelEnabled: isDevToolsEnabled });
       if (matched.kind === 'error') return { ok: false, message: matched.message };
       if (matched.kind === 'dev') {
@@ -243,26 +246,28 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${matched.user.fullName}`, data: matched.user };
     },
-    [dataset.users, dataset.companySettings.enablePayrollModule, isDevToolsEnabled, setActiveTab]
+    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, isDevToolsEnabled, setActiveTab]
   );
 
   const loginAsRole = useCallback(
     (roleOrUserId: UserRole | string): ActionResult<UserProfile> => {
+      if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
       const target =
         dataset.users.find((u) => u.id === roleOrUserId) ??
         dataset.users.find((u) => u.role === roleOrUserId && u.isActive);
       if (!target || !target.isActive) return { ok: false, message: 'Akun pengguna tidak ditemukan atau nonaktif.' };
-      setAuthNotice(null); setCurrentUserId(target.id); setNavIntent(null);
+      setAuthNotice(null); setIsDevSession(false); setCurrentUserId(target.id); setNavIntent(null);
       const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${target.fullName}`, data: target };
     },
-    [dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
+    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab]
   );
 
   const devSwitchRole = useCallback(
     (role: UserRole): ActionResult<UserProfile> => {
       if (!isDevToolsEnabled) return { ok: false, message: 'Panel DEV dinonaktifkan pada mode produksi.' };
+      if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
       const target = dataset.users.find((u) => u.role === role && u.isActive);
       if (!target) return { ok: false, message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.` };
       setAuthNotice(null); setIsDevSession(true); setCurrentUserId(target.id); setNavIntent(null);
@@ -270,7 +275,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `DEV switch ke ${target.fullName}`, data: target };
     },
-    [dataset.users, dataset.companySettings.enablePayrollModule, isDevToolsEnabled, setActiveTab]
+    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, isDevToolsEnabled, setActiveTab]
   );
 
   const loadSimulationDataset = useCallback(
@@ -293,9 +298,11 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   }, [clearAuditSyncQueue, isCloudLedgerActive]);
 
   const requestCloudDatasetReset = useCallback(
-    (targetPreset: DemoLedgerPresetTarget, resetKey: string) =>
-      rawRequestCloudReset(targetPreset, resetKey, currentUserRef.current?.fullName ?? 'Pengelola Demo'),
-    [rawRequestCloudReset]
+    (targetPreset: DemoLedgerPresetTarget, resetKey: string): Promise<CloudResetActionResult> =>
+      !isDevToolsEnabled
+        ? Promise.resolve({ ok: false, code: 'INVALID_RESET_KEY', message: 'Reset dataset demo dinonaktifkan pada lingkungan produksi.' })
+        : rawRequestCloudReset(targetPreset, resetKey, currentUserRef.current?.fullName ?? 'Pengelola Demo'),
+    [isDevToolsEnabled, rawRequestCloudReset]
   );
 
   const dismissAuthNotice = useCallback(() => setAuthNotice(null), []);

@@ -224,6 +224,7 @@ export function applyUpsertModelOp(
         workers: state.workers,
         effectiveFromDate: trimmedEffectiveFrom,
         previousModel: existing,
+        companySettings: state.companySettings,
       })
     : state.pieceRateLedger;
   const log = makeAuditLog(

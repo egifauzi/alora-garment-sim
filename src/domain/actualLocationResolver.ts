@@ -129,6 +129,13 @@ export function resolveActualFgBatchLocation(
         isAtWarehouseRack: pendingUnitCount <= 0,
       };
     case 'depleted':
+      if (pendingUnitCount > 0) {
+        return {
+          currentLocation: 'Tempat Uap',
+          historyLabel: `${pendingUnitCount} Pcs menunggu scan masuk${hasTargetRack ? ` • Tujuan ${storedRack}` : ''}`,
+          isAtWarehouseRack: false,
+        };
+      }
       return {
         currentLocation: 'Habis Terkirim',
         historyLabel: hasTargetRack ? `Asal ${storedRack}` : undefined,

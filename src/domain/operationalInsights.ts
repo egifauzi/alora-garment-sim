@@ -2,6 +2,7 @@ import type {
   ButtoningAssignment,
   FabricRoll,
   FinishedGoodsBatch,
+  FinishedGoodsUnit,
   MasterModel,
   MinStockAlert,
   NavIntent,
@@ -50,6 +51,7 @@ export interface BuildOperationalInsightsParams {
   qcInspections: QcInspection[];
   steamEntries: SteamEntry[];
   fgBatches: FinishedGoodsBatch[];
+  fgUnits?: readonly FinishedGoodsUnit[];
   minStockAlerts: MinStockAlert[];
   pieceRateLedger: PieceRateLedgerRow[];
   enablePayrollModule: boolean;
@@ -104,14 +106,20 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
       });
     }
 
-    const pendingFgScanCount = params.fgBatches.filter((b) => b.status === 'pending_scan_in').length;
-    if (pendingFgScanCount > 0) {
+    const pendingFgBatches = params.fgBatches.filter((b) =>
+      b.trackingMode === 'batch'
+        ? b.status === 'pending_scan_in'
+        : params.fgUnits
+          ? params.fgUnits.some((u) => u.batchId === b.id && u.status === 'pending_scan_in')
+          : b.status === 'pending_scan_in'
+    );
+    if (pendingFgBatches.length > 0) {
       push({
         id: 'ins-scan-fg',
         severity: 'attention',
         category: 'Gudang Jadi',
         title: 'Barang Jadi Menunggu Scan Masuk',
-        metricBadge: `${pendingFgScanCount} Batch`,
+        metricBadge: `${pendingFgBatches.length} Batch`,
         detail: 'Serah terima dari Tempat Uap menunggu pemindaian masuk ke rak Gudang Jadi.',
         actionLabel: 'Scan Masuk Gudang Jadi',
         targetTab: 'gudang_jadi',

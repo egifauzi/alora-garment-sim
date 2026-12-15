@@ -112,6 +112,8 @@ export function allocateNextFgUnitQrs(
   return allocated;
 }
 
+const MAX_CANONICAL_ROLL_SEQ = 999_999_999_999;
+
 /**
  * Allocates `count` collision-free uppercase Raw Fabric Roll QRs (`ALR-R-XXXXXX`, <= 18 chars).
  */
@@ -122,20 +124,25 @@ export function allocateNextRollQrs(
   const used = new Set(existingRolls.map((r) => normalizeQrPayload(r.qrCode)));
   let maxSeq = 0;
   for (const qr of used) {
-    const num = Number.parseInt(qr.replace(/\D/g, ''), 10);
-    if (Number.isFinite(num) && num > maxSeq) maxSeq = num;
+    const match = /^ALR-R-(\d{1,12})$/.exec(qr);
+    if (!match) continue;
+    const parsed = Number.parseInt(match[1], 10);
+    if (Number.isFinite(parsed) && parsed <= MAX_CANONICAL_ROLL_SEQ && parsed > maxSeq) {
+      maxSeq = parsed;
+    }
   }
   let seq = Math.max(existingRolls.length + 1, maxSeq + 1);
+  if (seq > MAX_CANONICAL_ROLL_SEQ) seq = 1;
   const allocated: string[] = [];
   for (let i = 0; i < count; i++) {
     let candidate = normalizeQrPayload(`ALR-R-${String(seq).padStart(6, '0')}`);
     while (used.has(candidate)) {
-      seq += 1;
+      seq = seq >= MAX_CANONICAL_ROLL_SEQ ? 1 : seq + 1;
       candidate = normalizeQrPayload(`ALR-R-${String(seq).padStart(6, '0')}`);
     }
     used.add(candidate);
     allocated.push(candidate);
-    seq += 1;
+    seq = seq >= MAX_CANONICAL_ROLL_SEQ ? 1 : seq + 1;
   }
   return allocated;
 }

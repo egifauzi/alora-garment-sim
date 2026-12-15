@@ -292,6 +292,8 @@ export function applyAdminAndPayrollHelpers(
       auditSummary
     );
     const nextManualFlag = unitRate !== row.unitRateRp ? true : row.isManualRateOverride;
+    const nextManualAdjFlag =
+      op.adjustmentRp !== row.adjustmentRp ? true : row.isManualAdjustmentOverride;
     const nextQcInspections = op.linkedRejectQcId
       ? state.qcInspections.map((q) =>
           q.id === op.linkedRejectQcId ? { ...q, rejectCompensatedLedgerRowId: row.id } : q
@@ -311,6 +313,7 @@ export function applyAdminAndPayrollHelpers(
                   unitRateRp: unitRate,
                   ...(nextManualFlag ? { isManualRateOverride: true } : {}),
                   adjustmentRp: op.adjustmentRp,
+                  ...(nextManualAdjFlag ? { isManualAdjustmentOverride: true } : {}),
                   adjustmentNote: storedNote,
                   grossPayRp: gross,
                 }

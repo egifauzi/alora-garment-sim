@@ -1,5 +1,6 @@
 import type {
   ActionResult,
+  CompanySettings,
   MasterModel,
   PayrollRangeSummary,
   PayrollRun,
@@ -73,6 +74,36 @@ export function resolveExpectedModelUnitRateRp(
   return model.lubangRatePerTitikRp + model.pasangRatePerTitikRp;
 }
 
+type GradeBReductionSettings = Pick<
+  CompanySettings,
+  'gradeBTailorFaultReductionPct' | 'gradeBNonFaultReductionPct' | 'gradeBButtonReductionPct'
+>;
+
+export function computeAutoGradeBAdjustmentRp(
+  row: Pick<
+    PieceRateLedgerRow,
+    'gradeAttributed' | 'roleCategory' | 'gradeBReason' | 'qtyPcs' | 'titikKancing'
+  >,
+  unitRateRp: number,
+  settings?: GradeBReductionSettings
+): number {
+  if (row.gradeAttributed !== 'B') return 0;
+  const baseRp = computePieceRateBaseRp({
+    roleCategory: row.roleCategory,
+    qtyPcs: row.qtyPcs,
+    titikKancing: row.titikKancing,
+    unitRateRp,
+  });
+  const pct =
+    row.roleCategory === 'sewing'
+      ? row.gradeBReason === 'kesalahan_penjahit'
+        ? (settings?.gradeBTailorFaultReductionPct ?? 20)
+        : (settings?.gradeBNonFaultReductionPct ?? 0)
+      : (settings?.gradeBButtonReductionPct ?? 10);
+  const reduction = pct > 0 ? Math.round((baseRp * pct) / 100) : 0;
+  return reduction > 0 ? -reduction : 0;
+}
+
 /**
  * Propagate tariff updates on a MasterModel to eligible UNPAID piece_rate_ledger rows
  * of that model:
@@ -88,6 +119,7 @@ export function recalculateUnpaidLedgerForModel(params: {
   workers: Worker[];
   effectiveFromDate?: string;
   previousModel?: MasterModel;
+  companySettings?: GradeBReductionSettings;
 }): PieceRateLedgerRow[] {
   const workerMap = new Map(params.workers.map((w) => [w.id, w]));
   const cutoffDate = params.effectiveFromDate?.trim() || undefined;
@@ -119,17 +151,33 @@ export function recalculateUnpaidLedgerForModel(params: {
       row.roleCategory,
       worker?.workerType
     );
+    let nextAdjustmentRp = row.adjustmentRp;
+    if (row.gradeAttributed === 'B' && row.isManualAdjustmentOverride !== true) {
+      const prevAutoAdj = computeAutoGradeBAdjustmentRp(
+        row,
+        row.unitRateRp,
+        params.companySettings
+      );
+      if (row.adjustmentRp === prevAutoAdj) {
+        nextAdjustmentRp = computeAutoGradeBAdjustmentRp(
+          row,
+          unitRateRp,
+          params.companySettings
+        );
+      }
+    }
     const grossPayRp = computePieceRateGrossRp({
       roleCategory: row.roleCategory,
       qtyPcs: row.qtyPcs,
       titikKancing: row.titikKancing,
       unitRateRp,
-      adjustmentRp: row.adjustmentRp,
+      adjustmentRp: nextAdjustmentRp,
     });
 
     return {
       ...row,
       unitRateRp,
+      adjustmentRp: nextAdjustmentRp,
       grossPayRp,
     };
   });
@@ -288,7 +336,7 @@ export function markPayrollRangePaid(params: {
     endDate: params.toDate,
     totalTailorRp: summary.totalTailorRp,
     totalButtonRp: summary.totalButtonRp,
-    totalAdjustmentRp: summary.totalAdjustmentRp,
+    totalAdjustmentRp: summary.effectiveTotalAdjustmentRp ?? summary.totalAdjustmentRp,
     grandTotalRp: summary.grandTotalRp,
     ledgerRowIds: summary.rowIds,
     notes: params.notes,

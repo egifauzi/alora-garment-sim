@@ -52,11 +52,47 @@ export interface AuditLogSyncController {
   clearAuditSyncQueue: () => void;
 }
 
+const STRICTLY_FINANCIAL_AUDIT_ACTIONS: ReadonlySet<string> = new Set([
+  'COMMIT_PAYROLL',
+  'PAYROLL_PAID',
+  'ADJUST_PAYROLL_LEDGER',
+  'SET_INVENTORY_ITEM_PRICE',
+]);
+
+export function isStrictlyFinancialAuditEntry(
+  entry: Pick<AuditLogEntry, 'actionCode' | 'summary'>
+): boolean {
+  if (STRICTLY_FINANCIAL_AUDIT_ACTIONS.has(entry.actionCode)) return true;
+  if (
+    entry.actionCode === 'UPDATE_COMPANY_SETTINGS' &&
+    /aturan penyesuaian Grade B/i.test(entry.summary)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function redactFinancialAuditSummary(summary: string, showFinancials: boolean): string {
   if (showFinancials) return summary;
-  return summary
-    .replace(/\s*[•|-]?\s*Nilai dikeluarkan dari buku:\s*Rp\s?[\d.,]+/gi, '')
-    .replace(/Rp\s?[\d.,]+/g, '[Nominal Disembunyikan]');
+  const hadFinancialMarker =
+    /(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+/.test(summary) ||
+    summary.includes('[Nominal Disembunyikan]');
+  let redacted = summary
+    .replace(
+      /\s*[•|-]?\s*Nilai dikeluarkan dari buku:\s*(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/gi,
+      ''
+    )
+    .replace(
+      /[Dd]ikoreksi\s+(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?\s*->\s*(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?(?:\s*\([^•\n]*\))?/g,
+      'Harga faktur diperbarui Finance ([Nominal Disembunyikan])'
+    );
+  if (hadFinancialMarker || redacted.includes('[Nominal Disembunyikan]')) {
+    redacted = redacted.replace(/\s*\|\s*Alasan:[^•\n]*/gi, '');
+  }
+  return redacted
+    .replace(/(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/g, '[Nominal Disembunyikan]')
+    .replace(/\b\d+(?:[.,]\d+)?%/g, '[Persentase Disembunyikan]')
+    .trim();
 }
 
 export function toAuditRpcPayload(entry: AuditLogEntry): AuditRpcPayload {

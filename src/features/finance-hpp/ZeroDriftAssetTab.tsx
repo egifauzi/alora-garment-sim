@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 import { DefectiveRollRemovalCard } from './DefectiveRollRemovalCard';
+import { PendingAccessoryPricePanel } from './PendingAccessoryPricePanel';
 import {
   PendingRollPriceAndPrintPanel,
   type AssetDisplayRow,
@@ -30,12 +31,18 @@ interface ZeroDriftAssetTabProps {
   wasteLogs: WasteLog[];
   currentUser: UserProfile;
   pendingRollRevealSeq?: number;
+  pendingAccRevealSeq?: number;
   onSettleRollPrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
   onCorrectRollPrice: (params: {
     rollIds: string[];
     newPricePerYardRp: number;
     reason?: string;
   }) => ActionResult;
+  onSetInventoryItemPrice?: (params: {
+    itemId: string;
+    unitPriceRp: number;
+    reason?: string;
+  }) => ActionResult<InventoryItem>;
   onFeedback: (res: ActionResult<unknown>) => void;
 }
 
@@ -49,8 +56,10 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   wasteLogs,
   currentUser,
   pendingRollRevealSeq = 0,
+  pendingAccRevealSeq = 0,
   onSettleRollPrice,
   onCorrectRollPrice,
+  onSetInventoryItemPrice,
   onFeedback,
 }) => {
   const [printOpen, setPrintOpen] = useState(false);
@@ -356,6 +365,16 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         onCorrectRollPrice={onCorrectRollPrice}
         onFeedback={onFeedback}
       />
+
+      {onSetInventoryItemPrice ? (
+        <PendingAccessoryPricePanel
+          inventoryItems={inventoryItems}
+          currentUser={currentUser}
+          revealSeq={pendingAccRevealSeq}
+          onSetInventoryItemPrice={onSetInventoryItemPrice}
+          onFeedback={onFeedback}
+        />
+      ) : null}
     </div>
   );
 };

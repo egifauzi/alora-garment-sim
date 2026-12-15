@@ -100,13 +100,13 @@ export const DashboardPage: React.FC = () => {
       buildOperationalInsights({
         viewer: currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
         sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-        fgBatches, minStockAlerts, pieceRateLedger,
+        fgBatches, fgUnits, minStockAlerts, pieceRateLedger,
         enablePayrollModule: companySettings.enablePayrollModule,
       }),
     [
       currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
       sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-      fgBatches, minStockAlerts, pieceRateLedger, companySettings.enablePayrollModule,
+      fgBatches, fgUnits, minStockAlerts, pieceRateLedger, companySettings.enablePayrollModule,
     ]
   );
 

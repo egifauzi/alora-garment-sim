@@ -21,6 +21,7 @@ import {
   applyAddInventoryItem,
   applyEditInventoryItem,
   applyInventoryTransaction,
+  applySetInventoryItemPrice,
 } from './inventoryActions';
 import { applyRecordQcInProcessLog } from './qcInProcessActions';
 import { applyRecordQcInspection, applyRecordSteamHandover } from './qcAndSteamActions';
@@ -89,7 +90,9 @@ export function bindStoreActions(
       return { ok: res.ok, message: res.message };
     },
     receiveFabricRolls: (payload) => {
-      const res = applyReceiveFabricRolls(dataset, currentUser, payload);
+      const res = applyReceiveFabricRolls(dataset, currentUser, payload, {
+        enforceFinancialPriceGuard: true,
+      });
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: { motif: res.data.motif, rolls: res.data.rolls } };
@@ -310,6 +313,14 @@ export function bindStoreActions(
     },
     editInventoryItem: (params) => {
       const res = applyEditInventoryItem(dataset, currentUser, params);
+      if (res.ok && res.data) {
+        commit(res.data.next);
+        return { ok: true, message: res.message, data: res.data.item };
+      }
+      return { ok: false, message: res.message };
+    },
+    setInventoryItemUnitPrice: (params) => {
+      const res = applySetInventoryItemPrice(dataset, currentUser, params);
       if (res.ok && res.data) {
         commit(res.data.next);
         return { ok: true, message: res.message, data: res.data.item };

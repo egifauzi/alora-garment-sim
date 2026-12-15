@@ -16,7 +16,7 @@ import type {
   SpkMotifItem,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { FG_BATCH_STATUS_META } from './fgUiHelpers';
+import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgStockDesktopTableProps {
   viewMode: 'ready_stock' | 'scan_in';
@@ -108,12 +108,12 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
               const mdl = spk ? modelMap.get(spk.modelId) : undefined;
               const sm = spkMotifMap.get(batch.spkMotifId);
               const motif = sm ? motifMap.get(sm.motifId) : undefined;
-              const stMeta = FG_BATCH_STATUS_META[batch.status];
               const batchUnits =
                 batch.trackingMode === 'per_pcs'
                   ? fgUnits.filter((u) => u.batchId === batch.id)
                   : [];
               const pendingUnitCount = pendingUnitCountByBatch.get(batch.id) ?? 0;
+              const stMeta = resolveFgBatchDisplayStatus(batch, pendingUnitCount);
               const fgLoc = resolveActualFgBatchLocation(batch, pendingUnitCount);
               const needsScanIn =
                 batch.trackingMode === 'batch'
@@ -197,7 +197,16 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <StatusBadge label={stMeta.label} tone={stMeta.tone} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge label={stMeta.label} tone={stMeta.tone} />
+                      {batch.trackingMode === 'per_pcs' && batch.inStockPcs > 0 && pendingUnitCount > 0 ? (
+                        <StatusBadge
+                          label={`${pendingUnitCount} Menunggu Scan`}
+                          tone="warning"
+                          size="sm"
+                        />
+                      ) : null}
+                    </div>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1.5">

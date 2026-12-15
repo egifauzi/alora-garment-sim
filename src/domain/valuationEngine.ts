@@ -85,6 +85,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
   let removedDefectiveFabricRp = 0;
   let preQcWipRp = 0;
   let postQcTransitAndReturnRp = 0;
+  let scrappedRejectMaterialRp = 0;
   let fgReadyGradeARp = 0;
   let fgReadyGradeBRp = 0;
   let netShippedCogsRp = 0;
@@ -200,6 +201,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
 
       preQcWipRp += matPreRp;
       postQcTransitAndReturnRp += transitARp + transitBRp + matRejectRp;
+      scrappedRejectMaterialRp += matRejectRp;
       fgReadyGradeARp += readyARp;
       fgReadyGradeBRp += readyBRp;
       netShippedCogsRp += shipARp + shipBRp;
@@ -221,6 +223,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
         netShippedGradeAPcs: netShipA, netShippedGradeBPcs: netShipB,
         returnPendingQcPcs: retPendA + retPendB, rejectTailorPcs: qr0,
         preQcWipRp: matPreRp, postQcTransitAndReturnRp: transitARp + transitBRp + matRejectRp,
+        scrappedRejectMaterialRp: matRejectRp,
         fgReadyGradeARp: readyARp, fgReadyGradeBRp: readyBRp, shippedCogsRp: shipARp + shipBRp,
       });
     });
@@ -276,6 +279,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     supplierRefundReceivedRp,
     preQcWipRp,
     postQcTransitAndReturnRp,
+    scrappedRejectMaterialRp,
     fgReadyGradeARp,
     fgReadyGradeBRp,
     fgReadyTotalRp: fgReadyGradeARp + fgReadyGradeBRp,

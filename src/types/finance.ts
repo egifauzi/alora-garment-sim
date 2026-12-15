@@ -25,6 +25,7 @@ export interface PieceRateLedgerRow {
   unitRateRp: number;
   isManualRateOverride?: boolean;
   adjustmentRp: number;
+  isManualAdjustmentOverride?: boolean;
   adjustmentNote?: string;
   gradeBReason?: GradeBReasonCode;
   gradeBReasonNote?: string;
@@ -125,6 +126,7 @@ export interface SpkMotifValuation {
   rejectTailorPcs?: number;
   preQcWipRp: number;
   postQcTransitAndReturnRp: number;
+  scrappedRejectMaterialRp: number;
   fgReadyGradeARp: number;
   fgReadyGradeBRp: number;
   shippedCogsRp: number;
@@ -143,6 +145,7 @@ export interface FactoryValuationReport {
   supplierRefundReceivedRp: number;
   preQcWipRp: number;
   postQcTransitAndReturnRp: number;
+  scrappedRejectMaterialRp: number;
   fgReadyGradeARp: number;
   fgReadyGradeBRp: number;
   fgReadyTotalRp: number;

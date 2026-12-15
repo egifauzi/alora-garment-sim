@@ -89,7 +89,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
       setQuickItemId(inventoryItems[0].id);
     }
     if (
-      (modal?.kind === 'tx' || modal?.kind === 'edit_item') &&
+      (modal?.kind === 'tx' || modal?.kind === 'edit_item' || modal?.kind === 'set_price') &&
       !inventoryItems.some((i) => i.id === modal.item.id)
     ) {
       setModal(null);
@@ -330,7 +330,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         <StorageQuotaStatusBar quota={storageQuota} exceeded={storageQuotaExceeded} />
       ) : null}
 
-      {canWrite && (
+      {(canWrite || showFinancials) && (
         <InventoryActionModal
           modal={modal}
           onNotify={(ok, text) => setBanner({ ok, text })}

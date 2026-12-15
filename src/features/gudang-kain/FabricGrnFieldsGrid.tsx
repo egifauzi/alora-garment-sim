@@ -28,6 +28,7 @@ interface FabricGrnFieldsGridProps {
   onChangeRackLocation: (v: string) => void;
   minStockYards: number;
   onChangeMinStockYards: (v: number) => void;
+  showFinancials?: boolean;
   pendingFinance: boolean;
   onChangePendingFinance: (v: boolean) => void;
   pricePerYardRp: number;
@@ -46,7 +47,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   onToggleNewType, onOpenManageTypes, motifName, onChangeMotifName, colorVariant,
   onChangeColorVariant, resolution, forceNewLot, onChangeForceNewLot, supplierName,
   onChangeSupplierName, rackLocation, onChangeRackLocation, minStockYards,
-  onChangeMinStockYards, pendingFinance, onChangePendingFinance, pricePerYardRp,
+  onChangeMinStockYards, showFinancials = true, pendingFinance, onChangePendingFinance, pricePerYardRp,
   onChangePricePerYardRp, photoUrl, photoMeta, onPhotoUpload,
 }) => {
   const hasMotifInput = motifName.trim() !== '';
@@ -219,40 +220,52 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
       )}
 
       {/* Harga Beli / Yard */}
-      <div className="rounded-xl border border-alora-border bg-white p-3.5">
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="grn-price-per-yard" className="text-xs font-semibold text-[#14171A]">
-            Harga Beli / Yard (Rp) <span className="text-alora-danger">*</span>
-          </label>
-          <label htmlFor="grn-pending-finance" className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-alora-warning-ink">
-            <input
-              id="grn-pending-finance"
-              name="pendingFinance"
-              type="checkbox"
-              checked={pendingFinance}
-              onChange={(e) => onChangePendingFinance(e.target.checked)}
-              className="h-4 w-4 rounded border-alora-border-strong"
-            />
-            <span>Menunggu Nota</span>
-          </label>
+      {showFinancials ? (
+        <div className="rounded-xl border border-alora-border bg-white p-3.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="grn-price-per-yard" className="text-xs font-semibold text-[#14171A]">
+              Harga Beli / Yard (Rp) <span className="text-alora-danger">*</span>
+            </label>
+            <label htmlFor="grn-pending-finance" className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-alora-warning-ink">
+              <input
+                id="grn-pending-finance"
+                name="pendingFinance"
+                type="checkbox"
+                checked={pendingFinance}
+                onChange={(e) => onChangePendingFinance(e.target.checked)}
+                className="h-4 w-4 rounded border-alora-border-strong"
+              />
+              <span>Menunggu Nota</span>
+            </label>
+          </div>
+          <NumericInput
+            id="grn-price-per-yard"
+            name="pricePerYardRp"
+            formatThousands
+            min={0}
+            disabled={pendingFinance}
+            allowEmpty={pendingFinance}
+            placeholder="0"
+            ariaLabel="Harga Beli per Yard Rp"
+            value={pendingFinance ? null : pricePerYardRp}
+            onChange={onChangePricePerYardRp}
+            inputClassName="rounded-xl text-xs font-semibold text-[#14171A] disabled:opacity-50"
+          />
+          <p className="mt-1.5 text-xs text-alora-muted">
+            Jika dicentang, harga akan dilengkapi Owner / Admin Finance di Laporan Valuasi → Rekonsiliasi Aset.
+          </p>
         </div>
-        <NumericInput
-          id="grn-price-per-yard"
-          name="pricePerYardRp"
-          formatThousands
-          min={0}
-          disabled={pendingFinance}
-          allowEmpty={pendingFinance}
-          placeholder="0"
-          ariaLabel="Harga Beli per Yard Rp"
-          value={pendingFinance ? null : pricePerYardRp}
-          onChange={onChangePricePerYardRp}
-          inputClassName="rounded-xl text-xs font-semibold text-[#14171A] disabled:opacity-50"
-        />
-        <p className="mt-1.5 text-xs text-alora-muted">
-          Jika dicentang, harga akan dilengkapi Owner / Admin Finance di Laporan Valuasi → Rekonsiliasi Aset.
-        </p>
-      </div>
+      ) : (
+        <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#14171A]">Status Harga Faktur</span>
+            <StatusBadge label="Menunggu Konfirmasi Finance" tone="warning" />
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#334155]">
+            Staf gudang cukup mencatat jumlah roll dan panjang yard fisik. Harga beli dilengkapi oleh Finance atau Owner.
+          </p>
+        </div>
+      )}
 
       {/* Blok 2 — Detail Tambahan (Opsional) */}
       <div className="border-t border-alora-border pt-3.5">

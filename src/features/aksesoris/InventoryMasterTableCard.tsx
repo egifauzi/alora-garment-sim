@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ClipboardCheck, Pencil } from 'lucide-react';
+import { ClipboardCheck, Coins, Pencil } from 'lucide-react';
 import {
   AloraSelect,
   EmptyState,
@@ -80,6 +80,7 @@ export const InventoryMasterTableCard: React.FC<
     () => filteredItems.slice(0, visibleLimit),
     [filteredItems, visibleLimit]
   );
+  const showActionCol = canWrite || showFinancials;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
@@ -150,14 +151,14 @@ export const InventoryMasterTableCard: React.FC<
                   </>
                 ) : null}
                 <th className="py-3 px-4">Status</th>
-                {canWrite ? <th className="py-3 px-4 text-right">Aksi</th> : null}
+                {showActionCol ? <th className="py-3 px-4 text-right">Aksi</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-alora-border">
               {visibleItems.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={(showFinancials ? 2 : 0) + (canWrite ? 6 : 5)}
+                    colSpan={(showFinancials ? 2 : 0) + (showActionCol ? 6 : 5)}
                     className="p-4"
                   >
                     <EmptyState
@@ -206,7 +207,12 @@ export const InventoryMasterTableCard: React.FC<
                       {showFinancials ? (
                         <>
                           <td className="py-3 px-4 text-right tabular-nums text-[#334155]">
-                            {formatRp(item.unitPriceRp, currentUser)}
+                            <div className="inline-flex flex-col items-end gap-1">
+                              <span>{formatRp(item.unitPriceRp, currentUser)}</span>
+                              {item.unitPriceRp <= 0 ? (
+                                <StatusBadge label="Menunggu Harga" tone="warning" size="sm" />
+                              ) : null}
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-right font-bold tabular-nums text-[#14171A]">
                             {formatRp(
@@ -222,77 +228,95 @@ export const InventoryMasterTableCard: React.FC<
                           tone={isCritical ? 'danger' : 'success'}
                         />
                       </td>
-                      {canWrite ? (
+                      {showActionCol ? (
                         <td className="py-3 px-4 text-right">
-                          {opnameFocus ? (
-                            <div className="inline-flex flex-wrap justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenModal({ kind: 'edit_item', item })
-                                }
-                                aria-label={`Edit master ${item.name}`}
-                                className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
-                              >
-                                <Pencil className="h-3.5 w-3.5 text-[#334155]" />
-                                <span>Edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenModal({ kind: 'tx', txType: 'opname', item })
-                                }
-                                className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                              >
-                                <ClipboardCheck className="h-3.5 w-3.5 text-alora-gold" />
-                                <span>Hitung Opname</span>
-                              </button>
-                            </div>
+                          {canWrite ? (
+                            opnameFocus ? (
+                              <div className="inline-flex flex-wrap justify-end gap-1.5">
+                                {showFinancials ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenModal({ kind: 'set_price', item })}
+                                    aria-label={`Atur harga ${item.name}`}
+                                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
+                                  >
+                                    <Coins className="h-3.5 w-3.5" />
+                                    <span>Atur Harga</span>
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenModal({ kind: 'edit_item', item })}
+                                  aria-label={`Edit master ${item.name}`}
+                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                                >
+                                  <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenModal({ kind: 'tx', txType: 'opname', item })}
+                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                                >
+                                  <ClipboardCheck className="h-3.5 w-3.5 text-alora-gold" />
+                                  <span>Hitung Opname</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="inline-flex flex-wrap justify-end gap-1.5">
+                                {showFinancials ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenModal({ kind: 'set_price', item })}
+                                    aria-label={`Atur harga ${item.name}`}
+                                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
+                                  >
+                                    <Coins className="h-3.5 w-3.5" />
+                                    <span>Atur Harga</span>
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenModal({ kind: 'edit_item', item })}
+                                  aria-label={`Edit master ${item.name}`}
+                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+                                >
+                                  <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenModal({ kind: 'tx', txType: 'in', item })}
+                                  className="min-h-11 sm:min-h-10 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge"
+                                >
+                                  + Masuk
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenModal({ kind: 'tx', txType: 'out', item })}
+                                  className="min-h-11 sm:min-h-10 rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                                >
+                                  - Keluar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenModal({ kind: 'tx', txType: 'return_from_spk', item })}
+                                  className="min-h-11 sm:min-h-10 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                                >
+                                  Retur SPK
+                                </button>
+                              </div>
+                            )
                           ) : (
-                            <div className="inline-flex flex-wrap justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenModal({ kind: 'edit_item', item })
-                                }
-                                aria-label={`Edit master ${item.name}`}
-                                className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
-                              >
-                                <Pencil className="h-3.5 w-3.5 text-[#334155]" />
-                                <span>Edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenModal({ kind: 'tx', txType: 'in', item })
-                                }
-                                className="min-h-11 sm:min-h-9 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge"
-                              >
-                                + Masuk
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenModal({ kind: 'tx', txType: 'out', item })
-                                }
-                                className="min-h-11 sm:min-h-9 rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                              >
-                                - Keluar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenModal({
-                                    kind: 'tx',
-                                    txType: 'return_from_spk',
-                                    item,
-                                  })
-                                }
-                                className="min-h-11 sm:min-h-9 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
-                              >
-                                Retur SPK
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onOpenModal({ kind: 'set_price', item })}
+                              aria-label={`Atur harga ${item.name}`}
+                              className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-3 py-1.5 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
+                            >
+                              <Coins className="h-3.5 w-3.5" />
+                              <span>Atur Harga</span>
+                            </button>
                           )}
                         </td>
                       ) : null}

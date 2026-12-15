@@ -26,30 +26,16 @@ function resolveValuationSubTab(raw?: string): ValuationSubTab | null {
 
 export const LaporanValuasiPage: React.FC = () => {
   const {
-    currentUser,
-    navIntent,
-    clearNavIntent,
-    models,
-    fabricTypes,
-    fabricMotifs,
-    fabricRolls,
-    suratJalanReturs,
-    spks,
-    spkMotifs,
-    outboundLogs,
-    inventoryItems,
-    wasteLogs,
-    valuationReport,
-    getValuationByPeriod,
-    settleRollFinancePrice,
-    correctConfirmedRollPrice,
-    upsertMasterModel,
-    navigateToTab,
+    currentUser, navIntent, clearNavIntent, models, fabricTypes, fabricMotifs, fabricRolls,
+    suratJalanReturs, spks, spkMotifs, outboundLogs, inventoryItems, wasteLogs, valuationReport,
+    getValuationByPeriod, settleRollFinancePrice, correctConfirmedRollPrice,
+    setInventoryItemUnitPrice, upsertMasterModel, navigateToTab,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<ValuationSubTab>('rekonsiliasi_aset');
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const [pendingRollRevealSeq, setPendingRollRevealSeq] = useState(0);
+  const [pendingAccRevealSeq, setPendingAccRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
   const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
@@ -71,14 +57,13 @@ export const LaporanValuasiPage: React.FC = () => {
   }, [navIntent, clearNavIntent, triggerSmartJump]);
 
   const pendingFinanceRolls = useMemo(
-    () => fabricRolls.filter((r) => r.priceStatus === 'pending_finance').length,
-    [fabricRolls]
+    () => fabricRolls.filter((r) => r.priceStatus === 'pending_finance').length, [fabricRolls]
   );
-
-  const displayBuckets = useMemo(
-    () => getReconciledAssetDisplayBuckets(valuationReport),
-    [valuationReport]
+  const pendingAccPriceCount = useMemo(
+    () => inventoryItems.filter((i) => i.unitPriceRp <= 0).length, [inventoryItems]
   );
+  const totalPendingPriceCount = pendingFinanceRolls + pendingAccPriceCount;
+  const displayBuckets = useMemo(() => getReconciledAssetDisplayBuckets(valuationReport), [valuationReport]);
 
   if (!currentUser || !canViewFinancials(currentUser)) {
     return (
@@ -110,7 +95,6 @@ export const LaporanValuasiPage: React.FC = () => {
   const handleSelectSubTab = (nextTab: ValuationSubTab) => {
     setSubTab(nextTab);
   };
-
   const jumpToReconciliation = () => {
     setSubTab('rekonsiliasi_aset');
     triggerSmartJump();
@@ -154,17 +138,24 @@ export const LaporanValuasiPage: React.FC = () => {
             Rekonsiliasi nilai persediaan tanpa selisih, konfirmasi faktur kain, tarif model, serta tren produk terlaris.
           </p>
         </div>
-        {pendingFinanceRolls > 0 && (
+        {totalPendingPriceCount > 0 && (
           <button
             type="button"
             onClick={() => {
               setSubTab('rekonsiliasi_aset');
-              setPendingRollRevealSeq((prev) => prev + 1);
+              if (pendingFinanceRolls > 0) setPendingRollRevealSeq((prev) => prev + 1);
+              else setPendingAccRevealSeq((prev) => prev + 1);
             }}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
           >
             <FileCheck2 className="h-4 w-4 text-alora-gold-light" />
-            <span className="tabular-nums">Konfirmasi Harga Nota ({pendingFinanceRolls})</span>
+            <span className="tabular-nums">
+              {pendingAccPriceCount > 0 && pendingFinanceRolls === 0
+                ? `Konfirmasi Harga Aksesoris (${pendingAccPriceCount})`
+                : pendingAccPriceCount > 0
+                ? `Konfirmasi Harga Nota & Part (${totalPendingPriceCount})`
+                : `Konfirmasi Harga Nota (${pendingFinanceRolls})`}
+            </span>
           </button>
         )}
       </div>
@@ -223,8 +214,10 @@ export const LaporanValuasiPage: React.FC = () => {
             wasteLogs={wasteLogs}
             currentUser={currentUser}
             pendingRollRevealSeq={pendingRollRevealSeq}
+            pendingAccRevealSeq={pendingAccRevealSeq}
             onSettleRollPrice={settleRollFinancePrice}
             onCorrectRollPrice={correctConfirmedRollPrice}
+            onSetInventoryItemPrice={setInventoryItemUnitPrice}
             onFeedback={setFeedback}
           />
         )}
