@@ -62,11 +62,13 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
     createProduksiListState,
   );
 
+  const selectableSpks = useMemo(() => spks.filter((s) => s.status !== 'cancelled'), [spks]);
+
   useEffect(() => {
-    if (wasteSpkId && !spks.some((s) => s.id === wasteSpkId)) {
+    if (wasteSpkId && !selectableSpks.some((s) => s.id === wasteSpkId)) {
       setWasteSpkId('');
     }
-  }, [spks, wasteSpkId]);
+  }, [selectableSpks, wasteSpkId]);
 
   useEffect(() => {
     if (sellingWaste && !wasteLogs.some((w) => w.id === sellingWaste.id)) {
@@ -75,8 +77,8 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
   }, [wasteLogs, sellingWaste]);
 
   const spkSelectOptions = useMemo<AloraSelectOption[]>(
-    () => buildSpkThumbnailOptions({ spks, models, spkMotifs, fabricMotifs, emptyLabel: 'Tanpa SPK', includeModelInLabel: true }),
-    [spks, models, spkMotifs, fabricMotifs],
+    () => buildSpkThumbnailOptions({ spks: selectableSpks, models, spkMotifs, fabricMotifs, emptyLabel: 'Tanpa SPK', includeModelInLabel: true }),
+    [selectableSpks, models, spkMotifs, fabricMotifs],
   );
   const storedTotalKg = useMemo(
     () => wasteLogs.filter((w) => w.status === 'stored').reduce((s, w) => s + w.weightKg, 0),

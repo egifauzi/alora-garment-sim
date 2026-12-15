@@ -153,8 +153,9 @@ export const FgStockFilterBar: React.FC<FgStockFilterBarProps> = ({
               type="text"
               autoComplete="off"
               value={rackInput}
+              placeholder="FG-A1"
               onChange={(e) => onChangeRackInput(e.target.value.toUpperCase())}
-              className="min-h-11 sm:min-h-10 w-28 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A]"
+              className="min-h-11 sm:min-h-10 w-28 rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] placeholder:text-alora-passive"
             />
           </div>
         ) : null}

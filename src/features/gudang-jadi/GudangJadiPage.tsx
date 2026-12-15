@@ -41,25 +41,15 @@ const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>([
 
 export const GudangJadiPage: React.FC = () => {
   const {
-    currentUser,
-    navIntent,
-    clearNavIntent,
-    navigateToTab,
-    models,
-    fabricMotifs,
-    spks,
-    spkMotifs,
-    fgBatches,
-    fgUnits,
-    outboundLogs,
-    customerReturns,
-    valuationReport,
+    currentUser, navIntent, clearNavIntent, navigateToTab, models, fabricMotifs,
+    spks, spkMotifs, fgBatches, fgUnits, outboundLogs, customerReturns, valuationReport,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
   const [focusScanInSeq, setFocusScanInSeq] = useState(0);
   const [focusOutboundSeq, setFocusOutboundSeq] = useState(0);
+  const [initialOutboundBatchId, setInitialOutboundBatchId] = useState<string | undefined>(undefined);
   const [gradeJumpReq, setGradeJumpReq] = useState<{ seq: number; grade: GarmentGrade | 'ALL' } | null>(null);
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const subTabNavRef = useRef<HTMLDivElement | null>(null);
@@ -93,6 +83,12 @@ export const GudangJadiPage: React.FC = () => {
 
   const handleNotify = useCallback((ok: boolean, text: string) => {
     setBanner({ ok, text });
+  }, []);
+
+  const handleStartOutbound = useCallback((batchId: string) => {
+    setInitialOutboundBatchId(batchId);
+    setSubTab('pengiriman');
+    setFocusOutboundSeq((seq) => seq + 1);
   }, []);
 
   const resolveBatchMeta = useCallback(
@@ -318,6 +314,7 @@ export const GudangJadiPage: React.FC = () => {
             onNotify={handleNotify}
             onPrintBatch={handlePrintBatch}
             onPrintUnits={handlePrintUnits}
+            onStartOutbound={handleStartOutbound}
           />
         ) : null}
 
@@ -331,6 +328,7 @@ export const GudangJadiPage: React.FC = () => {
             onNotify={handleNotify}
             onPrintBatch={handlePrintBatch}
             onPrintUnits={handlePrintUnits}
+            onStartOutbound={handleStartOutbound}
           />
         ) : null}
 
@@ -338,6 +336,7 @@ export const GudangJadiPage: React.FC = () => {
           <FgOutboundTab
             canWrite={canWrite}
             focusPanelSeq={focusOutboundSeq}
+            initialBatchId={initialOutboundBatchId}
             onNotify={handleNotify}
           />
         ) : null}

@@ -1,22 +1,10 @@
-import {
-  validateButtoningQuota,
-  validateSewingAssignment,
-  validateSewingTransfer,
-} from '../domain/quotaGuards';
+import { validateButtoningQuota, validateSewingAssignment, validateSewingTransfer } from '../domain/quotaGuards';
+import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type {
-  ActionResult,
-  ButtoningAssignment,
-  ButtoningMode,
-  FabricRoll,
-  ProductionSpk,
-  RemnantPermakStock,
-  RemnantPermakTx,
-  SewingAssignment,
-  SizeCutBreakdown,
-  SpkMotifItem,
-  UserProfile,
-  WasteLog,
+  ActionResult, ButtoningAssignment, ButtoningMode, FabricRoll, ProductionSpk,
+  RemnantPermakStock, RemnantPermakTx, SewingAssignment, SizeCutBreakdown,
+  SpkMotifItem, UserProfile, WasteLog,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
 import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
@@ -35,6 +23,19 @@ export function applyCreateMultiMotifSpk(
   const model = state.models.find((m) => m.id === payload.modelId);
   if (!model) return { ok: false, message: 'Master model tidak ditemukan.' };
   if (payload.motifs.length === 0) return { ok: false, message: 'Pilih minimal 1 motif kain untuk SPK.' };
+
+  const seenMotifIds = new Set<string>();
+  for (const entry of payload.motifs) {
+    if (seenMotifIds.has(entry.motifId)) {
+      return { ok: false, message: 'Motif kain tidak boleh duplikat dalam satu SPK yang sama.' };
+    }
+    seenMotifIds.add(entry.motifId);
+    const motif = state.fabricMotifs.find((fm) => fm.id === entry.motifId);
+    if (!motif) return { ok: false, message: 'Motif kain tidak ditemukan di katalog.' };
+    if (motif.isActive === false) {
+      return { ok: false, message: `Motif ${motif.motifCode} berstatus nonaktif dan tidak dapat dipilih untuk SPK.` };
+    }
+  }
 
   const rawTitik =
     model.closureType === 'button'
@@ -98,14 +99,29 @@ export function applyFlagDefectiveRollAtCutting(
 export function applySaveCuttingBreakdown(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: { spkMotifId: string; sizeCutBreakdown: SizeCutBreakdown; permakMetersAdded?: number }
+  params: { spkMotifId: string; sizeCutBreakdown: SizeCutBreakdown; permakMetersAdded?: number },
+  options?: { enforceRuntimeGuards?: boolean }
 ): ActionResult<AloraDataset> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
     return { ok: false, message: 'Pencatatan realisasi cutting hanya diizinkan untuk Admin Produksi.' };
   }
   const sm = state.spkMotifs.find((item) => item.id === params.spkMotifId);
   if (!sm) return { ok: false, message: 'Motif SPK tidak ditemukan.' };
+  const spk = state.spks.find((s) => s.id === sm.spkId);
+  if (!spk) return { ok: false, message: 'Data SPK tidak ditemukan.' };
+  if (spk.status === 'completed' || spk.status === 'cancelled') {
+    return { ok: false, message: `${spk.spkCode} sudah selesai atau dibatalkan sehingga hasil potong tidak dapat diubah.` };
+  }
+  const usableRollsForMotif = state.fabricRolls.filter(
+    (r) => r.spkId === sm.spkId && r.motifId === sm.motifId && isRollUsableForSpk(r)
+  ).length;
+  if (spk.status === 'ditunda_kain_cacat' && usableRollsForMotif === 0) {
+    return { ok: false, message: `${spk.spkCode} sedang Ditunda (Kain Cacat) tanpa roll aktif pada motif ini. Lanjutkan SPK atau scan-out roll pengganti sebelum mencatat potong.` };
+  }
   const totalCut = Object.values(params.sizeCutBreakdown).reduce((s, v) => s + Math.max(0, Math.floor(v)), 0);
+  if (options?.enforceRuntimeGuards === true && totalCut > 0 && usableRollsForMotif === 0) {
+    return { ok: false, message: `Belum ada roll kain aktif di meja gelar untuk motif ini pada ${spk.spkCode}. Scan-out roll terlebih dahulu.` };
+  }
   const alreadyAssigned = state.sewingAssignments
     .filter((sa) => sa.spkMotifId === sm.id)
     .reduce((s, sa) => s + (sa.assignedPcs - sa.returnedUnsewnPcs), 0);
@@ -138,21 +154,10 @@ export function applySaveCuttingBreakdown(
 
   const log = makeAuditLog(actor, 'SAVE_CUTTING', 'spk_motifs', sm.id, `Simpan potong ${totalCut} Pcs`);
   const nextState = syncSpkStatuses(
-    {
-      ...state,
-      spkMotifs: nextSpkMotifs,
-      fabricRolls: nextRolls,
-      remnantPermakStocks: nextRemnantStocks,
-      remnantPermakTxs: nextRemnantTxs,
-      auditLogs: [log, ...state.auditLogs],
-    },
+    { ...state, spkMotifs: nextSpkMotifs, fabricRolls: nextRolls, remnantPermakStocks: nextRemnantStocks, remnantPermakTxs: nextRemnantTxs, auditLogs: [log, ...state.auditLogs] },
     now
   );
-  return {
-    ok: true,
-    message: `Hasil potong disimpan (${totalCut} Pcs).`,
-    data: nextState,
-  };
+  return { ok: true, message: `Hasil potong disimpan (${totalCut} Pcs).`, data: nextState };
 }
 
 export function applyWasteAndPermakHelpers(
@@ -171,18 +176,23 @@ export function applyWasteAndPermakHelpers(
   }
   const now = new Date().toISOString();
   if (action.kind === 'permak') {
-    if (action.meters <= 0) return { ok: false, message: 'Meter cadangan permak harus > 0.' };
+    if (!Number.isFinite(action.meters) || action.meters <= 0) return { ok: false, message: 'Meter cadangan permak harus > 0.' };
+    const permakSpk = action.spkId ? state.spks.find((s) => s.id === action.spkId) : undefined;
+    if (permakSpk?.status === 'cancelled') return { ok: false, message: `SPK ${permakSpk.spkCode} sudah dibatalkan dan tidak dapat mencatat Cadangan Permak.` };
     const existing = state.remnantPermakStocks.find((r) => r.motifId === action.motifId);
     const nextStocks = existing
       ? state.remnantPermakStocks.map((r) => (r.motifId === action.motifId ? { ...r, balanceMeters: r.balanceMeters + action.meters, updatedAt: now } : r))
       : [...state.remnantPermakStocks, { motifId: action.motifId, balanceMeters: action.meters, updatedAt: now }];
     const tx: RemnantPermakTx = { id: createUniqueEntityId('rmtx', new Set(state.remnantPermakTxs.map((t) => t.id))), motifId: action.motifId, spkId: action.spkId, txType: 'in_from_cutting', meters: action.meters, notes: action.notes || 'Tambah cadangan permak', createdAt: now };
-    return { ok: true, message: `Saldo Cadangan Permak bertambah ${action.meters} meter.`, data: { next: { ...state, remnantPermakStocks: nextStocks, remnantPermakTxs: [tx, ...state.remnantPermakTxs] } } };
+    const motif = state.fabricMotifs.find((m) => m.id === action.motifId);
+    const log = makeAuditLog(actor, 'PERMAK_ADDED', 'remnant_permak_txs', tx.id, `Tambah Cadangan Permak ${action.meters} m (${motif?.motifCode ?? action.motifId}).`);
+    return { ok: true, message: `Saldo Cadangan Permak bertambah ${action.meters} meter.`, data: { next: { ...state, remnantPermakStocks: nextStocks, remnantPermakTxs: [tx, ...state.remnantPermakTxs], auditLogs: [log, ...state.auditLogs] } } };
   }
   if (action.kind === 'waste_add') {
-    if (action.weightKg <= 0) return { ok: false, message: 'Berat karung Waste/Majun harus > 0 Kg.' };
+    if (!Number.isFinite(action.weightKg) || action.weightKg <= 0) return { ok: false, message: 'Berat karung Waste/Majun harus > 0 Kg.' };
     const cleanNote = (action.buyerNotes ?? action.notes)?.trim() || undefined;
     const spk = action.spkId ? state.spks.find((s) => s.id === action.spkId) : undefined;
+    if (spk?.status === 'cancelled') return { ok: false, message: `SPK ${spk.spkCode} sudah dibatalkan dan tidak dapat mencatat Waste/Majun.` };
     const waste: WasteLog = {
       id: createUniqueEntityId('wst', new Set(state.wasteLogs.map((w) => w.id))),
       spkId: action.spkId,
@@ -210,7 +220,10 @@ export function applyWasteAndPermakHelpers(
   }
   const target = state.wasteLogs.find((w) => w.id === action.wasteId);
   if (!target) return { ok: false, message: 'Data karung Waste/Majun tidak ditemukan.' };
-  if (!action.soldDate || action.soldAmountRp < 0) return { ok: false, message: 'Tanggal terjual dan nominal Rupiah harus valid.' };
+  if (target.status === 'sold') return { ok: false, message: 'Karung Waste/Majun ini sudah tercatat terjual.' };
+  if (!action.soldDate || !Number.isFinite(action.soldAmountRp) || action.soldAmountRp <= 0) {
+    return { ok: false, message: 'Tanggal terjual dan nominal Rupiah (> 0) harus valid.' };
+  }
   const log = makeAuditLog(actor, 'WASTE_SOLD', 'waste_logs', target.id, `Penjualan Waste/Majun ${target.weightKg} Kg tgl ${action.soldDate}`);
   return {
     ok: true,
@@ -240,6 +253,10 @@ export function applyAssignSewingWork(
       (w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')
     ) ?? workerCandidates[0];
   if (!sm || !worker) return { ok: false, message: 'Motif SPK atau penjahit tidak ditemukan.' };
+  const spk = state.spks.find((s) => s.id === sm.spkId);
+  if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
+    return { ok: false, message: `SPK ${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat dibagikan garapan baru.` };
+  }
   if (!worker.isActive) return { ok: false, message: `Penjahit ${worker.fullName} sedang berstatus nonaktif.` };
   if (worker.workerType !== 'penjahit_internal' && worker.workerType !== 'cmt_maklon') {
     return { ok: false, message: `Pekerja ${worker.fullName} bukan penjahit internal atau CMT maklon.` };
@@ -281,6 +298,13 @@ export function applyTransferSewingWork(
       (w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')
     ) ?? targetCandidates[0];
   if (!src || !targetWorker) return { ok: false, message: 'Data garapan asal atau penjahit tujuan tidak ditemukan.' };
+  const spk = state.spks.find((s) => s.id === src.spkId);
+  if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
+    return { ok: false, message: `SPK ${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat mengoper garapan.` };
+  }
+  if (targetWorker.id === src.workerId) {
+    return { ok: false, message: 'Penjahit tujuan oper garapan tidak boleh sama dengan penjahit asal.' };
+  }
   if (!targetWorker.isActive) {
     return { ok: false, message: `Penjahit tujuan ${targetWorker.fullName} sedang berstatus nonaktif.` };
   }
@@ -320,6 +344,9 @@ export function applyAssignButtoning(
   const sm = state.spkMotifs.find((i) => i.id === params.spkMotifId);
   const spk = sm ? state.spks.find((s) => s.id === sm.spkId) : undefined;
   if (!sm || !spk) return { ok: false, message: 'SPK / Motif tidak ditemukan.' };
+  if (spk.status === 'completed' || spk.status === 'cancelled') {
+    return { ok: false, message: `SPK ${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat mencatat proses kancing.` };
+  }
 
   const effectivePasangId = params.mode === 'combined' ? params.lubangWorkerId : params.pasangWorkerId;
   const pickBtnOp = (wId: string) => {

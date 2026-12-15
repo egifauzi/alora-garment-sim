@@ -88,7 +88,13 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 Stok: <strong className="text-alora-danger">{formatQty(item.currentQty, item.unit)}</strong> / Min{' '}
                 {formatQty(item.minQty, item.unit)}
               </span>
-              <span className="font-bold text-alora-danger-ink">-{formatQty(item.deficitQty, item.unit)}</span>
+              <span
+                className={`font-bold ${
+                  item.deficitQty > 0 ? 'text-alora-danger-ink' : 'text-alora-warning-ink'
+                }`}
+              >
+                {item.deficitQty > 0 ? `-${formatQty(item.deficitQty, item.unit)}` : 'Tepat batas min'}
+              </span>
             </div>
           </div>
         ))}
@@ -139,8 +145,12 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
                 <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                   {formatQty(item.minQty, item.unit)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-danger-ink">
-                  -{formatQty(item.deficitQty, item.unit)}
+                <td
+                  className={`px-4 py-2.5 text-right font-bold tabular-nums ${
+                    item.deficitQty > 0 ? 'text-alora-danger-ink' : 'text-alora-warning-ink'
+                  }`}
+                >
+                  {item.deficitQty > 0 ? `-${formatQty(item.deficitQty, item.unit)}` : 'Tepat batas min'}
                 </td>
               </tr>
             ))}
@@ -177,6 +187,10 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
               <span aria-hidden="true">·</span>
               <span>
                 Sparepart <strong className="font-semibold tabular-nums text-[#14171A]">{counts.sparepart}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Kemasan <strong className="font-semibold tabular-nums text-[#14171A]">{counts.kemasan}</strong>
               </span>
             </div>
           </div>

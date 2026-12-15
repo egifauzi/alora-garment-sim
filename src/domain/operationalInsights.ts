@@ -21,7 +21,16 @@ import {
   canViewFinancials,
   hasRoleCapability,
 } from '../utils/formatters';
-import { getRemainingSewingQuota } from './quotaGuards';
+import {
+  getRemainingButtoningQuota,
+  getRemainingSewingQuota,
+} from './quotaGuards';
+import { filterMinStockAlertsForViewer } from './roleWorkspaceHelpers';
+import {
+  computePerMotifReadyForSteamPcs,
+  isRollAwaitingSjRetur,
+  isRollPendingWarehouseScanIn,
+} from './spkRollAndQuarantineMetrics';
 
 export type InsightSeverity = 'critical' | 'warning' | 'attention' | 'healthy';
 
@@ -74,7 +83,7 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
   };
 
   if (hasRoleCapability(params.viewer, 'admin_gudang')) {
-    const quarantineCount = params.fabricRolls.filter((r) => r.status === 'karantina_retur').length;
+    const quarantineCount = params.fabricRolls.filter(isRollAwaitingSjRetur).length;
     if (quarantineCount > 0) {
       push({
         id: 'ins-karantina-kain',
@@ -90,7 +99,7 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
       });
     }
 
-    const pendingRollScanCount = params.fabricRolls.filter((r) => r.status === 'pending_scan_in').length;
+    const pendingRollScanCount = params.fabricRolls.filter(isRollPendingWarehouseScanIn).length;
     if (pendingRollScanCount > 0) {
       push({
         id: 'ins-scan-kain',
@@ -98,7 +107,7 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
         category: 'Gudang Kain',
         title: 'Roll Kain Menunggu Scan Masuk',
         metricBadge: `${pendingRollScanCount} Roll`,
-        detail: 'Kedatangan roll kain baru belum dipindai masuk ke lokasi rak gudang.',
+        detail: 'Roll kain masuk atau pengembalian dari meja gelar belum dipindai ke rak gudang.',
         actionLabel: 'Scan Masuk Rak',
         targetTab: 'gudang_kain',
         targetIntent: { subTab: 'scan_spk', openScanner: 'fabric_scan_in' },
@@ -159,46 +168,21 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
   if (canSeeButtonQueue) {
     const spkMap = new Map(params.spks.map((s) => [s.id, s]));
     let pendingButtonPcs = 0;
-    let waitingSteamPcs = 0;
     for (const sm of params.spkMotifs) {
       const spk = spkMap.get(sm.spkId);
       if (spk && spk.titikKancing > 0) {
-        const netSewn = params.sewingAssignments
-          .filter((sa) => sa.spkMotifId === sm.id)
-          .reduce((s, sa) => s + Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs), 0);
-        const buttoned = params.buttoningAssignments
-          .filter((ba) => ba.spkMotifId === sm.id)
-          .reduce((s, ba) => s + ba.qtyPcs, 0);
-        const totalInspectedGradeB = params.qcInspections
-          .filter((q) => q.spkMotifId === sm.id)
-          .reduce((s, q) => s + q.gradeBKainPcs + q.gradeBJahitPcs, 0);
-        const motifGradeBRows = params.pieceRateLedger.filter(
-          (lr) => lr.spkMotifId === sm.id && lr.gradeAttributed === 'B'
-        );
-        const combinedB = motifGradeBRows
-          .filter((lr) => lr.roleCategory === 'button_combined')
-          .reduce((s, lr) => s + lr.qtyPcs, 0);
-        const lubangB = motifGradeBRows
-          .filter((lr) => lr.roleCategory === 'button_lubang')
-          .reduce((s, lr) => s + lr.qtyPcs, 0);
-        const pasangB = motifGradeBRows
-          .filter((lr) => lr.roleCategory === 'button_pasang')
-          .reduce((s, lr) => s + lr.qtyPcs, 0);
-        const buttonedGradeBCredited = combinedB + Math.max(lubangB, pasangB);
-        const unbuttonedGradeB = Math.max(0, totalInspectedGradeB - buttonedGradeBCredited);
-        const needButtonPcs = Math.max(0, netSewn - unbuttonedGradeB);
-        if (needButtonPcs > buttoned) pendingButtonPcs += needButtonPcs - buttoned;
-      }
-      if (isFloorProd) {
-        const passedA = params.qcInspections
-          .filter((q) => q.spkMotifId === sm.id)
-          .reduce((s, q) => s + q.passedGradeAPcs, 0);
-        const steamed = params.steamEntries
-          .filter((st) => st.spkMotifId === sm.id)
-          .reduce((s, st) => s + st.steamedGradeAPcs, 0);
-        if (passedA > steamed) waitingSteamPcs += passedA - steamed;
+        pendingButtonPcs += getRemainingButtoningQuota({
+          spkMotifId: sm.id,
+          sewingAssignments: params.sewingAssignments,
+          buttoningAssignments: params.buttoningAssignments,
+          qcInspections: params.qcInspections,
+          pieceRateLedger: params.pieceRateLedger,
+        });
       }
     }
+    const waitingSteamPcs = isFloorProd
+      ? computePerMotifReadyForSteamPcs(params.spkMotifs, params.qcInspections, params.steamEntries)
+      : 0;
 
     if (pendingButtonPcs > 0) {
       push({
@@ -366,14 +350,19 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
   }
 
   candidates.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
-  if (candidates.length > 0) return candidates.slice(0, 4);
+  if (candidates.length > 0) return candidates;
+
+  const scopedAlertCount = filterMinStockAlertsForViewer(
+    params.minStockAlerts,
+    params.allowedTabs
+  ).length;
 
   return [{
     id: 'ins-alur-stabil',
     severity: 'healthy',
     category: 'Status Operasional',
     title: 'Alur Produksi Terkendali',
-    metricBadge: params.minStockAlerts.length > 0 ? `${params.minStockAlerts.length} Pantauan` : 'Stabil',
+    metricBadge: scopedAlertCount > 0 ? `${scopedAlertCount} Pantauan` : 'Stabil',
     detail: 'Seluruh antrean bahan baku, lantai produksi, dan gudang berjalan terkendali.',
     actionLabel: 'Lihat Ringkasan',
     targetTab: 'dashboard',

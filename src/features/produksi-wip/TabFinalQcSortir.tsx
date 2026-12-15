@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Flame, ShieldCheck } from 'lucide-react';
 import type {
   ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FinishedGoodsBatch, GarmentGrade,
   MasterModel, PieceRateLedgerRow, ProductionSpk, QcInspection, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
@@ -27,6 +27,8 @@ export interface TabFinalQcSortirProps {
   sewingAssignments: SewingAssignment[]; buttoningAssignments: ButtoningAssignment[];
   qcInspections: QcInspection[]; pieceRateLedger?: PieceRateLedgerRow[];
   remnantPermakStocks: RemnantPermakStock[]; customerReturns: CustomerReturn[]; fgBatches: FinishedGoodsBatch[];
+  selectedSpkMotifId?: string; onSelectSpkMotifId?: (spkMotifId: string) => void;
+  onProceedToSteam?: (spkMotifId: string) => void;
   onRecordQcInspection: (params: RecordQcInspectionPayload) => ActionResult<QcInspection>;
   onResolveCustomerReturnQc: (params: { returnId: string; finalGrade: GarmentGrade }) => ActionResult;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
@@ -37,7 +39,8 @@ export interface TabFinalQcSortirProps {
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, workers,
   sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks,
-  customerReturns, fgBatches, onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
+  customerReturns, fgBatches, selectedSpkMotifId, onSelectSpkMotifId, onProceedToSteam,
+  onRecordQcInspection, onResolveCustomerReturnQc, onPrintThermalLabels, onFeedback,
   afterServerConfirm,
 }) => {
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
@@ -47,9 +50,14 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     [sewingAssignments, qcInspections]
   );
 
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
-    () => inspectableRows.find((r) => r.uninspectedPcs > 0)?.assignment.id ?? sewingAssignments[0]?.id ?? ''
-  );
+  const findRowByMotif = (motifId: string) =>
+    inspectableRows.find((r) => r.assignment.spkMotifId === motifId && r.uninspectedPcs > 0) ??
+    inspectableRows.find((r) => r.assignment.spkMotifId === motifId);
+
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(() => {
+    const preferred = selectedSpkMotifId ? findRowByMotif(selectedSpkMotifId) : undefined;
+    return preferred?.assignment.id ?? inspectableRows.find((r) => r.uninspectedPcs > 0)?.assignment.id ?? sewingAssignments[0]?.id ?? '';
+  });
   const [selectedBtnAssignmentId, setSelectedBtnAssignmentId] = useState<string>('');
   const [draft, setDraft] = useState<FinalQcDraft>(EMPTY_FINAL_QC_DRAFT);
   const { passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed, gradeBReasonNote, rejectTailorPcs, rejectReasonNote, notes } = draft;
@@ -59,8 +67,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [draftSeq, setDraftSeq] = useState<number>(1);
   const [draftNonce, setDraftNonce] = useState<string>(() => createCollisionSafeNonce());
   const [inlineSavedSummary, setInlineSavedSummary] = useState<string | null>(null);
+  const [lastSavedSteamMotifId, setLastSavedSteamMotifId] = useState<string | null>(null);
   const [qcFormRevealSeq, setQcFormRevealSeq] = useState(0);
   const qcFormRef = useRef<HTMLDivElement | null>(null);
+  const lastExternalMotifRef = useRef<string | undefined>(selectedSpkMotifId);
 
   useFormRevealAndFocus({ targetRef: qcFormRef, revealSeq: qcFormRevealSeq, firstFieldSelector: 'input[aria-label="Lolos Grade A (Pcs)"]' });
 
@@ -71,6 +81,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
   const patchDraft = (patch: Partial<FinalQcDraft>) => {
     if (inlineSavedSummary) setInlineSavedSummary(null);
+    if (lastSavedSteamMotifId) setLastSavedSteamMotifId(null);
     setDraft((prev) => ({ ...prev, ...patch }));
   };
 
@@ -80,6 +91,24 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     setDraftSeq((s) => s + 1);
     setDraftNonce(createCollisionSafeNonce());
   };
+
+  const selectAssignmentRow = (assignmentId: string, spkMotifId?: string) => {
+    setSelectedAssignmentId(assignmentId);
+    if (spkMotifId) {
+      lastExternalMotifRef.current = spkMotifId;
+      onSelectSpkMotifId?.(spkMotifId);
+    }
+    setQcFormRevealSeq((s) => s + 1);
+  };
+
+  useEffect(() => {
+    if (!selectedSpkMotifId || selectedSpkMotifId === lastExternalMotifRef.current) return;
+    lastExternalMotifRef.current = selectedSpkMotifId;
+    const preferred =
+      inspectableRows.find((r) => r.assignment.spkMotifId === selectedSpkMotifId && r.uninspectedPcs > 0) ??
+      inspectableRows.find((r) => r.assignment.spkMotifId === selectedSpkMotifId);
+    if (preferred) setSelectedAssignmentId(preferred.assignment.id);
+  }, [selectedSpkMotifId, inspectableRows]);
 
   useEffect(() => {
     if (!inspectableRows.some((r) => r.assignment.id === selectedAssignmentId)) {
@@ -91,6 +120,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     if (!selectedEntry) return;
     resetDraftInputs();
     setInlineSavedSummary(null);
+    setLastSavedSteamMotifId(null);
     clearSubmitError();
   }, [selectedEntry?.assignment.id, clearSubmitError]);
 
@@ -105,20 +135,32 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const activeSm = activeSa ? spkMotifs.find((m) => m.id === activeSa.spkMotifId) : undefined;
   const activeMotif = activeSm ? fabricMotifs.find((f) => f.id === activeSm.motifId) : undefined;
   const activeWorker = activeSa ? workers.find((w) => w.id === activeSa.workerId) : undefined;
-
   const permakBalanceMeters = useMemo(
     () => (activeSm ? remnantPermakStocks.find((r) => r.motifId === activeSm.motifId)?.balanceMeters ?? 0 : 0),
     [activeSm, remnantPermakStocks]
   );
 
+  const buttoningFifoStatuses = useMemo(
+    () => computeButtoningBatchFifoStatuses({ buttoningAssignments, qcInspections, pieceRateLedger }),
+    [buttoningAssignments, qcInspections, pieceRateLedger]
+  );
+
   const resolvedPreferredBtnId = useMemo(() => {
     if (!activeSa || !selectedBtnAssignmentId) return undefined;
-    const statuses = computeButtoningBatchFifoStatuses({ buttoningAssignments, qcInspections, pieceRateLedger });
     const match = buttoningAssignments.find((b) => b.id === selectedBtnAssignmentId && b.spkMotifId === activeSa.spkMotifId);
-    if (!match || (statuses.get(match.id)?.remainingPcs ?? match.qtyPcs) <= 0) return undefined;
+    if (!match || (buttoningFifoStatuses.get(match.id)?.remainingPcs ?? match.qtyPcs) <= 0) return undefined;
     return match.id;
-  }, [activeSa, selectedBtnAssignmentId, buttoningAssignments, qcInspections, pieceRateLedger]);
+  }, [activeSa, selectedBtnAssignmentId, buttoningAssignments, buttoningFifoStatuses]);
 
+  const maxButtonedAvailableForGradeA = useMemo(() => {
+    if (!activeSa || !activeSpk || activeSpk.titikKancing <= 0) return uninspectedCap;
+    return buttoningAssignments
+      .filter((b) => b.spkMotifId === activeSa.spkMotifId)
+      .reduce((sum, b) => sum + (buttoningFifoStatuses.get(b.id)?.remainingPcs ?? b.qtyPcs), 0);
+  }, [activeSa, activeSpk, uninspectedCap, buttoningAssignments, buttoningFifoStatuses]);
+
+  const otherActionedPcs = reworkSeamPcs + reworkPanelPcs + gradeBKainPcs + gradeBJahitPcs + rejectTailorPcs;
+  const fillableGradeA = Math.max(0, Math.min(uninspectedCap - otherActionedPcs, maxButtonedAvailableForGradeA));
   const totalActioned = passedGradeAPcs + reworkSeamPcs + reworkPanelPcs + totalGradeB + rejectTailorPcs;
   const panelReworkBlocked = reworkPanelPcs > 0 && (permakBalanceMeters <= 0 || permakMetersUsed <= 0 || permakMetersUsed > permakBalanceMeters + 1e-6);
 
@@ -144,6 +186,8 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const handleConfirmQc = () => {
     if (!activeSa) return;
     const summary = buildFinalQcSavedSummary(draft, uninspectedCap);
+    const savedPassedA = passedGradeAPcs;
+    const savedMotifId = activeSa.spkMotifId;
     const idempotencyKey = buildQcDraftIdempotencyKey(activeSa.id, draftNonce);
     runConfirmedMutation({
       mutate: () =>
@@ -152,25 +196,19 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, permakMetersUsed: reworkPanelPcs > 0 ? permakMetersUsed : 0,
           gradeBKainPcs, gradeBJahitPcs,
           ...(totalGradeB > 0
-            ? {
-                gradeBReason: effGradeB.primaryReason,
-                gradeBReasonBreakdown: effGradeB.breakdown,
-                gradeBReasonNote: gradeBReasonNote.trim() || undefined,
-              }
+            ? { gradeBReason: effGradeB.primaryReason, gradeBReasonBreakdown: effGradeB.breakdown, gradeBReasonNote: gradeBReasonNote.trim() || undefined }
             : {}),
           ...(rejectTailorPcs > 0 ? { rejectTailorPcs, rejectReasonNote: rejectReasonNote.trim() || undefined } : {}),
-          idempotencyKey,
-          notes: notes.trim() || undefined,
+          idempotencyKey, notes: notes.trim() || undefined,
         }),
       onConfirmed: (res) => {
         setConfirmQcOpen(false);
         resetDraftInputs();
         setInlineSavedSummary(summary);
+        setLastSavedSteamMotifId(savedPassedA > 0 ? savedMotifId : null);
         onFeedback({ ok: true, text: res.message });
       },
-      onRejected: (msg) => {
-        onFeedback({ ok: false, text: msg });
-      },
+      onRejected: (msg) => onFeedback({ ok: false, text: msg }),
     });
   };
 
@@ -180,7 +218,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         <QcQueueSidebar
           canWrite={canWrite} rows={inspectableRows} selectedId={activeSa?.id}
           spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers}
-          onSelect={(id) => { setSelectedAssignmentId(id); setQcFormRevealSeq((s) => s + 1); }}
+          onSelect={(id) => selectAssignmentRow(id, inspectableRows.find((r) => r.assignment.id === id)?.assignment.spkMotifId)}
           onJumpToForm={() => setQcFormRevealSeq((s) => s + 1)}
         />
 
@@ -219,14 +257,27 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
               {inlineSavedSummary && (
                 <div className="mx-auto max-w-md rounded-xl border border-alora-success-border bg-alora-success-soft px-3.5 py-2 text-xs font-medium text-alora-success-ink">{inlineSavedSummary}</div>
               )}
-              {nextPendingRow && (
-                <button
-                  type="button"
-                  onClick={() => { setSelectedAssignmentId(nextPendingRow.assignment.id); setQcFormRevealSeq((s) => s + 1); }}
-                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                >
-                  Pilih Garapan Berikutnya
-                </button>
+              {(nextPendingRow || (lastSavedSteamMotifId && onProceedToSteam)) && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {lastSavedSteamMotifId && onProceedToSteam && (
+                    <button type="button" onClick={() => onProceedToSteam(lastSavedSteamMotifId)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                      <Flame className="h-3.5 w-3.5 text-alora-gold-light" /> Lanjut ke Uap &amp; Serah Terima
+                    </button>
+                  )}
+                  {nextPendingRow && (
+                    <button
+                      type="button"
+                      onClick={() => selectAssignmentRow(nextPendingRow.assignment.id, nextPendingRow.assignment.spkMotifId)}
+                      className={`inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold ${
+                        lastSavedSteamMotifId && onProceedToSteam
+                          ? 'border border-alora-border-strong bg-white text-alora-navy hover:bg-alora-linen'
+                          : 'bg-alora-navy text-white hover:bg-alora-navy-light'
+                      }`}
+                    >
+                      Pilih Garapan Berikutnya
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           ) : (
@@ -257,8 +308,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label htmlFor="final-qc-grade-a" className="block text-xs font-bold text-alora-success-ink">Lolos Grade A (Pcs)</label>
                   {canWrite && uninspectedCap > 0 && (
-                    <button type="button" onClick={() => patchDraft({ passedGradeAPcs: uninspectedCap })} className="inline-flex min-h-10 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft">
-                      Isi Sisa ({uninspectedCap})
+                    <button
+                      type="button" disabled={fillableGradeA <= 0} onClick={() => patchDraft({ passedGradeAPcs: fillableGradeA })}
+                      className="inline-flex min-h-10 items-center rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      Isi Sisa ({fillableGradeA})
                     </button>
                   )}
                 </div>
@@ -287,9 +341,16 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             </div>
 
             {inlineSavedSummary && (
-              <div className="flex items-center gap-2 rounded-xl border border-alora-success-border bg-alora-success-soft px-3.5 py-2.5 text-xs font-medium text-alora-success-ink">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-alora-success" />
-                <span>{inlineSavedSummary}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-success-border bg-alora-success-soft px-3.5 py-2.5 text-xs font-medium text-alora-success-ink">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-alora-success" />
+                  <span>{inlineSavedSummary}</span>
+                </div>
+                {lastSavedSteamMotifId && onProceedToSteam && (
+                  <button type="button" onClick={() => onProceedToSteam(lastSavedSteamMotifId)} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                    <Flame className="h-3.5 w-3.5 text-alora-gold-light" /> Lanjut ke Uap &amp; Serah Terima
+                  </button>
+                )}
               </div>
             )}
 
@@ -319,12 +380,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
       {canWrite && (
         <ConfirmDialog
-          open={confirmQcOpen}
-          title="Simpan Hasil Final QC?"
+          open={confirmQcOpen} title="Simpan Hasil Final QC?"
           description="Grade A masuk antrean Uap, Grade B masuk antrean batch Gudang Jadi Grade B, sedangkan Reject (Tanggung Jawab Penjahit) tercatat Rp 0 dan mengirim pengingat ke Finance."
-          details={buildFinalQcConfirmDetails(draft)}
-          isSubmitting={isSubmitting}
-          errorMessage={submitError}
+          details={buildFinalQcConfirmDetails(draft)} isSubmitting={isSubmitting} errorMessage={submitError}
           onConfirm={handleConfirmQc}
           onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmQcOpen(false); }}
         />

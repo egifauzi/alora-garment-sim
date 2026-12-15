@@ -34,6 +34,7 @@ interface FgStockScanInTabProps {
   onNotify: (ok: boolean, text: string) => void;
   onPrintBatch: (batch: FinishedGoodsBatch) => void;
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
+  onStartOutbound?: (batchId: string) => void;
 }
 
 export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
@@ -46,6 +47,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   onNotify,
   onPrintBatch,
   onPrintUnits,
+  onStartOutbound,
 }) => {
   const {
     models, fabricMotifs, fabricRolls, spks, spkMotifs,
@@ -66,7 +68,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const [inspectBatchId, setInspectBatchId] = useState<string | null>(null);
   const [inspectRevealSeq, setInspectRevealSeq] = useState(0);
   const [scanTargetBatch, setScanTargetBatch] = useState<FinishedGoodsBatch | null>(null);
-  const [rackInput, setRackInput] = useState('FG-A1');
+  const [rackInput, setRackInput] = useState('');
   const lastAutoOpenSeqRef = useRef(0);
   const lastGradeSeqRef = useRef(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -173,12 +175,13 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     const thumbSrc = (mtf?.photoUrl || undefined) ?? scanModel?.samplePhotoUrl ?? inspectModel?.samplePhotoUrl;
     const thumbAlt = mtf?.motifName ?? scanModel?.modelName ?? inspectModel?.modelName;
     const thumbInitials = mtf?.motifCode ?? scanModel?.modelCode ?? inspectModel?.modelCode;
+    const effectiveRack = rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1';
     if (scanTargetBatch.trackingMode === 'batch') {
       return [
         {
           qrCode: scanTargetBatch.batchQr,
           title: `Master Batch ${scanTargetBatch.batchQr}`,
-          subtitle: `Grade ${scanTargetBatch.grade}${mtf ? ` • ${mtf.motifName}` : ''} • Rak ${rackInput}`,
+          subtitle: `Grade ${scanTargetBatch.grade}${mtf ? ` • ${mtf.motifName}` : ''} • Rak ${effectiveRack}`,
           metaRight: `${scanTargetBatch.initialPcs} Pcs`,
           thumbnailSrc: thumbSrc,
           thumbnailAlt: thumbAlt,
@@ -206,7 +209,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const handleCommitScanIn = (qrCodes: string[]) => {
     if (!scanTargetBatch) return;
     const target = scanTargetBatch;
-    const rackLocation = rackInput.trim() || target.rackLocation;
+    const rackLocation = rackInput.trim() || target.rackLocation || 'FG-A1';
     scanInMut.runConfirmedMutation({
       mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation }),
       onConfirmed: (res) => { setScanTargetBatch(null); onNotify(true, res.message); },
@@ -215,7 +218,6 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   };
 
   const handleOpenScanIn = useCallback((batch: FinishedGoodsBatch) => {
-    setRackInput(batch.rackLocation || 'FG-A1');
     setScanTargetBatch(batch);
   }, []);
 
@@ -310,6 +312,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
             onPrintUnits={onPrintUnits}
             onToggleInspect={handleToggleInspect}
             onOpenScanIn={handleOpenScanIn}
+            onStartOutbound={onStartOutbound}
           />
 
           <FgStockDesktopTable
@@ -329,6 +332,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
             onPrintUnits={onPrintUnits}
             onToggleInspect={handleToggleInspect}
             onOpenScanIn={handleOpenScanIn}
+            onStartOutbound={onStartOutbound}
           />
         </div>
 
@@ -360,8 +364,8 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           title={`Scan Masuk Gudang Jadi — ${scanTargetBatch?.batchQr ?? ''}`}
           subtitle={
             scanTargetBatch?.trackingMode === 'batch'
-              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) ke Rak ${rackInput}`
-              : `Scan label QR polybag satuan ke Rak ${rackInput}`
+              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) ke Rak ${rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1'}`
+              : `Scan label QR polybag satuan ke Rak ${rackInput.trim() || scanTargetBatch?.rackLocation || 'FG-A1'}`
           }
           mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
           successTone="scan_in"

@@ -64,13 +64,28 @@ export function resolveRepeatOrderMotif(params: {
     };
   }
 
-  const nextLotSeq = params.existingMotifs.length + 1;
   const prefix =
     params.fabricTypeCode
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '')
       .slice(0, 4) || 'KAIN';
-  const motifCode = `MTF-${prefix}-${String(nextLotSeq).padStart(3, '0')}`;
+  const usedCodes = new Set(params.existingMotifs.map((m) => m.motifCode.trim().toUpperCase()));
+  let maxNumericSuffix = 0;
+  for (const m of params.existingMotifs) {
+    const match = /(\d+)$/.exec(m.motifCode.trim());
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (Number.isFinite(parsed) && parsed > maxNumericSuffix) {
+        maxNumericSuffix = parsed;
+      }
+    }
+  }
+  let nextLotSeq = maxNumericSuffix + 1;
+  let motifCode = `MTF-${prefix}-${String(nextLotSeq).padStart(3, '0')}`;
+  while (usedCodes.has(motifCode.toUpperCase())) {
+    nextLotSeq += 1;
+    motifCode = `MTF-${prefix}-${String(nextLotSeq).padStart(3, '0')}`;
+  }
 
   const reason =
     params.forceNewLot && hasActiveMatch

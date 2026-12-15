@@ -165,6 +165,8 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
           setLastSaved(saved);
           setMotifName('');
           setColorVariant('');
+          setPhotoUrl('');
+          setPhotoMeta('');
           setPricePerYardRp(0);
           setPendingFinance(!showFinancials);
           setForceNewLot(false);

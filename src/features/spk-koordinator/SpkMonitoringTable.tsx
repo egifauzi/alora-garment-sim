@@ -1,33 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { SpkCancelEligibilityDataset } from '../../domain/spkMotifEditGuards';
 import type {
-  AddMotifToSpkPayload,
-  CancelSpkPayload,
-  RemoveMotifFromSpkPayload,
-  ResumePausedSpkPayload,
-  UpdateSpkMotifTargetRollsPayload,
+  AddMotifToSpkPayload, CancelSpkPayload, RemoveMotifFromSpkPayload,
+  ResumePausedSpkPayload, UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
 import type {
-  ActionResult,
-  ButtoningAssignment,
-  CustomerReturn,
-  FabricMotif,
-  FabricRoll,
-  FinishedGoodsBatch,
-  InventoryTransaction,
-  MasterModel,
-  OutboundLog,
-  PieceRateLedgerRow,
-  ProductionSpk,
-  QcInProcessLog,
-  QcInspection,
-  RemnantPermakTx,
-  SewingAssignment,
-  SpkMotifItem,
-  SpkStatus,
-  SteamEntry,
-  WasteLog,
+  ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FabricRoll,
+  FinishedGoodsBatch, InventoryTransaction, MasterModel, OutboundLog, PieceRateLedgerRow,
+  ProductionSpk, QcInProcessLog, QcInspection, RemnantPermakTx, SewingAssignment,
+  SpkMotifItem, SpkStatus, SteamEntry, WasteLog,
 } from '../../types';
 import { formatDateWib, formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import {
@@ -50,6 +32,13 @@ import { SpkMotifEditControls } from './SpkMotifEditControls';
 import { SpkPausedBanner } from './SpkPausedBanner';
 
 const SPK_PAGE_STEP = 25;
+
+export interface SpkExternalFilterRequest {
+  seq: number;
+  searchQuery?: string;
+  statusFilter?: 'all' | SpkStatus;
+  expandSpkId?: string;
+}
 
 export interface SpkMonitoringTableProps {
   spks: ProductionSpk[];
@@ -79,6 +68,7 @@ export interface SpkMonitoringTableProps {
   onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
   initialSearch?: string;
+  externalFilterRequest?: SpkExternalFilterRequest | null;
 }
 
 export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => {
@@ -86,6 +76,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
   const [statusFilter, setStatusFilter] = useState<'all' | SpkStatus>('all');
   const filterKey = `${searchQuery}__${statusFilter}`;
   const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, SPK_PAGE_STEP);
+  const lastExternalFilterSeqRef = useRef(0);
 
   const [expandedSpkIds, setExpandedSpkIds] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
@@ -93,6 +84,19 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
     return init;
   });
   const [mobileExpandedSpkIds, setMobileExpandedSpkIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const req = props.externalFilterRequest;
+    if (!req || req.seq === lastExternalFilterSeqRef.current) return;
+    lastExternalFilterSeqRef.current = req.seq;
+    if (req.searchQuery !== undefined) setSearchQuery(req.searchQuery);
+    if (req.statusFilter !== undefined) setStatusFilter(req.statusFilter);
+    if (req.expandSpkId) {
+      const targetId = req.expandSpkId;
+      setExpandedSpkIds((prev) => ({ ...prev, [targetId]: true }));
+      setMobileExpandedSpkIds((prev) => ({ ...prev, [targetId]: true }));
+    }
+  }, [props.externalFilterRequest]);
 
   const allRows = useMemo(() => buildSpkMonitoringRows(props), [props]);
 
@@ -198,7 +202,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                   spk.status === 'ditunda_kain_cacat' ? formatSpkPausedDaysBadge(spk.pausedAt) : null;
                 const pct =
                   totals.cutPcs > 0
-                    ? Math.min(100, Math.round(((totals.steamedPcs + totals.gradeBTotal) / totals.cutPcs) * 100))
+                    ? Math.min(100, Math.round(((totals.passedGradeA + totals.gradeBTotal + totals.rejectTotal) / totals.cutPcs) * 100))
                     : 0;
 
                 return (
@@ -272,7 +276,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen/75 px-3 py-1.5 text-xs tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen/75 px-3 py-1.5 text-xs tabular-nums">
                       <span className="text-[#334155]">
                         Jahit: <strong className={spkActiveNumClass(totals.sewnAssignedNet)}>{totals.sewnAssignedNet} Pcs</strong>
                       </span>
@@ -287,6 +291,11 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                           <span className="text-alora-passive">—</span>
                         )}
                       </span>
+                      {totals.rejectTotal > 0 && (
+                        <span className="font-semibold text-alora-danger">
+                          Reject: {totals.rejectTotal} Pcs
+                        </span>
+                      )}
                     </div>
 
                     <SpkPausedBanner
@@ -325,6 +334,9 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                                 /<span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{m.reworkTotal}</span>
                                 /<strong className={m.gradeBTotal > 0 ? 'text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</strong>
                               </span>
+                              {m.rejectTotal > 0 && (
+                                <span className="font-semibold text-alora-danger">• Reject {m.rejectTotal}</span>
+                              )}
                               {m.yardsReturned > 0 && (
                                 <span className="font-semibold text-alora-danger">• Retur {formatQty(m.yardsReturned, 'yd')}</span>
                               )}

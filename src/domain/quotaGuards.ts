@@ -13,7 +13,7 @@ import type {
 import { normalizeQrPayload } from '../utils/formatters';
 import {
   computeButtoningBatchFifoStatuses,
-  getUnbuttonedGradeBPcsOnMotif,
+  getUnbuttonedFinalizedPcsOnMotif,
 } from './buttoningFifoEngine';
 
 export { resolveRepeatOrderMotif } from './repeatOrderMotif';
@@ -90,10 +90,10 @@ export function validateSewingTransfer(params: {
 
 export function getRemainingButtoningQuota(params: {
   spkMotifId: string;
-  sewingAssignments: SewingAssignment[];
-  buttoningAssignments: ButtoningAssignment[];
-  qcInspections?: QcInspection[];
-  pieceRateLedger?: PieceRateLedgerRow[];
+  sewingAssignments: readonly SewingAssignment[];
+  buttoningAssignments: readonly ButtoningAssignment[];
+  qcInspections?: readonly QcInspection[];
+  pieceRateLedger?: readonly PieceRateLedgerRow[];
 }): number {
   const totalNetSewn = params.sewingAssignments
     .filter((sa) => sa.spkMotifId === params.spkMotifId)
@@ -101,22 +101,22 @@ export function getRemainingButtoningQuota(params: {
   const alreadyButtoned = params.buttoningAssignments
     .filter((ba) => ba.spkMotifId === params.spkMotifId)
     .reduce((s, ba) => s + ba.qtyPcs, 0);
-  const unbuttonedGradeB = getUnbuttonedGradeBPcsOnMotif(
+  const unbuttonedFinalized = getUnbuttonedFinalizedPcsOnMotif(
     params.spkMotifId,
     params.qcInspections ?? [],
     params.pieceRateLedger,
     params.buttoningAssignments
   );
-  return Math.max(0, totalNetSewn - alreadyButtoned - unbuttonedGradeB);
+  return Math.max(0, totalNetSewn - alreadyButtoned - unbuttonedFinalized);
 }
 
 export function validateButtoningQuota(params: {
   titikKancing: number;
   spkMotifId: string;
-  sewingAssignments: SewingAssignment[];
-  buttoningAssignments: ButtoningAssignment[];
-  qcInspections?: QcInspection[];
-  pieceRateLedger?: PieceRateLedgerRow[];
+  sewingAssignments: readonly SewingAssignment[];
+  buttoningAssignments: readonly ButtoningAssignment[];
+  qcInspections?: readonly QcInspection[];
+  pieceRateLedger?: readonly PieceRateLedgerRow[];
   requestedPcs: number;
 }): ActionResult {
   if (params.titikKancing <= 0) {

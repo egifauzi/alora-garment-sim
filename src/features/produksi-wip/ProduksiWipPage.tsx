@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, RotateCcw, Scissors, ShieldCheck, Shirt } from 'lucide-react';
+import { CircleDot, Flame, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import {
+  getRemainingButtoningQuota,
   getRemainingSewingQuota,
   getUninspectedAssignmentPcs,
 } from '../../domain/quotaGuards';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
+import { computePerMotifReadyForSteamPcs } from '../../domain/spkRollAndQuarantineMetrics';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
@@ -40,46 +42,22 @@ const VALID_FLOOR_SUBTABS = new Set<FloorSubTab>([
 
 export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab }) => {
   const {
-    currentUser,
-    spks,
-    spkMotifs,
-    models,
-    workers,
-    fabricMotifs,
-    fabricRolls,
-    remnantPermakStocks,
-    wasteLogs,
-    sewingAssignments,
-    buttoningAssignments,
-    qcInProcessLogs,
-    qcInspections,
-    steamEntries,
-    fgBatches,
-    fgUnits,
-    customerReturns,
-    navIntent,
-    clearNavIntent,
-    flagDefectiveRollAtCutting,
-    submitGelarBatchInspection,
-    saveSpkCuttingBreakdown,
-    logRemnantPermakManual,
-    logWasteMajun,
-    markWasteSold,
-    upsertWorker,
-    assignSewingWork,
-    transferSewingWork,
-    assignButtoningWork,
-    recordQcInProcessLog,
-    recordQcInspection,
-    resolveCustomerReturnQc,
-    recordSteamHandover,
-    afterServerConfirm,
+    currentUser, spks, spkMotifs, models, workers, fabricMotifs, fabricRolls,
+    remnantPermakStocks, wasteLogs, sewingAssignments, buttoningAssignments,
+    qcInProcessLogs, qcInspections, pieceRateLedger, steamEntries, fgBatches, fgUnits,
+    customerReturns, navIntent, clearNavIntent, flagDefectiveRollAtCutting,
+    submitGelarBatchInspection, saveSpkCuttingBreakdown, logRemnantPermakManual,
+    logWasteMajun, markWasteSold, upsertWorker, assignSewingWork, transferSewingWork,
+    assignButtoningWork, recordQcInProcessLog, recordQcInspection,
+    resolveCustomerReturnQc, recordSteamHandover, afterServerConfirm,
   } = useAloraStore();
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('produksi_cutting_jahit', currentUser), [currentUser]);
   const [subTab, setSubTab] = useState<FloorSubTab>(initialSubTab ?? 'cutting');
+  const [selectedWorkflowSpkId, setSelectedWorkflowSpkId] = useState<string>('');
+  const [selectedWorkflowSpkMotifId, setSelectedWorkflowSpkMotifId] = useState<string>('');
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const [focusButtoningSeq, setFocusButtoningSeq] = useState(0);
   const [buttoningRevealSeq, setButtoningRevealSeq] = useState(0);
@@ -94,17 +72,55 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
   useFormRevealAndFocus({ targetRef: buttoningTargetRef, revealSeq: buttoningRevealSeq });
 
+  const handleSelectWorkflowSpkId = useCallback(
+    (spkId: string) => {
+      setSelectedWorkflowSpkId(spkId);
+      const currentBelongsToSpk = spkMotifs.some((m) => m.id === selectedWorkflowSpkMotifId && m.spkId === spkId);
+      if (!currentBelongsToSpk) {
+        const firstMotif = spkMotifs.find((m) => m.spkId === spkId);
+        if (firstMotif) setSelectedWorkflowSpkMotifId(firstMotif.id);
+      }
+    },
+    [spkMotifs, selectedWorkflowSpkMotifId]
+  );
+
+  const handleSelectWorkflowMotif = useCallback(
+    (spkMotifId: string) => {
+      setSelectedWorkflowSpkMotifId(spkMotifId);
+      const sm = spkMotifs.find((m) => m.id === spkMotifId);
+      if (sm) setSelectedWorkflowSpkId(sm.spkId);
+    },
+    [spkMotifs]
+  );
+
+  const handleProceedToSteam = useCallback(
+    (spkMotifId: string) => {
+      handleSelectWorkflowMotif(spkMotifId);
+      setSubTab('steam_fg');
+      setFeedback(null);
+      triggerSmartJump();
+    },
+    [handleSelectWorkflowMotif, triggerSmartJump]
+  );
+
   useEffect(() => {
     if (navIntent?.tab !== 'produksi_cutting_jahit') return;
+    if (navIntent.spkId) {
+      setSelectedWorkflowSpkId(navIntent.spkId);
+      const matchedMotif = spkMotifs.find((m) => m.spkId === navIntent.spkId);
+      if (matchedMotif) setSelectedWorkflowSpkMotifId(matchedMotif.id);
+    }
     if (navIntent.focusSection === 'buttoning') {
       setSubTab('sewing_button');
       setFocusButtoningSeq((seq) => seq + 1);
     } else if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) {
       setSubTab(navIntent.subTab as FloorSubTab);
-      if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
+      if (navIntent.focusSection === 'smart_subtab' || navIntent.spkId) triggerSmartJump();
+    } else if (navIntent.spkId) {
+      triggerSmartJump();
     }
     clearNavIntent();
-  }, [navIntent, clearNavIntent, triggerSmartJump]);
+  }, [navIntent, spkMotifs, clearNavIntent, triggerSmartJump]);
 
   useEffect(() => {
     if (focusButtoningSeq === 0 || subTab !== 'sewing_button') return;
@@ -125,23 +141,47 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       (sum, sm) => sum + getRemainingSewingQuota(sm, sewingAssignments),
       0
     );
+    const readyForButtoningPcs = spkMotifs.reduce((sum, sm) => {
+      const spk = spks.find((s) => s.id === sm.spkId);
+      if (!spk || spk.status === 'cancelled' || spk.status === 'completed' || spk.titikKancing <= 0) {
+        return sum;
+      }
+      return (
+        sum +
+        getRemainingButtoningQuota({
+          spkMotifId: sm.id,
+          sewingAssignments,
+          buttoningAssignments,
+          qcInspections,
+          pieceRateLedger,
+        })
+      );
+    }, 0);
     const pendingQcPcs = sewingAssignments.reduce(
       (sum, sa) => sum + getUninspectedAssignmentPcs(sa, qcInspections),
       0
     );
-    const totalPassedA = qcInspections.reduce((s, q) => s + q.passedGradeAPcs, 0);
-    const totalSteamed = steamEntries.reduce((s, st) => s + st.steamedGradeAPcs, 0);
-    const readyForSteamPcs = Math.max(0, totalPassedA - totalSteamed);
-    const pendingReturnQcCount = customerReturns.filter((r) => r.status === 'pending_qc').length;
+    const readyForSteamPcs = computePerMotifReadyForSteamPcs(
+      spkMotifs,
+      qcInspections,
+      steamEntries
+    );
 
     return {
       rollsAtCutting,
       unallocatedSewingPcs,
+      readyForButtoningPcs,
       pendingQcPcs,
       readyForSteamPcs,
-      pendingReturnQcCount,
     };
-  }, [fabricRolls, spkMotifs, sewingAssignments, qcInspections, steamEntries, customerReturns]);
+  }, [fabricRolls, spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, steamEntries]);
+
+  const steamOrderedMotifs = useMemo(() => {
+    if (!selectedWorkflowSpkMotifId) return spkMotifs;
+    const target = spkMotifs.find((m) => m.id === selectedWorkflowSpkMotifId);
+    if (!target) return spkMotifs;
+    return [target, ...spkMotifs.filter((m) => m.id !== selectedWorkflowSpkMotifId)];
+  }, [spkMotifs, selectedWorkflowSpkMotifId]);
 
   const handleSelectSubTab = (nextTab: FloorSubTab) => {
     setSubTab(nextTab);
@@ -180,10 +220,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     {
       id: 'final_qc',
       label: 'Final QC',
-      badge: renderCountBadge(
-        floorMetrics.pendingQcPcs + floorMetrics.pendingReturnQcCount,
-        subTab === 'final_qc',
-      ),
+      badge: renderCountBadge(floorMetrics.pendingQcPcs, subTab === 'final_qc'),
       icon: <ShieldCheck className="h-4 w-4" />,
     },
     {
@@ -196,7 +233,6 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* Concise Atelier Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
         <div>
           <span className="alora-type-overline">{headerMeta.overline}</span>
@@ -205,7 +241,6 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
         </div>
       </div>
 
-      {/* Physical Floor KPI Strip */}
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6 lg:gap-4">
         <MetricCard label="Meja Gelar" value={`${floorMetrics.rollsAtCutting} Roll`} sublabel="Siap potong" accent="navy" icon={<Scissors className="h-4 w-4" />} className="lg:col-span-2" onClick={() => jumpToFloorSubTab('cutting')}
         />
@@ -215,11 +250,10 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
         />
         <MetricCard label="Siap Uap" value={formatQty(floorMetrics.readyForSteamPcs, 'Pcs')} sublabel="Lolos QC Grade A" accent="emerald" icon={<Flame className="h-4 w-4" />} className="lg:col-span-3" onClick={() => jumpToFloorSubTab('steam_fg')}
         />
-        <MetricCard label="Retur Pelanggan" value={`${floorMetrics.pendingReturnQcCount}`} sublabel="Menunggu QC" accent={floorMetrics.pendingReturnQcCount > 0 ? 'danger' : 'neutral'} icon={<RotateCcw className="h-4 w-4" />} className="col-span-2 lg:col-span-3" onClick={() => jumpToFloorSubTab('final_qc')}
+        <MetricCard label="Antrean Kancing" value={formatQty(floorMetrics.readyForButtoningPcs, 'Pcs')} sublabel="Siap proses kancing" accent={floorMetrics.readyForButtoningPcs > 0 ? 'gold' : 'neutral'} icon={<CircleDot className="h-4 w-4" />} className="col-span-2 lg:col-span-3" onClick={() => { setSubTab('sewing_button'); setFocusButtoningSeq((seq) => seq + 1); }}
         />
       </div>
 
-      {/* Single-Language Segmented Sub-Tab Switcher */}
       <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         <AloraSubTabBar items={tabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Produksi dan QC" />
       </div>
@@ -229,99 +263,60 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       <div key={subTab} ref={subTabRevealRef} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'cutting' && (
           <TabMejaGelarCutting
-            canWrite={canWriteFloor}
-            currentUser={currentUser}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            fabricRolls={fabricRolls}
-            remnantPermakStocks={remnantPermakStocks}
-            wasteLogs={wasteLogs}
-            onFlagDefectiveRoll={flagDefectiveRollAtCutting}
-            onSubmitGelarBatchInspection={submitGelarBatchInspection}
-            onSaveCuttingBreakdown={saveSpkCuttingBreakdown}
-            onLogPermakManual={logRemnantPermakManual}
-            onLogWasteMajun={logWasteMajun}
-            onMarkWasteSold={markWasteSold}
-            onFeedback={setFeedback}
-            afterServerConfirm={afterServerConfirm}
+            canWrite={canWriteFloor} currentUser={currentUser} spks={spks} spkMotifs={spkMotifs}
+            models={models} fabricMotifs={fabricMotifs} fabricRolls={fabricRolls}
+            remnantPermakStocks={remnantPermakStocks} wasteLogs={wasteLogs}
+            selectedSpkIdExternal={selectedWorkflowSpkId} onSelectSpkId={handleSelectWorkflowSpkId}
+            onFlagDefectiveRoll={flagDefectiveRollAtCutting} onSubmitGelarBatchInspection={submitGelarBatchInspection}
+            onSaveCuttingBreakdown={saveSpkCuttingBreakdown} onLogPermakManual={logRemnantPermakManual}
+            onLogWasteMajun={logWasteMajun} onMarkWasteSold={markWasteSold}
+            onFeedback={setFeedback} afterServerConfirm={afterServerConfirm}
           />
         )}
 
         {subTab === 'sewing_button' && (
           <TabBagiGarapanKancing
-            canWrite={canWriteFloor}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            workers={workers}
-            sewingAssignments={sewingAssignments}
-            buttoningAssignments={buttoningAssignments}
-            qcInProcessLogs={qcInProcessLogs}
-            qcInspections={qcInspections}
-            onOpenWorkerModal={() => setWorkerModalOpen(true)}
-            onAssignSewing={assignSewingWork}
-            onTransferSewing={transferSewingWork}
-            onAssignButtoning={assignButtoningWork}
-            onRecordQcInProcessLog={recordQcInProcessLog}
-            onFeedback={setFeedback}
-            afterServerConfirm={afterServerConfirm}
+            canWrite={canWriteFloor} spks={spks} spkMotifs={spkMotifs} models={models}
+            fabricMotifs={fabricMotifs} workers={workers} sewingAssignments={sewingAssignments}
+            buttoningAssignments={buttoningAssignments} qcInProcessLogs={qcInProcessLogs}
+            qcInspections={qcInspections} pieceRateLedger={pieceRateLedger}
+            selectedSpkMotifId={selectedWorkflowSpkMotifId} onSelectSpkMotifId={handleSelectWorkflowMotif}
+            onOpenWorkerModal={() => setWorkerModalOpen(true)} onAssignSewing={assignSewingWork}
+            onTransferSewing={transferSewingWork} onAssignButtoning={assignButtoningWork}
+            onRecordQcInProcessLog={recordQcInProcessLog} onFeedback={setFeedback} afterServerConfirm={afterServerConfirm}
           />
         )}
 
         {subTab === 'final_qc' && (
           <TabFinalQcSortir
-            canWrite={canWriteFloor}
-            canPrintQr={canPrintFloorQr}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            workers={workers}
-            sewingAssignments={sewingAssignments}
-            buttoningAssignments={buttoningAssignments}
-            qcInspections={qcInspections}
-            remnantPermakStocks={remnantPermakStocks}
-            customerReturns={customerReturns}
-            fgBatches={fgBatches}
-            onRecordQcInspection={recordQcInspection}
-            onResolveCustomerReturnQc={resolveCustomerReturnQc}
-            onPrintThermalLabels={setThermalLabelItems}
-            onFeedback={setFeedback}
-            afterServerConfirm={afterServerConfirm}
+            canWrite={canWriteFloor} canPrintQr={canPrintFloorQr} spks={spks} spkMotifs={spkMotifs}
+            models={models} fabricMotifs={fabricMotifs} workers={workers}
+            sewingAssignments={sewingAssignments} buttoningAssignments={buttoningAssignments}
+            qcInspections={qcInspections} pieceRateLedger={pieceRateLedger}
+            remnantPermakStocks={remnantPermakStocks} customerReturns={customerReturns} fgBatches={fgBatches}
+            selectedSpkMotifId={selectedWorkflowSpkMotifId} onSelectSpkMotifId={handleSelectWorkflowMotif}
+            onProceedToSteam={handleProceedToSteam} onRecordQcInspection={recordQcInspection}
+            onResolveCustomerReturnQc={resolveCustomerReturnQc} onPrintThermalLabels={setThermalLabelItems}
+            onFeedback={setFeedback} afterServerConfirm={afterServerConfirm}
           />
         )}
 
         {subTab === 'steam_fg' && (
           <TabSteamSerahTerima
-            canWrite={canWriteFloor}
-            canPrintQr={canPrintFloorQr}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            qcInspections={qcInspections}
-            steamEntries={steamEntries}
-            fgBatches={fgBatches}
-            fgUnits={fgUnits}
-            onRecordSteamHandover={recordSteamHandover}
-            onPrintThermalLabels={setThermalLabelItems}
-            onFeedback={setFeedback}
-            afterServerConfirm={afterServerConfirm}
+            key={selectedWorkflowSpkMotifId || 'steam-default'}
+            canWrite={canWriteFloor} canPrintQr={canPrintFloorQr} spks={spks} spkMotifs={steamOrderedMotifs}
+            models={models} fabricMotifs={fabricMotifs} qcInspections={qcInspections}
+            steamEntries={steamEntries} fgBatches={fgBatches} fgUnits={fgUnits}
+            onRecordSteamHandover={recordSteamHandover} onPrintThermalLabels={setThermalLabelItems}
+            onFeedback={setFeedback} afterServerConfirm={afterServerConfirm}
           />
         )}
       </div>
 
       <MasterPekerjaModal
-        open={workerModalOpen}
-        canWrite={canWriteFloor}
-        workers={workers}
-        onUpsertWorker={upsertWorker}
-        onFeedback={setFeedback}
-        onClose={() => setWorkerModalOpen(false)}
-        afterServerConfirm={afterServerConfirm}
+        open={workerModalOpen} canWrite={canWriteFloor} workers={workers}
+        onUpsertWorker={upsertWorker} onFeedback={setFeedback}
+        onClose={() => setWorkerModalOpen(false)} afterServerConfirm={afterServerConfirm}
       />
 
       {canPrintFloorQr && (

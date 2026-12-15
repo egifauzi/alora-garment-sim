@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, Clock, Coins, Layers, QrCode, RotateCcw } from 'lucide-react';
 import {
-  AloraSubTabBar,
-  type AloraSubTabItem,
-  FeedbackBanner,
-  MetricCard,
-  StatusBadge,
-  ThermalLabelModal,
+  AloraSubTabBar, type AloraSubTabItem, FeedbackBanner, MetricCard, StatusBadge, ThermalLabelModal,
+  type ThermalLabelItem,
 } from '../../components/shared';
-import type { ThermalLabelItem } from '../../components/shared';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
+import {
+  isRollAwaitingSjRetur, isRollPendingWarehouseScanIn, isRollUsableForSpk,
+} from '../../domain/spkRollAndQuarantineMetrics';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
@@ -21,24 +19,12 @@ import { FabricStockTable, type FabricStockJumpFilterRequest } from './FabricSto
 import { buildRollThermalLabel } from './fabricUiHelpers';
 
 type GudangKainSubTab = 'stok_masuk' | 'scan_spk' | 'retur_supplier';
-
-const VALID_SUBTABS = new Set<GudangKainSubTab>([
-  'stok_masuk',
-  'scan_spk',
-  'retur_supplier',
-]);
+const VALID_SUBTABS = new Set<GudangKainSubTab>(['stok_masuk', 'scan_spk', 'retur_supplier']);
 
 export const GudangKainPage: React.FC = () => {
   const {
-    currentUser,
-    fabricTypes,
-    fabricMotifs,
-    fabricRolls,
-    minStockAlerts,
-    valuationReport,
-    navIntent,
-    clearNavIntent,
-    navigateToTab,
+    currentUser, fabricTypes, fabricMotifs, fabricRolls, spks, spkMotifs,
+    minStockAlerts, valuationReport, navIntent, clearNavIntent, navigateToTab,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
@@ -91,7 +77,7 @@ export const GudangKainPage: React.FC = () => {
       setScanInTriggerSeq((seq) => seq + 1);
     }
     clearNavIntent();
-  }, [navIntent, canWrite, showSpkRackTab, clearNavIntent]);
+  }, [navIntent, canWrite, showSpkRackTab, clearNavIntent, triggerSmartJump]);
 
   const handleNotify = useCallback((ok: boolean, text: string) => {
     setBanner({ ok, text });
@@ -100,11 +86,8 @@ export const GudangKainPage: React.FC = () => {
   const handlePrintRolls = useCallback(
     (rolls: FabricRoll[], motifOverride?: FabricMotif) => {
       const items = rolls.map((roll) => {
-        const motif =
-          motifOverride ?? fabricMotifs.find((m) => m.id === roll.motifId);
-        const fType = motif
-          ? fabricTypes.find((t) => t.id === motif.fabricTypeId)
-          : undefined;
+        const motif = motifOverride ?? fabricMotifs.find((m) => m.id === roll.motifId);
+        const fType = motif ? fabricTypes.find((t) => t.id === motif.fabricTypeId) : undefined;
         return buildRollThermalLabel(roll, motif, fType);
       });
       setThermalItems(items);
@@ -115,22 +98,36 @@ export const GudangKainPage: React.FC = () => {
 
   const stats = useMemo(() => {
     const inStock = fabricRolls.filter((r) => r.status === 'in_stock');
-    const pending = fabricRolls.filter((r) => r.status === 'pending_scan_in');
-    const returnFromGelar = fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak');
-    const karantina = fabricRolls.filter((r) => r.status === 'karantina_retur');
+    const pending = fabricRolls.filter(isRollPendingWarehouseScanIn);
+    const returnFromGelarCount = pending.filter((r) => r.status === 'menunggu_kembali_rak').length;
+    const karantina = fabricRolls.filter(isRollAwaitingSjRetur);
     const kainAlerts = minStockAlerts.filter((a) => a.source === 'kain');
+    const activeSpkIds = new Set(
+      spks.filter((s) => s.status !== 'completed' && s.status !== 'cancelled').map((s) => s.id)
+    );
+    const spkShortageRolls = spkMotifs.reduce((sum, sm) => {
+      if (!activeSpkIds.has(sm.spkId)) return sum;
+      const issued = fabricRolls.filter(
+        (r) => r.spkId === sm.spkId && r.motifId === sm.motifId && isRollUsableForSpk(r)
+      ).length;
+      return sum + Math.max(0, sm.targetRolls - issued);
+    }, 0);
 
     return {
       inStockCount: inStock.length,
       inStockYards: inStock.reduce((s, r) => s + r.yardInitial, 0),
       pendingCount: pending.length,
-      pendingYards: pending.reduce((s, r) => s + r.yardInitial, 0),
-      returnFromGelarCount: returnFromGelar.length,
+      pendingYards: pending.reduce(
+        (s, r) => s + Math.max(0, r.yardInitial - r.yardUsedInSpk - r.yardReturned),
+        0
+      ),
+      returnFromGelarCount,
       karantinaCount: karantina.length,
       karantinaYards: karantina.reduce((s, r) => s + r.yardReturned, 0),
       kainAlertCount: kainAlerts.length,
+      spkShortageRolls,
     };
-  }, [fabricRolls, minStockAlerts]);
+  }, [fabricRolls, spks, spkMotifs, minStockAlerts]);
 
   const handleSelectSubTab = (nextTab: GudangKainSubTab) => {
     setScanInTriggerSeq(0);
@@ -142,13 +139,16 @@ export const GudangKainPage: React.FC = () => {
     filterPatch?: Omit<FabricStockJumpFilterRequest, 'seq'>,
   ) => {
     handleSelectSubTab(nextTab);
-    if (filterPatch) {
-      setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...filterPatch }));
-    }
+    if (filterPatch) setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...filterPatch }));
     triggerSmartJump();
   };
 
-  const pendingScanSpkCount = stats.pendingCount + stats.returnFromGelarCount;
+  const pendingScanSpkCount = stats.pendingCount + stats.spkShortageRolls;
+  const pendingSublabel =
+    stats.returnFromGelarCount > 0
+      ? `${stats.pendingCount - stats.returnFromGelarCount} baru tiba, ${stats.returnFromGelarCount} kembali rak`
+      : `${formatQty(stats.pendingYards, 'Yard')} baru tiba`;
+
   const subTabItems: ReadonlyArray<AloraSubTabItem<GudangKainSubTab>> = [
     { id: 'stok_masuk', label: 'Stok & Kain Masuk' },
     ...(showSpkRackTab
@@ -175,46 +175,48 @@ export const GudangKainPage: React.FC = () => {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* Header Banner */}
       <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div>
           <span className="alora-type-overline">{headerMeta.overline}</span>
           <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
           <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
         </div>
-        {canWrite && (
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center sm:self-start">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:self-start">
+          {showFinancials && stats.kainAlertCount > 0 ? (
             <button
               type="button"
-              onClick={() => {
-                setScanInTriggerSeq(0);
-                setSubTab('scan_spk');
-                setFocusScanOutSeq((seq) => seq + 1);
-              }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+              onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'ALL', viewStyle: 'grid', lowStockOnly: true })}
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-semibold tabular-nums text-alora-danger-ink hover:bg-white"
             >
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-alora-navy" />
-              <span className="sm:hidden">Scan Keluar SPK</span>
-              <span className="hidden sm:inline">Ke Scan Keluar SPK</span>
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-danger" />
+              <span>{stats.kainAlertCount} Motif Stok Menipis</span>
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setScanInTriggerSeq(0);
-                setSubTab('scan_spk');
-                setFocusScanPanelSeq((seq) => seq + 1);
-              }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-            >
-              <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
-              <span className="sm:hidden">Panel Scan Roll</span>
-              <span className="hidden sm:inline">Ke Panel Scan Roll</span>
-            </button>
-          </div>
-        )}
+          ) : null}
+          {canWrite && (
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+              <button
+                type="button"
+                onClick={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanOutSeq((seq) => seq + 1); }}
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+              >
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-alora-navy" />
+                <span className="sm:hidden">Scan Keluar SPK</span>
+                <span className="hidden sm:inline">Ke Scan Keluar SPK</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanPanelSeq((seq) => seq + 1); }}
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              >
+                <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
+                <span className="sm:hidden">Panel Scan Roll</span>
+                <span className="hidden sm:inline">Ke Panel Scan Roll</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* KPI Strip */}
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="Roll Tersedia di Rak"
@@ -227,7 +229,7 @@ export const GudangKainPage: React.FC = () => {
         <MetricCard
           label="Menunggu Scan Masuk"
           value={`${stats.pendingCount} Roll`}
-          sublabel={`${formatQty(stats.pendingYards, 'Yard')} baru tiba`}
+          sublabel={pendingSublabel}
           accent={stats.pendingCount > 0 ? 'gold' : 'neutral'}
           icon={<Clock className="h-4 w-4" />}
           onClick={() =>
@@ -239,7 +241,7 @@ export const GudangKainPage: React.FC = () => {
         <MetricCard
           label="Karantina Retur"
           value={`${stats.karantinaCount} Roll`}
-          sublabel={`${formatQty(stats.karantinaYards, 'Yard')} klaim supplier`}
+          sublabel={`${formatQty(stats.karantinaYards, 'Yard')} menunggu SJ retur`}
           accent={stats.karantinaCount > 0 ? 'danger' : 'emerald'}
           icon={<RotateCcw className="h-4 w-4" />}
           onClick={() => jumpToKainSubTab('retur_supplier')}
@@ -248,7 +250,7 @@ export const GudangKainPage: React.FC = () => {
           <MetricCard
             label="Valuasi Kain di Rak"
             value={formatRp(valuationReport.rawFabricInStockRp, currentUser)}
-            sublabel="Berdasarkan harga beli roll"
+            sublabel={stats.kainAlertCount > 0 ? `${stats.kainAlertCount} motif stok menipis` : 'Berdasarkan harga beli roll'}
             accent="gold"
             icon={<Coins className="h-4 w-4" />}
             onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset', focusSection: 'smart_subtab' })}
@@ -265,10 +267,8 @@ export const GudangKainPage: React.FC = () => {
         )}
       </div>
 
-      {/* Feedback Banner */}
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
-      {/* Single-Language Segmented Sub-Tabs */}
       <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         <AloraSubTabBar items={subTabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Gudang Kain" />
       </div>

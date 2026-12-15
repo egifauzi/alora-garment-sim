@@ -13,31 +13,24 @@ import { buildKnownQrCatalogSet, isKnownCatalogQr } from '../../utils/scanSoundC
 interface FgOutboundTabProps {
   canWrite: boolean;
   focusPanelSeq?: number;
+  initialBatchId?: string;
   onNotify: (ok: boolean, text: string) => void;
 }
 
-export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
-  canWrite,
-  focusPanelSeq,
-  onNotify,
-}) => {
+export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, focusPanelSeq, initialBatchId, onNotify }) => {
   const {
     models, fabricMotifs, fabricRolls, spks, spkMotifs,
     fgBatches, fgUnits, inventoryItems, outboundLogs, recordFgOutbound, afterServerConfirm,
   } = useAloraStore();
 
-  const readyBatches = useMemo(
-    () => fgBatches.filter((b) => b.status === 'in_stock' && b.inStockPcs > 0),
-    [fgBatches]
+  const readyBatches = useMemo(() => fgBatches.filter((b) => b.status === 'in_stock' && b.inStockPcs > 0), [fgBatches]);
+  const [selectedBatchId, setSelectedBatchId] = useState(() =>
+    initialBatchId && readyBatches.some((b) => b.id === initialBatchId) ? initialBatchId : readyBatches[0]?.id ?? ''
   );
-
-  const [selectedBatchId, setSelectedBatchId] = useState(
-    readyBatches[0]?.id ?? ''
-  );
+  const lastInitialBatchKeyRef = useRef<string>(initialBatchId ? `${initialBatchId}:${focusPanelSeq ?? 0}` : '');
   const [channel, setChannel] = useState<string>(OUTBOUND_CHANNELS[0]);
   const [channelNote, setChannelNote] = useState('');
   const [batchQty, setBatchQty] = useState(1);
-
   const [scannerOpen, setScannerOpen] = useState(false);
   const [stagedUnitQrs, setStagedUnitQrs] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -48,10 +41,21 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({
   useFormRevealAndFocus({
     targetRef: panelRef,
     revealSeq: focusPanelSeq ?? 0,
-    firstFieldSelector:
-      '#fg-outbound-batch, #fg-outbound-note, button[aria-haspopup="listbox"]:not([disabled]), input:not([disabled])',
+    firstFieldSelector: '#fg-outbound-batch, #fg-outbound-note, button[aria-haspopup="listbox"]:not([disabled]), input:not([disabled])',
     onlyIfOutOfBand: false,
   });
+
+  useEffect(() => {
+    if (!initialBatchId) return;
+    const reqKey = `${initialBatchId}:${focusPanelSeq ?? 0}`;
+    if (reqKey === lastInitialBatchKeyRef.current) return;
+    if (readyBatches.some((b) => b.id === initialBatchId)) {
+      lastInitialBatchKeyRef.current = reqKey;
+      setSelectedBatchId(initialBatchId);
+      setStagedUnitQrs([]);
+      setBatchQty(1);
+    }
+  }, [initialBatchId, focusPanelSeq, readyBatches]);
 
   useEffect(() => {
     if (outboundMut.isSubmitting) return;

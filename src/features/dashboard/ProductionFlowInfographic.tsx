@@ -14,6 +14,7 @@ export interface ProductionFlowInfographicProps {
   activeSpkCount: number;
   preQcPcs: number;
   transitPcs: number;
+  rejectPcs?: number;
   fgTotalPcs: number;
   fgGradeA: number;
   fgGradeB: number;
@@ -45,6 +46,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   activeSpkCount,
   preQcPcs,
   transitPcs,
+  rejectPcs = 0,
   fgTotalPcs,
   fgGradeA,
   fgGradeB,
@@ -62,9 +64,30 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
     { id: 'stg-kain', stepNum: '01', label: 'Gudang Kain', value: readyRollCount, suffix: ' Roll', sublabel: rollNotes.join(' • '), targetTab: 'gudang_kain', targetIntent: { subTab: 'stok_masuk' }, icon: Layers },
     { id: 'stg-cutting', stepNum: '02', label: 'Meja Cutting', value: cutPcs, suffix: ' Pcs', sublabel: `${activeSpkCount} SPK aktif`, targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'cutting' }, icon: Scissors },
     { id: 'stg-jahit', stepNum: '03', label: 'Jahit & Kancing', value: preQcPcs, suffix: ' Pcs', sublabel: 'WIP lantai produksi', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'sewing_button' }, icon: Shirt },
-    { id: 'stg-qc-uap', stepNum: '04', label: 'Final QC & Uap', value: transitPcs, suffix: ' Pcs', sublabel: 'Lolos QC & transit uap', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'final_qc' }, icon: ShieldCheck },
+    {
+      id: 'stg-qc-uap',
+      stepNum: '04',
+      label: 'Final QC & Uap',
+      value: transitPcs,
+      suffix: ' Pcs',
+      sublabel:
+        rejectPcs > 0
+          ? `Lolos QC & transit uap • ${rejectPcs} reject`
+          : 'Lolos QC & transit uap',
+      targetTab: 'produksi_cutting_jahit',
+      targetIntent: { subTab: 'final_qc' },
+      icon: ShieldCheck,
+    },
     { id: 'stg-fg', stepNum: '05', label: 'Gudang Jadi', value: fgTotalPcs, suffix: ' Pcs', sublabel: `A: ${fgGradeA} • B: ${fgGradeB} • Kirim ${shippedPcs}`, targetTab: 'gudang_jadi', targetIntent: { subTab: 'stok_ready' }, icon: PackageCheck },
   ];
+
+  const clickableCount = stages.filter((s) => allowedTabs.includes(s.targetTab)).length;
+  const headerHint =
+    clickableCount === stages.length
+      ? 'Klik kartu tahap untuk menuju modul'
+      : clickableCount > 0
+        ? 'Klik tahap sesuai akses divisi untuk membuka modul'
+        : 'Ringkasan alur fisik lintas divisi';
 
   return (
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
@@ -79,7 +102,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
         </div>
 
         <span className="alora-type-caption">
-          Klik kartu tahap untuk menuju modul
+          {headerHint}
         </span>
       </div>
 

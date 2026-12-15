@@ -204,7 +204,7 @@ export function bindStoreActions(
       return { ok: false, message: res.message };
     },
     saveSpkCuttingBreakdown: (params) => {
-      const res = applySaveCuttingBreakdown(dataset, currentUser, params);
+      const res = applySaveCuttingBreakdown(dataset, currentUser, params, { enforceRuntimeGuards: true });
       if (res.ok && res.data) commit(res.data);
       return { ok: res.ok, message: res.message };
     },

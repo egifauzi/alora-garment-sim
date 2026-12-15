@@ -2,25 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ClipboardCheck, QrCode } from 'lucide-react';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import type {
-  ActionResult,
-  FabricMotif,
-  FabricRoll,
-  MasterModel,
-  ProductionSpk,
-  RemnantPermakStock,
-  SizeCutBreakdown,
-  SpkMotifItem,
-  UserProfile,
-  WasteLog,
+  ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk,
+  RemnantPermakStock, SizeCutBreakdown, SpkMotifItem, UserProfile, WasteLog,
 } from '../../types';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
-import {
-  AloraSelect,
-  EntityThumbnail,
-  buildSpkMotifSwatchStack,
-  StatusBadge,
-  type AloraSelectOption,
-} from '../../components/shared';
+import { AloraSelect, EntityThumbnail, buildSpkMotifSwatchStack, StatusBadge, type AloraSelectOption } from '../../components/shared';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
@@ -41,6 +27,8 @@ export interface TabMejaGelarCuttingProps {
   remnantPermakStocks: RemnantPermakStock[];
   wasteLogs: WasteLog[];
   initialRollQuery?: string;
+  selectedSpkIdExternal?: string;
+  onSelectSpkId?: (spkId: string) => void;
   onFlagDefectiveRoll: (params: {
     qrCode: string;
     yardReturned: number;
@@ -76,30 +64,20 @@ export interface TabMejaGelarCuttingProps {
 }
 
 export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
-  canWrite,
-  currentUser,
-  spks,
-  spkMotifs,
-  models,
-  fabricMotifs,
-  fabricRolls,
-  remnantPermakStocks,
-  wasteLogs,
-  initialRollQuery,
-  onFlagDefectiveRoll,
-  onSubmitGelarBatchInspection,
-  onSaveCuttingBreakdown,
-  onLogPermakManual,
-  onLogWasteMajun,
-  onMarkWasteSold,
-  onFeedback,
-  afterServerConfirm,
+  canWrite, currentUser, spks, spkMotifs, models, fabricMotifs, fabricRolls, remnantPermakStocks, wasteLogs,
+  initialRollQuery, selectedSpkIdExternal, onSelectSpkId, onFlagDefectiveRoll, onSubmitGelarBatchInspection,
+  onSaveCuttingBreakdown, onLogPermakManual, onLogWasteMajun, onMarkWasteSold, onFeedback, afterServerConfirm,
 }) => {
   const activeCuttingSpks = useMemo(
     () => spks.filter((s) => s.status !== 'cancelled'),
     [spks],
   );
-  const [selectedSpkId, setSelectedSpkId] = useState<string>(activeCuttingSpks[0]?.id ?? '');
+  const [selectedSpkId, setSelectedSpkId] = useState<string>(() =>
+    selectedSpkIdExternal && activeCuttingSpks.some((s) => s.id === selectedSpkIdExternal)
+      ? selectedSpkIdExternal
+      : activeCuttingSpks[0]?.id ?? '',
+  );
+  const lastExternalSpkRef = useRef<string | undefined>(selectedSpkIdExternal);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [gelarModalOpen, setGelarModalOpen] = useState(false);
   const [selectedRejectRoll, setSelectedRejectRoll] = useState<FabricRoll | null>(null);
@@ -115,6 +93,17 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
     jumpTargetRef.current = ref.current;
     setJumpRevealSeq((s) => s + 1);
   };
+
+  useEffect(() => {
+    if (
+      selectedSpkIdExternal &&
+      selectedSpkIdExternal !== lastExternalSpkRef.current &&
+      activeCuttingSpks.some((s) => s.id === selectedSpkIdExternal)
+    ) {
+      lastExternalSpkRef.current = selectedSpkIdExternal;
+      setSelectedSpkId(selectedSpkIdExternal);
+    }
+  }, [selectedSpkIdExternal, activeCuttingSpks]);
 
   useEffect(() => {
     if (!activeCuttingSpks.some((s) => s.id === selectedSpkId)) {
@@ -190,7 +179,10 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               aria-label="Pilih SPK Meja Gelar"
               value={activeSpk?.id ?? ''}
               onChange={(e) => {
-                if (e.target.value) setSelectedSpkId(e.target.value);
+                if (e.target.value) {
+                  setSelectedSpkId(e.target.value);
+                  onSelectSpkId?.(e.target.value);
+                }
               }}
               options={spkSelectOptions}
               searchable

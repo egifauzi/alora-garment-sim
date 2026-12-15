@@ -13,6 +13,7 @@ import type {
   UserProfile,
 } from '../types';
 import { formatSpkPausedDaysBadge, hasRoleCapability } from '../utils/formatters';
+import { isRollUsableForSpk } from './spkRollAndQuarantineMetrics';
 
 export type OperationalModuleId =
   | 'perencanaan_spk'
@@ -203,10 +204,7 @@ export function buildWarehouseSpkMonitorRows(params: {
     const motifRows: WarehouseSpkMotifReadiness[] = spkMotifList.map((sm) => {
       const motif = motifMap.get(sm.motifId);
       const issuedRolls = params.fabricRolls.filter(
-        (r) =>
-          r.spkId === spk.id &&
-          r.motifId === sm.motifId &&
-          (r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk'),
+        (r) => r.spkId === spk.id && r.motifId === sm.motifId && isRollUsableForSpk(r),
       ).length;
       const rackRolls = params.fabricRolls.filter(
         (r) =>

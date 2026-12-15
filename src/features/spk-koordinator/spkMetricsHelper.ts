@@ -1,3 +1,8 @@
+import {
+  computeSpkActiveWipPcs,
+  computeSpkTotalRejectPcs,
+  isRollUsableForSpk,
+} from '../../domain/spkRollAndQuarantineMetrics';
 import type {
   ButtoningAssignment,
   FabricMotif,
@@ -27,6 +32,7 @@ export interface MotifMetrics {
   passedGradeA: number;
   reworkTotal: number;
   gradeBTotal: number;
+  rejectTotal: number;
   steamedPcs: number;
   fgScannedInA: number;
   fgScannedInB: number;
@@ -46,6 +52,8 @@ export interface SpkAggregateRow {
     passedGradeA: number;
     reworkTotal: number;
     gradeBTotal: number;
+    rejectTotal: number;
+    wipOnFloor: number;
     steamedPcs: number;
     fgScannedInA: number;
     fgScannedInB: number;
@@ -83,11 +91,12 @@ export function buildSpkMonitoringRows(params: {
       .filter((sm) => sm.spkId === spk.id)
       .map((sm): MotifMetrics => {
         const mtf = fabricMotifs.find((f) => f.id === sm.motifId);
-        const rollsForMotif = fabricRolls.filter(
+        const allRollsForMotif = fabricRolls.filter(
           (r) => r.spkId === spk.id && r.motifId === sm.motifId
         );
-        const yardsIssuedGross = rollsForMotif.reduce((s, r) => s + r.yardInitial, 0);
-        const yardsReturned = rollsForMotif.reduce((s, r) => s + r.yardReturned, 0);
+        const usableRollsForMotif = allRollsForMotif.filter(isRollUsableForSpk);
+        const yardsIssuedGross = usableRollsForMotif.reduce((s, r) => s + r.yardInitial, 0);
+        const yardsReturned = allRollsForMotif.reduce((s, r) => s + r.yardReturned, 0);
 
         const sewnAssignedNet = sewingAssignments
           .filter((sa) => sa.spkMotifId === sm.id)
@@ -101,6 +110,7 @@ export function buildSpkMonitoringRows(params: {
         const passedGradeA = qcs.reduce((s, x) => s + x.passedGradeAPcs, 0);
         const reworkTotal = qcs.reduce((s, x) => s + x.reworkSeamPcs + x.reworkPanelPcs, 0);
         const gradeBTotal = qcs.reduce((s, x) => s + x.gradeBKainPcs + x.gradeBJahitPcs, 0);
+        const rejectTotal = qcs.reduce((s, x) => s + Math.max(0, x.rejectTailorPcs ?? 0), 0);
 
         const steamedPcs = steamEntries
           .filter((st) => st.spkMotifId === sm.id)
@@ -126,7 +136,7 @@ export function buildSpkMonitoringRows(params: {
           motifLabel: mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId,
           motifPhotoUrl: mtf?.photoUrl ?? '',
           targetRolls: sm.targetRolls,
-          rollsScannedOut: rollsForMotif.length,
+          rollsScannedOut: usableRollsForMotif.length,
           yardsIssuedGross,
           yardsReturned,
           cutPcs: sm.totalCutPcs,
@@ -136,6 +146,7 @@ export function buildSpkMonitoringRows(params: {
           passedGradeA,
           reworkTotal,
           gradeBTotal,
+          rejectTotal,
           steamedPcs,
           fgScannedInA,
           fgScannedInB,
@@ -144,6 +155,11 @@ export function buildSpkMonitoringRows(params: {
 
     const sum = (fn: (m: MotifMetrics) => number) =>
       motifs.reduce((acc, item) => acc + fn(item), 0);
+    const cutPcs = sum((m) => m.cutPcs);
+    const passedGradeA = sum((m) => m.passedGradeA);
+    const gradeBTotal = sum((m) => m.gradeBTotal);
+    const rejectTotal = computeSpkTotalRejectPcs(spk.id, qcInspections);
+    const wipOnFloor = computeSpkActiveWipPcs(cutPcs, passedGradeA, gradeBTotal, rejectTotal);
 
     return {
       spk,
@@ -153,12 +169,14 @@ export function buildSpkMonitoringRows(params: {
         targetRolls: sum((m) => m.targetRolls),
         rollsScannedOut: sum((m) => m.rollsScannedOut),
         yardsReturned: sum((m) => m.yardsReturned),
-        cutPcs: sum((m) => m.cutPcs),
+        cutPcs,
         sewnAssignedNet: sum((m) => m.sewnAssignedNet),
         buttonedPcs: sum((m) => m.buttonedPcs),
-        passedGradeA: sum((m) => m.passedGradeA),
+        passedGradeA,
         reworkTotal: sum((m) => m.reworkTotal),
-        gradeBTotal: sum((m) => m.gradeBTotal),
+        gradeBTotal,
+        rejectTotal,
+        wipOnFloor,
         steamedPcs: sum((m) => m.steamedPcs),
         fgScannedInA: sum((m) => m.fgScannedInA),
         fgScannedInB: sum((m) => m.fgScannedInB),

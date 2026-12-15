@@ -1,5 +1,5 @@
-import React from 'react';
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import type {
@@ -39,10 +39,14 @@ const SEVERITY_META: Record<
   },
 };
 
+const INITIAL_VISIBLE_INSIGHTS = 4;
+
 export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> = ({
   insights,
   onNavigateTab,
 }) => {
+  const [expanded, setExpanded] = useState(false);
+
   if (insights.length === 0) return null;
 
   if (insights.length === 1 && insights[0].severity === 'healthy') {
@@ -67,7 +71,11 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
     );
   }
 
-  const desktopColsClass = insights.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
+  const hasOverflow = insights.length > INITIAL_VISIBLE_INSIGHTS;
+  const visibleInsights =
+    hasOverflow && !expanded ? insights.slice(0, INITIAL_VISIBLE_INSIGHTS) : insights;
+  const hiddenCount = insights.length - INITIAL_VISIBLE_INSIGHTS;
+  const desktopColsClass = visibleInsights.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
 
   return (
     <section className="space-y-2.5">
@@ -81,7 +89,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
       </div>
 
       <div className={`alora-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${desktopColsClass} lg:gap-4`}>
-        {insights.map((card) => {
+        {visibleInsights.map((card) => {
           const meta = SEVERITY_META[card.severity];
           const Icon = meta.Icon;
 
@@ -121,6 +129,26 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
           );
         })}
       </div>
+
+      {hasOverflow && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-alora-linen"
+          >
+            <span>
+              {expanded ? 'Ringkas tampilan' : `Lihat ${hiddenCount} pengingat lainnya`}
+            </span>
+            {expanded ? (
+              <ChevronUp className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      )}
     </section>
   );
 };

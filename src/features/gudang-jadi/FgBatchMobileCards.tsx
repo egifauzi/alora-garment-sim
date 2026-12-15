@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Eye, Printer, QrCode } from 'lucide-react';
+import { Eye, Printer, QrCode, Truck } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
@@ -33,6 +33,7 @@ interface FgBatchMobileCardsProps {
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
   onToggleInspect: (batchId: string) => void;
   onOpenScanIn: (batch: FinishedGoodsBatch) => void;
+  onStartOutbound?: (batchId: string) => void;
 }
 
 export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
@@ -50,6 +51,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
   onPrintUnits,
   onToggleInspect,
   onOpenScanIn,
+  onStartOutbound,
 }) => {
   const resolvedSpkMotifs = useMemo(
     () => spkMotifs ?? Array.from(spkMotifMap.values()),
@@ -91,10 +93,16 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
           batch.trackingMode === 'batch'
             ? batch.status === 'pending_scan_in'
             : pendingUnitCount > 0;
+        const canStartOutbound =
+          canWrite &&
+          batch.status === 'in_stock' &&
+          batch.inStockPcs > 0 &&
+          Boolean(onStartOutbound);
         const hasCardActions =
           canPrintQr ||
           batch.trackingMode === 'per_pcs' ||
-          (canWrite && needsScanIn);
+          (canWrite && needsScanIn) ||
+          canStartOutbound;
 
         return (
           <div key={batch.id} className="space-y-3 p-4">
@@ -229,6 +237,21 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   >
                     <QrCode className="h-4 w-4 text-alora-gold" />
                     <span>Scan Masuk</span>
+                  </button>
+                ) : null}
+
+                {canStartOutbound && onStartOutbound ? (
+                  <button
+                    type="button"
+                    onClick={() => onStartOutbound(batch.id)}
+                    className={
+                      needsScanIn
+                        ? 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy'
+                        : 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white'
+                    }
+                  >
+                    <Truck className={`h-4 w-4 ${needsScanIn ? 'text-alora-navy' : 'text-alora-gold'}`} />
+                    <span>Kirim</span>
                   </button>
                 ) : null}
               </div>

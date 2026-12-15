@@ -3,28 +3,19 @@ import { AlertTriangle, Boxes, ClipboardCheck, Layers, RotateCcw, Scissors } fro
 import { MetricCard } from '../../components/shared';
 import { buildOperationalInsights } from '../../domain/operationalInsights';
 import {
-  buildRoleWorkspaceHome,
-  buildWarehouseSpkMonitorRows,
-  filterMinStockAlertsForViewer,
+  buildRoleWorkspaceHome, buildWarehouseSpkMonitorRows, filterMinStockAlertsForViewer,
 } from '../../domain/roleWorkspaceBlueprint';
+import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
-import {
-  canViewFinancials,
-  formatQty,
-  getEffectiveAllowedTabs,
-  hasRoleCapability,
-} from '../../utils/formatters';
+import { canViewFinancials, formatQty, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
 import { ExecutiveAssetBanner } from './ExecutiveAssetBanner';
 import { OperationalInsightsStrip } from './OperationalInsightsStrip';
 import { ProductionFlowInfographic } from './ProductionFlowInfographic';
 import { RoleWorkspaceHomeSection } from './RoleWorkspaceHomeSection';
 import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
 import { performSmartAnchorScroll, useSmartSectionJump } from '../../hooks/useSmartSectionJump';
-import {
-  WarehouseInventoryDirectoryPanel,
-  type WarehouseDirectoryJumpRequest,
-} from './WarehouseInventoryDirectoryPanel';
+import { WarehouseInventoryDirectoryPanel, type WarehouseDirectoryJumpRequest } from './WarehouseInventoryDirectoryPanel';
 import { WarehouseSpkMonitorPanel } from './WarehouseSpkMonitorPanel';
 
 export const DashboardPage: React.FC = () => {
@@ -43,31 +34,32 @@ export const DashboardPage: React.FC = () => {
 
   const stats = useMemo(() => {
     const readyRolls = fabricRolls.filter((r) => r.status === 'in_stock');
-    const quarantineRolls = fabricRolls.filter((r) => r.status === 'karantina_retur');
+    const valuedFabricRolls = fabricRolls.filter(
+      (r) =>
+        r.status === 'in_stock' ||
+        r.status === 'pending_scan_in' ||
+        r.status === 'menunggu_kembali_rak' ||
+        r.status === 'ditahan_meja_gelar'
+    );
+    const quarantineRolls = fabricRolls.filter(isRollAwaitingSjRetur);
     const activeSpkCount = spks.filter(
-      (s) =>
-        s.status === 'planned' ||
-        s.status === 'cutting' ||
-        s.status === 'ditunda_kain_cacat' ||
-        s.status === 'in_progress' ||
-        s.status === 'partial_warehouse'
+      (s) => s.status !== 'completed' && s.status !== 'cancelled'
     ).length;
 
     let cutPcs = 0;
     let preQcPcs = 0;
-    let transitPcs = 0;
+    let transitSteamPcs = 0;
     let readyFgPcs = 0;
     let shippedPcs = 0;
+    let totalRejectPcs = 0;
     for (const mb of valuationReport.motifBreakdowns) {
       cutPcs += mb.cutPcs;
       preQcPcs += mb.preQcPcs;
-      transitPcs +=
-        mb.transitGradeAPcs +
-        mb.transitGradeBPcs +
-        mb.returnPendingQcPcs +
-        (mb.rejectTailorPcs ?? 0);
+      transitSteamPcs +=
+        mb.transitGradeAPcs + mb.transitGradeBPcs + mb.returnPendingQcPcs;
       readyFgPcs += mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs;
       shippedPcs += mb.netShippedGradeAPcs + mb.netShippedGradeBPcs;
+      totalRejectPcs += mb.rejectTailorPcs ?? 0;
     }
 
     const readyBatches = fgBatches.filter((b) => b.status === 'in_stock');
@@ -77,6 +69,8 @@ export const DashboardPage: React.FC = () => {
     return {
       readyRollCount: readyRolls.length,
       readyYards: readyRolls.reduce((s, r) => s + r.yardInitial, 0),
+      valuedFabricRollCount: valuedFabricRolls.length,
+      valuedFabricYards: valuedFabricRolls.reduce((s, r) => s + r.yardInitial, 0),
       pendingScanRolls: fabricRolls.filter((r) => r.status === 'pending_scan_in').length,
       pendingReturnRackRolls: fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak').length,
       heldProductionRolls: fabricRolls.filter((r) => r.status === 'ditahan_meja_gelar').length,
@@ -85,15 +79,16 @@ export const DashboardPage: React.FC = () => {
       activeSpkCount,
       cutPcs,
       preQcPcs,
-      transitPcs,
-      wipTotalPcs: preQcPcs + transitPcs,
+      transitPcs: transitSteamPcs,
+      totalRejectPcs,
+      wipTotalPcs: preQcPcs + transitSteamPcs,
       fgTotalPcs: fgGradeA + fgGradeB,
       fgGradeA,
       fgGradeB,
       shippedPcs,
-      unitBalanced: cutPcs === preQcPcs + transitPcs + readyFgPcs + shippedPcs,
+      unitBalanced: cutPcs === preQcPcs + transitSteamPcs + readyFgPcs + shippedPcs + totalRejectPcs,
     };
-  }, [fabricRolls, spks, valuationReport.motifBreakdowns, fgBatches]);
+  }, [fabricRolls, spks, valuationReport.motifBreakdowns, fgBatches, qcInspections]);
 
   const insights = useMemo(
     () =>
@@ -124,48 +119,41 @@ export const DashboardPage: React.FC = () => {
     [minStockAlerts, allowedTabs]
   );
 
+  const scopedLowStockIds = useMemo(
+    () =>
+      new Set(
+        scopedAlerts.map((a) =>
+          a.id.startsWith('alt-kain-')
+            ? `dir-kain-${a.id.slice('alt-kain-'.length)}`
+            : a.id.startsWith('alt-inv-')
+              ? `dir-acc-${a.id.slice('alt-inv-'.length)}`
+              : a.id
+        )
+      ),
+    [scopedAlerts]
+  );
+
   const roleHome = useMemo(
     () =>
       buildRoleWorkspaceHome({
-        viewer: currentUser,
-        allowedTabs,
-        enablePayrollModule: companySettings.enablePayrollModule,
-        fabricRolls,
-        suratJalanReturs,
-        spks,
-        spkMotifs,
-        models,
-        sewingAssignments,
-        qcInspections,
-        steamEntries,
-        fgBatches,
-        fgUnits,
-        customerReturns,
-        inventoryItems,
-        minStockAlerts: scopedAlerts,
-        pieceRateLedger,
-        valuationReport,
+        viewer: currentUser, allowedTabs, enablePayrollModule: companySettings.enablePayrollModule,
+        fabricRolls, suratJalanReturs, spks, spkMotifs, models,
+        sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
+        fgBatches, fgUnits, customerReturns, inventoryItems,
+        minStockAlerts: scopedAlerts, pieceRateLedger, valuationReport,
       }),
     [
       currentUser, allowedTabs, companySettings.enablePayrollModule, fabricRolls,
-      suratJalanReturs, spks, spkMotifs, models, sewingAssignments, qcInspections,
-      steamEntries, fgBatches, fgUnits, customerReturns, inventoryItems, scopedAlerts,
-      pieceRateLedger, valuationReport,
+      suratJalanReturs, spks, spkMotifs, models, sewingAssignments, buttoningAssignments,
+      qcInspections, steamEntries, fgBatches, fgUnits, customerReturns, inventoryItems,
+      scopedAlerts, pieceRateLedger, valuationReport,
     ]
   );
 
   const warehouseSpkRows = useMemo(
     () =>
       isWarehouseOperator
-        ? buildWarehouseSpkMonitorRows({
-            spks,
-            spkMotifs,
-            models,
-            fabricMotifs,
-            fabricRolls,
-            fgBatches,
-            fgUnits,
-          })
+        ? buildWarehouseSpkMonitorRows({ spks, spkMotifs, models, fabricMotifs, fabricRolls, fgBatches, fgUnits })
         : [],
     [isWarehouseOperator, spks, spkMotifs, models, fabricMotifs, fabricRolls, fgBatches, fgUnits]
   );
@@ -181,7 +169,7 @@ export const DashboardPage: React.FC = () => {
     el.focus({ preventScroll: true });
   }, []);
 
-  const criticalMetricCount = canSeeMinStockPanel ? scopedAlerts.length : minStockAlerts.length;
+  const criticalMetricCount = scopedAlerts.length;
   const criticalMetricJump = () => {
     const canKain = allowedTabs.includes('gudang_kain');
     const canAcc = allowedTabs.includes('aksesoris_sparepart');
@@ -207,12 +195,7 @@ export const DashboardPage: React.FC = () => {
     return extras.length > 0
       ? `${formatQty(stats.readyYards, 'yd')} (${extras.join(' • ')})`
       : formatQty(stats.readyYards, 'yd');
-  }, [
-    stats.readyYards,
-    stats.pendingScanRolls,
-    stats.pendingReturnRackRolls,
-    stats.heldProductionRolls,
-  ]);
+  }, [stats.readyYards, stats.pendingScanRolls, stats.pendingReturnRackRolls, stats.heldProductionRolls]);
 
   return (
     <div className="min-w-0 space-y-6">
@@ -229,10 +212,13 @@ export const DashboardPage: React.FC = () => {
           netShippedCogsRp={displayBuckets.shippedCogsRp}
           readyRollCount={stats.readyRollCount}
           readyYards={stats.readyYards}
+          valuedFabricRollCount={stats.valuedFabricRollCount}
+          valuedFabricYards={stats.valuedFabricYards}
           inventoryCount={inventoryItems.length}
           cutPcs={stats.cutPcs}
           preQcPcs={stats.preQcPcs}
           transitPcs={stats.transitPcs}
+          rejectPcs={stats.totalRejectPcs}
           fgTotalPcs={stats.fgTotalPcs}
           fgGradeA={stats.fgGradeA}
           fgGradeB={stats.fgGradeB}
@@ -281,6 +267,7 @@ export const DashboardPage: React.FC = () => {
         activeSpkCount={stats.activeSpkCount}
         preQcPcs={stats.preQcPcs}
         transitPcs={stats.transitPcs}
+        rejectPcs={stats.totalRejectPcs}
         fgTotalPcs={stats.fgTotalPcs}
         fgGradeA={stats.fgGradeA}
         fgGradeB={stats.fgGradeB}
@@ -353,7 +340,13 @@ export const DashboardPage: React.FC = () => {
         <MetricCard
           label="Stok Kritis"
           value={`${criticalMetricCount} Item`}
-          sublabel={criticalMetricCount > 0 ? 'Perlu belanja ulang' : 'Stok mencukupi'}
+          sublabel={
+            criticalMetricCount > 0
+              ? 'Perlu belanja ulang'
+              : canSeeMinStockPanel
+                ? 'Semua terpantau'
+                : 'Tidak ada alert divisi'
+          }
           accent={criticalMetricCount > 0 ? 'danger' : 'emerald'}
           icon={<AlertTriangle className="h-4 w-4" />}
           onClick={criticalMetricJump}
@@ -364,21 +357,15 @@ export const DashboardPage: React.FC = () => {
         sectionRef={directorySectionRef}
         jumpRequest={directoryJumpReq}
         allowedTabs={allowedTabs}
+        scopedLowStockIds={scopedLowStockIds}
         onNavigateTab={navigateToTab}
       />
 
       <SpkPipelineAndAuditPanel
-        spks={spks}
-        spkMotifs={spkMotifs}
-        models={models}
-        fabricMotifs={fabricMotifs}
-        fabricRolls={fabricRolls}
-        sewingAssignments={sewingAssignments}
-        buttoningAssignments={buttoningAssignments}
-        qcInspections={qcInspections}
-        fgBatches={fgBatches}
-        outboundLogs={outboundLogs}
-        auditLogs={auditLogs}
+        spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+        fabricRolls={fabricRolls} sewingAssignments={sewingAssignments}
+        buttoningAssignments={buttoningAssignments} qcInspections={qcInspections}
+        fgBatches={fgBatches} outboundLogs={outboundLogs} auditLogs={auditLogs}
         showFinancials={showFinancials}
       />
     </div>

@@ -15,6 +15,7 @@ import type {
   SteamEntry,
   WasteLog,
 } from '../types';
+import { isRollUsableForSpk } from './spkRollAndQuarantineMetrics';
 
 export interface SpkMotifEditLockDataset {
   spks: readonly ProductionSpk[];
@@ -70,12 +71,7 @@ export function countActiveIssuedRollsForSpkMotif(
   motifId: string
 ): number {
   return fabricRolls.filter(
-    (r) =>
-      r.spkId === spkId &&
-      r.motifId === motifId &&
-      (r.status === 'issued_to_cutting' ||
-        r.status === 'consumed_in_spk' ||
-        r.yardUsedInSpk > 0)
+    (r) => r.spkId === spkId && r.motifId === motifId && isRollUsableForSpk(r)
   ).length;
 }
 

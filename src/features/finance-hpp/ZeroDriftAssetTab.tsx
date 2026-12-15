@@ -64,7 +64,10 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
 }) => {
   const [printOpen, setPrintOpen] = useState(false);
 
-  const isBalanced = Math.abs(report.conservationDriftExactRp) < 0.01;
+  const absDriftRp = Math.abs(report.conservationDriftExactRp);
+  const isBalanced = absDriftRp < 0.01;
+  const formattedDriftRp =
+    absDriftRp >= 1 ? formatRp(Math.round(absDriftRp), currentUser) : `Rp ${absDriftRp.toFixed(2)}`;
   const display = getReconciledAssetDisplayBuckets(report);
 
   const readyRolls = fabricRolls.filter(
@@ -135,13 +138,18 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                   label={
                     isBalanced
                       ? 'Buku Besar Seimbang: Selisih Rp 0'
-                      : `Selisih: ${formatRp(report.conservationDriftExactRp)}`
+                      : `Selisih: ${formatRp(report.conservationDriftExactRp, currentUser)}`
                   }
                   tone={isBalanced ? 'success' : 'danger'}
                 />
               </div>
-              <p className="alora-type-caption mt-0.5">
-                Seluruh kain keluar SPK, aksesoris seri, dan upah lolos QC tercatat seimbang hingga barang terkirim.
+              <p
+                role={isBalanced ? undefined : 'alert'}
+                className={`alora-type-caption mt-0.5 ${isBalanced ? '' : 'font-semibold text-alora-danger-ink'}`}
+              >
+                {isBalanced
+                  ? 'Seluruh kain keluar SPK, aksesoris seri, dan upah lolos QC tercatat seimbang hingga barang terkirim.'
+                  : `Terdapat selisih rekonsiliasi sebesar ${formattedDriftRp}. Periksa mutasi kain, aksesoris, atau upah.`}
               </p>
             </div>
           </div>
@@ -203,7 +211,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                 <span className="text-xs font-bold tracking-[0.01em] text-alora-muted">
                   Total Posisi Persediaan &amp; HPP SPK
                 </span>
-                <span className="font-display text-sm font-bold tabular-nums text-alora-success-ink">
+                <span className={`font-display text-sm font-bold tabular-nums ${isBalanced ? 'text-alora-success-ink' : 'text-alora-danger-ink'}`}>
                   {formatRp(display.totalSpkAccountedRp, currentUser)}
                 </span>
               </div>

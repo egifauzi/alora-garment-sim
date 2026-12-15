@@ -113,7 +113,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
           spk.status === 'ditunda_kain_cacat' ? formatSpkPausedDaysBadge(spk.pausedAt) : null;
         const pct =
           totals.cutPcs > 0
-            ? Math.min(100, Math.round(((totals.steamedPcs + totals.gradeBTotal) / totals.cutPcs) * 100))
+            ? Math.min(100, Math.round(((totals.passedGradeA + totals.gradeBTotal + totals.rejectTotal) / totals.cutPcs) * 100))
             : 0;
 
         return (
@@ -197,17 +197,24 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                     )}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
-                    <span className={totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>
-                      {totals.passedGradeA}
-                    </span>
-                    <span className="text-[#526071]"> / </span>
-                    <span className={totals.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>
-                      {totals.reworkTotal}
-                    </span>
-                    <span className="text-[#526071]"> / </span>
-                    <span className={totals.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>
-                      {totals.gradeBTotal}
-                    </span>
+                    <div>
+                      <span className={totals.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>
+                        {totals.passedGradeA}
+                      </span>
+                      <span className="text-[#526071]"> / </span>
+                      <span className={totals.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>
+                        {totals.reworkTotal}
+                      </span>
+                      <span className="text-[#526071]"> / </span>
+                      <span className={totals.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>
+                        {totals.gradeBTotal}
+                      </span>
+                    </div>
+                    {totals.rejectTotal > 0 && (
+                      <div className="mt-0.5 text-xs font-semibold text-alora-danger">
+                        Reject: {totals.rejectTotal}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-3 text-right">
                     <div className="font-bold tabular-nums text-alora-navy">
@@ -268,11 +275,18 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums">
-                          <span className={m.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</span>
-                          <span className="text-[#526071]"> / </span>
-                          <span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{m.reworkTotal}</span>
-                          <span className="text-[#526071]"> / </span>
-                          <span className={m.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</span>
+                          <div>
+                            <span className={m.passedGradeA > 0 ? 'font-bold text-alora-success' : 'text-[#526071]'}>{m.passedGradeA}</span>
+                            <span className="text-[#526071]"> / </span>
+                            <span className={m.reworkTotal > 0 ? 'font-semibold text-alora-warning-ink' : 'text-[#526071]'}>{m.reworkTotal}</span>
+                            <span className="text-[#526071]"> / </span>
+                            <span className={m.gradeBTotal > 0 ? 'font-semibold text-alora-danger' : 'text-[#526071]'}>{m.gradeBTotal}</span>
+                          </div>
+                          {m.rejectTotal > 0 && (
+                            <div className="mt-0.5 text-xs font-semibold text-alora-danger">
+                              Reject: {m.rejectTotal}
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums text-[#334155]">
                           <span className={spkActiveNumClass(m.steamedPcs)}>{m.steamedPcs}</span> Uap • FG{' '}

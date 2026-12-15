@@ -23,7 +23,10 @@ function isIsoOnOrBefore(createdIso: string, inspectedIso: string): boolean {
   return Number.isFinite(tCreated) && Number.isFinite(tInspected) ? tCreated <= tInspected : createdIso <= inspectedIso;
 }
 
-export function sortMotifButtoningChronological(buttoningAssignments: ButtoningAssignment[], spkMotifId: string): ButtoningAssignment[] {
+export function sortMotifButtoningChronological(
+  buttoningAssignments: readonly ButtoningAssignment[],
+  spkMotifId: string
+): ButtoningAssignment[] {
   return buttoningAssignments
     .map((ba, idx) => ({ ba, idx }))
     .filter((entry) => entry.ba.spkMotifId === spkMotifId)
@@ -32,9 +35,9 @@ export function sortMotifButtoningChronological(buttoningAssignments: ButtoningA
 }
 
 export function getCreditedButtoningByAssignment(params: {
-  buttoningAssignments: ButtoningAssignment[];
-  pieceRateLedger?: PieceRateLedgerRow[];
-  qcInspections?: QcInspection[];
+  buttoningAssignments: readonly ButtoningAssignment[];
+  pieceRateLedger?: readonly PieceRateLedgerRow[];
+  qcInspections?: readonly QcInspection[];
   spkMotifId: string;
 }): Map<string, number> {
   const motifAssignments = sortMotifButtoningChronological(params.buttoningAssignments, params.spkMotifId);
@@ -111,9 +114,9 @@ export function getCreditedButtoningByAssignment(params: {
 }
 
 export function allocateButtoningQcSlices(params: {
-  buttoningAssignments: ButtoningAssignment[];
-  pieceRateLedger: PieceRateLedgerRow[];
-  qcInspections?: QcInspection[];
+  buttoningAssignments: readonly ButtoningAssignment[];
+  pieceRateLedger: readonly PieceRateLedgerRow[];
+  qcInspections?: readonly QcInspection[];
   spkMotifId: string;
   preferredButtoningAssignmentId?: string;
   passedGradeAPcs: number;
@@ -154,22 +157,28 @@ export function allocateButtoningQcSlices(params: {
 
 export function getUnbuttonedGradeBPcsOnMotif(
   spkMotifId: string,
-  qcInspections: QcInspection[],
-  pieceRateLedger?: PieceRateLedgerRow[],
-  buttoningAssignments: ButtoningAssignment[] = []
+  qcInspections: readonly QcInspection[],
+  pieceRateLedger?: readonly PieceRateLedgerRow[],
+  buttoningAssignments: readonly ButtoningAssignment[] = []
 ): number {
   const totalInspectedGradeB = qcInspections
     .filter((q) => q.spkMotifId === spkMotifId)
     .reduce((s, q) => s + Math.max(0, q.gradeBKainPcs) + Math.max(0, q.gradeBJahitPcs), 0);
   if (totalInspectedGradeB <= 0) return 0;
   if (pieceRateLedger !== undefined) {
-    const buttonedB = pieceRateLedger
-      .filter((lr) =>
-        lr.spkMotifId === spkMotifId &&
-        lr.gradeAttributed === 'B' &&
-        (lr.roleCategory === 'button_combined' || lr.roleCategory === 'button_lubang')
-      )
+    const motifGradeBRows = pieceRateLedger.filter(
+      (lr) => lr.spkMotifId === spkMotifId && lr.gradeAttributed === 'B'
+    );
+    const combinedB = motifGradeBRows
+      .filter((lr) => lr.roleCategory === 'button_combined')
       .reduce((s, lr) => s + Math.max(0, lr.qtyPcs), 0);
+    const lubangB = motifGradeBRows
+      .filter((lr) => lr.roleCategory === 'button_lubang')
+      .reduce((s, lr) => s + Math.max(0, lr.qtyPcs), 0);
+    const pasangB = motifGradeBRows
+      .filter((lr) => lr.roleCategory === 'button_pasang')
+      .reduce((s, lr) => s + Math.max(0, lr.qtyPcs), 0);
+    const buttonedB = combinedB + Math.max(lubangB, pasangB);
     return Math.max(0, totalInspectedGradeB - buttonedB);
   }
   const credited = getCreditedButtoningByAssignment({ buttoningAssignments, qcInspections, spkMotifId });
@@ -178,10 +187,28 @@ export function getUnbuttonedGradeBPcsOnMotif(
   return Math.max(0, totalInspectedGradeB - Math.max(0, totalConsumed - passedA));
 }
 
+export function getUnbuttonedFinalizedPcsOnMotif(
+  spkMotifId: string,
+  qcInspections: readonly QcInspection[],
+  pieceRateLedger?: readonly PieceRateLedgerRow[],
+  buttoningAssignments: readonly ButtoningAssignment[] = []
+): number {
+  const unbuttonedGradeB = getUnbuttonedGradeBPcsOnMotif(
+    spkMotifId,
+    qcInspections,
+    pieceRateLedger,
+    buttoningAssignments
+  );
+  const totalRejectPcs = qcInspections
+    .filter((q) => q.spkMotifId === spkMotifId)
+    .reduce((s, q) => s + Math.max(0, q.rejectTailorPcs ?? 0), 0);
+  return unbuttonedGradeB + totalRejectPcs;
+}
+
 export function computeButtoningBatchFifoStatuses(params: {
-  buttoningAssignments: ButtoningAssignment[];
-  qcInspections: QcInspection[];
-  pieceRateLedger?: PieceRateLedgerRow[];
+  buttoningAssignments: readonly ButtoningAssignment[];
+  qcInspections: readonly QcInspection[];
+  pieceRateLedger?: readonly PieceRateLedgerRow[];
 }): Map<string, ButtoningBatchFifoStatus> {
   const out = new Map<string, ButtoningBatchFifoStatus>();
   for (const spkMotifId of new Set(params.buttoningAssignments.map((ba) => ba.spkMotifId))) {

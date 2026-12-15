@@ -1,4 +1,5 @@
 import type { BadgeTone } from '../../components/shared';
+import { isRollUsableForSpk } from '../../domain/spkRollAndQuarantineMetrics';
 import type { FabricMotif, FabricRoll, SpkMotifItem } from '../../types';
 import { normalizeQrPayload } from '../../utils/formatters';
 
@@ -38,12 +39,7 @@ export function countIssuedRollsForSpkMotif(
   motifId: string
 ): number {
   return fabricRolls.filter(
-    (r) =>
-      r.spkId === spkId &&
-      r.motifId === motifId &&
-      (r.status === 'issued_to_cutting' ||
-        r.status === 'consumed_in_spk' ||
-        r.yardUsedInSpk > 0)
+    (r) => r.spkId === spkId && r.motifId === motifId && isRollUsableForSpk(r)
   ).length;
 }
 

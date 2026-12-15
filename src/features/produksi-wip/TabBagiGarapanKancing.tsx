@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleDot, Shirt, Users } from 'lucide-react';
 import type {
-  ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, MasterModel, ProductionSpk,
-  QcInProcessLog, QcInspection, RecordQcInProcessParams, SewingAssignment, SpkMotifItem, Worker,
+  ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, MasterModel, PieceRateLedgerRow,
+  ProductionSpk, QcInProcessLog, QcInspection, RecordQcInProcessParams, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
 import { getRemainingSewingQuota } from '../../domain/quotaGuards';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
@@ -15,36 +15,18 @@ import { SewingAssignmentsCard } from './SewingAssignmentsCard';
 import { resolveButtoningAnchorElement } from './produksiListHelpers';
 
 export interface TabBagiGarapanKancingProps {
-  canWrite: boolean;
-  spks: ProductionSpk[];
-  spkMotifs: SpkMotifItem[];
-  models: MasterModel[];
-  fabricMotifs: FabricMotif[];
-  workers: Worker[];
-  sewingAssignments: SewingAssignment[];
-  buttoningAssignments: ButtoningAssignment[];
-  qcInProcessLogs: QcInProcessLog[];
-  qcInspections: QcInspection[];
+  canWrite: boolean; spks: ProductionSpk[]; spkMotifs: SpkMotifItem[];
+  models: MasterModel[]; fabricMotifs: FabricMotif[]; workers: Worker[];
+  sewingAssignments: SewingAssignment[]; buttoningAssignments: ButtoningAssignment[];
+  qcInProcessLogs: QcInProcessLog[]; qcInspections: QcInspection[];
+  pieceRateLedger?: PieceRateLedgerRow[];
+  selectedSpkMotifId?: string; onSelectSpkMotifId?: (spkMotifId: string) => void;
   onOpenWorkerModal: () => void;
-  onAssignSewing: (params: {
-    spkMotifId: string;
-    workerId: string;
-    assignedPcs: number;
-    notes?: string;
-  }) => ActionResult<SewingAssignment>;
-  onTransferSewing: (params: {
-    sourceAssignmentId: string;
-    targetWorkerId: string;
-    transferPcs: number;
-    notes?: string;
-  }) => ActionResult;
+  onAssignSewing: (params: { spkMotifId: string; workerId: string; assignedPcs: number; notes?: string }) => ActionResult<SewingAssignment>;
+  onTransferSewing: (params: { sourceAssignmentId: string; targetWorkerId: string; transferPcs: number; notes?: string }) => ActionResult;
   onAssignButtoning: (params: {
-    spkMotifId: string;
-    sewingAssignmentId?: string;
-    mode: ButtoningMode;
-    lubangWorkerId: string;
-    pasangWorkerId: string;
-    qtyPcs: number;
+    spkMotifId: string; sewingAssignmentId?: string; mode: ButtoningMode;
+    lubangWorkerId: string; pasangWorkerId: string; qtyPcs: number;
   }) => ActionResult<ButtoningAssignment>;
   onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
@@ -53,7 +35,8 @@ export interface TabBagiGarapanKancingProps {
 
 export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   canWrite, spks, spkMotifs, models, fabricMotifs, workers,
-  sewingAssignments, buttoningAssignments, qcInProcessLogs, qcInspections,
+  sewingAssignments, buttoningAssignments, qcInProcessLogs, qcInspections, pieceRateLedger,
+  selectedSpkMotifId: externalSpkMotifId, onSelectSpkMotifId,
   onOpenWorkerModal, onAssignSewing, onTransferSewing, onAssignButtoning, onRecordQcInProcessLog, onFeedback,
   afterServerConfirm,
 }) => {
@@ -63,23 +46,57 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
     () => workers.filter((w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')),
     [workers]
   );
+  const activeSewingMotifs = useMemo(
+    () =>
+      spkMotifs.filter((sm) => {
+        const spk = spks.find((s) => s.id === sm.spkId);
+        return spk?.status !== 'cancelled' && spk?.status !== 'completed';
+      }),
+    [spkMotifs, spks]
+  );
 
-  const [selectedSpkMotifId, setSelectedSpkMotifId] = useState<string>(spkMotifs[0]?.id ?? '');
+  const [selectedSpkMotifId, setSelectedSpkMotifId] = useState<string>(() =>
+    externalSpkMotifId && activeSewingMotifs.some((m) => m.id === externalSpkMotifId)
+      ? externalSpkMotifId
+      : activeSewingMotifs[0]?.id ?? ''
+  );
   const [sewWorkerId, setSewWorkerId] = useState<string>(activeTailors[0]?.id ?? '');
-  const [sewQtyPcs, setSewQtyPcs] = useState<number>(10);
+  const [sewQtyPcs, setSewQtyPcs] = useState<number>(() => {
+    const initMotif =
+      (externalSpkMotifId ? activeSewingMotifs.find((m) => m.id === externalSpkMotifId) : undefined) ??
+      activeSewingMotifs[0];
+    return Math.max(1, initMotif ? getRemainingSewingQuota(initMotif, sewingAssignments) : 1);
+  });
   const [sewNotes, setSewNotes] = useState<string>('');
   const [confirmSewOpen, setConfirmSewOpen] = useState(false);
-
   const [transferSource, setTransferSource] = useState<SewingAssignment | null>(null);
   const [buttoningJumpSeq, setButtoningJumpSeq] = useState(0);
   const buttoningJumpRef = useRef<HTMLElement | null>(null);
+  const lastExternalMotifRef = useRef<string | undefined>(externalSpkMotifId);
   useFormRevealAndFocus({ targetRef: buttoningJumpRef, revealSeq: buttoningJumpSeq });
 
+  const handleSelectMotif = (nextId: string) => {
+    lastExternalMotifRef.current = nextId;
+    setSelectedSpkMotifId(nextId);
+    onSelectSpkMotifId?.(nextId);
+  };
+
   useEffect(() => {
-    if (!spkMotifs.some((m) => m.id === selectedSpkMotifId)) {
-      setSelectedSpkMotifId(spkMotifs[0]?.id ?? '');
+    if (
+      externalSpkMotifId &&
+      externalSpkMotifId !== lastExternalMotifRef.current &&
+      activeSewingMotifs.some((m) => m.id === externalSpkMotifId)
+    ) {
+      lastExternalMotifRef.current = externalSpkMotifId;
+      setSelectedSpkMotifId(externalSpkMotifId);
     }
-  }, [spkMotifs, selectedSpkMotifId]);
+  }, [externalSpkMotifId, activeSewingMotifs]);
+
+  useEffect(() => {
+    if (!activeSewingMotifs.some((m) => m.id === selectedSpkMotifId)) {
+      setSelectedSpkMotifId(activeSewingMotifs[0]?.id ?? '');
+    }
+  }, [activeSewingMotifs, selectedSpkMotifId]);
 
   useEffect(() => {
     if (!activeTailors.some((w) => w.id === sewWorkerId)) {
@@ -94,27 +111,41 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   }, [sewingAssignments, transferSource]);
 
   const currentSpkMotif = useMemo(
-    () => spkMotifs.find((m) => m.id === selectedSpkMotifId) ?? spkMotifs[0],
-    [spkMotifs, selectedSpkMotifId]
+    () => activeSewingMotifs.find((m) => m.id === selectedSpkMotifId) ?? activeSewingMotifs[0],
+    [activeSewingMotifs, selectedSpkMotifId]
   );
   const currentSpk = currentSpkMotif ? spks.find((s) => s.id === currentSpkMotif.spkId) : undefined;
   const currentModel = currentSpk ? models.find((m) => m.id === currentSpk.modelId) : undefined;
   const currentMotif = currentSpkMotif ? fabricMotifs.find((f) => f.id === currentSpkMotif.motifId) : undefined;
-
   const remainingSewingQuota = useMemo(
     () => (currentSpkMotif ? getRemainingSewingQuota(currentSpkMotif, sewingAssignments) : 0),
     [currentSpkMotif, sewingAssignments]
   );
 
+  const prevSewMotifRef = useRef<string | undefined>(currentSpkMotif?.id);
+  const prevSewRemRef = useRef<number>(remainingSewingQuota);
+  useEffect(() => {
+    if (isSubmitting) return;
+    const motifChanged = prevSewMotifRef.current !== currentSpkMotif?.id;
+    const becameAvailable = prevSewRemRef.current === 0 && remainingSewingQuota > 0;
+    prevSewMotifRef.current = currentSpkMotif?.id;
+    prevSewRemRef.current = remainingSewingQuota;
+    if (motifChanged || becameAvailable) {
+      setSewQtyPcs(Math.max(1, remainingSewingQuota));
+    } else if (remainingSewingQuota > 0) {
+      setSewQtyPcs((prev) => Math.max(1, Math.min(prev, remainingSewingQuota)));
+    }
+  }, [currentSpkMotif?.id, remainingSewingQuota, isSubmitting]);
+
   const spkMotifOptions = useMemo<AloraSelectOption[]>(
     () =>
-      spkMotifs.map((sm) => {
+      activeSewingMotifs.map((sm) => {
         const spk = spks.find((x) => x.id === sm.spkId);
         const m = fabricMotifs.find((x) => x.id === sm.motifId);
         const rem = getRemainingSewingQuota(sm, sewingAssignments);
         return {
           value: sm.id,
-          label: `${spk?.spkCode ?? ''} — ${m?.motifName ?? sm.motifId}`,
+          label: `${spk?.spkCode ?? ''} - ${m?.motifName ?? sm.motifId}`,
           sublabel: m?.colorVariant,
           badge: `Sisa ${rem} Pcs`,
           thumbnailSrc: m?.photoUrl,
@@ -123,7 +154,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           showThumbnail: true,
         };
       }),
-    [spkMotifs, spks, fabricMotifs, sewingAssignments]
+    [activeSewingMotifs, spks, fabricMotifs, sewingAssignments]
   );
 
   const effectiveSewWorkerId = activeTailors.some((w) => w.id === sewWorkerId)
@@ -132,31 +163,29 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
   const handleConfirmSewing = () => {
     if (!currentSpkMotif) return;
+    const submittedQty = sewQtyPcs;
     runConfirmedMutation({
       mutate: () =>
         onAssignSewing({
           spkMotifId: currentSpkMotif.id,
           workerId: effectiveSewWorkerId,
-          assignedPcs: sewQtyPcs,
+          assignedPcs: submittedQty,
           notes: sewNotes.trim() || undefined,
         }),
       onConfirmed: (res) => {
         setConfirmSewOpen(false);
         setSewNotes('');
+        setSewQtyPcs(Math.max(1, remainingSewingQuota - submittedQty));
         onFeedback({ ok: true, text: res.message });
       },
-      onRejected: (msg) => {
-        onFeedback({ ok: false, text: msg });
-      },
+      onRejected: (msg) => onFeedback({ ok: false, text: msg }),
     });
   };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-3.5 shadow-2xs sm:px-5">
-        <span className="alora-type-subheading">
-          Distribusi Garapan Penjahit &amp; Kancing
-        </span>
+        <span className="alora-type-subheading">Distribusi Garapan Penjahit &amp; Kancing</span>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -191,17 +220,13 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 <h3 className="alora-type-subheading">Bagi Garapan Jahit</h3>
               </div>
               {currentSpkMotif && (
-                <span
-                  className={`rounded-full px-3 py-0.5 text-xs font-bold tabular-nums ${
-                    remainingSewingQuota > 0 ? 'bg-alora-navy text-white' : 'bg-alora-danger-soft text-alora-danger'
-                  }`}
-                >
+                <span className={`rounded-full px-3 py-0.5 text-xs font-bold tabular-nums ${remainingSewingQuota > 0 ? 'bg-alora-navy text-white' : 'bg-alora-danger-soft text-alora-danger'}`}>
                   Sisa Kuota Bagi: {remainingSewingQuota} / {currentSpkMotif.totalCutPcs} Pcs
                 </span>
               )}
             </div>
 
-            {spkMotifs.length === 0 ? (
+            {activeSewingMotifs.length === 0 ? (
               <div className="p-4">
                 <EmptyState
                   title="Belum ada SPK / hasil cutting tersedia."
@@ -225,34 +250,23 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 <div>
                   <label htmlFor="sew-spk-motif" className="mb-1 block text-xs font-semibold text-[#14171A]">SPK &amp; Motif Kain</label>
                   <AloraSelect
-                    id="sew-spk-motif"
-                    aria-label="SPK dan Motif Kain"
-                    value={currentSpkMotif?.id ?? ''}
-                    onChange={(e) => setSelectedSpkMotifId(e.target.value)}
-                    options={spkMotifOptions}
-                    searchable
-                    searchPlaceholder="Cari SPK, model, atau motif..."
-                    showSelectedThumbnail
+                    id="sew-spk-motif" aria-label="SPK dan Motif Kain" value={currentSpkMotif?.id ?? ''}
+                    onChange={(e) => handleSelectMotif(e.target.value)} options={spkMotifOptions}
+                    searchable searchPlaceholder="Cari SPK, model, atau motif..." showSelectedThumbnail
                     className="min-w-0 w-full font-semibold"
                   />
                   {currentSpkMotif ? (
                     <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2">
                       <EntityThumbnail
-                        src={currentModel?.samplePhotoUrl}
-                        alt={currentModel?.modelName ?? currentSpk?.spkCode ?? ''}
+                        src={currentModel?.samplePhotoUrl} alt={currentModel?.modelName ?? currentSpk?.spkCode ?? ''}
                         secondaryItems={currentSpk ? buildSpkMotifSwatchStack({ spkId: currentSpk.id, spkMotifs, fabricMotifs, activeSpkMotifId: currentSpkMotif.id }) : undefined}
-                        fallbackCode={currentModel?.modelCode ?? currentMotif?.motifCode}
-                        size="sm"
+                        fallbackCode={currentModel?.modelCode ?? currentMotif?.motifCode} size="sm"
                       />
                       <div className="min-w-0 text-xs">
-                        <div className="truncate font-bold text-[#14171A]">
-                          {currentModel?.modelName ?? currentSpk?.spkCode ?? '-'}
-                        </div>
+                        <div className="truncate font-bold text-[#14171A]">{currentModel?.modelName ?? currentSpk?.spkCode ?? '-'}</div>
                         <div className="truncate text-xs text-[#334155]">
                           <span className="font-mono">{currentSpk?.spkCode}</span> •{' '}
-                          {currentMotif
-                            ? `${currentMotif.motifName} (${currentMotif.colorVariant})`
-                            : currentSpkMotif.motifId}
+                          {currentMotif ? `${currentMotif.motifName} (${currentMotif.colorVariant})` : currentSpkMotif.motifId}
                         </div>
                       </div>
                     </div>
@@ -263,20 +277,15 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   <div className="sm:col-span-7">
                     <label htmlFor="sew-worker" className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT</label>
                     <AloraSelect
-                      id="sew-worker"
-                      aria-label="Penjahit atau CMT"
-                      value={effectiveSewWorkerId}
-                      onChange={(e) => setSewWorkerId(e.target.value)}
-                      searchable
-                      searchPlaceholder="Cari nama atau kode penjahit..."
-                      disabled={!canWrite}
-                      className="min-w-0 w-full font-medium"
+                      id="sew-worker" aria-label="Penjahit atau CMT" value={effectiveSewWorkerId}
+                      onChange={(e) => setSewWorkerId(e.target.value)} searchable searchPlaceholder="Cari nama atau kode penjahit..."
+                      disabled={!canWrite} className="min-w-0 w-full font-medium"
                     >
                       {activeTailors.length === 0 ? (
-                        <option value="">— Belum ada pekerja aktif (klik Master Pekerja) —</option>
+                        <option value="">Belum ada pekerja aktif (klik Master Pekerja)</option>
                       ) : (
                         activeTailors.map((w) => (
-                          <option key={w.id} value={w.id}>{w.workerCode} — {w.fullName} ({w.mandorGroup})</option>
+                          <option key={w.id} value={w.id}>{w.workerCode} - {w.fullName} ({w.mandorGroup})</option>
                         ))
                       )}
                     </AloraSelect>
@@ -286,8 +295,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       <label htmlFor="sew-qty-pcs" className="text-xs font-semibold text-[#14171A]">Qty (Pcs)</label>
                       {canWrite && remainingSewingQuota > 0 && (
                         <button
-                          type="button"
-                          onClick={() => setSewQtyPcs(remainingSewingQuota)}
+                          type="button" onClick={() => setSewQtyPcs(remainingSewingQuota)}
                           className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
                         >
                           Maks ({remainingSewingQuota})
@@ -295,14 +303,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                       )}
                     </div>
                     <NumericInput
-                      id="sew-qty-pcs" name="sewingQtyPcs"
-                      value={sewQtyPcs}
-                      onChange={setSewQtyPcs}
-                      min={1}
-                      max={Math.max(1, remainingSewingQuota)}
-                      showStepper
-                      disabled={!canWrite || remainingSewingQuota <= 0}
-                      ariaLabel="Qty Garapan Jahit (Pcs)"
+                      id="sew-qty-pcs" name="sewingQtyPcs" value={sewQtyPcs} onChange={setSewQtyPcs}
+                      min={1} max={Math.max(1, remainingSewingQuota)} showStepper
+                      disabled={!canWrite || remainingSewingQuota <= 0} ariaLabel="Qty Garapan Jahit (Pcs)"
                       inputClassName="rounded-xl font-bold text-[#14171A]"
                     />
                   </div>
@@ -329,6 +332,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           <ButtoningProcessPanel
             canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
             workers={workers} sewingAssignments={sewingAssignments} buttoningAssignments={buttoningAssignments}
+            qcInspections={qcInspections} pieceRateLedger={pieceRateLedger}
+            selectedSpkMotifId={currentSpkMotif?.id} onSelectSpkMotifId={handleSelectMotif}
             onAssignButtoning={onAssignButtoning} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm}
           />
         </div>
@@ -344,6 +349,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       <ButtoningTrackingTable
         canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
         workers={workers} buttoningAssignments={buttoningAssignments} qcInspections={qcInspections}
+        pieceRateLedger={pieceRateLedger}
       />
 
       {canWrite && (
@@ -356,17 +362,14 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
       {canWrite && (
         <ConfirmDialog
-          open={confirmSewOpen}
-          title="Bagikan Garapan Penjahit?"
+          open={confirmSewOpen} title="Bagikan Garapan Penjahit?"
           description="Kuota hasil cutting motif dialokasikan ke penjahit terpilih."
           details={[
             { label: 'Penjahit / CMT', value: activeTailors.find((w) => w.id === effectiveSewWorkerId)?.fullName ?? '-' },
             { label: 'Jumlah', value: `${sewQtyPcs} Pcs` },
             { label: 'Sisa Kuota', value: `${Math.max(0, remainingSewingQuota - sewQtyPcs)} Pcs` },
           ]}
-          isSubmitting={isSubmitting}
-          errorMessage={submitError}
-          onConfirm={handleConfirmSewing}
+          isSubmitting={isSubmitting} errorMessage={submitError} onConfirm={handleConfirmSewing}
           onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmSewOpen(false); }}
         />
       )}

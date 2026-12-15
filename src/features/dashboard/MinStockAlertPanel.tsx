@@ -209,8 +209,8 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs text-[#334155]">Kurang</div>
-                      <div className="break-words font-bold tabular-nums text-alora-danger-ink">
-                        -{formatQty(alert.deficitQty, alert.unit)}
+                      <div className={`break-words font-bold tabular-nums ${alert.deficitQty <= 0 ? 'text-alora-warning-ink' : 'text-alora-danger-ink'}`}>
+                        {alert.deficitQty <= 0 ? 'Tepat batas min' : `-${formatQty(alert.deficitQty, alert.unit)}`}
                       </div>
                     </div>
                   </div>
@@ -291,8 +291,8 @@ export const MinStockAlertPanel: React.FC<MinStockAlertPanelProps> = ({
                       <td className="px-3 py-2.5 text-right tabular-nums text-[#334155]">
                         {formatQty(alert.minQty, alert.unit)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-bold tabular-nums text-alora-danger-ink">
-                        -{formatQty(alert.deficitQty, alert.unit)}
+                      <td className={`px-3 py-2.5 text-right font-bold tabular-nums ${alert.deficitQty <= 0 ? 'text-alora-warning-ink' : 'text-alora-danger-ink'}`}>
+                        {alert.deficitQty <= 0 ? 'Tepat batas min' : `-${formatQty(alert.deficitQty, alert.unit)}`}
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         {canJump && (

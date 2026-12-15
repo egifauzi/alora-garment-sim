@@ -4,16 +4,21 @@ import type {
   FinishedGoodsBatch,
   FinishedGoodsUnit,
   ProductionSpk,
+  QcInspection,
   SpkMotifItem,
   SpkStatus,
+  SteamEntry,
 } from '../types';
+import { computeSpkTotalRejectPcs } from './spkRollAndQuarantineMetrics';
 
 export function deriveSpkStatus(
   spk: ProductionSpk,
-  spkMotifs: SpkMotifItem[],
-  fabricRolls: FabricRoll[],
-  fgBatches: FinishedGoodsBatch[],
-  fgUnits: FinishedGoodsUnit[]
+  spkMotifs: readonly SpkMotifItem[],
+  fabricRolls: readonly FabricRoll[],
+  fgBatches: readonly FinishedGoodsBatch[],
+  fgUnits: readonly FinishedGoodsUnit[],
+  qcInspections?: readonly QcInspection[],
+  steamEntries?: readonly SteamEntry[]
 ): SpkStatus {
   if (spk.status === 'cancelled') {
     return 'cancelled';
@@ -39,7 +44,38 @@ export function deriveSpkStatus(
   }, 0);
   const reachedFgPcs = scannedOrShippedPcs + pendingFgPcs;
 
-  if (allMotifsCut && totalCutPcs > 0 && scannedOrShippedPcs >= totalCutPcs) {
+  const spkQcs = qcInspections ? qcInspections.filter((q) => q.spkId === spk.id) : [];
+  const totalRejectPcs = qcInspections ? computeSpkTotalRejectPcs(spk.id, qcInspections) : 0;
+  const totalPassedA = spkQcs.reduce((sum, q) => sum + Math.max(0, q.passedGradeAPcs), 0);
+  const totalGradeB = spkQcs.reduce(
+    (sum, q) => sum + Math.max(0, q.gradeBKainPcs) + Math.max(0, q.gradeBJahitPcs),
+    0
+  );
+  const totalSteamedA =
+    steamEntries !== undefined
+      ? steamEntries
+          .filter((st) => st.spkId === spk.id)
+          .reduce((sum, st) => sum + Math.max(0, st.steamedGradeAPcs), 0)
+      : batches
+          .filter((b) => b.grade === 'A')
+          .reduce((sum, b) => sum + Math.max(0, b.initialPcs), 0);
+
+  const completedByFgOnly =
+    allMotifsCut &&
+    totalCutPcs > 0 &&
+    pendingFgPcs === 0 &&
+    scannedOrShippedPcs >= totalCutPcs;
+
+  const completedWithRejects =
+    allMotifsCut &&
+    totalCutPcs > 0 &&
+    totalRejectPcs > 0 &&
+    pendingFgPcs === 0 &&
+    totalPassedA + totalGradeB + totalRejectPcs >= totalCutPcs &&
+    totalSteamedA >= totalPassedA &&
+    scannedOrShippedPcs + totalRejectPcs >= totalCutPcs;
+
+  if (completedByFgOnly || completedWithRejects) {
     return 'completed';
   }
   if (spk.status === 'ditunda_kain_cacat') {
@@ -66,7 +102,9 @@ export function syncSpkStatuses(state: AloraDataset, nowIso?: string): AloraData
       state.spkMotifs,
       state.fabricRolls,
       state.fgBatches,
-      state.fgUnits
+      state.fgUnits,
+      state.qcInspections,
+      state.steamEntries
     );
     const nextCompletedAt =
       nextStatus === 'completed' ? (spk.completedAt ?? now) : undefined;

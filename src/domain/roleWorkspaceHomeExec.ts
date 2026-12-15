@@ -13,7 +13,15 @@ export interface ExecutiveHomeMetrics {
   unsettledSjCount: number;
   unpaidLedgerCount: number;
   isZeroDrift: boolean;
+  conservationDriftExactRp?: number;
   buckets: ReconciledAssetDisplayBuckets;
+}
+
+function formatDriftAmount(driftExactRp?: number): string | null {
+  const absDrift = Math.abs(driftExactRp ?? 0);
+  if (absDrift < 0.01) return null;
+  if (absDrift < 1) return `Rp ${absDrift.toFixed(2)}`;
+  return formatRp(Math.round(absDrift));
 }
 
 export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceHomeModel {
@@ -81,7 +89,14 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
         metricBadge: m.isZeroDrift ? 'Selisih Rp 0' : 'Perlu Audit',
         tone: m.isZeroDrift ? 'success' : 'danger',
         accent: m.isZeroDrift ? 'emerald' : 'danger',
-        detail: `WIP ${formatRp(m.buckets.wipAssetRp)} + Barang Jadi ${formatRp(m.buckets.fgAssetRp)} + HPP Terkirim ${formatRp(m.buckets.shippedCogsRp)} seimbang penuh.`,
+        detail: m.isZeroDrift
+          ? `WIP ${formatRp(m.buckets.wipAssetRp)} + Barang Jadi ${formatRp(m.buckets.fgAssetRp)} + HPP Terkirim ${formatRp(m.buckets.shippedCogsRp)} seimbang penuh.`
+          : (() => {
+              const driftText = formatDriftAmount(m.conservationDriftExactRp);
+              return driftText
+                ? `Terdeteksi selisih rekonsiliasi sebesar ${driftText}. Segera tinjau rincian buku besar di Laporan Valuasi.`
+                : 'Terdeteksi ketidaksesuaian rekonsiliasi buku besar. Segera tinjau rincian aset di Laporan Valuasi.';
+            })(),
         actionLabel: 'Buka Rekonsiliasi Aset',
         targetTab: 'laporan_valuasi',
         targetIntent: { subTab: 'rekonsiliasi_aset' },
@@ -166,7 +181,14 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
         metricBadge: m.isZeroDrift ? 'Selisih Rp 0' : 'Perlu Audit',
         tone: m.isZeroDrift ? 'success' : 'danger',
         accent: m.isZeroDrift ? 'emerald' : 'danger',
-        detail: `Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)} terrekonsiliasi penuh tanpa selisih.`,
+        detail: m.isZeroDrift
+          ? `Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)} terrekonsiliasi penuh tanpa selisih.`
+          : (() => {
+              const driftText = formatDriftAmount(m.conservationDriftExactRp);
+              return driftText
+                ? `Terdeteksi selisih buku besar sebesar ${driftText} pada Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)}. Perlu audit segera.`
+                : `Terdeteksi ketidaksesuaian buku besar pada Total Aset Pabrik ${formatRp(m.buckets.totalFactoryAssetRp)}. Perlu audit segera.`;
+            })(),
         actionLabel: 'Buka Valuasi Persediaan',
         targetTab: 'laporan_valuasi',
         targetIntent: { subTab: 'rekonsiliasi_aset' },

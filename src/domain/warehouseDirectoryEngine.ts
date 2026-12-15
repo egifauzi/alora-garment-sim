@@ -111,6 +111,7 @@ export function buildWarehouseDirectoryItems(
   const items: WarehouseDirectoryItem[] = [];
 
   for (const motif of fabricMotifs) {
+    if (motif.isActive === false) continue;
     const fType = typeMap.get(motif.fabricTypeId);
     const motifRolls = fabricRolls.filter((r) => r.motifId === motif.id);
     const activeRolls = motifRolls.filter(

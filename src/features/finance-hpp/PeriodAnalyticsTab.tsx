@@ -1,21 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Calendar, Coins, Recycle, RotateCcw, TrendingUp, Truck } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, BarChart3, Calendar, Coins, Recycle, RotateCcw, TrendingUp, Truck } from 'lucide-react';
 import {
-  EmptyState,
-  EntityThumbnail,
-  MetricCard,
-  MotifSwatchStrip,
-  StatusBadge,
-  buildModelMotifSwatchStack,
+  EmptyState, EntityThumbnail, MetricCard, MotifSwatchStrip, StatusBadge, buildModelMotifSwatchStack,
 } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
-  FabricMotif,
-  FactoryValuationReport,
-  MasterModel,
-  OutboundLog,
-  ProductionSpk,
-  SpkMotifItem,
-  UserProfile,
+  FabricMotif, FactoryValuationReport, MasterModel, OutboundLog,
+  ProductionSpk, SpkMotifItem, UserProfile, WasteLog,
 } from '../../types';
 import { formatQty, formatRp, toWibDateKey } from '../../utils/formatters';
 import { BestSellerRankingCard, type MotifRankingRow } from './BestSellerRankingCard';
@@ -26,57 +17,85 @@ interface PeriodAnalyticsTabProps {
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
+  wasteLogs?: WasteLog[];
+  datasetEpoch?: number;
   currentUser: UserProfile;
   getValuationByPeriod: (fromDate?: string, toDate?: string) => FactoryValuationReport;
 }
 
-function classifyChannel(destination: string): string {
+function normalizeWibDateKey(isoOrDate: string): string {
+  return isoOrDate.length === 10 ? isoOrDate : toWibDateKey(isoOrDate);
+}
+
+export function classifyChannel(destination: string): string {
   const lower = destination.toLowerCase();
-  if (lower.includes('shopee')) return 'Shopee Official';
-  if (lower.includes('tiktok')) return 'TikTok Shop';
-  if (lower.includes('grosir') || lower.includes('agen') || lower.includes('pasar')) {
-    return 'Agen & Grosir';
+  const hasShopee = lower.includes('shopee');
+  const hasTiktok = lower.includes('tiktok');
+  if (hasShopee && hasTiktok) return 'Marketplace Gabungan';
+  if (hasShopee) return 'Shopee';
+  if (hasTiktok) return 'TikTok Shop';
+  if (lower.includes('live sample') || lower.includes('sample')) return 'Live Sample';
+  if (lower.includes('reseller') || (lower.includes('agen') && !lower.includes('grosir'))) {
+    return 'Agen & Reseller';
   }
-  if (lower.includes('reseller')) return 'Reseller Mitra';
-  return 'Penjualan Langsung / PO';
+  if (lower.includes('grosir') || lower.includes('pasar') || /\bpo\b/.test(lower) || lower.includes('/po')) {
+    return 'Grosir / PO';
+  }
+  return 'Penjualan Langsung';
 }
 
 export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
-  outboundLogs,
-  spks,
-  spkMotifs,
-  models,
-  fabricMotifs,
-  currentUser,
-  getValuationByPeriod,
+  outboundLogs, spks, spkMotifs, models, fabricMotifs, wasteLogs, datasetEpoch,
+  currentUser, getValuationByPeriod,
 }) => {
+  const store = useOptionalAloraStore();
+  const resolvedWasteLogs = wasteLogs ?? store?.wasteLogs ?? [];
+  const effectiveEpoch = datasetEpoch ?? store?.datasetEpoch ?? 0;
+
   const defaultBounds = useMemo(() => {
     const today = toWibDateKey(new Date());
-    const keys = outboundLogs.map((o) => toWibDateKey(o.shippedAt));
+    const keys: string[] = [
+      ...outboundLogs.map((o) => normalizeWibDateKey(o.shippedAt)),
+      ...resolvedWasteLogs.flatMap((w) => [
+        ...(w.createdAt ? [normalizeWibDateKey(w.createdAt)] : []),
+        ...(w.soldDate ? [normalizeWibDateKey(w.soldDate)] : []),
+      ]),
+    ];
     const minDay = keys.length > 0 ? keys.reduce((a, b) => (a < b ? a : b)) : today;
     const maxDay = keys.length > 0 ? keys.reduce((a, b) => (a > b ? a : b)) : today;
     return {
       from: minDay < today ? minDay : today,
       to: maxDay > today ? maxDay : today,
     };
-  }, [outboundLogs]);
+  }, [outboundLogs, resolvedWasteLogs]);
 
   const [fromDate, setFromDate] = useState(defaultBounds.from);
   const [toDate, setToDate] = useState(defaultBounds.to);
+  const userEditedRangeRef = useRef(false);
+  const lastEpochRef = useRef(effectiveEpoch);
 
   useEffect(() => {
-    if (outboundLogs.length === 0) {
+    if (lastEpochRef.current !== effectiveEpoch) {
+      lastEpochRef.current = effectiveEpoch;
+      userEditedRangeRef.current = false;
       setFromDate(defaultBounds.from);
       setToDate(defaultBounds.to);
-    } else {
-      setFromDate((prev) => (!prev || prev <= defaultBounds.from ? prev : defaultBounds.from));
-      setToDate((prev) => (!prev || prev >= defaultBounds.to ? prev : defaultBounds.to));
+      return;
     }
-  }, [outboundLogs.length, defaultBounds.from, defaultBounds.to]);
+    if (!userEditedRangeRef.current) {
+      setFromDate(defaultBounds.from);
+      setToDate(defaultBounds.to);
+    }
+  }, [effectiveEpoch, defaultBounds.from, defaultBounds.to]);
+
+  const isDateRangeInverted = Boolean(fromDate && toDate && fromDate > toDate);
 
   const periodReport = useMemo(
-    () => getValuationByPeriod(fromDate || undefined, toDate || undefined),
-    [getValuationByPeriod, fromDate, toDate]
+    () =>
+      isDateRangeInverted
+        ? getValuationByPeriod(undefined, undefined)
+        : getValuationByPeriod(fromDate || undefined, toDate || undefined),
+    [getValuationByPeriod, fromDate, toDate, isDateRangeInverted]
   );
 
   const { filteredOutbounds, channelStats, motifRanking } = useMemo(() => {
@@ -109,11 +128,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
       const cogs = ob.qtyPcs * unitHpp;
 
       const curCh = chMap.get(ch) ?? {
-        channel: ch,
-        shipmentCount: 0,
-        qtyPcs: 0,
-        estRevenueRp: 0,
-        estCogsRp: 0,
+        channel: ch, shipmentCount: 0, qtyPcs: 0, estRevenueRp: 0, estCogsRp: 0,
       };
       curCh.shipmentCount += 1;
       curCh.qtyPcs += ob.qtyPcs;
@@ -123,17 +138,11 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
 
       const mKey = `${spk?.modelId ?? 'mdl'}__${sm?.motifId ?? ob.spkMotifId}`;
       const curMtf = mtfMap.get(mKey) ?? {
-        key: mKey,
-        modelCode: model?.modelCode,
-        modelName: model?.modelName ?? '-',
-        category: model?.category,
-        modelPhotoUrl: model?.samplePhotoUrl,
+        key: mKey, modelCode: model?.modelCode, modelName: model?.modelName ?? '-',
+        category: model?.category, modelPhotoUrl: model?.samplePhotoUrl,
         motifCode: motif?.motifCode ?? '-',
         motifName: motif ? `${motif.motifName} (${motif.colorVariant})` : '-',
-        motifPhotoUrl: motif?.photoUrl,
-        shippedPcs: 0,
-        estRevenueRp: 0,
-        estCogsRp: 0,
+        motifPhotoUrl: motif?.photoUrl, shippedPcs: 0, estRevenueRp: 0, estCogsRp: 0,
       };
       curMtf.shippedPcs += ob.qtyPcs;
       curMtf.estRevenueRp += rev;
@@ -151,104 +160,104 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
   const totalShippedPcs = filteredOutbounds.reduce((s, o) => s + o.qtyPcs, 0);
   const totalEstRevenueRp = channelStats.reduce((s, c) => s + c.estRevenueRp, 0);
   const totalEstCogsRp = channelStats.reduce((s, c) => s + c.estCogsRp, 0);
+  const netEstCogsRp = Math.max(0, totalEstCogsRp - periodReport.wasteMajunSoldRevenueRp);
 
-  const chartData = models.map((m) => {
-    const found = periodReport.bestSellerModels.find((bm) => bm.modelId === m.id);
-    const motifStack = buildModelMotifSwatchStack({ modelId: m.id, spks, spkMotifs, fabricMotifs });
-    return { modelCode: m.modelCode, modelName: m.modelName, samplePhotoUrl: m.samplePhotoUrl, shippedPcs: found?.shippedPcs ?? 0, motifStack };
-  });
+  const chartData = useMemo(
+    () =>
+      models
+        .map((m) => {
+          const found = periodReport.bestSellerModels.find((bm) => bm.modelId === m.id);
+          const motifStack = buildModelMotifSwatchStack({ modelId: m.id, spks, spkMotifs, fabricMotifs });
+          return { modelCode: m.modelCode, modelName: m.modelName, samplePhotoUrl: m.samplePhotoUrl, shippedPcs: found?.shippedPcs ?? 0, motifStack };
+        })
+        .sort((a, b) => b.shippedPcs - a.shippedPcs || a.modelCode.localeCompare(b.modelCode)),
+    [models, periodReport.bestSellerModels, spks, spkMotifs, fabricMotifs]
+  );
   const maxChartPcs = Math.max(1, ...chartData.map((d) => d.shippedPcs));
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
-        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-end sm:gap-3">
-          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-end">
-            <div className="min-w-0">
-              <label
-                htmlFor="finance-period-from"
-                className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]"
-              >
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-alora-navy" /> Dari Tanggal (WIB)
-              </label>
-              <input
-                id="finance-period-from"
-                name="financePeriodFrom"
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
-              />
+      <section className="space-y-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-end sm:gap-3">
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-end">
+              <div className="min-w-0">
+                <label htmlFor="finance-period-from" className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#14171A]">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-alora-navy" /> Dari Tanggal (WIB)
+                </label>
+                <input
+                  id="finance-period-from"
+                  name="financePeriodFrom"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => {
+                    userEditedRangeRef.current = true;
+                    setFromDate(e.target.value);
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="finance-period-to" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                  Sampai Tanggal (WIB)
+                </label>
+                <input
+                  id="finance-period-to"
+                  name="financePeriodTo"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => {
+                    userEditedRangeRef.current = true;
+                    setToDate(e.target.value);
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
+                />
+              </div>
             </div>
-            <div className="min-w-0">
-              <label
-                htmlFor="finance-period-to"
-                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-              >
-                Sampai Tanggal (WIB)
-              </label>
-              <input
-                id="finance-period-to"
-                name="financePeriodTo"
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-xs tabular-nums sm:px-3"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                userEditedRangeRef.current = false;
+                setFromDate(defaultBounds.from);
+                setToDate(defaultBounds.to);
+              }}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen sm:w-auto"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Semua Periode
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setFromDate('');
-              setToDate('');
-            }}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen sm:w-auto"
-          >
-            <RotateCcw className="h-3.5 w-3.5" /> Semua Periode
-          </button>
+
+          <StatusBadge
+            label={
+              isDateRangeInverted
+                ? 'Rentang tanggal tidak valid'
+                : fromDate || toDate
+                  ? `Periode: ${fromDate || 'Awal'} s/d ${toDate || 'Kini'}`
+                  : 'Seluruh Riwayat'
+            }
+            tone={isDateRangeInverted ? 'danger' : 'navy'}
+          />
         </div>
 
-        <StatusBadge
-          label={
-            fromDate || toDate
-              ? `Periode: ${fromDate || 'Awal'} s/d ${toDate || 'Kini'}`
-              : 'Seluruh Riwayat'
-          }
-          tone="navy"
-        />
+        {isDateRangeInverted && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-semibold text-alora-danger-ink"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+            <span>Tanggal mulai tidak boleh melebihi tanggal akhir.</span>
+          </div>
+        )}
       </section>
 
-      <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
-        <MetricCard
-          label="Total Pcs Terkirim"
-          value={formatQty(totalShippedPcs, 'pcs')}
-          sublabel={`${filteredOutbounds.length} pengiriman barang jadi`}
-          accent="navy"
-          icon={<Truck className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Estimasi Omzet Kotor"
-          value={formatRp(totalEstRevenueRp, currentUser)}
-          sublabel="Berdasarkan harga jual model"
-          accent="gold"
-          icon={<TrendingUp className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="HPP Barang Terkirim"
-          value={formatRp(totalEstCogsRp, currentUser)}
-          sublabel="Beban pokok unit keluar"
-          accent="neutral"
-          icon={<Coins className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Penjualan Perca / Majun"
-          value={formatRp(periodReport.wasteMajunSoldRevenueRp, currentUser)}
-          sublabel="Kas masuk penjualan sisa potong"
-          accent="emerald"
-          icon={<Recycle className="h-4 w-4" />}
-        />
-      </div>
+      {!isDateRangeInverted && (
+        <>
+          <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
+            <MetricCard label="Total Pcs Terkirim" value={formatQty(totalShippedPcs, 'pcs')} sublabel={`${filteredOutbounds.length} pengiriman barang jadi`} accent="navy" icon={<Truck className="h-4 w-4" />} />
+            <MetricCard label="Estimasi Omzet Kotor" value={formatRp(totalEstRevenueRp, currentUser)} sublabel="Berdasarkan harga jual model" accent="gold" icon={<TrendingUp className="h-4 w-4" />} />
+            <MetricCard label="HPP Bersih (Pasca Penjualan Majun)" value={formatRp(netEstCogsRp, currentUser)} sublabel={`HPP Kotor: ${formatRp(totalEstCogsRp, currentUser)}`} accent="neutral" icon={<Coins className="h-4 w-4" />} />
+            <MetricCard label="Penjualan Perca / Majun" value={formatRp(periodReport.wasteMajunSoldRevenueRp, currentUser)} sublabel="Kas masuk penjualan sisa potong" accent="emerald" icon={<Recycle className="h-4 w-4" />} />
+          </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
@@ -359,18 +368,10 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                     {channelStats.map((ch) => (
                       <tr key={ch.channel} className="hover:bg-alora-linen">
                         <td className="px-4 py-2.5 font-semibold text-[#14171A]">{ch.channel}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
-                          {ch.shipmentCount}x
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
-                          {formatQty(ch.qtyPcs, 'pcs')}
-                        </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-[#14171A]">
-                          {formatRp(ch.estRevenueRp, currentUser)}
-                        </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
-                          {formatRp(ch.estCogsRp, currentUser)}
-                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">{ch.shipmentCount}x</td>
+                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{formatQty(ch.qtyPcs, 'pcs')}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#14171A]">{formatRp(ch.estRevenueRp, currentUser)}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">{formatRp(ch.estCogsRp, currentUser)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -382,6 +383,8 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
       </div>
 
       <BestSellerRankingCard motifRanking={motifRanking} currentUser={currentUser} />
+        </>
+      )}
     </div>
   );
 };

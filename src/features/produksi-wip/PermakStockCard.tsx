@@ -52,11 +52,13 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
     }
   }, [fabricMotifs, motifId]);
 
+  const selectableSpks = useMemo(() => spks.filter((s) => s.status !== 'cancelled'), [spks]);
+
   useEffect(() => {
-    if (spkId && !spks.some((s) => s.id === spkId)) {
+    if (spkId && !selectableSpks.some((s) => s.id === spkId)) {
       setSpkId('');
     }
-  }, [spks, spkId]);
+  }, [selectableSpks, spkId]);
 
   const motifRows = useMemo(
     () =>
@@ -104,14 +106,14 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
   const spkSelectOptions = useMemo<AloraSelectOption[]>(
     () =>
       buildSpkThumbnailOptions({
-        spks,
+        spks: selectableSpks,
         models,
         spkMotifs,
         fabricMotifs,
         emptyLabel: 'Tanpa SPK',
         includeModelInLabel: true,
       }),
-    [spks, models, spkMotifs, fabricMotifs],
+    [selectableSpks, models, spkMotifs, fabricMotifs],
   );
 
   const handleSave = (e: React.FormEvent) => {

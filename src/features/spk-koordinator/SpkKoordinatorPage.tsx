@@ -1,23 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ClipboardList, FilePlus2, Layers, Scissors, Shirt, X } from 'lucide-react';
-import type { MasterModel } from '../../types';
+import type { MasterModel, SpkStatus } from '../../types';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
+import { computeSpkActiveWipPcs, computeSpkTotalRejectPcs } from '../../domain/spkRollAndQuarantineMetrics';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
-import {
-  AloraSubTabBar,
-  type AloraSubTabItem,
-  FeedbackBanner,
-  MetricCard,
-} from '../../components/shared';
+import { AloraSubTabBar, type AloraSubTabItem, FeedbackBanner, MetricCard } from '../../components/shared';
 import { MinStockBannerDrawer } from './MinStockBannerDrawer';
 import { ModelCatalogPanel } from './ModelCatalogPanel';
 import { PhysicalModelModal } from './PhysicalModelModal';
 import { CreateSpkFormCard } from './CreateSpkFormCard';
-import { SpkMonitoringTable } from './SpkMonitoringTable';
+import { SpkMonitoringTable, type SpkExternalFilterRequest } from './SpkMonitoringTable';
 
 type SpkSubTab = 'daftar_spk' | 'buat_spk' | 'katalog_model';
+const VALID_SPK_STATUS_FILTERS = new Set<'all' | SpkStatus>([
+  'all', 'planned', 'cutting', 'ditunda_kain_cacat', 'in_progress', 'partial_warehouse', 'completed', 'cancelled',
+]);
 
 export interface SpkKoordinatorPageProps {
   initialSubTab?: SpkSubTab;
@@ -25,39 +24,13 @@ export interface SpkKoordinatorPageProps {
 
 export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialSubTab }) => {
   const {
-    currentUser,
-    companySettings,
-    models,
-    fabricTypes,
-    fabricMotifs,
-    fabricRolls,
-    spks,
-    spkMotifs,
-    sewingAssignments,
-    buttoningAssignments,
-    qcInProcessLogs,
-    qcInspections,
-    steamEntries,
-    fgBatches,
-    outboundLogs,
-    customerReturns,
-    pieceRateLedger,
-    remnantPermakTxs,
-    inventoryTransactions,
-    wasteLogs,
-    minStockAlerts,
-    datasetEpoch,
-    navIntent,
-    clearNavIntent,
-    navigateToTab,
-    upsertMasterModel,
-    createMultiMotifSpk,
-    addMotifToSpk,
-    updateSpkMotifTargetRolls,
-    removeMotifFromSpk,
-    cancelSpk,
-    resumePausedSpk,
-    afterServerConfirm,
+    currentUser, companySettings, models, fabricTypes, fabricMotifs, fabricRolls,
+    spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInProcessLogs,
+    qcInspections, steamEntries, fgBatches, outboundLogs, customerReturns,
+    pieceRateLedger, remnantPermakTxs, inventoryTransactions, wasteLogs,
+    minStockAlerts, datasetEpoch, navIntent, clearNavIntent, navigateToTab,
+    upsertMasterModel, createMultiMotifSpk, addMotifToSpk, updateSpkMotifTargetRolls,
+    removeMotifFromSpk, cancelSpk, resumePausedSpk, afterServerConfirm,
   } = useAloraStore();
 
   const canWriteSpk = hasRoleCapability(currentUser, 'koordinator_produksi');
@@ -70,6 +43,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
   const [subTab, setSubTab] = useState<SpkSubTab>(() =>
     initialSubTab === 'buat_spk' && !canWriteSpk ? 'daftar_spk' : initialSubTab ?? 'daftar_spk',
   );
+  const [externalFilterReq, setExternalFilterReq] = useState<SpkExternalFilterRequest | null>(null);
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabContentRef = useRef<HTMLDivElement | null>(null);
@@ -82,9 +56,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
   useEffect(() => {
-    if (!canWriteSpk && subTab === 'buat_spk') {
-      setSubTab('daftar_spk');
-    }
+    if (!canWriteSpk && subTab === 'buat_spk') setSubTab('daftar_spk');
   }, [canWriteSpk, subTab]);
 
   useEffect(() => {
@@ -97,9 +69,30 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
           ? 'katalog_model'
           : 'daftar_spk';
     setSubTab(nextTab);
-    if (nextTab === 'buat_spk' || navIntent.focusSection === 'smart_subtab') triggerSmartJump();
+    if (navIntent.spkId || navIntent.statusFilter) {
+      const matchedSpk = navIntent.spkId ? spks.find((s) => s.id === navIntent.spkId) : undefined;
+      const nextStatus =
+        navIntent.statusFilter && VALID_SPK_STATUS_FILTERS.has(navIntent.statusFilter as 'all' | SpkStatus)
+          ? (navIntent.statusFilter as 'all' | SpkStatus)
+          : navIntent.spkId
+            ? 'all'
+            : undefined;
+      setExternalFilterReq((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        searchQuery: matchedSpk ? matchedSpk.spkCode : undefined,
+        statusFilter: nextStatus,
+        expandSpkId: matchedSpk?.id,
+      }));
+    }
+    if (
+      nextTab === 'buat_spk' ||
+      navIntent.focusSection === 'smart_subtab' ||
+      Boolean(navIntent.spkId || navIntent.statusFilter)
+    ) {
+      triggerSmartJump();
+    }
     clearNavIntent();
-  }, [navIntent, canWriteSpk, clearNavIntent, triggerSmartJump]);
+  }, [navIntent, spks, canWriteSpk, clearNavIntent, triggerSmartJump]);
 
   const summary = useMemo(() => {
     const activeSpks = spks.filter(
@@ -116,14 +109,15 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
       0
     );
     const totalPassedA = qcInspections.reduce((s, q) => s + q.passedGradeAPcs, 0);
-    const totalGradeB = qcInspections.reduce(
-      (s, q) => s + q.gradeBKainPcs + q.gradeBJahitPcs,
-      0
-    );
+    const totalGradeB = qcInspections.reduce((s, q) => s + q.gradeBKainPcs + q.gradeBJahitPcs, 0);
+    const totalRejectPcs = spks.reduce((s, spk) => s + computeSpkTotalRejectPcs(spk.id, qcInspections), 0);
     const totalSteamed = steamEntries.reduce((s, st) => s + st.steamedGradeAPcs, 0);
-    const wipOnFloor = Math.max(0, totalCutPcs - totalPassedA - totalGradeB);
+    const wipOnFloor = computeSpkActiveWipPcs(totalCutPcs, totalPassedA, totalGradeB, totalRejectPcs);
 
-    return { activeSpks, totalCutPcs, totalSewnNet, wipOnFloor, totalPassedA, totalGradeB, totalSteamed };
+    return {
+      activeSpks, totalCutPcs, totalSewnNet, wipOnFloor,
+      totalPassedA, totalGradeB, totalRejectPcs, totalSteamed,
+    };
   }, [spks, spkMotifs, sewingAssignments, qcInspections, steamEntries]);
 
   const handleSelectSubTab = (nextTab: SpkSubTab) => {
@@ -171,7 +165,6 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* Atelier Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
         <div>
           <span className="alora-type-overline">{headerMeta.overline}</span>
@@ -201,13 +194,9 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
               }`}
             >
               {subTab === 'buat_spk' ? (
-                <>
-                  <X className="h-4 w-4 text-alora-navy" /> Tutup Form SPK
-                </>
+                <><X className="h-4 w-4 text-alora-navy" /> Tutup Form SPK</>
               ) : (
-                <>
-                  <FilePlus2 className="h-4 w-4 text-alora-gold-light" /> Buat SPK Baru
-                </>
+                <><FilePlus2 className="h-4 w-4 text-alora-gold-light" /> Buat SPK Baru</>
               )}
             </button>
           </div>
@@ -216,7 +205,6 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
 
       <MinStockBannerDrawer alerts={minStockAlerts} />
 
-      {/* Physical KPI Strip */}
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
           label="SPK Aktif"
@@ -245,14 +233,13 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
         <MetricCard
           label="Lolos QC A"
           value={formatQty(summary.totalPassedA, 'Pcs')}
-          sublabel={`Uap ${summary.totalSteamed} • Grade B ${summary.totalGradeB}`}
+          sublabel={`Uap ${summary.totalSteamed} • Grade B ${summary.totalGradeB}${summary.totalRejectPcs > 0 ? ` • Reject ${summary.totalRejectPcs}` : ''}`}
           accent="emerald"
           icon={<CheckCircle2 className="h-4 w-4" />}
           onClick={canOpenFloor ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'final_qc', focusSection: 'smart_subtab' }) : undefined}
         />
       </div>
 
-      {/* Single-Language Segmented Sub-Tab Track */}
       <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         <AloraSubTabBar items={navItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu SPK & Master Model" />
       </div>
@@ -263,75 +250,46 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
         {canWriteSpk && subTab === 'buat_spk' && (
           <div id="alora-create-spk-panel">
             <CreateSpkFormCard
-              canWrite={canWriteSpk}
-              models={models}
-              fabricTypes={fabricTypes}
-              fabricMotifs={fabricMotifs}
-              fabricRolls={fabricRolls}
-              datasetEpoch={datasetEpoch ?? 0}
-              selectedModelIdExternal={newlySavedModelId}
-              onOpenNewModelModal={openAddModel}
-              onCreateSpk={createMultiMotifSpk}
-              onFeedback={setFeedback}
-              afterServerConfirm={afterServerConfirm}
-              onCreatedSuccess={() => setSubTab('daftar_spk')}
+              canWrite={canWriteSpk} models={models} fabricTypes={fabricTypes}
+              fabricMotifs={fabricMotifs} fabricRolls={fabricRolls} datasetEpoch={datasetEpoch ?? 0}
+              selectedModelIdExternal={newlySavedModelId} onOpenNewModelModal={openAddModel}
+              onCreateSpk={createMultiMotifSpk} onFeedback={setFeedback}
+              afterServerConfirm={afterServerConfirm} onCreatedSuccess={() => setSubTab('daftar_spk')}
             />
           </div>
         )}
 
         {subTab === 'daftar_spk' && (
           <SpkMonitoringTable
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            fabricRolls={fabricRolls}
-            sewingAssignments={sewingAssignments}
-            buttoningAssignments={buttoningAssignments}
-            qcInProcessLogs={qcInProcessLogs}
-            qcInspections={qcInspections}
-            steamEntries={steamEntries}
-            fgBatches={fgBatches}
-            outboundLogs={outboundLogs}
-            customerReturns={customerReturns}
-            pieceRateLedger={pieceRateLedger}
-            remnantPermakTxs={remnantPermakTxs}
-            inventoryTransactions={inventoryTransactions}
-            wasteLogs={wasteLogs}
-            canWriteSpk={canWriteSpk}
-            onAddMotifToSpk={addMotifToSpk}
-            onUpdateSpkMotifTargetRolls={updateSpkMotifTargetRolls}
-            onRemoveMotifFromSpk={removeMotifFromSpk}
-            onCancelSpk={cancelSpk}
-            onResumePausedSpk={resumePausedSpk}
-            onFeedback={setFeedback}
+            spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+            fabricRolls={fabricRolls} sewingAssignments={sewingAssignments}
+            buttoningAssignments={buttoningAssignments} qcInProcessLogs={qcInProcessLogs}
+            qcInspections={qcInspections} steamEntries={steamEntries} fgBatches={fgBatches}
+            outboundLogs={outboundLogs} customerReturns={customerReturns}
+            pieceRateLedger={pieceRateLedger} remnantPermakTxs={remnantPermakTxs}
+            inventoryTransactions={inventoryTransactions} wasteLogs={wasteLogs}
+            canWriteSpk={canWriteSpk} externalFilterRequest={externalFilterReq}
+            onAddMotifToSpk={addMotifToSpk} onUpdateSpkMotifTargetRolls={updateSpkMotifTargetRolls}
+            onRemoveMotifFromSpk={removeMotifFromSpk} onCancelSpk={cancelSpk}
+            onResumePausedSpk={resumePausedSpk} onFeedback={setFeedback}
           />
         )}
 
         {subTab === 'katalog_model' && (
           <ModelCatalogPanel
-            canWrite={canWriteSpk}
-            currentUser={currentUser}
-            models={models}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            fabricMotifs={fabricMotifs}
-            onAddNew={openAddModel}
-            onEditModel={openEditModel}
+            canWrite={canWriteSpk} currentUser={currentUser} models={models}
+            spks={spks} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs}
+            onAddNew={openAddModel} onEditModel={openEditModel}
           />
         )}
       </div>
 
       {canWriteSpk && (
         <PhysicalModelModal
-          open={modelModalOpen}
-          canWrite={canWriteSpk}
-          models={models}
-          initialEditModel={editingModel}
-          onUpsertModel={upsertMasterModel}
+          open={modelModalOpen} canWrite={canWriteSpk} models={models}
+          initialEditModel={editingModel} onUpsertModel={upsertMasterModel}
           onSavedModel={(mdl) => setNewlySavedModelId(mdl.id)}
-          afterServerConfirm={afterServerConfirm}
-          onClose={() => setModelModalOpen(false)}
+          afterServerConfirm={afterServerConfirm} onClose={() => setModelModalOpen(false)}
         />
       )}
     </div>

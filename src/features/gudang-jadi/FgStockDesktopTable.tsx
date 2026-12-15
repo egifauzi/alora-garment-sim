@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Eye, Printer, QrCode } from 'lucide-react';
+import { Eye, Printer, QrCode, Truck } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
@@ -35,6 +35,7 @@ interface FgStockDesktopTableProps {
   onPrintUnits: (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => void;
   onToggleInspect: (batchId: string) => void;
   onOpenScanIn: (batch: FinishedGoodsBatch) => void;
+  onStartOutbound?: (batchId: string) => void;
 }
 
 export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
@@ -54,6 +55,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
   onPrintUnits,
   onToggleInspect,
   onOpenScanIn,
+  onStartOutbound,
 }) => {
   const resolvedSpkMotifs = useMemo(
     () => spkMotifs ?? Array.from(spkMotifMap.values()),
@@ -119,6 +121,11 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                 batch.trackingMode === 'batch'
                   ? batch.status === 'pending_scan_in'
                   : pendingUnitCount > 0;
+              const canStartOutbound =
+                canWrite &&
+                batch.status === 'in_stock' &&
+                batch.inStockPcs > 0 &&
+                Boolean(onStartOutbound);
 
               return (
                 <tr key={batch.id} className="hover:bg-alora-linen">
@@ -220,8 +227,8 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                             <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                             <span>Cetak QR</span>
                           </button>
-                        ) : !(canWrite && needsScanIn) ? (
-                          <span className="text-xs text-[#526071]">—</span>
+                        ) : !(canWrite && needsScanIn) && !canStartOutbound ? (
+                          <span className="text-xs text-[#526071]">-</span>
                         ) : null
                       ) : (
                         <>
@@ -254,6 +261,21 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                         >
                           <QrCode className="h-3.5 w-3.5 text-alora-gold" />
                           <span>Scan Masuk</span>
+                        </button>
+                      ) : null}
+
+                      {canStartOutbound && onStartOutbound ? (
+                        <button
+                          type="button"
+                          onClick={() => onStartOutbound(batch.id)}
+                          className={
+                            needsScanIn
+                              ? 'inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-navy bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
+                              : 'inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light'
+                          }
+                        >
+                          <Truck className={`h-3.5 w-3.5 ${needsScanIn ? 'text-alora-navy' : 'text-alora-gold'}`} />
+                          <span>Kirim</span>
                         </button>
                       ) : null}
                     </div>

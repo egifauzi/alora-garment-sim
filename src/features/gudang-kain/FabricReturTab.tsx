@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput } from '../../components/shared';
+import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
@@ -49,7 +50,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const settleMut = useConfirmedMutation(afterServerConfirm);
 
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
-  const karantinaRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId), [fabricRolls]);
+  const karantinaRolls = useMemo(() => fabricRolls.filter(isRollAwaitingSjRetur), [fabricRolls]);
   const filteredKarantinaRolls = useMemo(() => filterPendingOrKarantinaRolls(karantinaRolls, motifMap, karantinaSearch), [karantinaRolls, motifMap, karantinaSearch]);
   const visibleKarantinaRolls = useMemo(() => filteredKarantinaRolls.slice(0, karantinaLimit), [filteredKarantinaRolls, karantinaLimit]);
   const filteredSuratJalans = useMemo(() => filterSuratJalanReturs(suratJalanReturs, fabricRolls, motifMap, sjSearch), [suratJalanReturs, fabricRolls, motifMap, sjSearch]);

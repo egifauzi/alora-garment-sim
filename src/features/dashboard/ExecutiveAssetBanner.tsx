@@ -15,10 +15,13 @@ export interface ExecutiveAssetBannerProps {
   netShippedCogsRp: number;
   readyRollCount: number;
   readyYards: number;
+  valuedFabricRollCount?: number;
+  valuedFabricYards?: number;
   inventoryCount: number;
   cutPcs: number;
   preQcPcs: number;
   transitPcs: number;
+  rejectPcs?: number;
   fgTotalPcs: number;
   fgGradeA: number;
   fgGradeB: number;
@@ -30,6 +33,19 @@ export interface ExecutiveAssetBannerProps {
 export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => {
   const pct = (val: number) =>
     p.totalFactoryAssetRp <= 0 ? '0%' : `${Math.round((val / p.totalFactoryAssetRp) * 100)}%`;
+
+  const totalValuedRolls = p.valuedFabricRollCount ?? p.readyRollCount;
+  const totalValuedYards = p.valuedFabricYards ?? p.readyYards;
+  const otherValuedRolls = Math.max(0, totalValuedRolls - p.readyRollCount);
+  const fabricSubtext =
+    otherValuedRolls > 0
+      ? `${p.readyRollCount} siap rak • ${otherValuedRolls} masuk/gelar (${formatQty(totalValuedYards, 'yd')})`
+      : `${p.readyRollCount} roll siap (${formatQty(p.readyYards, 'yd')})`;
+  const rejectPcs = p.rejectPcs ?? 0;
+  const wipSubtext =
+    rejectPcs > 0
+      ? `${p.preQcPcs} WIP lantai + ${p.transitPcs} transit uap + ${rejectPcs} reject`
+      : `${p.preQcPcs} WIP lantai + ${p.transitPcs} transit uap`;
 
   const pillars: Array<{
     title: string;
@@ -45,7 +61,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       title: '1. Aset Kain Gudang',
       amountRp: p.fabricAssetRp,
       share: pct(p.fabricAssetRp),
-      subtext: `${p.readyRollCount} roll siap (${formatQty(p.readyYards, 'yd')})`,
+      subtext: fabricSubtext,
       shareClass: 'text-alora-gold-light',
       subClass: 'text-slate-200',
       targetTab: 'gudang_kain',
@@ -65,7 +81,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       title: '3. WIP & Transit Produksi',
       amountRp: p.wipAssetRp,
       share: pct(p.wipAssetRp),
-      subtext: `${p.preQcPcs} WIP lantai + ${p.transitPcs} transit uap`,
+      subtext: wipSubtext,
       shareClass: 'text-alora-gold-light',
       subClass: 'text-slate-200',
       targetTab: 'produksi_cutting_jahit',
@@ -133,7 +149,14 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
       {/* 4 Frosted Atelier Glass Asset Pillars */}
       <div className="alora-stagger relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 lg:gap-3.5">
         {pillars.map((pillar) => {
-          const canJump = p.allowedTabs.includes(pillar.targetTab);
+          const hasDirectTarget = p.allowedTabs.includes(pillar.targetTab);
+          const hasValuationFallback =
+            !hasDirectTarget && p.allowedTabs.includes('laporan_valuasi');
+          const canJump = hasDirectTarget || hasValuationFallback;
+          const resolvedTab: NavTabId = hasDirectTarget ? pillar.targetTab : 'laporan_valuasi';
+          const resolvedIntent: NavIntent | undefined = hasDirectTarget
+            ? pillar.targetIntent
+            : { subTab: 'rekonsiliasi_aset' };
           const inner = (
             <>
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-alora-linen">
@@ -150,7 +173,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
             <button
               key={pillar.title}
               type="button"
-              onClick={() => p.onNavigateTab(pillar.targetTab, pillar.targetIntent)}
+              onClick={() => p.onNavigateTab(resolvedTab, resolvedIntent)}
               className="alora-glass-dark alora-glass-dark-interactive min-w-0 rounded-xl p-3.5 text-left"
             >
               {inner}
@@ -170,6 +193,14 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
           <span className="rounded bg-white/10 px-2 py-0.5">{p.preQcPcs} WIP</span>
           <span>+</span>
           <span className="rounded bg-white/10 px-2 py-0.5">{p.transitPcs} transit</span>
+          {rejectPcs > 0 && (
+            <>
+              <span>+</span>
+              <span className="rounded border border-alora-danger/50 bg-alora-danger/25 px-2 py-0.5 text-white">
+                {rejectPcs} reject
+              </span>
+            </>
+          )}
           <span>+</span>
           <span className="rounded bg-white/10 px-2 py-0.5">{p.fgTotalPcs} siap jual</span>
           <span>+</span>

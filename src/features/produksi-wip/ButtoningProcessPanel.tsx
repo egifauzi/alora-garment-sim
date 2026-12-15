@@ -1,22 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleDot } from 'lucide-react';
 import type {
-  ActionResult,
-  ButtoningAssignment,
-  ButtoningMode,
-  FabricMotif,
-  MasterModel,
-  PieceRateLedgerRow,
-  ProductionSpk,
-  QcInspection,
-  SewingAssignment,
-  SpkMotifItem,
-  Worker,
+  ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, MasterModel,
+  PieceRateLedgerRow, ProductionSpk, QcInspection, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
 import { buildButtonMotifSelectOptions } from '../../domain/buttoningFifoEngine';
 import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
-import { AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail, NumericInput, StatusBadge, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
+import {
+  AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail,
+  NumericInput, StatusBadge, buildSpkMotifSwatchStack, type AloraSelectOption,
+} from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
 
@@ -31,6 +25,8 @@ export interface ButtoningProcessPanelProps {
   buttoningAssignments: ButtoningAssignment[];
   qcInspections?: QcInspection[];
   pieceRateLedger?: PieceRateLedgerRow[];
+  selectedSpkMotifId?: string;
+  onSelectSpkMotifId?: (spkMotifId: string) => void;
   onAssignButtoning: (params: {
     spkMotifId: string;
     sewingAssignmentId?: string;
@@ -44,19 +40,9 @@ export interface ButtoningProcessPanelProps {
 }
 
 export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
-  canWrite,
-  spks,
-  spkMotifs,
-  models,
-  fabricMotifs,
-  workers,
-  sewingAssignments,
-  buttoningAssignments,
-  qcInspections,
-  pieceRateLedger,
-  onAssignButtoning,
-  onFeedback,
-  afterServerConfirm,
+  canWrite, spks, spkMotifs, models, fabricMotifs, workers, sewingAssignments,
+  buttoningAssignments, qcInspections, pieceRateLedger, selectedSpkMotifId,
+  onSelectSpkMotifId, onAssignButtoning, onFeedback, afterServerConfirm,
 }) => {
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(afterServerConfirm);
@@ -69,19 +55,48 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
     () =>
       spkMotifs.filter((sm) => {
         const spk = spks.find((s) => s.id === sm.spkId);
-        return (spk?.titikKancing ?? 0) > 0;
+        return (spk?.titikKancing ?? 0) > 0 && spk?.status !== 'cancelled' && spk?.status !== 'completed';
       }),
     [spkMotifs, spks]
   );
 
-  const [btnSpkMotifId, setBtnSpkMotifId] = useState<string>(buttonEligibleMotifs[0]?.id ?? '');
+  const [btnSpkMotifId, setBtnSpkMotifId] = useState<string>(() =>
+    selectedSpkMotifId && buttonEligibleMotifs.some((m) => m.id === selectedSpkMotifId)
+      ? selectedSpkMotifId
+      : buttonEligibleMotifs[0]?.id ?? ''
+  );
   const [btnMode, setBtnMode] = useState<ButtoningMode>('combined');
   const [lubangWorkerId, setLubangWorkerId] = useState<string>(activeButtonOps[0]?.id ?? '');
   const [pasangWorkerId, setPasangWorkerId] = useState<string>(
     activeButtonOps[1]?.id ?? activeButtonOps[0]?.id ?? ''
   );
-  const [btnQtyPcs, setBtnQtyPcs] = useState<number>(10);
+  const [btnQtyPcs, setBtnQtyPcs] = useState<number>(() => {
+    const initialMotif =
+      (selectedSpkMotifId ? buttonEligibleMotifs.find((m) => m.id === selectedSpkMotifId) : undefined) ??
+      buttonEligibleMotifs[0];
+    if (!initialMotif) return 1;
+    const avail = getRemainingButtoningQuota({
+      spkMotifId: initialMotif.id,
+      sewingAssignments,
+      buttoningAssignments,
+      qcInspections,
+      pieceRateLedger,
+    });
+    return Math.max(1, avail);
+  });
   const [confirmBtnOpen, setConfirmBtnOpen] = useState(false);
+
+  const lastExternalMotifRef = useRef<string | undefined>(selectedSpkMotifId);
+  useEffect(() => {
+    if (
+      selectedSpkMotifId &&
+      selectedSpkMotifId !== lastExternalMotifRef.current &&
+      buttonEligibleMotifs.some((m) => m.id === selectedSpkMotifId)
+    ) {
+      lastExternalMotifRef.current = selectedSpkMotifId;
+      setBtnSpkMotifId(selectedSpkMotifId);
+    }
+  }, [selectedSpkMotifId, buttonEligibleMotifs]);
 
   useEffect(() => {
     if (!buttonEligibleMotifs.some((m) => m.id === btnSpkMotifId)) {
@@ -105,15 +120,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
     () => buttonEligibleMotifs.find((m) => m.id === btnSpkMotifId) ?? buttonEligibleMotifs[0],
     [buttonEligibleMotifs, btnSpkMotifId]
   );
-  const currentBtnSpk = currentBtnMotif
-    ? spks.find((s) => s.id === currentBtnMotif.spkId)
-    : undefined;
-  const currentBtnModel = currentBtnSpk
-    ? models.find((m) => m.id === currentBtnSpk.modelId)
-    : undefined;
-  const currentBtnMotifObj = currentBtnMotif
-    ? fabricMotifs.find((f) => f.id === currentBtnMotif.motifId)
-    : undefined;
+  const currentBtnSpk = currentBtnMotif ? spks.find((s) => s.id === currentBtnMotif.spkId) : undefined;
+  const currentBtnModel = currentBtnSpk ? models.find((m) => m.id === currentBtnSpk.modelId) : undefined;
+  const currentBtnMotifObj = currentBtnMotif ? fabricMotifs.find((f) => f.id === currentBtnMotif.motifId) : undefined;
 
   const availableForButtoning = useMemo(() => {
     if (!currentBtnMotif) return 0;
@@ -126,6 +135,21 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
     });
   }, [currentBtnMotif, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger]);
 
+  const prevMotifIdRef = useRef<string | undefined>(currentBtnMotif?.id);
+  const prevAvailRef = useRef<number>(availableForButtoning);
+  useEffect(() => {
+    if (isSubmitting) return;
+    const motifChanged = prevMotifIdRef.current !== currentBtnMotif?.id;
+    const becameAvailable = prevAvailRef.current === 0 && availableForButtoning > 0;
+    prevMotifIdRef.current = currentBtnMotif?.id;
+    prevAvailRef.current = availableForButtoning;
+    if (motifChanged || becameAvailable) {
+      setBtnQtyPcs(Math.max(1, availableForButtoning));
+    } else if (availableForButtoning > 0) {
+      setBtnQtyPcs((prev) => Math.max(1, Math.min(prev, availableForButtoning)));
+    }
+  }, [currentBtnMotif?.id, availableForButtoning, isSubmitting]);
+
   const buttonMotifOptions = useMemo<AloraSelectOption[]>(
     () => buildButtonMotifSelectOptions(buttonEligibleMotifs, spks, fabricMotifs, models),
     [buttonEligibleMotifs, spks, fabricMotifs, models]
@@ -137,6 +161,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
   const handleConfirmButtoning = () => {
     if (!currentBtnMotif) return;
+    const submittedQty = btnQtyPcs;
     runConfirmedMutation({
       mutate: () =>
         onAssignButtoning({
@@ -144,10 +169,12 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
           mode: btnMode,
           lubangWorkerId,
           pasangWorkerId: btnMode === 'combined' ? lubangWorkerId : pasangWorkerId,
-          qtyPcs: btnQtyPcs,
+          qtyPcs: submittedQty,
         }),
       onConfirmed: (res) => {
         setConfirmBtnOpen(false);
+        const nextRemaining = Math.max(0, availableForButtoning - submittedQty);
+        setBtnQtyPcs(Math.max(1, nextRemaining));
         onFeedback({ ok: true, text: res.message });
       },
       onRejected: (msg) => {
@@ -158,11 +185,11 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
   const renderOperatorOptions = () =>
     activeButtonOps.length === 0 ? (
-      <option value="">— Belum ada pekerja aktif (klik Master Pekerja) —</option>
+      <option value="">Belum ada pekerja aktif (klik Master Pekerja)</option>
     ) : (
       activeButtonOps.map((w) => (
         <option key={w.id} value={w.id}>
-          {w.workerCode} — {w.fullName}
+          {w.workerCode} - {w.fullName}
         </option>
       ))
     );
@@ -203,10 +230,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               if (!canWrite || !currentBtnMotif || !lubangWorkerId || isSubmitting) return;
               if (btnMode === 'split' && !pasangWorkerId) return;
               if (btnQtyPcs <= 0 || btnQtyPcs > availableForButtoning) {
-                onFeedback({
-                  ok: false,
-                  text: `Melebihi sisa kuota kancing (${availableForButtoning} Pcs tersedia).`,
-                });
+                onFeedback({ ok: false, text: `Melebihi sisa kuota kancing (${availableForButtoning} Pcs tersedia).` });
                 return;
               }
               clearSubmitError();
@@ -220,7 +244,12 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                 id="btn-spk-motif"
                 aria-label="SPK dan Motif Proses Kancing"
                 value={currentBtnMotif?.id ?? ''}
-                onChange={(e) => setBtnSpkMotifId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  lastExternalMotifRef.current = nextId;
+                  setBtnSpkMotifId(nextId);
+                  onSelectSpkMotifId?.(nextId);
+                }}
                 options={buttonMotifOptions}
                 searchable
                 searchPlaceholder="Cari SPK, model, atau motif..."
@@ -252,32 +281,17 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
             </div>
 
             <div role="radiogroup" aria-label="Skema Operator Kancing" className="alora-choice-group grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <AtelierChoiceCard
-                mode="radio"
-                selected={btnMode === 'combined'}
-                onSelect={() => setBtnMode('combined')}
-                label="1 Operator Gabungan"
-              />
-              <AtelierChoiceCard
-                mode="radio"
-                selected={btnMode === 'split'}
-                onSelect={() => setBtnMode('split')}
-                label="2 Operator (Lubang & Pasang)"
-              />
+              <AtelierChoiceCard mode="radio" selected={btnMode === 'combined'} onSelect={() => setBtnMode('combined')} label="1 Operator Gabungan" />
+              <AtelierChoiceCard mode="radio" selected={btnMode === 'split'} onSelect={() => setBtnMode('split')} label="2 Operator (Lubang & Pasang)" />
             </div>
 
             {btnMode === 'combined' ? (
               <div>
                 <label htmlFor="btn-op-combined" className="mb-1 block text-xs font-semibold text-[#14171A]">Operator Kancing</label>
                 <AloraSelect
-                  id="btn-op-combined"
-                  aria-label="Operator Kancing"
-                  value={lubangWorkerId}
-                  onChange={(e) => setLubangWorkerId(e.target.value)}
-                  searchable
-                  searchPlaceholder="Cari operator kancing..."
-                  disabled={!canWrite}
-                  className="min-w-0 w-full font-medium"
+                  id="btn-op-combined" aria-label="Operator Kancing" value={lubangWorkerId}
+                  onChange={(e) => setLubangWorkerId(e.target.value)} searchable searchPlaceholder="Cari operator kancing..."
+                  disabled={!canWrite} className="min-w-0 w-full font-medium"
                 >
                   {renderOperatorOptions()}
                 </AloraSelect>
@@ -287,14 +301,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                 <div>
                   <label htmlFor="btn-op-lubang" className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Lubang</label>
                   <AloraSelect
-                    id="btn-op-lubang"
-                    aria-label="Operator Lubang Kancing"
-                    value={lubangWorkerId}
-                    onChange={(e) => setLubangWorkerId(e.target.value)}
-                    searchable
-                    searchPlaceholder="Cari operator lubang..."
-                    disabled={!canWrite}
-                    className="min-w-0 w-full"
+                    id="btn-op-lubang" aria-label="Operator Lubang Kancing" value={lubangWorkerId}
+                    onChange={(e) => setLubangWorkerId(e.target.value)} searchable searchPlaceholder="Cari operator lubang..."
+                    disabled={!canWrite} className="min-w-0 w-full"
                   >
                     {renderOperatorOptions()}
                   </AloraSelect>
@@ -302,14 +311,9 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                 <div>
                   <label htmlFor="btn-op-pasang" className="mb-1 block text-xs font-semibold text-[#14171A]">Op. Pasang</label>
                   <AloraSelect
-                    id="btn-op-pasang"
-                    aria-label="Operator Pasang Kancing"
-                    value={pasangWorkerId}
-                    onChange={(e) => setPasangWorkerId(e.target.value)}
-                    searchable
-                    searchPlaceholder="Cari operator pasang..."
-                    disabled={!canWrite}
-                    className="min-w-0 w-full"
+                    id="btn-op-pasang" aria-label="Operator Pasang Kancing" value={pasangWorkerId}
+                    onChange={(e) => setPasangWorkerId(e.target.value)} searchable searchPlaceholder="Cari operator pasang..."
+                    disabled={!canWrite} className="min-w-0 w-full"
                   >
                     {renderOperatorOptions()}
                   </AloraSelect>
@@ -319,17 +323,22 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
 
             <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="btn-qty-pcs" className="mb-1 block text-xs font-semibold text-[#14171A]">Qty Baju (Pcs)</label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor="btn-qty-pcs" className="text-xs font-semibold text-[#14171A]">Qty Baju (Pcs)</label>
+                  {canWrite && availableForButtoning > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setBtnQtyPcs(availableForButtoning)}
+                      className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
+                    >
+                      Maks ({availableForButtoning})
+                    </button>
+                  )}
+                </div>
                 <NumericInput
-                  id="btn-qty-pcs"
-                  name="buttoningQtyPcs"
-                  value={btnQtyPcs}
-                  onChange={setBtnQtyPcs}
-                  min={1}
-                  max={Math.max(1, availableForButtoning)}
-                  showStepper
-                  disabled={!canWrite || availableForButtoning <= 0}
-                  ariaLabel="Qty Baju Kancing (Pcs)"
+                  id="btn-qty-pcs" name="buttoningQtyPcs" value={btnQtyPcs} onChange={setBtnQtyPcs}
+                  min={1} max={Math.max(1, availableForButtoning)} showStepper
+                  disabled={!canWrite || availableForButtoning <= 0} ariaLabel="Qty Baju Kancing (Pcs)"
                   inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
               </div>
@@ -343,12 +352,8 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
               <button
                 type="submit"
                 disabled={
-                  isSubmitting ||
-                  availableForButtoning <= 0 ||
-                  btnQtyPcs <= 0 ||
-                  btnQtyPcs > availableForButtoning ||
-                  !lubangWorkerId ||
-                  (btnMode === 'split' && !pasangWorkerId)
+                  isSubmitting || availableForButtoning <= 0 || btnQtyPcs <= 0 ||
+                  btnQtyPcs > availableForButtoning || !lubangWorkerId || (btnMode === 'split' && !pasangWorkerId)
                 }
                 className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -371,11 +376,7 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
         isSubmitting={isSubmitting}
         errorMessage={submitError}
         onConfirm={handleConfirmButtoning}
-        onCancel={() => {
-          if (isSubmitting) return;
-          clearSubmitError();
-          setConfirmBtnOpen(false);
-        }}
+        onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmBtnOpen(false); }}
       />
     </>
   );

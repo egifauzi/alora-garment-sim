@@ -1,3 +1,4 @@
+import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { detectOverTargetScanOut } from '../features/gudang-kain/spkScanOutHelper';
 import type { ActionResult, FabricRoll, FabricRollHistoryEntry, ProductionSpk, UserProfile } from '../types';
@@ -63,6 +64,24 @@ export function applyFlagDefectiveRollWithPause(
     }),
   };
 
+  const nextRolls = state.fabricRolls.map((r) => (r.id === roll.id ? updatedRoll : r));
+  if (roll.spkId) {
+    const spkMotif = state.spkMotifs.find(
+      (m) => m.spkId === roll.spkId && m.motifId === roll.motifId && m.totalCutPcs > 0
+    );
+    if (spkMotif && updatedRoll.yardUsedInSpk <= 0) {
+      const remainingUsableRolls = nextRolls.filter(
+        (r) => r.spkId === roll.spkId && r.motifId === spkMotif.motifId && isRollUsableForSpk(r)
+      ).length;
+      if (remainingUsableRolls <= 0) {
+        return {
+          ok: false,
+          message: `Motif sudah memiliki hasil potong (${spkMotif.totalCutPcs} Pcs) sehingga tidak boleh menyisakan 0 roll terpakai pada ${spk?.spkCode ?? roll.spkId}.`,
+        };
+      }
+    }
+  }
+
   const nextSpks = state.spks.map((s) =>
     spk && s.id === spk.id && s.status !== 'completed' && s.status !== 'cancelled'
       ? { ...s, status: 'ditunda_kain_cacat' as const, pausedAt: s.pausedAt ?? now, pauseReason: cleanReason, updatedAt: now }
@@ -80,7 +99,7 @@ export function applyFlagDefectiveRollWithPause(
     {
       ...state,
       spks: nextSpks,
-      fabricRolls: state.fabricRolls.map((r) => (r.id === roll.id ? updatedRoll : r)),
+      fabricRolls: nextRolls,
       auditLogs: [log, ...state.auditLogs],
     },
     now
@@ -314,10 +333,10 @@ export function applySubmitGelarBatchInspection(
 
   const nextRolls = state.fabricRolls.map((r) => updatedById.get(r.id) ?? r);
 
-  // Guard: never leave 0 rolls with yardUsedInSpk > 0 on a motif that already has cut pieces!
+  // Guard: never leave 0 usable rolls on a motif that already has cut pieces!
   for (const sm of state.spkMotifs.filter((m) => m.spkId === spk.id && m.totalCutPcs > 0)) {
     const remainingUsedRolls = nextRolls.filter(
-      (r) => r.spkId === spk.id && r.motifId === sm.motifId && r.yardUsedInSpk > 0
+      (r) => r.spkId === spk.id && r.motifId === sm.motifId && isRollUsableForSpk(r)
     ).length;
     if (remainingUsedRolls <= 0) {
       return {

@@ -1,4 +1,5 @@
 import type {
+  ButtoningAssignment,
   CustomerReturn,
   FabricRoll,
   FactoryValuationReport,
@@ -18,7 +19,16 @@ import type {
   UserProfile,
 } from '../types';
 import { canViewFinancials } from '../utils/formatters';
-import { getRemainingSewingQuota, getUninspectedAssignmentPcs } from './quotaGuards';
+import {
+  getRemainingButtoningQuota,
+  getRemainingSewingQuota,
+  getUninspectedAssignmentPcs,
+} from './quotaGuards';
+import {
+  computePerMotifReadyForSteamPcs,
+  isRollAwaitingSjRetur,
+  isRollPendingWarehouseScanIn,
+} from './spkRollAndQuarantineMetrics';
 import { getReconciledAssetDisplayBuckets } from './valuationEngine';
 import {
   buildWarehouseSpkMonitorRows,
@@ -53,6 +63,7 @@ export interface RoleWorkspaceHomeParams {
   spkMotifs: readonly SpkMotifItem[];
   models: readonly MasterModel[];
   sewingAssignments: SewingAssignment[];
+  buttoningAssignments?: readonly ButtoningAssignment[];
   qcInspections: QcInspection[];
   steamEntries: readonly SteamEntry[];
   fgBatches: readonly FinishedGoodsBatch[];
@@ -76,9 +87,7 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
   const pendingFinanceRolls = params.fabricRolls.filter(
     (r) => r.priceStatus === 'pending_finance',
   ).length;
-  const unassignedKarantinaCount = params.fabricRolls.filter(
-    (r) => r.status === 'karantina_retur' && !r.sjReturId,
-  ).length;
+  const unassignedKarantinaCount = params.fabricRolls.filter(isRollAwaitingSjRetur).length;
   const unsettledSjCount = params.suratJalanReturs.filter(
     (sj) => sj.status !== 'selesai_retur',
   ).length;
@@ -100,6 +109,7 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       unsettledSjCount,
       unpaidLedgerCount,
       isZeroDrift,
+      conservationDriftExactRp: params.valuationReport.conservationDriftExactRp,
       buckets,
     };
     return isOwner ? buildOwnerExecutiveHome(execMetrics) : buildFinanceRoleHome(execMetrics);
@@ -154,9 +164,8 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
 
   if (params.viewer?.role === 'admin_gudang') {
     const pendingScanRolls = params.fabricRolls.filter((r) => r.status === 'pending_scan_in').length;
-    const pendingReturnRack = params.fabricRolls.filter(
-      (r) => r.status === 'menunggu_kembali_rak',
-    ).length;
+    const pendingReturnRack = params.fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak').length;
+    const totalPendingScanIn = params.fabricRolls.filter(isRollPendingWarehouseScanIn).length;
     const spkRows = buildWarehouseSpkMonitorRows({
       spks: params.spks,
       spkMotifs: params.spkMotifs,
@@ -197,9 +206,9 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           id: 'gdg-scan-in-kain',
           stepTag: '01 • Terima Kain ke Rak',
           title: 'Roll Kain Menunggu Scan Masuk',
-          metricBadge: `${pendingScanRolls + pendingReturnRack} Roll`,
-          tone: pendingScanRolls + pendingReturnRack > 0 ? 'warning' : 'success',
-          accent: pendingScanRolls + pendingReturnRack > 0 ? 'warning' : 'emerald',
+          metricBadge: `${totalPendingScanIn} Roll`,
+          tone: totalPendingScanIn > 0 ? 'warning' : 'success',
+          accent: totalPendingScanIn > 0 ? 'warning' : 'emerald',
           detail: `${pendingScanRolls} roll kedatangan supplier • ${pendingReturnRack} roll pengembalian dari Meja Gelar.`,
           actionLabel: 'Scan Masuk ke Rak',
           targetTab: 'gudang_kain',
@@ -271,14 +280,42 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       (sum, sm) => sum + getRemainingSewingQuota(sm, params.sewingAssignments),
       0,
     );
+    const spkMap = new Map(params.spks.map((s) => [s.id, s]));
+    const pendingButtoningPcs = params.buttoningAssignments
+      ? params.spkMotifs.reduce((sum, sm) => {
+          const spk = spkMap.get(sm.spkId);
+          if (!spk || spk.titikKancing <= 0) return sum;
+          return (
+            sum +
+            getRemainingButtoningQuota({
+              spkMotifId: sm.id,
+              sewingAssignments: params.sewingAssignments,
+              buttoningAssignments: params.buttoningAssignments!,
+              qcInspections: params.qcInspections,
+              pieceRateLedger: params.pieceRateLedger,
+            })
+          );
+        }, 0)
+      : 0;
     const pendingQcPcs = params.sewingAssignments.reduce(
       (sum, sa) => sum + getUninspectedAssignmentPcs(sa, params.qcInspections),
       0,
     );
-    const pendingReturnQc = params.customerReturns.filter((r) => r.status === 'pending_qc').length;
-    const totalPassedA = params.qcInspections.reduce((s, q) => s + q.passedGradeAPcs, 0);
-    const totalSteamed = params.steamEntries.reduce((s, st) => s + st.steamedGradeAPcs, 0);
-    const readyForSteamPcs = Math.max(0, totalPassedA - totalSteamed);
+    const readyForSteamPcs = computePerMotifReadyForSteamPcs(
+      params.spkMotifs,
+      params.qcInspections,
+      params.steamEntries,
+    );
+    const prodHeroAction =
+      rollsAtCutting > 0
+        ? { label: 'Buka Meja Gelar & Cutting', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'cutting' } }
+        : unallocatedSewingPcs + pendingButtoningPcs > 0
+          ? { label: 'Buka Jahit & Kancing', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'sewing_button' } }
+          : pendingQcPcs > 0
+            ? { label: 'Buka Final QC', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'final_qc' } }
+            : readyForSteamPcs > 0
+              ? { label: 'Buka Uap & Serah Terima', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'steam_fg' } }
+              : { label: 'Buka Meja Gelar & Cutting', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'cutting' } };
 
     return {
       sectionOverline: 'Alur Kerja Lantai Produksi & QC',
@@ -289,11 +326,7 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       heroTitle: 'Kendali Meja Gelar, Jahit, Sortir QC & Tempat Uap',
       heroSubtitle:
         'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Rework/Reject, serta serah terima Pasca Uap.',
-      heroPrimaryAction: {
-        label: 'Buka Meja Gelar & Cutting',
-        targetTab: 'produksi_cutting_jahit',
-        targetIntent: { subTab: 'cutting' },
-      },
+      heroPrimaryAction: prodHeroAction,
       cards: filterCards([
         {
           id: 'prod-cutting',
@@ -326,12 +359,9 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           stepTag: '03 • Final QC Sortir',
           title: 'Antrean Pemeriksaan Final QC',
           metricBadge: `${pendingQcPcs} Pcs`,
-          tone: pendingQcPcs + pendingReturnQc > 0 ? 'warning' : 'success',
-          accent: pendingQcPcs + pendingReturnQc > 0 ? 'warning' : 'emerald',
-          detail:
-            pendingReturnQc > 0
-              ? `Termasuk ${pendingReturnQc} paket retur pelanggan menunggu sortir ulang QC.`
-              : 'Sortir garapan ke Grade A, Grade B, Rework, atau Reject Penjahit.',
+          tone: pendingQcPcs > 0 ? 'warning' : 'success',
+          accent: pendingQcPcs > 0 ? 'warning' : 'emerald',
+          detail: 'Sortir garapan ke Grade A, Grade B, Rework, atau Reject Penjahit.',
           actionLabel: 'Buka Final QC',
           targetTab: 'produksi_cutting_jahit',
           targetIntent: { subTab: 'final_qc' },

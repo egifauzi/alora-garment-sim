@@ -1,0 +1,166 @@
+import { isRollUsableForSpk } from '../../domain/spkRollAndQuarantineMetrics';
+import type {
+  FabricMotif,
+  FabricRoll,
+  GarmentSize,
+  ProductionSpk,
+  SizeCutBreakdown,
+  SpkMotifItem,
+} from '../../types';
+import { formatQty } from '../../utils/formatters';
+
+export const CUTTING_SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
+
+export const EMPTY_SIZE_BREAKDOWN: SizeCutBreakdown = {
+  ALL: 0,
+  S: 0,
+  M: 0,
+  L: 0,
+  XL: 0,
+};
+
+export interface MotifMatrixDraft {
+  sizes: SizeCutBreakdown;
+  permakMetersAdded: number;
+}
+
+export function isCuttingMatrixLockedSpk(spk?: ProductionSpk): boolean {
+  return Boolean(spk && (spk.status === 'completed' || spk.status === 'cancelled'));
+}
+
+export function isCuttingMotifRowLocked(
+  spk: ProductionSpk | undefined,
+  motifId: string,
+  fabricRolls: readonly FabricRoll[]
+): boolean {
+  if (!spk) return false;
+  if (isCuttingMatrixLockedSpk(spk)) return true;
+  if (spk.status === 'ditunda_kain_cacat') {
+    const hasUsable = fabricRolls.some(
+      (r) => r.spkId === spk.id && r.motifId === motifId && isRollUsableForSpk(r)
+    );
+    return !hasUsable;
+  }
+  return false;
+}
+
+export function getCuttingMatrixLockNote(
+  spk?: ProductionSpk,
+  hasEditableMotif = false
+): string | null {
+  if (!spk) return null;
+  if (spk.status === 'completed') {
+    return 'SPK sudah selesai. Realisasi potong dikunci untuk menjaga keutuhan data.';
+  }
+  if (spk.status === 'cancelled') {
+    return 'SPK telah dibatalkan. Realisasi potong dikunci dan tidak dapat diubah.';
+  }
+  if (spk.status === 'ditunda_kain_cacat') {
+    return hasEditableMotif
+      ? 'Sebagian roll SPK ini dikarantina karena cacat. Motif tanpa roll aktif dikunci, sedangkan motif dengan roll layak pakai tetap dapat dicatat.'
+      : 'SPK sedang ditunda karena kain cacat dan belum ada roll layak pakai. Realisasi potong dikunci hingga roll pengganti tersedia.';
+  }
+  return null;
+}
+
+export function buildInitialCuttingDrafts(
+  motifsInSpk: readonly SpkMotifItem[]
+): Record<string, MotifMatrixDraft> {
+  const next: Record<string, MotifMatrixDraft> = {};
+  for (const sm of motifsInSpk) {
+    next[sm.id] = { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 };
+  }
+  return next;
+}
+
+export function sumCutSizes(sizes: SizeCutBreakdown): number {
+  return CUTTING_SIZES.reduce((acc, sz) => acc + (sizes[sz] ?? 0), 0);
+}
+
+export function computeCuttingMatrixWarnings(params: {
+  pendingConfirmMotif: SpkMotifItem | null;
+  drafts: Record<string, MotifMatrixDraft>;
+  fabricRolls: readonly FabricRoll[];
+  activeSpk?: ProductionSpk;
+}): string[] {
+  const { pendingConfirmMotif, drafts, fabricRolls, activeSpk } = params;
+  if (!pendingConfirmMotif) return [];
+  const draft = drafts[pendingConfirmMotif.id];
+  const totalDraftPcs = draft ? sumCutSizes(draft.sizes) : 0;
+  if (totalDraftPcs <= 0) return [];
+
+  const issuedRolls = fabricRolls.filter(
+    (r) =>
+      r.spkId === activeSpk?.id &&
+      r.motifId === pendingConfirmMotif.motifId &&
+      isRollUsableForSpk(r)
+  );
+  // yardUsedInSpk already stores net yards used after any partial return
+  const netUsedYards = issuedRolls.reduce(
+    (sum, r) => sum + Math.max(0, r.yardUsedInSpk),
+    0
+  );
+
+  if (netUsedYards > 0 && totalDraftPcs > netUsedYards * 3) {
+    return [
+      `Total potong (${totalDraftPcs} Pcs) jauh melampaui estimasi wajar kain terpakai (${formatQty(netUsedYards, 'Yard')}). Periksa kembali angka sebelum menyimpan.`,
+    ];
+  }
+  if (netUsedYards === 0) {
+    return [
+      `Belum ada roll kain motif ini yang di-Scan-Out ke Meja Gelar (0 Yard terpakai), namun hasil potong diisi ${totalDraftPcs} Pcs.`,
+    ];
+  }
+  return [];
+}
+
+export function buildCuttingConfirmDetails(params: {
+  pendingConfirmMotif: SpkMotifItem | null;
+  drafts: Record<string, MotifMatrixDraft>;
+  fabricMotifs: readonly FabricMotif[];
+}): Array<{ label: string; value: string }> {
+  const { pendingConfirmMotif, drafts, fabricMotifs } = params;
+  if (!pendingConfirmMotif) return [];
+  const draft = drafts[pendingConfirmMotif.id];
+  const motifName =
+    fabricMotifs.find((m) => m.id === pendingConfirmMotif.motifId)?.motifName ??
+    pendingConfirmMotif.motifId;
+  return [
+    { label: 'Motif Kain', value: motifName },
+    { label: 'Total Potong', value: `${draft ? sumCutSizes(draft.sizes) : 0} Pcs` },
+    { label: '+ Sisa Permak', value: `${draft?.permakMetersAdded ?? 0} Meter` },
+  ];
+}
+
+export function clampCleanCutQty(val: number): number {
+  return Math.max(0, Math.floor(Number.isFinite(val) ? val : 0));
+}
+
+export function clampCleanPermakMeters(val: number): number {
+  return Math.max(0, Number.isFinite(val) ? val : 0);
+}
+
+export function patchCuttingDraftSize(
+  prev: Record<string, MotifMatrixDraft>,
+  spkMotifId: string,
+  size: GarmentSize,
+  val: number
+): Record<string, MotifMatrixDraft> {
+  const cur = prev[spkMotifId] ?? { sizes: { ...EMPTY_SIZE_BREAKDOWN }, permakMetersAdded: 0 };
+  return {
+    ...prev,
+    [spkMotifId]: { ...cur, sizes: { ...cur.sizes, [size]: clampCleanCutQty(val) } },
+  };
+}
+
+export function patchCuttingDraftPermak(
+  prev: Record<string, MotifMatrixDraft>,
+  spkMotifId: string,
+  val: number
+): Record<string, MotifMatrixDraft> {
+  const cur = prev[spkMotifId] ?? { sizes: { ...EMPTY_SIZE_BREAKDOWN }, permakMetersAdded: 0 };
+  return {
+    ...prev,
+    [spkMotifId]: { ...cur, permakMetersAdded: clampCleanPermakMeters(val) },
+  };
+}

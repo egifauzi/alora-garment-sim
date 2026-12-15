@@ -1,17 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, LayoutGrid, List, Warehouse } from 'lucide-react';
+import { ListLoadMoreBar, ListSearchBar, StatusBadge, SwatchPreviewModal } from '../../components/shared';
 import {
-  ListLoadMoreBar,
-  ListSearchBar,
-  StatusBadge,
-  SwatchPreviewModal,
-} from '../../components/shared';
-import {
-  buildWarehouseDirectoryItems,
-  filterWarehouseDirectoryItems,
-  type DirectoryCategory,
-  type DirectoryStockStatus,
-  type WarehouseDirectoryItem,
+  buildWarehouseDirectoryItems, filterWarehouseDirectoryItems,
+  type DirectoryCategory, type DirectoryStockStatus, type WarehouseDirectoryItem,
 } from '../../domain/warehouseDirectoryEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavIntent, NavTabId } from '../../types';
@@ -27,6 +19,7 @@ export interface WarehouseDirectoryJumpRequest {
 
 export interface WarehouseInventoryDirectoryPanelProps {
   allowedTabs: readonly NavTabId[];
+  scopedLowStockIds?: ReadonlySet<string>;
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
   jumpRequest?: WarehouseDirectoryJumpRequest | null;
   sectionRef?: React.RefObject<HTMLElement | null>;
@@ -34,21 +27,14 @@ export interface WarehouseInventoryDirectoryPanelProps {
 
 export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirectoryPanelProps> = ({
   allowedTabs,
+  scopedLowStockIds,
   onNavigateTab,
   jumpRequest,
   sectionRef,
 }) => {
   const {
-    fabricTypes,
-    fabricMotifs,
-    fabricRolls,
-    remnantPermakStocks,
-    fgBatches,
-    fgUnits,
-    inventoryItems,
-    models,
-    spks,
-    spkMotifs,
+    fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
+    fgUnits, inventoryItems, models, spks, spkMotifs,
   } = useAloraStore();
 
   const [category, setCategory] = useState<DirectoryCategory>('all');
@@ -71,30 +57,28 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
   const allItems = useMemo(
     () =>
       buildWarehouseDirectoryItems({
-        fabricTypes,
-        fabricMotifs,
-        fabricRolls,
-        remnantPermakStocks,
-        fgBatches,
-        fgUnits,
-        inventoryItems,
-        models,
-        spks,
-        spkMotifs,
+        fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
+        fgUnits, inventoryItems, models, spks, spkMotifs,
       }),
     [
-      fabricTypes,
-      fabricMotifs,
-      fabricRolls,
-      remnantPermakStocks,
-      fgBatches,
-      fgUnits,
-      inventoryItems,
-      models,
-      spks,
-      spkMotifs,
+      fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
+      fgUnits, inventoryItems, models, spks, spkMotifs,
     ],
   );
+
+  const isScopedLowStock = useMemo(() => {
+    const canAlertKain = allowedTabs.includes('gudang_kain');
+    const canAlertAcc = allowedTabs.includes('aksesoris_sparepart');
+    return (item: WarehouseDirectoryItem): boolean => {
+      if (!item.isLowStock) return false;
+      if (scopedLowStockIds) {
+        return scopedLowStockIds.has(item.id) || scopedLowStockIds.has(item.code);
+      }
+      if (item.category === 'kain') return canAlertKain;
+      if (item.category === 'aksesoris') return canAlertAcc;
+      return false;
+    };
+  }, [allowedTabs, scopedLowStockIds]);
 
   const counts = useMemo(() => {
     let kain = 0;
@@ -108,16 +92,20 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
       else if (item.category === 'barang_jadi') barangJadi += 1;
       else if (item.category === 'aksesoris') aksesoris += 1;
       else model += 1;
-      if (item.isLowStock) lowStock += 1;
-      else safeStock += 1;
+      if (isScopedLowStock(item)) lowStock += 1;
+      if (!item.isLowStock) safeStock += 1;
     }
     return { kain, barangJadi, aksesoris, model, lowStock, safeStock };
-  }, [allItems]);
+  }, [allItems, isScopedLowStock]);
 
-  const filteredItems = useMemo(
-    () => filterWarehouseDirectoryItems(allItems, { category, stockStatus, query }),
-    [allItems, category, stockStatus, query],
-  );
+  const filteredItems = useMemo(() => {
+    const base = filterWarehouseDirectoryItems(allItems, {
+      category,
+      stockStatus: stockStatus === 'minimum' ? 'all' : stockStatus,
+      query,
+    });
+    return stockStatus === 'minimum' ? base.filter(isScopedLowStock) : base;
+  }, [allItems, category, stockStatus, query, isScopedLowStock]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleLimit),
