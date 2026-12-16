@@ -10,6 +10,7 @@ import {
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
+import { getWarehouseNameById, resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryTxType } from '../../types';
 import {
@@ -29,18 +30,20 @@ const TX_LOG_PAGE_STEP = 25;
 interface InventoryTxLogTableProps {
   onlyOpname?: boolean;
   initialSearch?: string;
+  warehouseFilter?: string;
 }
 
 export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
   onlyOpname = false,
   initialSearch = '',
+  warehouseFilter = 'ALL',
 }) => {
-  const { currentUser, inventoryItems, inventoryTransactions, spks, auditLogs } =
+  const { currentUser, warehouses, inventoryItems, inventoryTransactions, spks, auditLogs } =
     useAloraStore();
 
   const [search, setSearch] = useState(initialSearch);
   const [txFilter, setTxFilter] = useState<InventoryTxType | 'ALL'>('ALL');
-  const filterKey = `${String(onlyOpname)}__${txFilter}__${search}`;
+  const filterKey = `${String(onlyOpname)}__${txFilter}__${warehouseFilter}__${search}`;
   const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, TX_LOG_PAGE_STEP);
 
   const showFinancials = canViewFinancials(currentUser);
@@ -74,10 +77,16 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
     const q = search.trim().toLowerCase();
     return baseTxs.filter((tx) => {
       if (!onlyOpname && txFilter !== 'ALL' && tx.txType !== txFilter) return false;
+      const fromWhId = resolveEntityWarehouseId(tx.warehouseId, warehouses);
+      if (warehouseFilter !== 'ALL' && fromWhId !== warehouseFilter && tx.toWarehouseId !== warehouseFilter) {
+        return false;
+      }
       if (!q) return true;
       const item = itemMap.get(tx.itemId);
       const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
       const actorName = txActorMap.get(tx.id) ?? '';
+      const fromWhName = getWarehouseNameById(tx.warehouseId, warehouses);
+      const toWhName = tx.toWarehouseId ? getWarehouseNameById(tx.toWarehouseId, warehouses) : '';
       const badgeLabel = onlyOpname
         ? resolveOpnameDeltaBadge(tx.qty, item?.unit).label
         : TX_BADGE[tx.txType].label;
@@ -86,11 +95,13 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
           item?.name.toLowerCase().includes(q) ||
           spk?.spkCode.toLowerCase().includes(q) ||
           actorName.toLowerCase().includes(q) ||
+          fromWhName.toLowerCase().includes(q) ||
+          toWhName.toLowerCase().includes(q) ||
           badgeLabel.toLowerCase().includes(q) ||
           tx.notes?.toLowerCase().includes(q)
       );
     });
-  }, [baseTxs, onlyOpname, txFilter, search, itemMap, spkMap, txActorMap]);
+  }, [baseTxs, onlyOpname, txFilter, warehouseFilter, search, itemMap, spkMap, txActorMap, warehouses]);
 
   const visibleTxs = useMemo(
     () => filteredTxs.slice(0, visibleLimit),
@@ -136,6 +147,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
               <option value="out">Stok Keluar</option>
               <option value="return_from_spk">Retur dari SPK</option>
               <option value="opname">Stock Opname</option>
+              <option value="transfer">Transfer Gudang</option>
             </AloraSelect>
           ) : undefined
         }
@@ -146,6 +158,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
           transactions={visibleTxs}
           itemMap={itemMap}
           spkMap={spkMap}
+          warehouses={warehouses}
           showFinancials={showFinancials}
           currentUser={currentUser}
           onlyOpname={onlyOpname}
@@ -205,13 +218,19 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                     ? resolveOpnameDeltaBadge(tx.qty, item?.unit)
                     : TX_BADGE[tx.txType];
                   const signedPrefix =
-                    tx.txType === 'in' || tx.txType === 'return_from_spk'
+                    tx.txType === 'transfer'
+                      ? ''
+                      : tx.txType === 'in' || tx.txType === 'return_from_spk'
                       ? '+'
                       : tx.txType === 'out'
                       ? '-'
                       : tx.qty > 0
                       ? '+'
                       : '';
+                  const fromWhName = getWarehouseNameById(tx.warehouseId, warehouses);
+                  const toWhName = tx.toWarehouseId
+                    ? getWarehouseNameById(tx.toWarehouseId, warehouses)
+                    : undefined;
 
                   return (
                     <tr key={tx.id} className="hover:bg-alora-linen">
@@ -243,19 +262,32 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                         <StatusBadge label={badge.label} tone={badge.tone} />
                       </td>
                       <td className="py-3 px-4">
-                        {tx.allocationTarget === 'spk' ? (
+                        {tx.txType === 'transfer' ? (
                           <StatusBadge
-                            label={spk?.spkCode ?? tx.spkId ?? 'SPK'}
-                            tone="navy"
-                            mono
+                            label={`Dari ${fromWhName} -> ${toWhName ?? fromWhName}`}
+                            tone="gold"
+                            size="sm"
                           />
                         ) : (
-                          <StatusBadge label="Umum / Lantai" tone="neutral" />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge label={fromWhName} tone="neutral" size="sm" />
+                            {tx.allocationTarget === 'spk' ? (
+                              <StatusBadge
+                                label={spk?.spkCode ?? tx.spkId ?? 'SPK'}
+                                tone="navy"
+                                mono
+                              />
+                            ) : (
+                              <StatusBadge label="Umum / Lantai" tone="neutral" />
+                            )}
+                          </div>
                         )}
                       </td>
                       <td
                         className={`py-3 px-4 text-right text-sm font-bold tabular-nums ${
-                          tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
+                          tx.txType === 'transfer'
+                            ? 'text-alora-navy'
+                            : tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
                             ? 'text-alora-danger'
                             : 'text-alora-success-ink'
                         }`}

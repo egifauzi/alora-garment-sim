@@ -10,12 +10,20 @@ import {
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
+import {
+  normalizeInventoryStockByWarehouse,
+  resolveDefaultWarehouseId,
+  SEED_WAREHOUSES,
+} from '../../data/seedWarehouses';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   InventoryCategory,
   InventoryItem,
   UserProfile,
+  WarehouseSite,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
+import { AccessoryWarehouseStockChips } from './AccessoryWarehouseStrip';
 import type { InventoryModalMode } from './InventoryActionModal';
 import {
   CATEGORY_LABELS,
@@ -31,6 +39,8 @@ interface InventoryMasterTableCardProps {
   onChangeSearch: (v: string) => void;
   catFilter: InventoryCategory | 'ALL';
   onChangeCatFilter: (v: InventoryCategory | 'ALL') => void;
+  warehouseFilter?: string;
+  warehouses?: readonly WarehouseSite[];
   criticalOnly: boolean;
   onChangeCriticalOnly: (v: boolean) => void;
   criticalCount: number;
@@ -50,6 +60,8 @@ export const InventoryMasterTableCard: React.FC<
   onChangeSearch,
   catFilter,
   onChangeCatFilter,
+  warehouseFilter = 'ALL',
+  warehouses,
   criticalOnly,
   onChangeCriticalOnly,
   criticalCount,
@@ -59,7 +71,16 @@ export const InventoryMasterTableCard: React.FC<
   opnameFocus,
   onOpenModal,
 }) => {
-  const filterKey = `${search}__${catFilter}__${String(criticalOnly)}__${String(opnameFocus)}`;
+  const optionalStore = useOptionalAloraStore();
+  const effectiveWarehouses = useMemo(
+    () => (warehouses && warehouses.length > 0 ? warehouses : (optionalStore?.warehouses ?? SEED_WAREHOUSES)),
+    [warehouses, optionalStore?.warehouses],
+  );
+  const defaultWhId = useMemo(
+    () => resolveDefaultWarehouseId(effectiveWarehouses),
+    [effectiveWarehouses],
+  );
+  const filterKey = `${search}__${catFilter}__${String(criticalOnly)}__${String(opnameFocus)}__${warehouseFilter}`;
   const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, INVENTORY_PAGE_STEP);
 
   const filteredItems = useMemo(() => {
@@ -67,6 +88,10 @@ export const InventoryMasterTableCard: React.FC<
     return items.filter((item) => {
       if (catFilter !== 'ALL' && item.category !== catFilter) return false;
       if (criticalOnly && item.currentStock > item.minStock) return false;
+      if (warehouseFilter !== 'ALL') {
+        const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
+        if ((stockMap[warehouseFilter] ?? 0) <= 0) return false;
+      }
       if (!q) return true;
       return (
         item.skuCode.toLowerCase().includes(q) ||
@@ -74,7 +99,7 @@ export const InventoryMasterTableCard: React.FC<
         CATEGORY_LABELS[item.category].toLowerCase().includes(q)
       );
     });
-  }, [items, search, catFilter, criticalOnly]);
+  }, [items, search, catFilter, criticalOnly, warehouseFilter, defaultWhId]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleLimit),
@@ -129,6 +154,8 @@ export const InventoryMasterTableCard: React.FC<
       <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
         <InventoryItemsMobileCards
           items={visibleItems}
+          warehouseFilter={warehouseFilter}
+          warehouses={effectiveWarehouses}
           canWrite={canWrite}
           showFinancials={showFinancials}
           currentUser={currentUser}
@@ -170,10 +197,11 @@ export const InventoryMasterTableCard: React.FC<
               ) : (
                 visibleItems.map((item) => {
                   const isCritical = item.currentStock <= item.minStock;
+                  const priceActionLabel = item.unitPriceRp > 0 ? 'Sesuaikan Harga' : 'Atur Harga';
                   return (
                     <tr key={item.id} className="hover:bg-alora-linen">
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-start gap-2.5">
                           <EntityThumbnail
                             src={item.photoUrl}
                             fallbackSrc={getInventoryCategoryIconUri(item.category)}
@@ -188,6 +216,12 @@ export const InventoryMasterTableCard: React.FC<
                             <div className="font-mono text-xs text-[#334155]">
                               {item.skuCode}
                             </div>
+                            <AccessoryWarehouseStockChips
+                              item={item}
+                              warehouses={effectiveWarehouses}
+                              highlightWarehouseId={warehouseFilter}
+                              compact
+                            />
                           </div>
                         </div>
                       </td>
@@ -237,11 +271,11 @@ export const InventoryMasterTableCard: React.FC<
                                   <button
                                     type="button"
                                     onClick={() => onOpenModal({ kind: 'set_price', item })}
-                                    aria-label={`Atur harga ${item.name}`}
+                                    aria-label={`${priceActionLabel} ${item.name}`}
                                     className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
                                   >
                                     <Coins className="h-3.5 w-3.5" />
-                                    <span>Atur Harga</span>
+                                    <span>{priceActionLabel}</span>
                                   </button>
                                 ) : null}
                                 <button
@@ -268,11 +302,11 @@ export const InventoryMasterTableCard: React.FC<
                                   <button
                                     type="button"
                                     onClick={() => onOpenModal({ kind: 'set_price', item })}
-                                    aria-label={`Atur harga ${item.name}`}
+                                    aria-label={`${priceActionLabel} ${item.name}`}
                                     className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
                                   >
                                     <Coins className="h-3.5 w-3.5" />
-                                    <span>Atur Harga</span>
+                                    <span>{priceActionLabel}</span>
                                   </button>
                                 ) : null}
                                 <button
@@ -311,11 +345,11 @@ export const InventoryMasterTableCard: React.FC<
                             <button
                               type="button"
                               onClick={() => onOpenModal({ kind: 'set_price', item })}
-                              aria-label={`Atur harga ${item.name}`}
+                              aria-label={`${priceActionLabel} ${item.name}`}
                               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-3 py-1.5 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
                             >
                               <Coins className="h-3.5 w-3.5" />
-                              <span>Atur Harga</span>
+                              <span>{priceActionLabel}</span>
                             </button>
                           )}
                         </td>

@@ -16,10 +16,8 @@ import type {
 import { formatQty, formatRp } from '../../utils/formatters';
 import { DefectiveRollRemovalCard } from './DefectiveRollRemovalCard';
 import { PendingAccessoryPricePanel } from './PendingAccessoryPricePanel';
-import {
-  PendingRollPriceAndPrintPanel,
-  type AssetDisplayRow,
-} from './PendingRollPriceAndPrintPanel';
+import { PendingRollPriceAndPrintPanel, type AssetDisplayRow } from './PendingRollPriceAndPrintPanel';
+import { WarehouseAssetBreakdownCard } from './WarehouseAssetBreakdownCard';
 
 interface ZeroDriftAssetTabProps {
   report: FactoryValuationReport;
@@ -33,34 +31,15 @@ interface ZeroDriftAssetTabProps {
   pendingRollRevealSeq?: number;
   pendingAccRevealSeq?: number;
   onSettleRollPrice: (rollIds: string[], pricePerYardRp: number) => ActionResult;
-  onCorrectRollPrice: (params: {
-    rollIds: string[];
-    newPricePerYardRp: number;
-    reason?: string;
-  }) => ActionResult;
-  onSetInventoryItemPrice?: (params: {
-    itemId: string;
-    unitPriceRp: number;
-    reason?: string;
-  }) => ActionResult<InventoryItem>;
+  onCorrectRollPrice: (params: { rollIds: string[]; newPricePerYardRp: number; reason?: string }) => ActionResult;
+  onSetInventoryItemPrice?: (params: { itemId: string; unitPriceRp: number; reason?: string; applyToPendingOnly?: boolean }) => ActionResult<InventoryItem>;
   onFeedback: (res: ActionResult<unknown>) => void;
 }
 
 export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
-  report,
-  fabricRolls,
-  fabricMotifs,
-  fabricTypes,
-  suratJalanReturs,
-  inventoryItems,
-  wasteLogs,
-  currentUser,
-  pendingRollRevealSeq = 0,
-  pendingAccRevealSeq = 0,
-  onSettleRollPrice,
-  onCorrectRollPrice,
-  onSetInventoryItemPrice,
-  onFeedback,
+  report, fabricRolls, fabricMotifs, fabricTypes, suratJalanReturs, inventoryItems, wasteLogs,
+  currentUser, pendingRollRevealSeq = 0, pendingAccRevealSeq = 0,
+  onSettleRollPrice, onCorrectRollPrice, onSetInventoryItemPrice, onFeedback,
 }) => {
   const [printOpen, setPrintOpen] = useState(false);
 
@@ -75,7 +54,8 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
       r.status === 'in_stock' ||
       r.status === 'pending_scan_in' ||
       r.status === 'menunggu_kembali_rak' ||
-      r.status === 'ditahan_meja_gelar'
+      r.status === 'ditahan_meja_gelar' ||
+      r.status === 'in_transit_warehouse'
   );
   const readyYards = readyRolls.reduce((s, r) => s + r.yardInitial, 0);
 
@@ -306,6 +286,13 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           </div>
         </div>
       </section>
+
+      <WarehouseAssetBreakdownCard
+        report={report}
+        currentUser={currentUser}
+        fabricRolls={fabricRolls}
+        inventoryItems={inventoryItems}
+      />
 
       <DefectiveRollRemovalCard
         events={report.removedDefectiveRollEvents}

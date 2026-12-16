@@ -2,12 +2,15 @@ import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Coins } from 'lucide-react';
 import {
   ConfirmDialog, EmptyState, EntityThumbnail, getInventoryCategoryIconUri,
-  ListLoadMoreBar, ListSearchBar, NumericInput, StatusBadge, useFilterScopedLimit,
+  ListLoadMoreBar, ListSearchBar, MarqueeTextInput, NumericInput, StatusBadge, useFilterScopedLimit,
 } from '../../components/shared';
+import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, InventoryCategory, InventoryItem, UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
+import { summarizeAccessoryWarehouseDistribution } from './rollWarehouseDistribution';
 
 const ACC_PRICE_PAGE_STEP = 25;
 const CAT_LABEL: Record<InventoryCategory, string> = {
@@ -21,7 +24,7 @@ export interface PendingAccessoryPricePanelProps {
   currentUser: UserProfile;
   revealSeq?: number;
   onSetInventoryItemPrice: (params: {
-    itemId: string; unitPriceRp: number; reason?: string;
+    itemId: string; unitPriceRp: number; reason?: string; applyToPendingOnly?: boolean;
   }) => ActionResult<InventoryItem>;
   onFeedback: (res: ActionResult<unknown>) => void;
 }
@@ -29,7 +32,10 @@ export interface PendingAccessoryPricePanelProps {
 export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProps> = ({
   inventoryItems, currentUser, revealSeq = 0, onSetInventoryItemPrice, onFeedback,
 }) => {
-  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
+  const optionalStore = useOptionalAloraStore();
+  const warehouses = optionalStore?.warehouses ?? SEED_WAREHOUSES;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(optionalStore?.afterServerConfirm);
   const sectionRef = useRef<HTMLElement | null>(null);
   useFormRevealAndFocus({
     targetRef: sectionRef,
@@ -38,11 +44,12 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
   });
 
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [reasonDrafts, setReasonDrafts] = useState<Record<string, string>>({});
   const [showPricedList, setShowPricedList] = useState(false);
   const [pricedSearch, setPricedSearch] = useState('');
   const [pricedLimit, loadMorePriced] = useFilterScopedLimit(pricedSearch, ACC_PRICE_PAGE_STEP);
   const [pendingConfirm, setPendingConfirm] = useState<{
-    item: InventoryItem; unitPriceRp: number; isUpdate: boolean;
+    item: InventoryItem; unitPriceRp: number; isUpdate: boolean; reason?: string; warehouseSummary: string;
   } | null>(null);
 
   const pendingItems = useMemo(() => inventoryItems.filter((i) => i.unitPriceRp <= 0), [inventoryItems]);
@@ -63,26 +70,29 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
       onFeedback({ ok: false, message: 'Masukkan harga satuan barang lebih dari Rp 0.' });
       return;
     }
+    const dist = summarizeAccessoryWarehouseDistribution(item, warehouses);
+    const customReason = (reasonDrafts[item.id] ?? '').trim();
     clearSubmitError();
-    setPendingConfirm({ item, unitPriceRp: Math.round(parsed), isUpdate });
+    setPendingConfirm({
+      item, unitPriceRp: Math.round(parsed), isUpdate,
+      reason: customReason || undefined, warehouseSummary: dist.summaryText,
+    });
   };
 
   const handleConfirmSave = () => {
     if (!pendingConfirm) return;
-    const { item, unitPriceRp, isUpdate } = pendingConfirm;
+    const { item, unitPriceRp, isUpdate, reason } = pendingConfirm;
     runConfirmedMutation({
       mutate: () =>
         onSetInventoryItemPrice({
           itemId: item.id,
           unitPriceRp,
-          reason: isUpdate ? 'Pembaruan harga satuan dari Laporan Valuasi' : 'Konfirmasi harga satuan barang baru',
+          reason: reason || (isUpdate ? 'Penyesuaian harga satuan lintas gudang dari Laporan Valuasi' : 'Konfirmasi harga satuan barang baru'),
+          applyToPendingOnly: !isUpdate,
         }),
       onConfirmed: (res) => {
-        setPriceDrafts((prev) => {
-          const next = { ...prev };
-          delete next[item.id];
-          return next;
-        });
+        setPriceDrafts((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+        setReasonDrafts((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
         onFeedback(res);
         setPendingConfirm(null);
       },
@@ -94,12 +104,14 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
 
   const renderRow = (item: InventoryItem, idx: number, isUpdate: boolean) => {
     const rawVal = priceDrafts[item.id] ?? '';
+    const parsedDraft = rawVal.trim() !== '' && Number.isFinite(Number(rawVal)) ? Math.round(Number(rawVal)) : 0;
+    const dist = summarizeAccessoryWarehouseDistribution(item, warehouses);
     const inputId = !isUpdate && idx === 0
       ? 'alora-first-pending-acc-price-input'
       : `alora-acc-price-${isUpdate ? 'upd' : 'new'}-${idx}`;
     return (
-      <div key={item.id} className="flex flex-col gap-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div key={item.id} className="flex flex-col gap-3 py-3 text-xs lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-2.5">
           <EntityThumbnail
             src={item.photoUrl} fallbackSrc={getInventoryCategoryIconUri(item.category)}
             alt={item.name} fallbackCode={item.skuCode} size="sm"
@@ -109,14 +121,39 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-[#334155]">
               <StatusBadge label={item.skuCode} tone="neutral" size="sm" mono />
               <span>•</span><span>{CAT_LABEL[item.category]}</span>
-              <span>•</span><span>Stok: {formatQty(item.currentStock, item.unit)}</span>
+              <span>•</span><span>Total: {formatQty(item.currentStock, item.unit)}</span>
               {isUpdate ? (
                 <><span>•</span><span className="font-semibold text-alora-navy">{formatRp(item.unitPriceRp, currentUser)}/{item.unit}</span></>
               ) : null}
             </div>
+            {dist.summaryText ? (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
+                  {dist.summaryText}
+                </span>
+                {parsedDraft > 0 && isUpdate ? (
+                  <span className="text-xs font-semibold tabular-nums text-alora-navy">
+                    Nilai: {formatRp(item.currentStock * item.unitPriceRp, currentUser)} -&gt; {formatRp(item.currentStock * parsedDraft, currentUser)}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {isUpdate ? (
+            <MarqueeTextInput
+              id={`alora-acc-reason-${item.id}`}
+              name={`accPriceReason_${item.id}`}
+              type="text"
+              autoComplete="off"
+              value={reasonDrafts[item.id] ?? ''}
+              onChange={(e) => setReasonDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+              placeholder="Alasan penyesuaian (opsional)"
+              aria-label={`Alasan penyesuaian harga untuk ${item.name}`}
+              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none sm:w-44"
+            />
+          ) : null}
           <label htmlFor={inputId} className="sr-only">{`Harga satuan Rp untuk ${item.name}`}</label>
           <NumericInput
             id={inputId} name={`accUnitPrice_${item.id}`}
@@ -133,7 +170,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
               ? 'min-h-11 sm:min-h-10 shrink-0 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
               : 'min-h-11 sm:min-h-10 shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light'}
           >
-            {isUpdate ? 'Perbarui Harga' : 'Simpan Harga'}
+            {isUpdate ? 'Sesuaikan Harga' : 'Simpan Harga'}
           </button>
         </div>
       </div>
@@ -180,7 +217,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
               className="flex min-h-11 w-full items-center justify-between gap-2 bg-alora-linen px-4 py-3 text-left transition-colors hover:bg-alora-stone sm:px-5"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-[#14171A]">Perbarui Harga Satuan Aksesoris &amp; Part</span>
+                <span className="text-xs font-bold text-[#14171A]">Penyesuaian Harga Satuan Aksesoris Lintas Gudang</span>
                 <StatusBadge label={`${pricedItems.length} Barang`} tone="neutral" />
               </div>
               {showPricedList ? <ChevronUp className="h-4 w-4 text-[#334155]" /> : <ChevronDown className="h-4 w-4 text-[#334155]" />}
@@ -217,12 +254,22 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
 
       <ConfirmDialog
         open={pendingConfirm !== null}
-        title={pendingConfirm?.isUpdate ? 'Perbarui Harga Satuan Barang?' : 'Simpan Harga Satuan Barang?'}
-        description="Harga satuan baru akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga."
-        confirmLabel="Simpan Harga"
+        title={pendingConfirm?.isUpdate ? 'Sesuaikan Harga Satuan Lintas Gudang?' : 'Simpan Harga Satuan Barang?'}
+        description={
+          pendingConfirm?.isUpdate
+            ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang sambil menjaga biaya historis SPK tetap Selisih Rp 0.'
+            : 'Harga satuan baru akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga.'
+        }
+        confirmLabel={pendingConfirm?.isUpdate ? 'Terapkan Penyesuaian' : 'Simpan Harga'}
         details={pendingConfirm ? [
           { label: 'Barang', value: `${pendingConfirm.item.skuCode} • ${pendingConfirm.item.name}` },
+          ...(pendingConfirm.warehouseSummary ? [{ label: 'Sebaran Stok', value: pendingConfirm.warehouseSummary }] : []),
           { label: 'Harga Baru', value: `${formatRp(pendingConfirm.unitPriceRp, currentUser)} / ${pendingConfirm.item.unit}` },
+          {
+            label: 'Nilai Stok',
+            value: `${formatRp(pendingConfirm.item.currentStock * pendingConfirm.item.unitPriceRp, currentUser)} -> ${formatRp(pendingConfirm.item.currentStock * pendingConfirm.unitPriceRp, currentUser)}`,
+          },
+          ...(pendingConfirm.reason ? [{ label: 'Alasan', value: pendingConfirm.reason }] : []),
         ] : undefined}
         isSubmitting={isSubmitting}
         errorMessage={submitError}

@@ -10,8 +10,10 @@ import {
   StatusBadge,
   useFilterScopedLimit,
 } from '../../components/shared';
+import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   ActionResult,
   FabricMotif,
@@ -30,6 +32,7 @@ import {
   type AssetDisplayRow,
 } from './GrnPrintA4Modal';
 import { RollPriceCorrectionModal, type RollPriceCorrectionTarget } from './RollPriceCorrectionModal';
+import { summarizeRollWarehouseDistribution } from './rollWarehouseDistribution';
 
 export type { AssetDisplayRow };
 
@@ -58,7 +61,10 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   fabricTypes = [], suratJalanReturs = [], currentUser, pendingRollRevealSeq = 0, printOpen, onClosePrint,
   onSettleRollPrice, onCorrectRollPrice, onFeedback,
 }) => {
-  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
+  const optionalStore = useOptionalAloraStore();
+  const warehouses = optionalStore?.warehouses ?? SEED_WAREHOUSES;
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(optionalStore?.afterServerConfirm);
   const pendingSectionRef = useRef<HTMLElement | null>(null);
   useFormRevealAndFocus({
     targetRef: pendingSectionRef,
@@ -73,7 +79,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   const [confirmedLimit, loadMoreConfirmed] = useFilterScopedLimit(confirmedSearch, ROLL_PRICE_PAGE_STEP);
   const [correctionTarget, setCorrectionTarget] = useState<RollPriceCorrectionTarget | null>(null);
   const [pendingSettlement, setPendingSettlement] = useState<{
-    groupKey: string; label: string; arrivalDateLabel: string; rollIds: string[]; pricePerYardRp: number;
+    groupKey: string; label: string; arrivalDateLabel: string; rollIds: string[]; pricePerYardRp: number; locationSummary?: string;
   } | null>(null);
 
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
@@ -135,7 +141,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
             <div>
               <h3 className="alora-type-subheading">Konfirmasi Harga Faktur Kain Supplier</h3>
               <p className="alora-type-caption mt-0.5">
-                Lengkapi harga per yard bagi kiriman kain yang masuk sebelum nota tagihan tiba.
+                Lengkapi harga per yard bagi kiriman kain; otomatis memperbarui seluruh roll lintas gudang &amp; SPK dengan Selisih Rp 0.
               </p>
             </div>
           </div>
@@ -178,31 +184,30 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                     {visiblePending.map((grp, idx) => {
                       const totalYards = grp.rolls.reduce((s, r) => s + r.yardInitial, 0);
                       const arrivalDateLabel = formatDateWib(grp.rolls[0].receivedAt);
+                      const locDist = summarizeRollWarehouseDistribution(grp.rolls, warehouses);
                       const rawVal = priceInputs[grp.key] ?? '';
-                      const priceInputId =
-                        idx === 0
-                          ? 'alora-first-pending-roll-price-input'
-                          : `alora-pending-roll-price-${idx}`;
+                      const priceInputId = idx === 0 ? 'alora-first-pending-roll-price-input' : `alora-pending-roll-price-${idx}`;
                       return (
                         <div key={grp.key} className="flex flex-col gap-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex min-w-0 items-start gap-2.5">
                             <EntityThumbnail src={grp.motif?.photoUrl} alt={grp.motif?.motifName ?? grp.motifLabel} fallbackCode={grp.motif?.motifCode} size="sm" />
                             <div className="min-w-0">
                               <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
                               <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                                 Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                               </div>
+                              {locDist.summaryText ? (
+                                <div className="mt-1 inline-flex flex-wrap items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
+                                  <span>{locDist.summaryText}</span>
+                                </div>
+                              ) : null}
                             </div>
                           </div>
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                            <label htmlFor={priceInputId} className="sr-only">
-                              {`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
-                            </label>
+                            <label htmlFor={priceInputId} className="sr-only">{`Harga faktur per yard Rp untuk ${grp.motifLabel}`}</label>
                             <NumericInput
-                              id={priceInputId}
-                              name={`pendingRollPrice_${idx}`}
-                              value={rawVal === '' ? null : Number(rawVal)}
-                              allowEmpty formatThousands min={1} placeholder="Harga / Yard (Rp)"
+                              id={priceInputId} name={`pendingRollPrice_${idx}`}
+                              value={rawVal === '' ? null : Number(rawVal)} allowEmpty formatThousands min={1} placeholder="Harga / Yard (Rp)"
                               ariaLabel={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
                               onChange={(next) => setPriceInputs((prev) => ({ ...prev, [grp.key]: String(next) }))}
                               onChangeNullable={(next) => setPriceInputs((prev) => ({ ...prev, [grp.key]: next === null ? '' : String(next) }))}
@@ -220,6 +225,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                 setPendingSettlement({
                                   groupKey: grp.key, label: grp.motifLabel, arrivalDateLabel,
                                   rollIds: grp.rolls.map((r) => r.id), pricePerYardRp: parsed,
+                                  locationSummary: locDist.summaryText || undefined,
                                 });
                               }}
                               className="min-h-11 shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
@@ -278,20 +284,28 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                         {visibleConfirmed.map((grp) => {
                           const totalYards = grp.rolls.reduce((s, r) => s + r.yardInitial, 0);
                           const arrivalDateLabel = formatDateWib(grp.rolls[0].receivedAt);
+                          const locDist = summarizeRollWarehouseDistribution(grp.rolls, warehouses);
                           return (
                             <div key={grp.key} className="flex flex-col gap-2.5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                              <div className="flex min-w-0 items-center gap-2.5">
+                              <div className="flex min-w-0 items-start gap-2.5">
                                 <EntityThumbnail size="sm" src={grp.motif?.photoUrl} alt={grp.motifName} fallbackCode={grp.motifCode} />
                                 <div className="min-w-0">
                                   <div className="font-semibold text-[#14171A]">{grp.motifLabel}</div>
                                   <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                                     Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                                   </div>
-                                  {grp.correctionNote && (
-                                    <div className="mt-1 inline-flex rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-0.5 text-xs font-medium text-alora-warning-ink">
-                                      {grp.correctionNote}
-                                    </div>
-                                  )}
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    {locDist.summaryText ? (
+                                      <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
+                                        {locDist.summaryText}
+                                      </span>
+                                    ) : null}
+                                    {grp.correctionNote ? (
+                                      <span className="inline-flex rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2 py-0.5 text-xs font-medium text-alora-warning-ink">
+                                        {grp.correctionNote}
+                                      </span>
+                                    ) : null}
+                                  </div>
                                 </div>
                               </div>
                               <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
@@ -305,6 +319,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                       label: grp.motifLabel, supplierName: grp.supplierName, arrivalDateLabel,
                                       rollIds: grp.rolls.map((r) => r.id), currentPriceRp: grp.pricePerYardRp,
                                       photoUrl: grp.motif?.photoUrl, motifCode: grp.motifCode,
+                                      locationSummary: locDist.summaryText || undefined, totalYards,
                                     })
                                   }
                                   className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
@@ -338,7 +353,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
       <ConfirmDialog
         open={pendingSettlement !== null}
         title="Simpan Harga Faktur Kain?"
-        description="Harga per yard ini akan langsung diterapkan pada nilai stok kain dan perhitungan HPP seri terkait."
+        description="Harga per yard ini akan langsung diterapkan serentak pada seluruh roll lintas gudang dan perhitungan HPP seri terkait dengan Selisih Rp 0."
         confirmLabel="Simpan Harga"
         details={
           pendingSettlement
@@ -346,6 +361,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                 { label: 'Motif Kain', value: pendingSettlement.label },
                 { label: 'Tgl Masuk', value: pendingSettlement.arrivalDateLabel },
                 { label: 'Jumlah Roll', value: `${pendingSettlement.rollIds.length} Roll` },
+                ...(pendingSettlement.locationSummary ? [{ label: 'Sebaran Lokasi', value: pendingSettlement.locationSummary }] : []),
                 { label: 'Harga / Yard', value: formatRp(pendingSettlement.pricePerYardRp, currentUser) },
               ]
             : undefined
