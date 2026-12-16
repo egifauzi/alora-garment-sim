@@ -553,10 +553,15 @@ input[type="number"] {
 
 .alora-metric-card {
   position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 6px -1px rgba(11, 29, 58, 0.06),
+    0 1px 2px rgba(11, 29, 58, 0.04);
   transition:
     transform 180ms var(--ease-out-atelier),
     border-color 160ms var(--ease-standard),
-    background-color 160ms var(--ease-standard);
+    background-color 160ms var(--ease-standard),
+    box-shadow 180ms var(--ease-standard);
 }
 
 .alora-metric-card::after {
@@ -575,11 +580,18 @@ input[type="number"] {
 .alora-metric-icon {
   transition:
     transform 180ms var(--ease-out-atelier),
-    color 160ms var(--ease-standard);
+    color 160ms var(--ease-standard),
+    border-color 160ms var(--ease-standard),
+    background-color 160ms var(--ease-standard);
 }
 
 .alora-metric-card-interactive:active {
   transform: translate3d(0, 0, 0) scale(0.988);
+  border-color: var(--color-alora-gold);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 1px rgba(181, 137, 90, 0.4),
+    0 1px 2px rgba(11, 29, 58, 0.06);
 }
 
 :where(main, [role="dialog"]) button.bg-alora-navy:not(:disabled):not([role="tab"]):not([role="switch"]):active {
@@ -629,18 +641,59 @@ input[type="number"] {
 }
 
 .alora-card-interactive {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 6px -1px rgba(11, 29, 58, 0.06),
+    0 1px 2px rgba(11, 29, 58, 0.04);
   transition:
     transform var(--duration-micro) var(--ease-out-atelier),
     border-color var(--duration-micro) var(--ease-standard),
-    background-color var(--duration-micro) var(--ease-standard);
+    background-color var(--duration-micro) var(--ease-standard),
+    box-shadow var(--duration-micro) var(--ease-standard);
 }
 
 .alora-card-interactive:hover {
   transform: translate3d(0, -1.5px, 0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 18px -6px rgba(11, 29, 58, 0.1),
+    0 2px 6px rgba(181, 137, 90, 0.08);
 }
 
 .alora-card-interactive:active {
   transform: scale(0.992);
+  border-color: var(--color-alora-gold);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 0 0 1px rgba(181, 137, 90, 0.38),
+    0 1px 2px rgba(11, 29, 58, 0.06);
+}
+
+.alora-tactile-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 6px -1px rgba(11, 29, 58, 0.06),
+    0 1px 2px rgba(11, 29, 58, 0.04);
+  transition:
+    transform var(--duration-micro) var(--ease-out-atelier),
+    border-color var(--duration-micro) var(--ease-standard),
+    background-color var(--duration-micro) var(--ease-standard),
+    box-shadow var(--duration-micro) var(--ease-standard);
+}
+
+.alora-tactile-card:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 7px 16px -5px rgba(11, 29, 58, 0.09),
+    0 2px 5px rgba(181, 137, 90, 0.07);
+}
+
+.alora-tactile-card:active {
+  border-color: var(--color-alora-gold);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 0 0 1px rgba(181, 137, 90, 0.36),
+    0 1px 2px rgba(11, 29, 58, 0.05);
 }
 
 .alora-card-interactive:has(> .alora-card-overlay-btn:focus-visible) {
@@ -1019,8 +1072,35 @@ nav[aria-label="Navigasi Modul"] {
   background: #FFFFFF;
   border: 1px solid rgba(146, 138, 122, 0.55);
   box-shadow:
-    0 1px 3px rgba(11, 29, 58, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 6px -1px rgba(11, 29, 58, 0.07),
+    0 1px 2px rgba(11, 29, 58, 0.05);
+}
+
+.alora-topnav-tab {
+  transition:
+    transform var(--duration-micro) var(--ease-out-atelier),
+    background-color var(--duration-micro) var(--ease-standard),
+    border-color var(--duration-micro) var(--ease-standard),
+    color var(--duration-micro) var(--ease-standard),
+    box-shadow var(--duration-micro) var(--ease-standard);
+}
+
+.alora-topnav-tab:hover:not([aria-current="page"]) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.76),
+    0 1px 3px rgba(11, 29, 58, 0.06);
+}
+
+.alora-topnav-tab[aria-current="page"] .alora-glide-pill {
+  box-shadow:
+    0 3px 10px -2px rgba(11, 29, 58, 0.26),
+    inset 0 1px 0 rgba(255, 245, 224, 0.28),
+    inset 0 -1px 0 rgba(6, 16, 34, 0.34);
+}
+
+.alora-topnav-tab:not(:disabled):active {
+  transform: translate3d(0, 0.5px, 0) scale(0.985);
 }
 
 .alora-subtab-btn > :not([data-alora-glide-pill="true"]) {
@@ -1150,10 +1230,14 @@ nav[aria-label="Navigasi Modul"] {
 .alora-subtab-btn:hover:not([data-active='true']) {
   background: #E2DDD2;
   color: #14171A;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 1px 2px rgba(11, 29, 58, 0.05);
 }
 
 .alora-subtab-btn:not(:disabled):active {
   transform: scale(0.985);
+  box-shadow: inset 0 0 0 1px rgba(181, 137, 90, 0.4);
 }
 
 .alora-subtab-btn[data-active='true'] {
@@ -1235,6 +1319,11 @@ nav[aria-label="Navigasi Modul"] {
   font-family: var(--font-mono);
   font-size-adjust: from-font;
   font-weight: 500;
+}
+
+.alora-code-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
@@ -1574,6 +1663,11 @@ html[data-alora-pull-navy="true"] body {
   .alora-card-interactive,
   .alora-card-interactive:hover,
   .alora-card-interactive:active,
+  .alora-tactile-card,
+  .alora-tactile-card:hover,
+  .alora-tactile-card:active,
+  .alora-topnav-tab,
+  .alora-topnav-tab:not(:disabled):active,
   .alora-metric-card,
   .alora-metric-card::after,
   .alora-metric-card-interactive,
@@ -1643,6 +1737,10 @@ html[data-alora-pull-navy="true"] body {
   .alora-toast-enter,
   .alora-select-popover,
   .alora-card-interactive,
+  .alora-tactile-card,
+  .alora-topnav-tab,
+  .alora-subtab-btn,
+  .alora-subtab-glide-pill,
   .alora-metric-card,
   .alora-metric-card::after,
   .alora-metric-icon,

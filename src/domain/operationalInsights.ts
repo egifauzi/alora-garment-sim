@@ -14,8 +14,15 @@ import type {
   SpkMotifItem,
   SteamEntry,
   UserProfile,
+  WarehouseTransferRecord,
   Worker,
 } from '../types';
+import {
+  buildWarehouseTransitInsight,
+  filterNonDuplicateDashboardInsights,
+} from './dashboardInsightFilter';
+
+export { filterNonDuplicateDashboardInsights };
 import { canActorManagePayroll } from '../store/adminAndPayrollHelpers';
 import {
   canViewFinancials,
@@ -63,6 +70,7 @@ export interface BuildOperationalInsightsParams {
   fgUnits?: readonly FinishedGoodsUnit[];
   minStockAlerts: MinStockAlert[];
   pieceRateLedger: PieceRateLedgerRow[];
+  warehouseTransfers?: WarehouseTransferRecord[];
   enablePayrollModule: boolean;
 }
 
@@ -231,6 +239,9 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
       });
     }
   }
+
+  const transitCard = buildWarehouseTransitInsight(params.viewer, allowed, params.warehouseTransfers);
+  if (transitCard) push(transitCard);
 
   const canSeePausedSpk =
     hasRoleCapability(params.viewer, 'koordinator_produksi') ||

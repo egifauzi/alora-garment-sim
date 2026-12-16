@@ -1,15 +1,30 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MetricCard } from '../../components/shared/MetricCard';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import {
+  ATELIER_LOTTIE_SETTLED_FRAME,
+  AtelierMicroLottie,
+  getAtelierMicroLottieJson,
+  MetricCard,
+  type AtelierLottieKind,
+} from '../../components/shared';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { AuditActivityPanel } from '../../features/dashboard/AuditActivityPanel';
+import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { OperationalInsightsStrip } from '../../features/dashboard/OperationalInsightsStrip';
 import { SpkKoordinatorPage } from '../../features/spk-koordinator/SpkKoordinatorPage';
 import { AloraStoreProvider } from '../../store/useAloraStore';
 import type { AloraDataset } from '../../store/storeTypes';
-import type { UserProfile } from '../../types';
-import type { OperationalInsightCard } from '../operationalInsights';
+import { DEFAULT_WAREHOUSE_ID, SECONDARY_WAREHOUSE_ID, type UserProfile, type UserRole } from '../../types';
+import { getEffectiveAllowedTabs } from '../../utils/formatters';
+import {
+  buildOperationalInsights,
+  filterNonDuplicateDashboardInsights,
+  type OperationalInsightCard,
+} from '../operationalInsights';
+import { buildRoleWorkspaceHome } from '../roleWorkspaceBlueprint';
 import { calculateFactoryValuation, getReconciledAssetDisplayBuckets } from '../valuationEngine';
+import { buildWarehouseDirectoryItems, filterWarehouseDirectoryItems } from '../warehouseDirectoryEngine';
 
 const STORAGE_KEY = 'alora_garment_sim_v1';
 const SESSION_STORAGE_KEY = 'alora_garment_user_v1';
@@ -157,8 +172,8 @@ describe('R16 — Global UI/UX Maturity (#13, #14, #15 & Atelier Micro-Interacti
     }
 
     const dashSrc = fs.readFileSync(path.join(srcRoot, 'features/dashboard/DashboardPage.tsx'), 'utf8');
-    expect(dashSrc).toContain('grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 lg:gap-4');
     expect(dashSrc).not.toContain('xl:grid-cols-6');
+    expect(dashSrc).not.toContain('label="Roll Kain Ready"');
 
     const tariffSrc = fs.readFileSync(path.join(srcRoot, 'features/finance-hpp/ModelTariffEditorPanel.tsx'), 'utf8');
     expect(tariffSrc).toContain('sm:grid-cols-2 lg:grid-cols-3 lg:gap-4');
@@ -231,6 +246,102 @@ describe('R16 — Global UI/UX Maturity (#13, #14, #15 & Atelier Micro-Interacti
       expect(buckets.totalFactoryAssetRp).toBe(expectedTotal);
       expect(Math.abs(report.conservationDriftExactRp)).toBeLessThan(0.01);
       expect(report.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(expectedCut);
+    }
+  });
+
+  it('5. R25 Wave 2A: micro-Lottie vector docs, B1-B8 bloat cleanup, transit insight dedup, multi-WH directory & 5-row audit', () => {
+    expect(ATELIER_LOTTIE_SETTLED_FRAME).toBe(24);
+    for (const kind of ['tailor_needle', 'fabric_roll', 'garment_hanger', 'warehouse_transfer'] as const) {
+      const doc = getAtelierMicroLottieJson(kind);
+      expect(doc.v).toBe('5.7.4');
+      expect([doc.w, doc.h, doc.fr, doc.ip, doc.op]).toEqual([48, 48, 30, 0, 28]);
+      const json = JSON.stringify(doc);
+      expect(json).toContain('0.043,0.114,0.227,1');
+      expect(json).toContain('0.71,0.537,0.353,1');
+      const lottieHtml = renderToStaticMarkup(React.createElement(AtelierMicroLottie, { kind, size: 24 }));
+      expect(lottieHtml).toContain(`data-atelier-lottie="${kind}"`);
+      expect(lottieHtml).toContain('<svg');
+    }
+
+    const kaya = createRichDemoAloraState();
+    const gudang = kaya.users.find((u) => u.role === 'admin_gudang')!;
+    const gTabs = getEffectiveAllowedTabs(gudang, true);
+    const transit = [{
+      id: 'trf-w2a', sjNumber: 'SJ-TRF-20261216-001', fromWarehouseId: DEFAULT_WAREHOUSE_ID, toWarehouseId: SECONDARY_WAREHOUSE_ID,
+      assetKind: 'fabric_roll' as const, mode: 'two_step' as const, status: 'in_transit' as const, items: [],
+      createdBy: gudang.id, createdAt: '2026-12-16T08:00:00+07:00',
+    }];
+    const gInsights = buildOperationalInsights({
+      viewer: gudang, allowedTabs: gTabs, fabricRolls: kaya.fabricRolls, spks: kaya.spks, spkMotifs: kaya.spkMotifs,
+      models: kaya.models, sewingAssignments: kaya.sewingAssignments, buttoningAssignments: kaya.buttoningAssignments,
+      qcInspections: kaya.qcInspections, steamEntries: kaya.steamEntries, fgBatches: kaya.fgBatches,
+      minStockAlerts: [], pieceRateLedger: kaya.pieceRateLedger, warehouseTransfers: transit, enablePayrollModule: true,
+    });
+    const transitCard = gInsights.find((c) => c.id === 'ins-transit-gudang');
+    expect(transitCard?.severity).toBe('warning');
+    expect(/rp/i.test(JSON.stringify(transitCard))).toBe(false);
+
+    const valRep = calculateFactoryValuation({
+      models: kaya.models, motifs: kaya.fabricMotifs, rolls: kaya.fabricRolls, spks: kaya.spks, spkMotifs: kaya.spkMotifs,
+      qcInspections: kaya.qcInspections, fgBatches: kaya.fgBatches, outboundLogs: kaya.outboundLogs, customerReturns: kaya.customerReturns,
+      inventoryItems: kaya.inventoryItems, inventoryTransactions: kaya.inventoryTransactions, pieceRateLedger: kaya.pieceRateLedger, wasteLogs: kaya.wasteLogs,
+    });
+    const gHome = buildRoleWorkspaceHome({
+      viewer: gudang, allowedTabs: gTabs, enablePayrollModule: true, fabricRolls: kaya.fabricRolls, suratJalanReturs: kaya.suratJalanReturs,
+      spks: kaya.spks, spkMotifs: kaya.spkMotifs, models: kaya.models, sewingAssignments: kaya.sewingAssignments, qcInspections: kaya.qcInspections,
+      steamEntries: kaya.steamEntries, fgBatches: kaya.fgBatches, fgUnits: kaya.fgUnits, customerReturns: kaya.customerReturns,
+      inventoryItems: kaya.inventoryItems, minStockAlerts: [], pieceRateLedger: kaya.pieceRateLedger, valuationReport: valRep,
+    });
+    const deduped = filterNonDuplicateDashboardInsights(gInsights, gHome);
+    expect(deduped.some((c) => c.id === 'ins-transit-gudang')).toBe(true);
+    expect(deduped.some((c) => c.id === 'ins-scan-kain')).toBe(false);
+
+    const blank = createBlankAloraState();
+    const blankOwner = blank.users.find((u) => u.role === 'owner')!;
+    const blankInsights = buildOperationalInsights({
+      viewer: blankOwner, allowedTabs: getEffectiveAllowedTabs(blankOwner, true), fabricRolls: [], spks: [], spkMotifs: [],
+      models: [], sewingAssignments: [], buttoningAssignments: [], qcInspections: [], steamEntries: [], fgBatches: [],
+      minStockAlerts: [], pieceRateLedger: [], enablePayrollModule: true,
+    });
+    expect(filterNonDuplicateDashboardInsights(blankInsights, { ...gHome, cards: [] })).toEqual([]);
+
+    const splitAcc = { ...kaya.inventoryItems[0], currentStock: 380, stockByWarehouse: { [DEFAULT_WAREHOUSE_ID]: 200, [SECONDARY_WAREHOUSE_ID]: 180 } };
+    const dirItems = buildWarehouseDirectoryItems({
+      fabricTypes: kaya.fabricTypes, fabricMotifs: kaya.fabricMotifs, fabricRolls: kaya.fabricRolls,
+      remnantPermakStocks: kaya.remnantPermakStocks, fgBatches: kaya.fgBatches, fgUnits: kaya.fgUnits,
+      inventoryItems: [splitAcc, ...kaya.inventoryItems.slice(1)], models: kaya.models, spks: kaya.spks, spkMotifs: kaya.spkMotifs,
+      warehouses: kaya.warehouses,
+    });
+    const accDir = dirItems.find((i) => i.id === `dir-acc-${splitAcc.id}`)!;
+    expect(accDir.warehouseIds).toEqual([DEFAULT_WAREHOUSE_ID, SECONDARY_WAREHOUSE_ID]);
+    expect(accDir.rackSummary).toContain('Bojong Parang');
+    expect(accDir.rackSummary).toContain('Sambong');
+    expect(filterWarehouseDirectoryItems(dirItems, { category: 'all', stockStatus: 'all', query: '', warehouseId: SECONDARY_WAREHOUSE_ID }).some((i) => i.id === accDir.id)).toBe(true);
+
+    const auditHtml = renderToStaticMarkup(React.createElement(AuditActivityPanel, { auditLogs: kaya.auditLogs }));
+    expect(auditHtml).toContain('data-testid="audit-toggle-expand"');
+    expect((auditHtml.match(/data-testid="log-timestamp-grid"/g) ?? []).length).toBe(5);
+
+    const roleLottie: Record<UserRole, AtelierLottieKind> = {
+      owner: 'garment_hanger', admin_finance: 'garment_hanger', koordinator_produksi: 'tailor_needle',
+      admin_produksi: 'tailor_needle', admin_gudang: 'fabric_roll', admin_inventory: 'warehouse_transfer',
+    };
+    const origWindow = (globalThis as { window?: unknown }).window;
+    try {
+      for (const [role, kind] of Object.entries(roleLottie) as Array<[UserRole, AtelierLottieKind]>) {
+        const user = kaya.users.find((u) => u.role === role)!;
+        const mem = new Map<string, string>([[STORAGE_KEY, JSON.stringify(kaya)], [SESSION_STORAGE_KEY, user.id]]);
+        const st = { get length() { return mem.size; }, key: (i: number) => [...mem.keys()][i] ?? null, getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k), clear: () => mem.clear() };
+        Object.defineProperty(globalThis, 'window', { value: { localStorage: st, sessionStorage: st }, configurable: true, writable: true });
+        const html = renderToStaticMarkup(React.createElement(AloraStoreProvider, null, React.createElement(DashboardPage)));
+        expect(html).not.toContain('Roll Kain Ready');
+        expect(html).toContain('data-testid="production-flow-critical-stock-btn"');
+        expect(html).toContain(`data-atelier-lottie="${kind}"`);
+        expect(html).toContain('data-testid="directory-wh-all"');
+        expect(html).toContain(`data-testid="directory-wh-${SECONDARY_WAREHOUSE_ID}"`);
+      }
+    } finally {
+      Object.defineProperty(globalThis, 'window', { value: origWindow, configurable: true, writable: true });
     }
   });
 });
