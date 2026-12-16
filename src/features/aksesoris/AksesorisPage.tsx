@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 'lucide-react';
 import {
   AloraSelect, type AloraSelectOption, AloraSubTabBar, type AloraSubTabItem,
-  EntityThumbnail, FeedbackBanner, getInventoryCategoryIconUri, MetricCard, StatusBadge,
+  AtelierMicroLottie, EntityThumbnail, FeedbackBanner, getInventoryCategoryIconUri, MetricCard, StatusBadge,
 } from '../../components/shared';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -126,11 +126,16 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
-        <div>
-          <span className="alora-type-overline">{headerMeta.overline}</span>
-          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
-          <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
+      <div className="alora-tactile-card flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light shadow-2xs">
+            <AtelierMicroLottie kind="warehouse_transfer" size={30} triggerOn="hover_and_click" tone="on_dark" />
+          </span>
+          <div>
+            <span className="alora-type-overline">{headerMeta.overline}</span>
+            <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+            <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
+          </div>
         </div>
         {canWrite && (
           <button

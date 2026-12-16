@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, Clock, Coins, Layers, QrCode, RotateCcw } from 'lucide-react';
 import {
-  AloraSubTabBar, type AloraSubTabItem, FeedbackBanner, MetricCard, StatusBadge, ThermalLabelModal, type ThermalLabelItem,
+  AloraSubTabBar, type AloraSubTabItem, AtelierMicroLottie, FeedbackBanner, MetricCard, StatusBadge, ThermalLabelModal, type ThermalLabelItem,
 } from '../../components/shared';
 import { SuratJalanTransferPrintModal, WarehouseSiteFilterBar, WarehouseTransferModal } from '../../components/warehouse';
 import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
@@ -154,11 +154,16 @@ export const GudangKainPage: React.FC = () => {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
-        <div>
-          <span className="alora-type-overline">{headerMeta.overline}</span>
-          <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
-          <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
+      <div className="alora-tactile-card flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light shadow-2xs">
+            <AtelierMicroLottie kind="fabric_roll" size={30} triggerOn="hover_and_click" tone="on_dark" />
+          </span>
+          <div>
+            <span className="alora-type-overline">{headerMeta.overline}</span>
+            <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>
+            <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:self-start">
           {showFinancials && stats.kainAlertCount > 0 ? (

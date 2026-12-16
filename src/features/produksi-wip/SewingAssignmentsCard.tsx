@@ -13,6 +13,7 @@ import type {
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
 import { formatDateWib } from '../../utils/formatters';
 import {
+  AtelierMicroLottie,
   EmptyState,
   EntityThumbnail,
   ListLoadMoreBar,
@@ -109,7 +110,10 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
 
   return (
     <div className="rounded-2xl border border-alora-border bg-white shadow-2xs">
-      <div className="rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+      <div className="flex items-center gap-2.5 rounded-t-2xl border-b border-alora-border bg-alora-linen px-5 py-3.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-gold/35 bg-white shadow-2xs">
+          <AtelierMicroLottie kind="tailor_needle" size={22} triggerOn="hover_and_click" tone="navy" />
+        </span>
         <h3 className="alora-type-subheading">
           Garapan Penjahit Aktif ({sewingAssignments.length})
         </h3>
