@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Printer, QrCode } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
+import { getWarehouseNameById, resolveDefaultWarehouseId } from '../../data/seedWarehouses';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -14,18 +15,20 @@ import { ManageFabricTypesModal } from './ManageFabricTypesModal';
 import { padRollNum } from './fabricUiHelpers';
 
 interface FabricGrnPanelProps {
+  defaultWarehouseId?: string;
   onNotify: (ok: boolean, text: string) => void;
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
   onJumpToScanIn?: () => void;
 }
 
-export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrintRolls, onJumpToScanIn }) => {
+export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouseId, onNotify, onPrintRolls, onJumpToScanIn }) => {
   const {
-    currentUser, fabricTypes, fabricMotifs, fabricRolls,
+    currentUser, warehouses, fabricTypes, fabricMotifs, fabricRolls,
     addFabricType, deleteFabricType, setFabricTypeActive, receiveFabricRolls, afterServerConfirm,
   } = useAloraStore();
 
   const activeFabricTypes = useMemo(() => fabricTypes.filter((t) => t.isActive !== false), [fabricTypes]);
+  const activeRawWarehouses = useMemo(() => warehouses.filter((w) => w.isActive && w.supportsRawFabric), [warehouses]);
   const showFinancials = canViewFinancials(currentUser);
 
   const [expanded, setExpanded] = useState(true);
@@ -39,6 +42,11 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   const [motifName, setMotifName] = useState('');
   const [colorVariant, setColorVariant] = useState('');
   const [supplierName, setSupplierName] = useState('');
+  const [warehouseId, setWarehouseId] = useState(() =>
+    defaultWarehouseId && activeRawWarehouses.some((w) => w.id === defaultWarehouseId)
+      ? defaultWarehouseId
+      : resolveDefaultWarehouseId(activeRawWarehouses),
+  );
   const [rackLocation, setRackLocation] = useState('AREA-TERIMA');
   const [minStockYards, setMinStockYards] = useState(120);
   const [pendingFinance, setPendingFinance] = useState(() => !showFinancials);
@@ -67,6 +75,18 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
   useEffect(() => {
     setPendingFinance(!showFinancials);
   }, [showFinancials]);
+
+  useEffect(() => {
+    if (defaultWarehouseId && activeRawWarehouses.some((w) => w.id === defaultWarehouseId)) {
+      setWarehouseId(defaultWarehouseId);
+    }
+  }, [defaultWarehouseId, activeRawWarehouses]);
+
+  useEffect(() => {
+    if (activeRawWarehouses.length > 0 && !activeRawWarehouses.some((w) => w.id === warehouseId)) {
+      setWarehouseId(resolveDefaultWarehouseId(activeRawWarehouses));
+    }
+  }, [activeRawWarehouses, warehouseId]);
 
   useEffect(() => {
     if (activeFabricTypes.length === 0) {
@@ -150,6 +170,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
           photoUrl: photoUrl || undefined,
           minStockYards,
           supplierName: supplierName.trim() || 'Supplier Umum',
+          warehouseId: warehouseId || undefined,
           rackLocation: rackLocation.trim() || 'AREA-TERIMA',
           rollYards: validYards,
           rollCount: validYards.length,
@@ -281,6 +302,9 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
               onChangeForceNewLot={setForceNewLot}
               supplierName={supplierName}
               onChangeSupplierName={setSupplierName}
+              warehouses={activeRawWarehouses}
+              warehouseId={warehouseId}
+              onChangeWarehouseId={setWarehouseId}
               rackLocation={rackLocation}
               onChangeRackLocation={setRackLocation}
               minStockYards={minStockYards}
@@ -339,6 +363,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
         confirmLabel="Simpan & Cetak QR"
         details={[
           { label: 'Motif & Warna', value: `${motifName.trim()} (${colorVariant.trim() || 'Standar'})` },
+          { label: 'Lokasi Gudang', value: getWarehouseNameById(warehouseId, warehouses) },
           { label: 'Kode Motif & Roll', value: `${resolution.motifCode} (${padRollNum(resolution.startRollNumber)}–${padRollNum(resolution.endRollNumber)})` },
           { label: 'Total Roll / Yard', value: `${rollYards.length} Roll • ${formatQty(totalYards, 'Yard')}` },
           { label: 'Status Harga Beli', value: effectivePendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },

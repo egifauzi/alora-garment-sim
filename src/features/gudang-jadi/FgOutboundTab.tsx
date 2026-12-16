@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog, ScannerModal } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -12,18 +13,22 @@ import { buildKnownQrCatalogSet, isKnownCatalogQr } from '../../utils/scanSoundC
 
 interface FgOutboundTabProps {
   canWrite: boolean;
+  warehouseFilter?: string;
   focusPanelSeq?: number;
   initialBatchId?: string;
   onNotify: (ok: boolean, text: string) => void;
 }
 
-export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, focusPanelSeq, initialBatchId, onNotify }) => {
+export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehouseFilter, focusPanelSeq, initialBatchId, onNotify }) => {
   const {
-    models, fabricMotifs, fabricRolls, spks, spkMotifs,
+    warehouses, models, fabricMotifs, fabricRolls, spks, spkMotifs,
     fgBatches, fgUnits, inventoryItems, outboundLogs, recordFgOutbound, afterServerConfirm,
   } = useAloraStore();
 
-  const readyBatches = useMemo(() => fgBatches.filter((b) => b.status === 'in_stock' && b.inStockPcs > 0), [fgBatches]);
+  const readyBatches = useMemo(
+    () => fgBatches.filter((b) => b.status === 'in_stock' && b.inStockPcs > 0 && (!warehouseFilter || warehouseFilter === 'ALL' || resolveEntityWarehouseId(b.warehouseId, warehouses) === warehouseFilter)),
+    [fgBatches, warehouseFilter, warehouses]
+  );
   const [selectedBatchId, setSelectedBatchId] = useState(() =>
     initialBatchId && readyBatches.some((b) => b.id === initialBatchId) ? initialBatchId : readyBatches[0]?.id ?? ''
   );
@@ -236,14 +241,9 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, focusPan
       ) : null}
 
       <FgOutboundHistoryTable
-        outboundLogs={outboundLogs}
-        batchMap={batchMap}
-        spkMap={spkMap}
-        spkMotifMap={spkMotifMap}
-        modelMap={modelMap}
-        motifMap={motifMap}
-        spkMotifs={spkMotifs}
-        fabricMotifs={fabricMotifs}
+        outboundLogs={outboundLogs} warehouses={warehouses} warehouseFilter={warehouseFilter}
+        batchMap={batchMap} spkMap={spkMap} spkMotifMap={spkMotifMap}
+        modelMap={modelMap} motifMap={motifMap} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs}
       />
 
       <ScannerModal

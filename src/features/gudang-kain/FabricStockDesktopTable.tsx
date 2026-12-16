@@ -1,6 +1,7 @@
 import React from 'react';
-import { Printer } from 'lucide-react';
+import { MapPin, Printer } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
+import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import type {
   FabricMotif,
@@ -8,12 +9,14 @@ import type {
   FabricType,
   ProductionSpk,
   UserProfile,
+  WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import { FABRIC_STATUS_META, padRollNum } from './fabricUiHelpers';
 
 export interface FabricStockDesktopTableProps {
   rolls: FabricRoll[];
+  warehouses?: readonly WarehouseSite[];
   motifMap: Map<string, FabricMotif>;
   typeMap: Map<string, FabricType>;
   spkMap: Map<string, ProductionSpk>;
@@ -25,6 +28,7 @@ export interface FabricStockDesktopTableProps {
 
 export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = ({
   rolls,
+  warehouses,
   motifMap,
   typeMap,
   spkMap,
@@ -100,8 +104,22 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                   </div>
                 </td>
                 <td className="py-3 px-4">
-                  <div className="font-mono text-xs font-bold text-alora-navy">
-                    {loc.currentLocation}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-xs font-bold text-alora-navy">
+                      {loc.currentLocation}
+                    </span>
+                    {roll.status === 'in_transit_warehouse' && roll.transitTargetWarehouseId ? (
+                      <StatusBadge
+                        label={`Transit -> ${getWarehouseNameById(roll.transitTargetWarehouseId, warehouses)}`}
+                        tone="warning"
+                        size="sm"
+                      />
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
+                        <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                        <span>{getWarehouseNameById(roll.warehouseId, warehouses)}</span>
+                      </span>
+                    )}
                   </div>
                   {loc.historyLabel ? (
                     <div className="text-xs font-medium text-[#526071]">{loc.historyLabel}</div>

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ImagePlus, Settings2 } from 'lucide-react';
 import { AloraSelect, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
-import type { FabricMotif, FabricRoll, FabricType, RepeatOrderResolution } from '../../types';
+import type { FabricMotif, FabricRoll, FabricType, RepeatOrderResolution, WarehouseSite } from '../../types';
 import { padRollNum } from './fabricUiHelpers';
 import { MotifCombobox } from './MotifCombobox';
 
@@ -24,6 +24,9 @@ interface FabricGrnFieldsGridProps {
   onChangeForceNewLot: (v: boolean) => void;
   supplierName: string;
   onChangeSupplierName: (v: string) => void;
+  warehouses?: readonly WarehouseSite[];
+  warehouseId?: string;
+  onChangeWarehouseId?: (id: string) => void;
   rackLocation: string;
   onChangeRackLocation: (v: string) => void;
   minStockYards: number;
@@ -46,7 +49,7 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
   showNewType = false, newTypeFormId = 'alora-new-fabric-type-form',
   onToggleNewType, onOpenManageTypes, motifName, onChangeMotifName, colorVariant,
   onChangeColorVariant, resolution, forceNewLot, onChangeForceNewLot, supplierName,
-  onChangeSupplierName, rackLocation, onChangeRackLocation, minStockYards,
+  onChangeSupplierName, warehouses, warehouseId, onChangeWarehouseId, rackLocation, onChangeRackLocation, minStockYards,
   onChangeMinStockYards, showFinancials = true, pendingFinance, onChangePendingFinance, pricePerYardRp,
   onChangePricePerYardRp, photoUrl, photoMeta, onPhotoUpload,
 }) => {
@@ -270,7 +273,28 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
       {/* Blok 2 — Detail Tambahan (Opsional) */}
       <div className="border-t border-alora-border pt-3.5">
         <div className="mb-3 alora-type-overline">Detail tambahan (opsional)</div>
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {warehouses && warehouses.length > 0 && onChangeWarehouseId ? (
+            <div>
+              <label htmlFor="grn-warehouse-id" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                Lokasi Gudang Penerima
+              </label>
+              <AloraSelect
+                id="grn-warehouse-id"
+                aria-label="Lokasi Gudang Penerima"
+                value={warehouseId ?? ''}
+                onChange={(e) => onChangeWarehouseId(e.target.value)}
+                className="min-w-0 w-full font-medium"
+              >
+                {warehouses.filter((w) => w.isActive && w.supportsRawFabric).map((wh) => (
+                  <option key={wh.id} value={wh.id}>
+                    {wh.name} ({wh.code})
+                  </option>
+                ))}
+              </AloraSelect>
+            </div>
+          ) : null}
+
           <div>
             <label htmlFor="grn-supplier-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Supplier Kain (Opsional)</label>
             <MarqueeTextInput

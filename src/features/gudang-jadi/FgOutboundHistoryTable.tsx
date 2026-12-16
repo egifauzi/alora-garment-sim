@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { MapPin } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
@@ -9,6 +10,7 @@ import {
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
+import { getWarehouseNameById, resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -16,6 +18,7 @@ import type {
   OutboundLog,
   ProductionSpk,
   SpkMotifItem,
+  WarehouseSite,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -23,6 +26,8 @@ import { FG_LIST_PAGE_STEP, filterOutboundLogs } from './fgUiHelpers';
 
 interface FgOutboundHistoryTableProps {
   outboundLogs: OutboundLog[];
+  warehouses?: readonly WarehouseSite[];
+  warehouseFilter?: string;
   batchMap: Map<string, FinishedGoodsBatch>;
   spkMap: Map<string, ProductionSpk>;
   spkMotifMap: Map<string, SpkMotifItem>;
@@ -34,6 +39,8 @@ interface FgOutboundHistoryTableProps {
 
 export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
   outboundLogs,
+  warehouses,
+  warehouseFilter,
   batchMap,
   spkMap,
   spkMotifMap,
@@ -54,10 +61,18 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
     [fabricMotifs, motifMap],
   );
 
+  const warehouseScopedLogs = useMemo(() => {
+    if (!warehouseFilter || warehouseFilter === 'ALL') return outboundLogs;
+    return outboundLogs.filter((out) => {
+      const batch = batchMap.get(out.batchId);
+      return resolveEntityWarehouseId(out.warehouseId ?? batch?.warehouseId, warehouses) === warehouseFilter;
+    });
+  }, [outboundLogs, warehouseFilter, batchMap, warehouses]);
+
   const filteredLogs = useMemo(
     () =>
       filterOutboundLogs({
-        outboundLogs,
+        outboundLogs: warehouseScopedLogs,
         query: search,
         batchMap,
         spkMap,
@@ -65,7 +80,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
         modelMap,
         motifMap,
       }),
-    [outboundLogs, search, batchMap, spkMap, spkMotifMap, modelMap, motifMap],
+    [warehouseScopedLogs, search, batchMap, spkMap, spkMotifMap, modelMap, motifMap],
   );
 
   const visibleLogs = useMemo(
@@ -74,11 +89,11 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
   );
 
   const emptyTitle =
-    outboundLogs.length === 0
+    warehouseScopedLogs.length === 0
       ? 'Belum ada catatan pengiriman barang jadi.'
       : 'Tidak ada catatan pengiriman yang cocok dengan pencarian.';
   const emptyDescription =
-    outboundLogs.length === 0
+    warehouseScopedLogs.length === 0
       ? 'Riwayat pengiriman ke saluran penjualan akan tercatat otomatis di sini.'
       : 'Ubah kata kunci pencarian kode batch, SPK, motif, atau tujuan pengiriman.';
 
@@ -86,7 +101,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
     <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-3.5">
         <h3 className="alora-type-subheading">
-          Riwayat Pengiriman Barang Jadi ({outboundLogs.length})
+          Riwayat Pengiriman Barang Jadi ({warehouseScopedLogs.length})
         </h3>
       </div>
 
@@ -99,7 +114,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
         placeholder="Cari kode batch, SPK, model, motif, saluran, atau tujuan..."
         ariaLabel="Cari riwayat pengiriman barang jadi"
         shownCount={filteredLogs.length}
-        totalCount={outboundLogs.length}
+        totalCount={warehouseScopedLogs.length}
         unitLabel="Kiriman"
       />
 
@@ -167,10 +182,14 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
                     <div className="font-semibold text-[#14171A]">
                       Tujuan: {out.destination}
                     </div>
+                    <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-semibold text-alora-navy">
+                      <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                      <span>{getWarehouseNameById(out.warehouseId ?? batch?.warehouseId, warehouses)}</span>
+                    </span>
                   </div>
                   <LogTimestampGrid
                     iso={out.shippedAt}
@@ -261,8 +280,12 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                           tone={out.grade === 'A' ? 'navy' : 'warning'}
                         />
                       </td>
-                      <td className="py-3 px-4 font-semibold text-[#14171A]">
-                        {out.destination}
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-[#14171A]">{out.destination}</div>
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
+                          <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                          <span>{getWarehouseNameById(out.warehouseId ?? batch?.warehouseId, warehouses)}</span>
+                        </span>
                       </td>
                       <td className="py-3 px-4 text-right text-sm font-bold tabular-nums text-[#14171A]">
                         {formatQty(out.qtyPcs, 'Pcs')}

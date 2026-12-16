@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { Eye, Printer, QrCode, Truck } from 'lucide-react';
+import { Eye, MapPin, Printer, QrCode, Truck } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
+import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import type {
   FabricMotif,
@@ -14,6 +15,7 @@ import type {
   MasterModel,
   ProductionSpk,
   SpkMotifItem,
+  WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -21,6 +23,7 @@ import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgBatchMobileCardsProps {
   batches: FinishedGoodsBatch[];
+  warehouses?: readonly WarehouseSite[];
   fgUnits: FinishedGoodsUnit[];
   spkMap: Map<string, ProductionSpk>;
   spkMotifMap: Map<string, SpkMotifItem>;
@@ -39,6 +42,7 @@ interface FgBatchMobileCardsProps {
 
 export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
   batches,
+  warehouses,
   fgUnits,
   spkMap,
   spkMotifMap,
@@ -168,6 +172,18 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                 Ukuran {batch.sizeLabel} • <span className="font-mono">{fgLoc.currentLocation}</span>
                 {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''}
               </span>
+              {batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (
+                <StatusBadge
+                  label={`Transit -> ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
+                  tone="warning"
+                  size="sm"
+                />
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-semibold text-alora-navy">
+                  <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                  <span>{getWarehouseNameById(batch.warehouseId, warehouses)}</span>
+                </span>
+              )}
             </div>
 
             {sizeRef ? (

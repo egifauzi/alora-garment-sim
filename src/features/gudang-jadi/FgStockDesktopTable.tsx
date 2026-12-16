@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { Eye, Printer, QrCode, Truck } from 'lucide-react';
+import { Eye, MapPin, Printer, QrCode, Truck } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
+import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import type {
   FabricMotif,
@@ -14,6 +15,7 @@ import type {
   MasterModel,
   ProductionSpk,
   SpkMotifItem,
+  WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -22,6 +24,7 @@ import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 interface FgStockDesktopTableProps {
   viewMode: 'ready_stock' | 'scan_in';
   batches: FinishedGoodsBatch[];
+  warehouses?: readonly WarehouseSite[];
   fgUnits: FinishedGoodsUnit[];
   pendingUnitCountByBatch: Map<string, number>;
   spkMap: Map<string, ProductionSpk>;
@@ -42,6 +45,7 @@ interface FgStockDesktopTableProps {
 export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
   viewMode,
   batches,
+  warehouses,
   fgUnits,
   pendingUnitCountByBatch,
   spkMap,
@@ -184,8 +188,22 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                     </div>
                   </td>
                   <td className="py-3 px-4 text-[#14171A]">
-                    <div className="font-mono font-bold text-alora-navy">
-                      {fgLoc.currentLocation}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-bold text-alora-navy">
+                        {fgLoc.currentLocation}
+                      </span>
+                      {batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (
+                        <StatusBadge
+                          label={`Transit -> ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
+                          tone="warning"
+                          size="sm"
+                        />
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
+                          <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                          <span>{getWarehouseNameById(batch.warehouseId, warehouses)}</span>
+                        </span>
+                      )}
                     </div>
                     {fgLoc.historyLabel ? (
                       <div className="text-xs font-medium text-[#526071]">
