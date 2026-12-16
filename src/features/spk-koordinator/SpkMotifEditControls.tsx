@@ -5,8 +5,9 @@ import {
   evaluateSpkMotifEditLock,
   type SpkCancelEligibilityDataset,
 } from '../../domain/spkMotifEditGuards';
-import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   AddMotifToSpkPayload,
   CancelSpkPayload,
@@ -14,7 +15,6 @@ import type {
   UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
 import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem } from '../../types';
-import { formatQty } from '../../utils/formatters';
 import {
   AloraSelect,
   ConfirmDialog,
@@ -22,6 +22,11 @@ import {
   NumericInput,
   type AloraSelectOption,
 } from '../../components/shared';
+import {
+  buildAvailableSpkMotifOptions,
+  useSyncSpkActiveDialog,
+  type OnSpkActiveDialogChange,
+} from './spkActiveDialogState';
 import type { MotifMetrics } from './spkMetricsHelper';
 import { SpkMotifTargetRowControl, validateSpkMotifTargetInput } from './SpkMotifTargetRowControl';
 
@@ -46,17 +51,22 @@ export interface SpkMotifEditControlsProps extends SpkMotifEditHandlers {
   initialAddFormOpen?: boolean;
   initialEditingMotifId?: string | null;
   initialCancelFormOpen?: boolean;
+  afterServerConfirm?: AfterServerConfirmFn;
+  onActiveDialogChange?: OnSpkActiveDialogChange;
 }
 
 export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
   spk, motifs, fabricMotifs, guardDataset, canWriteSpk,
   onAddMotifToSpk, onUpdateSpkMotifTargetRolls, onRemoveMotifFromSpk, onCancelSpk, onFeedback,
   initialAddFormOpen = false, initialEditingMotifId = null, initialCancelFormOpen = false,
+  afterServerConfirm, onActiveDialogChange,
 }) => {
+  const optionalStore = useOptionalAloraStore();
+  const resolvedAfterConfirm = afterServerConfirm ?? optionalStore?.afterServerConfirm;
   const instanceId = useId();
-  const addMut = useConfirmedMutation();
-  const removeMut = useConfirmedMutation();
-  const cancelMut = useConfirmedMutation();
+  const addMut = useConfirmedMutation(resolvedAfterConfirm);
+  const removeMut = useConfirmedMutation(resolvedAfterConfirm);
+  const cancelMut = useConfirmedMutation(resolvedAfterConfirm);
   const anySubmitting = addMut.isSubmitting || removeMut.isSubmitting || cancelMut.isSubmitting;
   const [addFormOpen, setAddFormOpen] = useState(initialAddFormOpen);
   const [addFormSeq, setAddFormSeq] = useState(0);
@@ -75,39 +85,27 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
   useFormRevealAndFocus({ targetRef: addFormRef, revealSeq: addFormSeq });
   useFormRevealAndFocus({ targetRef: cancelFormRef, revealSeq: cancelSeq });
 
-  const availableMotifOptions = useMemo<AloraSelectOption[]>(() => {
-    const usedMotifIds = new Set(motifs.map((m) => m.spkMotif.motifId));
-    return fabricMotifs
-      .filter((m) => m.isActive && !usedMotifIds.has(m.id))
-      .map((m) => {
-        const inStock = guardDataset.fabricRolls.filter(
-          (r) => r.motifId === m.id && r.status === 'in_stock'
-        );
-        const totalYards = inStock.reduce((sum, r) => sum + r.yardInitial, 0);
-        return {
-          value: m.id,
-          entityKind: 'motif',
-          label: `${m.motifCode} — ${m.motifName} (${m.colorVariant})`,
-          sublabel: `Stok Rak: ${inStock.length} Roll (${formatQty(totalYards, 'Yd')})`,
-          thumbnailSrc: m.photoUrl,
-          thumbnailAlt: m.motifName,
-          thumbnailColorHint: m.colorVariant,
-          thumbnailInitials: m.motifCode,
-          showThumbnail: true,
-          previewFacts: [
-            { label: 'Stok Rak', value: `${inStock.length} Roll (${formatQty(totalYards, 'Yd')})` },
-            { label: 'Seri Warna', value: m.colorVariant },
-          ],
-        };
-      });
-  }, [fabricMotifs, guardDataset.fabricRolls, motifs]);
+  const availableMotifOptions = useMemo<AloraSelectOption[]>(
+    () => buildAvailableSpkMotifOptions(fabricMotifs, guardDataset.fabricRolls, motifs),
+    [fabricMotifs, guardDataset.fabricRolls, motifs]
+  );
 
   const cancelElig = useMemo(
     () => evaluateSpkCancelEligibility(guardDataset, spk.id),
     [guardDataset, spk.id]
   );
 
-  if (!canWriteSpk || ((spk.status === 'completed' || spk.status === 'cancelled') && !cancelConfirmOpen && !cancelMut.isSubmitting)) {
+  const hasActiveDialog =
+    cancelConfirmOpen ||
+    cancelMut.isSubmitting ||
+    Boolean(cancelMut.submitError) ||
+    removeTarget !== null ||
+    removeMut.isSubmitting ||
+    Boolean(removeMut.submitError);
+
+  useSyncSpkActiveDialog(spk.id, hasActiveDialog, onActiveDialogChange);
+
+  if (!canWriteSpk || ((spk.status === 'completed' || spk.status === 'cancelled') && !hasActiveDialog)) {
     return null;
   }
 
@@ -353,6 +351,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
             onUpdateSpkMotifTargetRolls={onUpdateSpkMotifTargetRolls}
             onRequestRemove={(mTarget) => { if (!anySubmitting) { removeMut.clearSubmitError(); setRemoveTarget(mTarget); } }}
             onFeedback={onFeedback}
+            afterServerConfirm={resolvedAfterConfirm}
           />
         ))}
       </div>

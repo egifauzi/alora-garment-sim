@@ -17,6 +17,28 @@ export const IS_DEV_PANEL_ENABLED: boolean = parseDevPanelEnabledFlag(
 );
 
 /**
+ * Parses the VITE_ENABLE_SUPABASE_AUTH build-time flag.
+ * Defaults strictly to `false` so local/demo PIN & DEV flows remain safe until explicit cutover.
+ */
+export function parseSupabaseAuthEnabledFlag(raw: unknown): boolean {
+  if (raw === true) return true;
+  if (raw === undefined || raw === null || raw === false) return false;
+  const normalized = String(raw).trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
+}
+
+export const IS_SUPABASE_AUTH_ENABLED: boolean = parseSupabaseAuthEnabledFlag(
+  import.meta.env.VITE_ENABLE_SUPABASE_AUTH,
+);
+
+export function resolveEffectiveSupabaseAuthEnabled(
+  authFlag: boolean,
+  supabaseConfigured: boolean,
+): boolean {
+  return Boolean(authFlag) && Boolean(supabaseConfigured);
+}
+
+/**
  * Effective DEV tools availability combines build-time flag AND runtime Go-Live lockdown.
  * Once `goLiveLockdown` is true, DEV tools & dataset resets are disabled even on dev builds.
  */
@@ -27,7 +49,10 @@ export function resolveEffectiveDevToolsEnabled(
   return Boolean(buildFlag) && !goLiveLockdown;
 }
 
-export const WEAK_DEMO_PINS: ReadonlySet<string> = new Set(['1234', '0000', '1111', '9999']);
+export const WEAK_DEMO_PINS: ReadonlySet<string> = new Set([
+  '0000', '1111', '2222', '3333', '4444', '5555',
+  '6666', '7777', '8888', '9999', '1234', '4321',
+]);
 
 export interface WeakPinUserSummary {
   id: string;
@@ -59,18 +84,20 @@ export function auditGoLiveSecurityReadiness(params: {
   companySettings: CompanySettings;
   buildDevFlag: boolean;
   isCloudLedgerActive: boolean;
+  supabaseAuthEnabled?: boolean;
 }): GoLiveSecurityAuditReport {
+  const isSupabaseAuthEnabled = Boolean(params.supabaseAuthEnabled);
   const isProductionLocked = Boolean(params.companySettings.goLiveLockdown);
-  const devPanelActive = resolveEffectiveDevToolsEnabled(
-    params.buildDevFlag,
-    params.companySettings.goLiveLockdown,
-  );
+  const devPanelActive =
+    resolveEffectiveDevToolsEnabled(params.buildDevFlag, params.companySettings.goLiveLockdown) &&
+    !isSupabaseAuthEnabled;
   const activeUsers = params.users.filter((u) => u.isActive);
   const activeUserCount = activeUsers.length;
   const activeOwnerCount = activeUsers.filter((u) => u.role === 'owner').length;
   const weakPinUsers: WeakPinUserSummary[] = activeUsers
     .filter((u) => {
       const pin = (u.pinCode ?? '').trim();
+      if (isSupabaseAuthEnabled && pin === '') return false;
       return pin.length < 4 || WEAK_DEMO_PINS.has(pin);
     })
     .map((u) => ({
@@ -93,12 +120,14 @@ export function auditGoLiveSecurityReadiness(params: {
     },
     {
       id: 'strong_pins',
-      label: 'Tidak ada PIN bawaan demo (1234 / 0000 / 1111 / 9999)',
+      label: 'Tidak ada PIN lemah atau pola uji coba berulang',
       passed: weakPinUsers.length === 0,
       severity: 'blocker',
       detail:
         weakPinUsers.length === 0
-          ? `Seluruh ${activeUserCount} akun aktif menggunakan PIN non-demo.`
+          ? isSupabaseAuthEnabled
+            ? 'Autentikasi server aktif; PIN plaintext demo telah dibersihkan dari ledger.'
+            : `Seluruh ${activeUserCount} akun aktif menggunakan PIN non-demo.`
           : `${weakPinUsers.length} akun aktif masih memakai PIN lemah/demo.`,
     },
     {
@@ -127,6 +156,15 @@ export function auditGoLiveSecurityReadiness(params: {
       detail: params.isCloudLedgerActive
         ? 'Buku besar bersama tersinkron ke server cloud.'
         : 'Aplikasi berjalan pada penyimpanan lokal browser (disarankan aktifkan server cloud).',
+    },
+    {
+      id: 'supabase_auth_cutover',
+      label: 'Cutover Autentikasi Server (Supabase Auth)',
+      passed: isSupabaseAuthEnabled,
+      severity: 'recommended',
+      detail: isSupabaseAuthEnabled
+        ? 'Autentikasi kata sandi Supabase Auth & verifikasi peran server aktif.'
+        : 'Masih memakai login PIN demo lokal; siapkan akun Auth & set VITE_ENABLE_SUPABASE_AUTH=true saat cutover penuh.',
     },
   ];
 

@@ -13,14 +13,15 @@ export interface LoginPageProps {
   splashActive?: boolean;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({
-  quietBoot = false,
-  splashActive = false,
-}) => {
-  const { companySettings, loginWithCredentials, authNotice, dismissAuthNotice } = useAloraStore();
+export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashActive = false }) => {
+  const {
+    companySettings, isSupabaseAuthMode, loginWithCredentials,
+    loginWithSupabaseCredentials, authNotice, dismissAuthNotice,
+  } = useAloraStore();
   const [identifier, setIdentifier] = useState('');
   const [pinOrPassword, setPinOrPassword] = useState('');
   const [showPin, setShowPin] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [credentialsArmed, setCredentialsArmed] = useState(!quietBoot);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -28,10 +29,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const tabArmedRef = useRef(false);
 
   useBrowserChromeSync();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const armCredentials = useCallback(() => {
     if (!quietBoot || splashActive) return;
@@ -48,26 +46,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }, [quietBoot, splashActive, showPin]);
 
   useEffect(() => {
-    if (!quietBoot) {
-      setCredentialsArmed(true);
-      return;
-    }
+    if (!quietBoot) { setCredentialsArmed(true); return; }
     if (splashActive) {
       blurActiveFormControl();
-      if (identifier === '' && pinOrPassword === '') {
-        tabArmedRef.current = false;
-        setCredentialsArmed(false);
-      }
+      if (identifier === '' && pinOrPassword === '') { tabArmedRef.current = false; setCredentialsArmed(false); }
     }
   }, [quietBoot, splashActive, identifier, pinOrPassword]);
 
   useEffect(() => {
     if (!quietBoot || splashActive || credentialsArmed || typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Tab') {
-        tabArmedRef.current = true;
-        armCredentials();
-      }
+      if (e.key === 'Tab') { tabArmedRef.current = true; armCredentials(); }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
@@ -75,20 +64,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const isDisarmed = quietBoot && (splashActive || !credentialsArmed);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
     if (authNotice) dismissAuthNotice();
-
     if (!identifier.trim() || !pinOrPassword.trim()) {
-      setErrorMsg('Username / email kerja dan PIN / kata sandi wajib diisi.');
+      setErrorMsg(isSupabaseAuthMode
+        ? 'Username / email kerja dan kata sandi wajib diisi.'
+        : 'Username / email kerja dan PIN / kata sandi wajib diisi.');
       return;
     }
-
-    const res = loginWithCredentials(identifier, pinOrPassword);
-    if (!res.ok) {
-      setErrorMsg(res.message);
+    if (isSupabaseAuthMode) {
+      setIsSubmitting(true);
+      try {
+        const res = await loginWithSupabaseCredentials(identifier, pinOrPassword);
+        if (!res.ok) setErrorMsg(res.message);
+      } catch {
+        setErrorMsg('Gagal menghubungi layanan autentikasi. Coba lagi sesaat lagi.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
     }
+    const res = loginWithCredentials(identifier, pinOrPassword);
+    if (!res.ok) setErrorMsg(res.message);
   };
 
   const brandWords = companySettings.companyName.trim().split(/\s+/).filter(Boolean);
@@ -220,14 +220,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         <div className="flex flex-col justify-center bg-white p-4 sm:p-10 lg:col-span-7">
           <div className="mx-auto w-full max-w-md">
             <div className="border-b border-alora-border pb-4">
-              <div className="alora-type-overline">
-                Otorisasi akun kerja
-              </div>
-              <h2 className="font-display mt-1 text-xl font-bold text-[#14171A] sm:text-2xl">
-                Masuk ke Sistem Kerja
-              </h2>
+              <div className="alora-type-overline">Otorisasi akun kerja</div>
+              <h2 className="font-display mt-1 text-xl font-bold text-[#14171A] sm:text-2xl">Masuk ke Sistem Kerja</h2>
               <p className="mt-1 text-xs text-alora-muted">
-                Gunakan username atau email kerja dan PIN / kata sandi resmi divisi Anda.
+                {isSupabaseAuthMode
+                  ? 'Masuk menggunakan username atau email kerja dan kata sandi akun terdaftar.'
+                  : 'Gunakan username atau email kerja dan PIN / kata sandi resmi divisi Anda.'}
               </p>
             </div>
 
@@ -238,71 +236,53 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <form
+              onSubmit={(e) => { void handleSubmit(e); }}
+              data-auth-mode={isSupabaseAuthMode ? 'supabase' : 'demo'}
+              className="mt-6 space-y-4"
+            >
               <div>
-                <label
-                  htmlFor="alora-login-email"
-                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-                >
+                <label htmlFor="alora-login-email" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                   Username atau Email Kerja
                 </label>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071] sm:left-3.5" />
                   <input
-                    ref={emailInputRef}
-                    id="alora-login-email"
-                    name="username"
-                    type="text"
-                    inputMode="email"
-                    required
-                    readOnly={isDisarmed || undefined}
-                    tabIndex={splashActive ? -1 : undefined}
-                    value={identifier}
-                    onChange={(e) => { if (authNotice) dismissAuthNotice(); setIdentifier(e.target.value); }}
+                    ref={emailInputRef} id="alora-login-email" name="username" type="text" inputMode="email"
+                    required readOnly={isDisarmed || undefined} disabled={isSubmitting} tabIndex={splashActive ? -1 : undefined}
+                    value={identifier} onChange={(e) => { if (authNotice) dismissAuthNotice(); setIdentifier(e.target.value); }}
                     onPointerDown={quietBoot ? armCredentials : undefined}
                     onTouchStart={quietBoot ? armCredentials : undefined}
                     onMouseDown={quietBoot ? armCredentials : undefined}
                     onFocus={quietBoot ? (e) => { if (splashActive) { e.currentTarget.blur(); return; } if (tabArmedRef.current) armCredentials(); } : undefined}
                     placeholder="cth: gudang atau nama@aloragarment.id"
-                    autoComplete={isDisarmed ? 'off' : 'username'}
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-3 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:pr-3.5 sm:placeholder:text-sm"
+                    autoComplete={isDisarmed ? 'off' : 'username'} autoCorrect="off" autoCapitalize="none" spellCheck={false}
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-3 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:pr-3.5 sm:placeholder:text-sm disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
               </div>
 
               <div>
-                <label
-                  htmlFor="alora-login-pin"
-                  className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-                >
-                  PIN / Kata Sandi
+                <label htmlFor="alora-login-pin" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+                  {isSupabaseAuthMode ? 'Kata Sandi' : 'PIN / Kata Sandi'}
                 </label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071] sm:left-3.5" />
                   <input
-                    ref={pinInputRef}
-                    id="alora-login-pin"
-                    name="pinCode"
-                    type={showPin || (isDisarmed && pinOrPassword.length === 0) ? 'text' : 'password'}
-                    required
-                    readOnly={isDisarmed || undefined}
-                    tabIndex={splashActive ? -1 : undefined}
-                    value={pinOrPassword}
-                    onChange={(e) => { if (authNotice) dismissAuthNotice(); setPinOrPassword(e.target.value); }}
+                    ref={pinInputRef} id="alora-login-pin" name="pinCode"
+                    type={showPin || (!isSupabaseAuthMode && isDisarmed && pinOrPassword.length === 0) ? 'text' : 'password'}
+                    required readOnly={isDisarmed || undefined} disabled={isSubmitting} tabIndex={splashActive ? -1 : undefined}
+                    value={pinOrPassword} onChange={(e) => { if (authNotice) dismissAuthNotice(); setPinOrPassword(e.target.value); }}
                     onPointerDown={quietBoot ? armCredentials : undefined}
                     onTouchStart={quietBoot ? armCredentials : undefined}
                     onMouseDown={quietBoot ? armCredentials : undefined}
                     onFocus={quietBoot ? (e) => { if (splashActive) { e.currentTarget.blur(); return; } if (tabArmedRef.current) armCredentials(); } : undefined}
-                    placeholder="Masukkan PIN atau kata sandi"
+                    placeholder={isSupabaseAuthMode ? 'Masukkan kata sandi akun kerja' : 'Masukkan PIN atau kata sandi'}
                     autoComplete={isDisarmed ? 'off' : 'current-password'}
-                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-12 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:placeholder:text-sm"
+                    className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-12 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:placeholder:text-sm disabled:cursor-not-allowed disabled:opacity-65"
                   />
                   <button
-                    type="button"
-                    tabIndex={splashActive ? -1 : undefined}
+                    type="button" tabIndex={splashActive ? -1 : undefined} disabled={isSubmitting}
                     onClick={() => setShowPin((prev) => !prev)}
                     className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#526071] hover:bg-alora-stone hover:text-[#14171A]"
                     aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
@@ -313,11 +293,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
 
               <button
-                type="submit"
-                tabIndex={splashActive ? -1 : undefined}
-                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-sm font-semibold text-alora-linen transition-colors hover:bg-alora-navy-light"
+                type="submit" disabled={isSubmitting} tabIndex={splashActive ? -1 : undefined}
+                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-sm font-semibold text-alora-linen transition-colors hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-65"
               >
-                <span>Masuk ke Sistem</span>
+                <span>{isSubmitting ? 'Memverifikasi Akun...' : 'Masuk ke Sistem'}</span>
                 <ArrowRight className="h-4 w-4 text-alora-gold-light" />
               </button>
             </form>

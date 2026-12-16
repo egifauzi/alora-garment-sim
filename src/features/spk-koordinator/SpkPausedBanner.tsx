@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Play } from 'lucide-react';
-import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, ProductionSpk } from '../../types';
 import type { ResumePausedSpkPayload } from '../../store/storeTypes';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { useSyncSpkActiveDialog, type OnSpkActiveDialogChange } from './spkActiveDialogState';
 
 export interface SpkPausedBannerProps {
   spk: ProductionSpk;
   canWriteSpk: boolean;
   onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
+  onActiveDialogChange?: OnSpkActiveDialogChange;
 }
 
 export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
@@ -18,11 +22,18 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
   canWriteSpk,
   onResumePausedSpk,
   onFeedback,
+  afterServerConfirm,
+  onActiveDialogChange,
 }) => {
+  const optionalStore = useOptionalAloraStore();
+  const resolvedAfterConfirm = afterServerConfirm ?? optionalStore?.afterServerConfirm;
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const resumeMut = useConfirmedMutation();
+  const resumeMut = useConfirmedMutation(resolvedAfterConfirm);
+  const isDialogActive = confirmOpen || resumeMut.isSubmitting || Boolean(resumeMut.submitError);
 
-  if (spk.status !== 'ditunda_kain_cacat' && !confirmOpen && !resumeMut.isSubmitting) return null;
+  useSyncSpkActiveDialog(spk.id, isDialogActive, onActiveDialogChange);
+
+  if (spk.status !== 'ditunda_kain_cacat' && !isDialogActive) return null;
 
   const pausedDaysLabel = formatSpkPausedDaysBadge(spk.pausedAt);
 

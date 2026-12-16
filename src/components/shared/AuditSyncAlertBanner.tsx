@@ -1,10 +1,18 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, X } from 'lucide-react';
-import { redactFinancialAuditSummary } from '../../services/auditLogSync';
+import {
+  isStrictlyFinancialAuditEntry,
+  redactFinancialAuditSummary,
+} from '../../services/auditLogSync';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
+import type { AuditLogEntry } from '../../types';
 import { canViewFinancials } from '../../utils/formatters';
 import { LogTimestampGrid } from './LogTimestampPair';
 import { StatusBadge } from './StatusBadge';
+
+function isHiddenFinancialSyncEntry(entry: Pick<AuditLogEntry, 'actionCode' | 'summary'>): boolean {
+  return isStrictlyFinancialAuditEntry(entry) || entry.actionCode === 'SETTLE_ROLL_PRICE';
+}
 
 export const AuditSyncAlertBanner: React.FC = () => {
   const store = useOptionalAloraStore();
@@ -13,7 +21,6 @@ export const AuditSyncAlertBanner: React.FC = () => {
   const {
     currentUser,
     auditSyncQueue,
-    auditSyncPendingCount,
     auditSyncFailedCount,
     auditSyncLastError,
     retryFailedAuditSync,
@@ -25,13 +32,29 @@ export const AuditSyncAlertBanner: React.FC = () => {
   }
 
   const showFinancials = canViewFinancials(currentUser);
+  const visibleQueue = showFinancials
+    ? auditSyncQueue
+    : auditSyncQueue.filter((item) => !isHiddenFinancialSyncEntry(item.entry));
+  const visibleFailedCount = visibleQueue.filter((item) => item.status === 'failed').length;
+  const visiblePendingCount = visibleQueue.filter((item) => item.status === 'pending').length;
+
+  if (
+    !showFinancials &&
+    visibleFailedCount === 0 &&
+    (visiblePendingCount === 0 ||
+      auditSyncFailedCount > 0 ||
+      auditSyncQueue.some((item) => isHiddenFinancialSyncEntry(item.entry)))
+  ) {
+    return null;
+  }
+
   const rawPrimaryError =
-    auditSyncLastError ??
-    auditSyncQueue.find((item) => item.status === 'failed')?.errorMessage ??
+    visibleQueue.find((item) => item.status === 'failed')?.errorMessage ??
+    (visibleFailedCount > 0 || showFinancials ? auditSyncLastError : null) ??
     'Sinkronisasi catatan audit ke server gagal.';
   const primaryError = redactFinancialAuditSummary(rawPrimaryError, showFinancials);
-  const isRetrying = auditSyncPendingCount > 0;
-  const visibleItems = auditSyncQueue.slice(0, 6);
+  const isRetrying = visiblePendingCount > 0;
+  const visibleItems = visibleQueue.slice(0, 6);
 
   return (
     <section
@@ -50,16 +73,16 @@ export const AuditSyncAlertBanner: React.FC = () => {
               <h2 className="text-sm font-semibold leading-snug text-alora-danger-ink">
                 Sinkronisasi Audit ke Server Gagal
               </h2>
-              {auditSyncFailedCount > 0 && (
+              {visibleFailedCount > 0 && (
                 <StatusBadge
-                  label={`${auditSyncFailedCount} Gagal`}
+                  label={`${visibleFailedCount} Gagal`}
                   tone="danger"
                   size="sm"
                 />
               )}
-              {auditSyncPendingCount > 0 && (
+              {visiblePendingCount > 0 && (
                 <StatusBadge
-                  label={`${auditSyncPendingCount} Menunggu`}
+                  label={`${visiblePendingCount} Menunggu`}
                   tone="warning"
                   size="sm"
                 />
@@ -88,7 +111,7 @@ export const AuditSyncAlertBanner: React.FC = () => {
             />
             <span>{isRetrying ? 'Mengirim Ulang...' : 'Coba Kirim Ulang'}</span>
           </button>
-          {auditSyncFailedCount === 0 && auditSyncLastError && (
+          {visibleFailedCount === 0 && auditSyncLastError && (
             <button
               type="button"
               onClick={dismissAuditSyncError}
@@ -132,9 +155,9 @@ export const AuditSyncAlertBanner: React.FC = () => {
               <LogTimestampGrid iso={item.entry.createdAt} />
             </li>
           ))}
-          {auditSyncQueue.length > visibleItems.length && (
+          {visibleQueue.length > visibleItems.length && (
             <li className="text-xs font-medium text-alora-danger-ink">
-              +{auditSyncQueue.length - visibleItems.length} catatan audit lainnya dalam antrean.
+              +{visibleQueue.length - visibleItems.length} catatan audit lainnya dalam antrean.
             </li>
           )}
         </ul>

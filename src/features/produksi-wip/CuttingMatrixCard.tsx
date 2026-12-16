@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Save, Scissors } from 'lucide-react';
 import type {
   ActionResult, FabricMotif, FabricRoll, GarmentSize, ProductionSpk,
@@ -39,6 +39,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   const [drafts, setDrafts] = useState<Record<string, MotifMatrixDraft>>({});
   const [pendingConfirmMotif, setPendingConfirmMotif] = useState<SpkMotifItem | null>(null);
   const [showAllColumnOverride, setShowAllColumnOverride] = useState(false);
+  const dirtyMotifIdsRef = useRef<Set<string>>(new Set());
+  const prevSpkIdRef = useRef<string | undefined>(activeSpk?.id);
+  const pendingConfirmMotifRef = useRef<SpkMotifItem | null>(pendingConfirmMotif);
+  pendingConfirmMotifRef.current = pendingConfirmMotif;
+  const isSubmittingRef = useRef(isSubmitting);
+  isSubmittingRef.current = isSubmitting;
 
   const isSpkLocked = isCuttingMatrixLockedSpk(activeSpk);
   const lockedMotifIds = useMemo(
@@ -55,8 +61,28 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   const lockNote = getCuttingMatrixLockNote(activeSpk, hasEditableMotif);
 
   useEffect(() => {
-    setDrafts(buildInitialCuttingDrafts(motifsInSpk));
-  }, [motifsInSpk]);
+    if (prevSpkIdRef.current !== activeSpk?.id) {
+      prevSpkIdRef.current = activeSpk?.id;
+      dirtyMotifIdsRef.current.clear();
+      setDrafts(buildInitialCuttingDrafts(motifsInSpk));
+      return;
+    }
+    setDrafts((prev) => {
+      const next: Record<string, MotifMatrixDraft> = {};
+      for (const sm of motifsInSpk) {
+        const existing = prev[sm.id];
+        const shouldPreserve =
+          Boolean(existing) &&
+          (dirtyMotifIdsRef.current.has(sm.id) ||
+            pendingConfirmMotifRef.current?.id === sm.id ||
+            isSubmittingRef.current);
+        next[sm.id] = shouldPreserve
+          ? existing
+          : { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 };
+      }
+      return next;
+    });
+  }, [activeSpk?.id, motifsInSpk]);
 
   useEffect(() => {
     setShowAllColumnOverride(false);
@@ -70,11 +96,13 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   const updateSizeQty = (spkMotifId: string, size: GarmentSize, val: number) => {
     if (!canWrite || lockedMotifIds.has(spkMotifId)) return;
+    dirtyMotifIdsRef.current.add(spkMotifId);
     setDrafts((prev) => patchCuttingDraftSize(prev, spkMotifId, size, val));
   };
 
   const updatePermakMeters = (spkMotifId: string, val: number) => {
     if (!canWrite || lockedMotifIds.has(spkMotifId)) return;
+    dirtyMotifIdsRef.current.add(spkMotifId);
     setDrafts((prev) => patchCuttingDraftPermak(prev, spkMotifId, val));
   };
 
@@ -101,7 +129,11 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
           permakMetersAdded: draft.permakMetersAdded > 0 ? draft.permakMetersAdded : undefined,
         }),
       onConfirmed: (res) => {
-        setDrafts((prev) => ({ ...prev, [targetMotifId]: { ...draft, permakMetersAdded: 0 } }));
+        dirtyMotifIdsRef.current.delete(targetMotifId);
+        setDrafts((prev) => {
+          const current = prev[targetMotifId] ?? draft;
+          return { ...prev, [targetMotifId]: { ...current, permakMetersAdded: 0 } };
+        });
         setPendingConfirmMotif(null);
         onFeedback({ ok: true, text: res.message });
       },

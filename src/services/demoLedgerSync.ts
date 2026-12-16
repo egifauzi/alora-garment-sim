@@ -14,6 +14,9 @@ import type {
   DemoLedgerSessionState, DemoLedgerSnapshot, DemoLedgerSyncController, DemoLedgerTransport,
   UseDemoLedgerSyncOptions,
 } from './demoLedgerTypes';
+import {
+  buildCloudHydrateErrorNotice, buildCloudSaveErrorNotice, mapDemoLedgerRpcError,
+} from './supabaseAuthBridge';
 import { supabase } from './supabaseClient';
 
 export type { DemoLedgerSessionOptions, UseDemoLedgerSyncOptions };
@@ -73,7 +76,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
   if (!client) return null;
   const runRpc = async (fn: string, args?: Record<string, unknown>, fb = 'Koneksi ke server data pabrik terputus.') => {
     const { data, error } = args ? await client.rpc(fn, args) : await client.rpc(fn);
-    if (error) throw new Error(error.message || fb);
+    if (error) throw new Error(mapDemoLedgerRpcError(error.message, fb));
     return data as unknown;
   };
   return {
@@ -88,7 +91,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
           p_dataset: p.dataset, p_actor_name: p.actorName, p_actor_role: p.actorRole, p_action_label: p.actionLabel,
         }));
       } catch (err) {
-        return { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : 'Koneksi ke server data pabrik terputus.' };
+        return { ok: false, code: 'NETWORK_ERROR', errorMessage: mapDemoLedgerRpcError(err instanceof Error ? err.message : undefined, 'Koneksi ke server data pabrik terputus.') };
       }
     },
     resetLedger: async (p) => {
@@ -97,7 +100,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
           p_reset_key: p.resetKey, p_preset: p.preset, p_dataset: p.dataset, p_actor_name: p.actorName,
         }));
       } catch (err) {
-        return { ok: false, code: 'NETWORK_ERROR', errorMessage: err instanceof Error ? err.message : 'Koneksi ke server data pabrik terputus.' };
+        return { ok: false, code: 'NETWORK_ERROR', errorMessage: mapDemoLedgerRpcError(err instanceof Error ? err.message : undefined, 'Koneksi ke server data pabrik terputus.') };
       }
     },
   };
@@ -171,15 +174,8 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       return true;
     } catch (err) {
       if (disposed) return false;
-      const detail = err instanceof Error && err.message.trim() ? ` (${err.message.trim()})` : '';
-      setState({
-        cloudStatus: 'offline_error',
-        cloudNotice: {
-          kind: isBoot ? 'boot_offline' : 'offline_refused',
-          title: isBoot ? 'Gagal Terhubung ke Server Data Pabrik' : 'Gagal Memuat Ulang dari Server Data Pabrik',
-          message: `Koneksi ke server data pabrik terputus${detail}. Penyimpanan dinonaktifkan agar tidak terbentuk salinan lokal terpisah. Periksa internet lalu muat ulang.`,
-        },
-      });
+      const rawErr = err instanceof Error ? err.message.trim() : '';
+      setState({ cloudStatus: 'offline_error', cloudNotice: buildCloudHydrateErrorNotice(isBoot, rawErr) });
       return false;
     }
   };
@@ -260,14 +256,8 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       });
       return { confirmed: false, code: res.code, message: msg };
     }
-    const errMsg = 'Koneksi ke server data pabrik terputus saat menyimpan. Perubahan dikembalikan dan tidak disimpan secara lokal agar data bersama tetap konsisten.';
-    setState({
-      cloudStatus: 'offline_error',
-      cloudNotice: {
-        kind: 'offline_refused', title: 'Gagal Menyimpan ke Server Data Pabrik',
-        message: errMsg, unsavedSummary,
-      },
-    });
+    const { message: errMsg, notice } = buildCloudSaveErrorNotice(res.errorMessage, unsavedSummary);
+    setState({ cloudStatus: 'offline_error', cloudNotice: notice });
     return { confirmed: false, code: res.ok ? 'NETWORK_ERROR' : res.code, message: errMsg };
   };
 

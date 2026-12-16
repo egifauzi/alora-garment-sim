@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { SpkCancelEligibilityDataset } from '../../domain/spkMotifEditGuards';
+import type { AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import type {
   AddMotifToSpkPayload, CancelSpkPayload, RemoveMotifFromSpkPayload,
   ResumePausedSpkPayload, UpdateSpkMotifTargetRollsPayload,
@@ -15,14 +16,10 @@ import { formatDateWib, formatQty, formatSpkPausedDaysBadge } from '../../utils/
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { resolveSpkWarehouseCode } from './spkCreateWarehouseHelper';
 import {
-  AloraSelect,
-  EmptyState,
-  EntityThumbnail,
-  ListLoadMoreBar,
-  ListSearchBar,
-  StatusBadge,
-  useFilterScopedLimit,
+  AloraSelect, EmptyState, EntityThumbnail, ListLoadMoreBar,
+  ListSearchBar, StatusBadge, useFilterScopedLimit,
 } from '../../components/shared';
+import { buildSpkCancelEligibilityDataset, useActiveSpkDialogMap } from './spkActiveDialogState';
 import { buildSpkMonitoringRows } from './spkMetricsHelper';
 import {
   SPK_MONITORING_STATUS_BADGE,
@@ -68,12 +65,17 @@ export interface SpkMonitoringTableProps {
   onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
   onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
   initialSearch?: string;
   externalFilterRequest?: SpkExternalFilterRequest | null;
 }
 
 export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => {
-  const warehouses = props.warehouses ?? useOptionalAloraStore()?.warehouses;
+  const optionalStore = useOptionalAloraStore();
+  const warehouses = props.warehouses ?? optionalStore?.warehouses;
+  const resolvedAfterConfirm = props.afterServerConfirm ?? optionalStore?.afterServerConfirm;
+  const [activeResumeSpkIds, handleResumeDialogChange] = useActiveSpkDialogMap();
+  const [activeEditSpkIds, handleEditDialogChange] = useActiveSpkDialogMap();
   const [searchQuery, setSearchQuery] = useState(props.initialSearch ?? '');
   const [statusFilter, setStatusFilter] = useState<'all' | SpkStatus>('all');
   const filterKey = `${searchQuery}__${statusFilter}`;
@@ -103,30 +105,16 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
   const allRows = useMemo(() => buildSpkMonitoringRows(props), [props]);
 
   const guardDataset = useMemo<SpkCancelEligibilityDataset>(
-    () => ({
-      spks: props.spks,
-      spkMotifs: props.spkMotifs,
-      fabricRolls: props.fabricRolls,
-      sewingAssignments: props.sewingAssignments,
-      buttoningAssignments: props.buttoningAssignments,
-      qcInspections: props.qcInspections,
-      qcInProcessLogs: props.qcInProcessLogs ?? [],
-      steamEntries: props.steamEntries,
-      fgBatches: props.fgBatches,
-      outboundLogs: props.outboundLogs ?? [],
-      customerReturns: props.customerReturns ?? [],
-      pieceRateLedger: props.pieceRateLedger ?? [],
-      remnantPermakTxs: props.remnantPermakTxs ?? [],
-      inventoryTransactions: props.inventoryTransactions ?? [],
-      wasteLogs: props.wasteLogs ?? [],
-    }),
+    () => buildSpkCancelEligibilityDataset(props),
     [props]
   );
 
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allRows.filter((entry) => {
-      if (statusFilter !== 'all' && entry.spk.status !== statusFilter) return false;
+      const hasActiveDialog =
+        Boolean(activeResumeSpkIds[entry.spk.id]) || Boolean(activeEditSpkIds[entry.spk.id]);
+      if (statusFilter !== 'all' && entry.spk.status !== statusFilter && !hasActiveDialog) return false;
       if (!q) return true;
       return Boolean(
         entry.spk.spkCode.toLowerCase().includes(q) ||
@@ -137,7 +125,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
           )
       );
     });
-  }, [allRows, searchQuery, statusFilter]);
+  }, [allRows, searchQuery, statusFilter, activeResumeSpkIds, activeEditSpkIds]);
 
   const visibleRows = useMemo(() => rows.slice(0, visibleLimit), [rows, visibleLimit]);
 
@@ -301,12 +289,16 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                       )}
                     </div>
 
-                    <SpkPausedBanner
-                      spk={spk}
-                      canWriteSpk={Boolean(props.canWriteSpk)}
-                      onResumePausedSpk={props.onResumePausedSpk}
-                      onFeedback={props.onFeedback}
-                    />
+                    {(spk.status === 'ditunda_kain_cacat' || Boolean(activeResumeSpkIds[spk.id])) && (
+                      <SpkPausedBanner
+                        spk={spk}
+                        canWriteSpk={Boolean(props.canWriteSpk)}
+                        onResumePausedSpk={props.onResumePausedSpk}
+                        onFeedback={props.onFeedback}
+                        afterServerConfirm={resolvedAfterConfirm}
+                        onActiveDialogChange={handleResumeDialogChange}
+                      />
+                    )}
 
                     {spk.status === 'cancelled' && spk.cancelReason && (
                       <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs text-alora-danger-ink">
@@ -346,7 +338,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                             </div>
                           </div>
                         ))}
-                        {props.canWriteSpk && spk.status !== 'completed' && spk.status !== 'cancelled' && (
+                        {((props.canWriteSpk && spk.status !== 'completed' && spk.status !== 'cancelled') || Boolean(activeEditSpkIds[spk.id])) && (
                           <SpkMotifEditControls
                             spk={spk}
                             motifs={motifs}
@@ -358,6 +350,8 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                             onRemoveMotifFromSpk={props.onRemoveMotifFromSpk}
                             onCancelSpk={props.onCancelSpk}
                             onFeedback={props.onFeedback}
+                            afterServerConfirm={resolvedAfterConfirm}
+                            onActiveDialogChange={handleEditDialogChange}
                           />
                         )}
                       </div>
@@ -380,6 +374,11 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
               onCancelSpk={props.onCancelSpk}
               onResumePausedSpk={props.onResumePausedSpk}
               onFeedback={props.onFeedback}
+              afterServerConfirm={resolvedAfterConfirm}
+              activeResumeSpkIds={activeResumeSpkIds}
+              activeEditSpkIds={activeEditSpkIds}
+              onResumeDialogChange={handleResumeDialogChange}
+              onEditDialogChange={handleEditDialogChange}
             />
           </div>
 

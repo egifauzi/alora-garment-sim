@@ -4,8 +4,9 @@ import {
   KeyRound, Lock, LockOpen, ShieldAlert, ShieldCheck, XCircle,
 } from 'lucide-react';
 import { ConfirmDialog, StatusBadge } from '../../components/shared';
-import { IS_DEV_PANEL_ENABLED, auditGoLiveSecurityReadiness } from '../../config/runtimeMode';
+import { IS_DEV_PANEL_ENABLED, IS_SUPABASE_AUTH_ENABLED, auditGoLiveSecurityReadiness } from '../../config/runtimeMode';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, CompanySettings, UserProfile } from '../../types';
 import { formatDateWib } from '../../utils/formatters';
 
@@ -13,22 +14,29 @@ export interface GoLiveSecurityGateCardProps {
   users: UserProfile[];
   companySettings: CompanySettings;
   isCloudLedgerActive: boolean;
+  supabaseAuthEnabled?: boolean;
+  defaultSqlGuideOpen?: boolean;
   onUpdateCompanySettings: (patch: Partial<Omit<CompanySettings, 'id' | 'updatedAt'>>) => ActionResult;
   afterServerConfirm?: AfterServerConfirmFn;
   onJumpToUsers: () => void;
   onFeedback: (res: ActionResult<unknown>) => void;
 }
 
-const GO_LIVE_SQL_COMMAND = "SELECT alora_demo.set_go_live_security_mode(TRUE, TRUE, 'Owner Cutover');";
+const PHASE1_DEMO_LOCK_SQL = "SELECT alora_demo.set_go_live_security_mode(TRUE, FALSE, 'Owner Demo Lock');";
+const PHASE2_AUTH_CUTOVER_SQL = "SELECT alora_demo.set_go_live_security_mode(TRUE, TRUE, 'Owner Cutover');";
 const VERCEL_ENV_LINE = 'VITE_ENABLE_DEV_PANEL=false';
+const VERCEL_AUTH_ENV_LINE = 'VITE_ENABLE_SUPABASE_AUTH=true';
 
 export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
-  users, companySettings, isCloudLedgerActive, onUpdateCompanySettings, afterServerConfirm, onJumpToUsers, onFeedback,
+  users, companySettings, isCloudLedgerActive, supabaseAuthEnabled, defaultSqlGuideOpen = true,
+  onUpdateCompanySettings, afterServerConfirm, onJumpToUsers, onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
+  const isAuthCutoverActive = supabaseAuthEnabled ?? store?.isSupabaseAuthMode ?? IS_SUPABASE_AUTH_ENABLED;
   const lockdownMutation = useConfirmedMutation(afterServerConfirm);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [showSqlGuide, setShowSqlGuide] = useState(false);
-  const [copiedSql, setCopiedSql] = useState(false);
+  const [showSqlGuide, setShowSqlGuide] = useState(defaultSqlGuideOpen);
+  const [copiedStage, setCopiedStage] = useState<'phase1' | 'phase2' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -36,8 +44,11 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
   }, []);
 
   const report = useMemo(
-    () => auditGoLiveSecurityReadiness({ users, companySettings, buildDevFlag: IS_DEV_PANEL_ENABLED, isCloudLedgerActive }),
-    [users, companySettings, isCloudLedgerActive],
+    () => auditGoLiveSecurityReadiness({
+      users, companySettings, buildDevFlag: IS_DEV_PANEL_ENABLED,
+      isCloudLedgerActive, supabaseAuthEnabled: isAuthCutoverActive,
+    }),
+    [users, companySettings, isCloudLedgerActive, isAuthCutoverActive],
   );
 
   const isLocked = report.isProductionLocked;
@@ -63,15 +74,15 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
     });
   };
 
-  const handleCopySql = async () => {
+  const handleCopySql = async (sqlText: string, stage: 'phase1' | 'phase2') => {
     let copied = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(GO_LIVE_SQL_COMMAND);
+        await navigator.clipboard.writeText(sqlText);
         copied = true;
       } else if (typeof document !== 'undefined') {
         const ta = document.createElement('textarea');
-        ta.value = GO_LIVE_SQL_COMMAND;
+        ta.value = sqlText;
         ta.setAttribute('readonly', 'true');
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
@@ -85,10 +96,10 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
       onFeedback({ ok: false, message: 'Gagal menyalin otomatis. Salin perintah SQL secara manual dari kotak panduan.' });
       return;
     }
-    setCopiedSql(true);
+    setCopiedStage(stage);
     if (typeof window !== 'undefined') {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedSql(false), 2500);
+      copyTimerRef.current = window.setTimeout(() => setCopiedStage(null), 2500);
     }
   };
 
@@ -151,7 +162,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" />
               <div>
                 <p className="font-semibold">
-                  {report.weakPinUsers.length} akun aktif masih memakai PIN uji coba (1234 / 0000 / 1111 / 9999):
+                  {report.weakPinUsers.length} akun aktif masih memakai PIN lemah atau pola uji coba berulang (0000–9999, 1234, 4321):
                 </p>
                 <p className="mt-0.5 leading-relaxed">{report.weakPinUsers.map((u) => u.fullName).join(', ')}</p>
               </div>
@@ -202,22 +213,53 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
           {showSqlGuide && (
             <div className="space-y-3 border-t border-alora-border bg-white p-4 text-xs">
               <div className="space-y-1.5">
-                <p className="font-semibold text-[#14171A]">1. Jalankan perintah berikut di SQL Editor Supabase:</p>
+                <p className="font-semibold text-[#14171A]">
+                  Tahap 1 — Kunci Reset Demo Aman (Tanpa Memblokir Login Saat Ini):
+                </p>
+                <p className="text-alora-muted">
+                  Membekukan reset dataset demo dan inisialisasi ulang di server tanpa memutus login PIN aktif.
+                </p>
                 <div className="flex flex-col gap-2 rounded-xl border border-alora-border bg-alora-linen p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <code className="break-all text-xs font-medium tracking-wider text-alora-navy">{GO_LIVE_SQL_COMMAND}</code>
+                  <code className="alora-code-mono break-all text-xs font-medium tracking-wider text-alora-navy">{PHASE1_DEMO_LOCK_SQL}</code>
                   <button
-                    type="button" onClick={() => { void handleCopySql(); }}
+                    type="button" onClick={() => { void handleCopySql(PHASE1_DEMO_LOCK_SQL, 'phase1'); }}
                     className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
                   >
-                    {copiedSql ? <Check className="h-3.5 w-3.5 text-alora-success" /> : <Copy className="h-3.5 w-3.5" />}
-                    <span>{copiedSql ? 'Tersalin' : 'Salin Perintah SQL'}</span>
+                    {copiedStage === 'phase1' ? <Check className="h-3.5 w-3.5 text-alora-success" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{copiedStage === 'phase1' ? 'Tersalin' : 'Salin Perintah SQL Tahap 1'}</span>
                   </button>
                 </div>
               </div>
+
+              <div className="space-y-1.5 rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3 text-alora-warning-ink">
+                <p className="font-semibold text-[#14171A]">
+                  Tahap 2 — Cutover Autentikasi Server (Wajib Akun Supabase Auth Terdaftar)
+                </p>
+                <p className="leading-relaxed">
+                  Prasyarat Wajib: Jangan mengaktifkan <code className="alora-code-mono font-semibold">require_authenticated_rpc = TRUE</code> sebelum minimal 1 akun Owner terdaftar aktif di Supabase Auth &amp; <code className="alora-code-mono font-semibold">public.profiles</code> serta <code className="alora-code-mono font-semibold">{VERCEL_AUTH_ENV_LINE}</code> aktif pada build Vercel. Mengunci akses RPC anonim lebih awal akan memblokir login PIN.
+                </p>
+                {isAuthCutoverActive ? (
+                  <div className="flex flex-col gap-2 rounded-xl border border-alora-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <code className="alora-code-mono break-all text-xs font-medium tracking-wider text-alora-navy">{PHASE2_AUTH_CUTOVER_SQL}</code>
+                    <button
+                      type="button" onClick={() => { void handleCopySql(PHASE2_AUTH_CUTOVER_SQL, 'phase2'); }}
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+                    >
+                      {copiedStage === 'phase2' ? <Check className="h-3.5 w-3.5 text-alora-success" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedStage === 'phase2' ? 'Tersalin' : 'Salin Perintah SQL Tahap 2'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <p className="font-medium text-alora-navy">
+                    Saat ini autentikasi server belum aktif (<code className="alora-code-mono">VITE_ENABLE_SUPABASE_AUTH=false</code>). Perintah cutover penuh baru dibuka setelah autentikasi Supabase Auth diaktifkan.
+                  </p>
+                )}
+              </div>
+
               <div className="space-y-1">
-                <p className="font-semibold text-[#14171A]">2. Tetapkan environment variable berikut pada Vercel sebelum redeploy:</p>
-                <div className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold tracking-wider text-alora-navy">
-                  {VERCEL_ENV_LINE}
+                <p className="font-semibold text-[#14171A]">3. Environment variable produksi pada Vercel:</p>
+                <div className="alora-code-mono rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold tracking-wider text-alora-navy">
+                  {VERCEL_ENV_LINE} &bull; {VERCEL_AUTH_ENV_LINE} (khusus Tahap 2)
                 </div>
               </div>
             </div>

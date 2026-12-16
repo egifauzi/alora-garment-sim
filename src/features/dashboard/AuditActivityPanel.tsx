@@ -37,7 +37,7 @@ const MAX_EXPANDED_LOGS = 25;
 
 export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   auditLogs,
-  showFinancials = true,
+  showFinancials = false,
   unsyncedStatusById,
 }) => {
   const [expanded, setExpanded] = useState(false);

@@ -73,11 +73,12 @@ export function matchHybridUserLogin(
   users: UserProfile[],
   identifier: string,
   pinOrPassword: string,
-  options?: { devPanelEnabled?: boolean }
+  options?: { devPanelEnabled?: boolean; supabaseAuthEnabled?: boolean }
 ): HybridLoginMatch {
   const normId = identifier.trim().toLowerCase();
   const normPin = pinOrPassword.trim();
-  const devPanelEnabled = options?.devPanelEnabled ?? IS_DEV_PANEL_ENABLED;
+  const supabaseAuthEnabled = Boolean(options?.supabaseAuthEnabled);
+  const devPanelEnabled = !supabaseAuthEnabled && (options?.devPanelEnabled ?? IS_DEV_PANEL_ENABLED);
 
   if (!normId || !normPin) {
     return { kind: 'error', message: 'Username/email dan PIN wajib diisi.' };
@@ -114,6 +115,8 @@ export function matchHybridUserLogin(
 
 export const INACTIVE_SESSION_LOGOUT_MESSAGE =
   'Sesi Anda diakhiri otomatis karena akun ini telah dinonaktifkan oleh Owner.';
+export const DEV_SESSION_EVICTED_MESSAGE =
+  'Sesi DEV dihentikan otomatis karena mode keamanan produksi aktif.';
 
 export interface ActiveSessionGuardResult {
   activeUser: UserProfile | null;
@@ -132,7 +135,54 @@ export function resolveActiveSessionGuard(params: {
   isCloudLedgerActive: boolean;
   cloudStatus: string;
   cloudHydrated?: boolean;
+  isDevSession?: boolean;
+  effectiveDevToolsEnabled?: boolean;
+  isSupabaseAuthEnabled?: boolean;
+  authenticatedAuthEmail?: string | null;
+  authoritativeUser?: UserProfile | null;
 }): ActiveSessionGuardResult {
+  if (
+    params.isDevSession &&
+    (params.effectiveDevToolsEnabled === false || params.isSupabaseAuthEnabled)
+  ) {
+    return {
+      activeUser: null,
+      shouldEvictSession: true,
+      logoutNotice: DEV_SESSION_EVICTED_MESSAGE,
+    };
+  }
+
+  if (params.isSupabaseAuthEnabled && params.authoritativeUser) {
+    const authUser = params.authoritativeUser;
+    const authEmail = authUser.email.trim().toLowerCase();
+    const datasetMatch =
+      params.users.find(
+        (u) => u.id === authUser.id || (authEmail !== '' && u.email.trim().toLowerCase() === authEmail),
+      ) ?? null;
+    if (!authUser.isActive || (datasetMatch && !datasetMatch.isActive)) {
+      return {
+        activeUser: null,
+        shouldEvictSession: true,
+        logoutNotice: INACTIVE_SESSION_LOGOUT_MESSAGE,
+      };
+    }
+    const resolvedUser: UserProfile = datasetMatch
+      ? {
+          ...datasetMatch,
+          id: authUser.id,
+          email: authUser.email,
+          username: authUser.username ?? datasetMatch.username,
+          fullName: authUser.fullName,
+          role: authUser.role,
+          extraCapabilities: authUser.extraCapabilities,
+          isActive: authUser.isActive,
+          defaultWarehouseId: authUser.defaultWarehouseId,
+          assignedWarehouseIds: authUser.assignedWarehouseIds ?? [],
+        }
+      : authUser;
+    return { activeUser: resolvedUser, shouldEvictSession: false, logoutNotice: null };
+  }
+
   if (!params.currentUserId) {
     return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
   }
@@ -142,7 +192,15 @@ export function resolveActiveSessionGuard(params: {
     return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
   }
 
-  const matched = params.users.find((u) => u.id === params.currentUserId) ?? null;
+  const normAuthEmail = params.authenticatedAuthEmail?.trim().toLowerCase() ?? '';
+  const matched =
+    params.users.find((u) => {
+      if (u.id === params.currentUserId) return true;
+      if (params.isSupabaseAuthEnabled && normAuthEmail) {
+        return u.email.trim().toLowerCase() === normAuthEmail;
+      }
+      return false;
+    }) ?? null;
   if (matched) {
     if (!matched.isActive) {
       return {
@@ -154,7 +212,11 @@ export function resolveActiveSessionGuard(params: {
     return { activeUser: matched, shouldEvictSession: false, logoutNotice: null };
   }
 
-  if (params.isCloudLedgerActive && params.cloudStatus === 'booting') {
+  if (
+    params.isCloudLedgerActive &&
+    (params.cloudStatus === 'booting' ||
+      (params.isSupabaseAuthEnabled && Boolean(normAuthEmail) && !cloudHydrated))
+  ) {
     return { activeUser: null, shouldEvictSession: false, logoutNotice: null };
   }
 
@@ -165,8 +227,20 @@ export function getCloudLoginBlockReason(params: {
   isCloudLedgerActive: boolean;
   cloudStatus: string;
   cloudVersion: number;
+  isSupabaseAuthEnabled?: boolean;
+  hasAuthenticatedSupabaseSession?: boolean;
+  cloudAuthError?: boolean;
 }): string | null {
   if (!params.isCloudLedgerActive) return null;
+  if (
+    params.isSupabaseAuthEnabled &&
+    (!params.hasAuthenticatedSupabaseSession || params.cloudAuthError)
+  ) {
+    return null;
+  }
+  if (params.cloudAuthError) {
+    return null;
+  }
   if (params.cloudStatus === 'booting') {
     return 'Sedang memuat data akun terbaru dari server. Coba sesaat lagi.';
   }

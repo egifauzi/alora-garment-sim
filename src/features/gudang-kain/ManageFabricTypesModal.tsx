@@ -1,12 +1,13 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Archive, Layers, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { ConfirmDialog, StatusBadge } from '../../components/shared';
-import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, FabricMotif, FabricType } from '../../types';
 import { NewFabricTypeForm } from './FabricGrnRollEditor';
 
-interface ManageFabricTypesModalProps {
+export interface ManageFabricTypesModalProps {
   open: boolean;
   fabricTypes: FabricType[];
   fabricMotifs: FabricMotif[];
@@ -15,17 +16,20 @@ interface ManageFabricTypesModalProps {
   onAddFabricType: (code: string, name: string, description?: string) => ActionResult<FabricType>;
   onNotify: (ok: boolean, text: string) => void;
   onClose: () => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
   open, fabricTypes, fabricMotifs, onDeleteFabricType, onSetFabricTypeActive,
-  onAddFabricType, onNotify, onClose,
+  onAddFabricType, onNotify, onClose, afterServerConfirm,
 }) => {
+  const optionalStore = useOptionalAloraStore();
+  const resolvedAfterConfirm = afterServerConfirm ?? optionalStore?.afterServerConfirm;
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const addMut = useConfirmedMutation();
-  const toggleMut = useConfirmedMutation();
-  const deleteMut = useConfirmedMutation();
+  const addMut = useConfirmedMutation(resolvedAfterConfirm);
+  const toggleMut = useConfirmedMutation(resolvedAfterConfirm);
+  const deleteMut = useConfirmedMutation(resolvedAfterConfirm);
   const isBusy = addMut.isSubmitting || toggleMut.isSubmitting || deleteMut.isSubmitting;
   const [blockedAlert, setBlockedAlert] = useState<{ type: FabricType; message: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FabricType | null>(null);
@@ -79,8 +83,10 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
   const handleRequestDelete = (ft: FabricType, usedCount: number) => {
     if (isBusy) return;
     if (usedCount > 0) {
-      const res = onDeleteFabricType(ft.id);
-      setBlockedAlert({ type: ft, message: res.message });
+      setBlockedAlert({
+        type: ft,
+        message: `Jenis bahan ${ft.code} (${ft.name}) masih digunakan oleh ${usedCount} motif kain dan tidak dapat dihapus. Gunakan fitur Arsipkan.`,
+      });
       return;
     }
     setBlockedAlert(null);

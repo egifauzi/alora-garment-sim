@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { SpkCancelEligibilityDataset } from '../../domain/spkMotifEditGuards';
+import type { AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import type {
   AddMotifToSpkPayload,
   CancelSpkPayload,
@@ -13,6 +14,11 @@ import { formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
+import {
+  useActiveSpkDialogMap,
+  type OnSpkActiveDialogChange,
+  type SpkActiveDialogMap,
+} from './spkActiveDialogState';
 import { resolveSpkWarehouseCode } from './spkCreateWarehouseHelper';
 import type { SpkAggregateRow } from './spkMetricsHelper';
 import { SpkMotifEditControls } from './SpkMotifEditControls';
@@ -44,7 +50,7 @@ export const SPK_MONITORING_STATUS_BORDER: Record<SpkStatus, string> = {
 export const spkActiveNumClass = (n: number): string =>
   n > 0 ? 'font-bold text-alora-navy' : 'text-[#526071]';
 
-interface SpkMonitoringDesktopCardsProps {
+export interface SpkMonitoringDesktopCardsProps {
   rows: SpkAggregateRow[];
   warehouses?: readonly WarehouseSite[];
   expandedSpkIds: Record<string, boolean>;
@@ -60,6 +66,11 @@ interface SpkMonitoringDesktopCardsProps {
   onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
   onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
+  activeResumeSpkIds?: SpkActiveDialogMap;
+  activeEditSpkIds?: SpkActiveDialogMap;
+  onResumeDialogChange?: OnSpkActiveDialogChange;
+  onEditDialogChange?: OnSpkActiveDialogChange;
 }
 
 const SpkDesktopColGroup: React.FC = () => (
@@ -89,8 +100,21 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
   onCancelSpk,
   onResumePausedSpk,
   onFeedback,
+  afterServerConfirm,
+  activeResumeSpkIds,
+  activeEditSpkIds,
+  onResumeDialogChange,
+  onEditDialogChange,
 }) => {
-  const warehouses = warehousesProp ?? useOptionalAloraStore()?.warehouses;
+  const optionalStore = useOptionalAloraStore();
+  const warehouses = warehousesProp ?? optionalStore?.warehouses;
+  const resolvedAfterConfirm = afterServerConfirm ?? optionalStore?.afterServerConfirm;
+  const [localResumeIds, handleLocalResumeChange] = useActiveSpkDialogMap();
+  const [localEditIds, handleLocalEditChange] = useActiveSpkDialogMap();
+  const resolvedResumeIds = activeResumeSpkIds ?? localResumeIds;
+  const resolvedEditIds = activeEditSpkIds ?? localEditIds;
+  const resolvedOnResumeChange = onResumeDialogChange ?? handleLocalResumeChange;
+  const resolvedOnEditChange = onEditDialogChange ?? handleLocalEditChange;
   return (
   <div className="hidden overflow-x-auto bg-alora-stone/85 p-4 md:block">
     <div className="min-w-[860px] space-y-3.5">
@@ -305,13 +329,15 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
               </tbody>
             </table>
 
-            {spk.status === 'ditunda_kain_cacat' && (
+            {(spk.status === 'ditunda_kain_cacat' || Boolean(resolvedResumeIds[spk.id])) && (
               <div className="border-t border-alora-border bg-white p-3">
                 <SpkPausedBanner
                   spk={spk}
                   canWriteSpk={canWriteSpk}
                   onResumePausedSpk={onResumePausedSpk}
                   onFeedback={onFeedback}
+                  afterServerConfirm={resolvedAfterConfirm}
+                  onActiveDialogChange={resolvedOnResumeChange}
                 />
               </div>
             )}
@@ -322,7 +348,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
               </div>
             )}
 
-            {isOpen && canWriteSpk && guardDataset && fabricMotifs && spk.status !== 'completed' && spk.status !== 'cancelled' && (
+            {isOpen && guardDataset && fabricMotifs && ((canWriteSpk && spk.status !== 'completed' && spk.status !== 'cancelled') || Boolean(resolvedEditIds[spk.id])) && (
               <div className="border-t border-alora-border bg-white p-3">
                 <SpkMotifEditControls
                   spk={spk}
@@ -335,6 +361,8 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                   onRemoveMotifFromSpk={onRemoveMotifFromSpk}
                   onCancelSpk={onCancelSpk}
                   onFeedback={onFeedback}
+                  afterServerConfirm={resolvedAfterConfirm}
+                  onActiveDialogChange={resolvedOnEditChange}
                 />
               </div>
             )}

@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     )
   ),
   extra_capabilities TEXT[] NOT NULL DEFAULT '{}',
+  default_warehouse_id TEXT,
+  assigned_warehouse_ids TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -36,6 +38,7 @@ RETURNS TEXT
 LANGUAGE SQL
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
   SELECT role FROM public.profiles WHERE id = auth.uid() AND is_active = TRUE;
 $$;
@@ -45,6 +48,7 @@ RETURNS BOOLEAN
 LANGUAGE SQL
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles

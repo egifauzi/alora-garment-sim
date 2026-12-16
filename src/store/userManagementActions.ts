@@ -1,3 +1,4 @@
+import { WEAK_DEMO_PINS } from '../config/runtimeMode';
 import { reconcileAssignedAndDefaultWarehouse } from '../domain/warehouseAccessGuards';
 import type { ActionResult, UserProfile, UserRole } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
@@ -7,6 +8,8 @@ import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
 const OWNER_ONLY_ERROR = 'Manajemen akun staf khusus untuk Owner.';
+const WEAK_PIN_LOCKDOWN_ERROR =
+  'Saat Mode Produksi Go-Live aktif, PIN tidak boleh memakai pola lemah atau PIN uji coba.';
 
 function isReservedIdentifier(username: string, email: string): boolean {
   return username === 'dev' || email === 'dev@aloragarment.id' || email === 'dev@internal.aloragarment.id';
@@ -56,6 +59,9 @@ export function applyCreateUserAccount(
 
   const cleanPin = params.pinCode.trim();
   if (cleanPin.length < 4) return { ok: false, message: 'PIN login minimal 4 karakter.' };
+  if (state.companySettings.goLiveLockdown && WEAK_DEMO_PINS.has(cleanPin)) {
+    return { ok: false, message: WEAK_PIN_LOCKDOWN_ERROR };
+  }
 
   const collision = findIdentifierCollision(state.users, normalized.username, normalized.email);
   if (collision) {
@@ -194,6 +200,9 @@ export function applyResetUserPin(
 
   const cleanPin = params.newPinCode.trim();
   if (cleanPin.length < 4) return { ok: false, message: 'PIN baru minimal 4 karakter.' };
+  if (state.companySettings.goLiveLockdown && WEAK_DEMO_PINS.has(cleanPin)) {
+    return { ok: false, message: WEAK_PIN_LOCKDOWN_ERROR };
+  }
 
   const now = new Date().toISOString();
   const nextUsers = state.users.map((u) =>

@@ -1,8 +1,9 @@
 import React, { useId, useRef, useState } from 'react';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
 import type { SpkMotifEditLockResult } from '../../domain/spkMotifEditGuards';
-import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { UpdateSpkMotifTargetRollsPayload } from '../../store/storeTypes';
 import type { ActionResult, SpkMotifItem } from '../../types';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
@@ -32,6 +33,7 @@ export interface SpkMotifTargetRowControlProps {
   ) => ActionResult<SpkMotifItem>;
   onRequestRemove: (motif: MotifMetrics) => void;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: AfterServerConfirmFn;
 }
 
 export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> = ({
@@ -43,14 +45,17 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
   onUpdateSpkMotifTargetRolls,
   onRequestRemove,
   onFeedback,
+  afterServerConfirm,
 }) => {
+  const optionalStore = useOptionalAloraStore();
+  const resolvedAfterConfirm = afterServerConfirm ?? optionalStore?.afterServerConfirm;
   const fieldId = useId();
   const [editing, setEditing] = useState(initialEditing);
   const [editSeq, setEditSeq] = useState(0);
   const editFormRef = useRef<HTMLDivElement | null>(null);
   const [draftTarget, setDraftTarget] = useState(motif.targetRolls);
   const [targetError, setTargetError] = useState<string | null>(null);
-  const targetMut = useConfirmedMutation();
+  const targetMut = useConfirmedMutation(resolvedAfterConfirm);
 
   useFormRevealAndFocus({ targetRef: editFormRef, revealSeq: editSeq });
 

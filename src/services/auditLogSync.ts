@@ -57,6 +57,8 @@ const STRICTLY_FINANCIAL_AUDIT_ACTIONS: ReadonlySet<string> = new Set([
   'PAYROLL_PAID',
   'ADJUST_PAYROLL_LEDGER',
   'SET_INVENTORY_ITEM_PRICE',
+  'ADJUST_INVENTORY_ITEM_PRICE',
+  'CORRECT_ROLL_PRICE',
 ]);
 
 export function isStrictlyFinancialAuditEntry(
@@ -65,7 +67,9 @@ export function isStrictlyFinancialAuditEntry(
   if (STRICTLY_FINANCIAL_AUDIT_ACTIONS.has(entry.actionCode)) return true;
   if (
     entry.actionCode === 'UPDATE_COMPANY_SETTINGS' &&
-    /aturan penyesuaian Grade B/i.test(entry.summary)
+    (/aturan penyesuaian Grade B/i.test(entry.summary) ||
+      (/(?:Grade B|HPP|upah|tarif)/i.test(entry.summary) &&
+        /(?:\bRp\s?[+-]?[\d.,]+|\b\d+(?:[.,]\d+)?%)/i.test(entry.summary)))
   ) {
     return true;
   }
@@ -75,8 +79,11 @@ export function isStrictlyFinancialAuditEntry(
 export function redactFinancialAuditSummary(summary: string, showFinancials: boolean): string {
   if (showFinancials) return summary;
   const hadFinancialMarker =
-    /(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+/.test(summary) ||
-    summary.includes('[Nominal Disembunyikan]');
+    /(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+/i.test(summary) ||
+    /\b\d+(?:[.,]\d+)?%/.test(summary) ||
+    summary.includes('[Nominal Disembunyikan]') ||
+    summary.includes('[Persentase Disembunyikan]') ||
+    /Harga faktur|penyesuaian harga|koreksi harga/i.test(summary);
   let redacted = summary
     .replace(
       /\s*[•|-]?\s*Nilai dikeluarkan dari buku:\s*(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/gi,
@@ -86,8 +93,15 @@ export function redactFinancialAuditSummary(summary: string, showFinancials: boo
       /[Dd]ikoreksi\s+(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?\s*->\s*(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?(?:\s*\([^•\n]*\))?/g,
       'Harga faktur diperbarui Finance ([Nominal Disembunyikan])'
     );
-  if (hadFinancialMarker || redacted.includes('[Nominal Disembunyikan]')) {
-    redacted = redacted.replace(/\s*\|\s*Alasan:[^•\n]*/gi, '');
+  if (
+    hadFinancialMarker ||
+    redacted.includes('[Nominal Disembunyikan]') ||
+    redacted.includes('[Persentase Disembunyikan]')
+  ) {
+    redacted = redacted
+      .replace(/\s*\|\s*Alasan:[^•\n]*/gi, '')
+      .replace(/\s*\(\s*alasan\s*:[^)\n]*\)/gi, ' ([Keterangan Finansial Disembunyikan])')
+      .replace(/\s+—\s*[^•\n]*/g, ' ([Keterangan Finansial Disembunyikan])');
   }
   return redacted
     .replace(/(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/g, '[Nominal Disembunyikan]')

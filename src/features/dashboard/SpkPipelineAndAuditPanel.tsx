@@ -82,7 +82,7 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
   fgBatches,
   outboundLogs,
   auditLogs,
-  showFinancials = true,
+  showFinancials = false,
 }) => {
   const modelMap = new Map(models.map((m) => [m.id, m]));
 
