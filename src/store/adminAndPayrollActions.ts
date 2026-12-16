@@ -45,6 +45,8 @@ export function applyAdminAndPayrollHelpers(
         role: UserRole;
         extraCapabilities: UserRole[];
         isActive: boolean;
+        defaultWarehouseId?: string;
+        assignedWarehouseIds?: string[];
       }
     | {
         kind: 'adjust_ledger';
@@ -95,14 +97,29 @@ export function applyAdminAndPayrollHelpers(
         message: 'Persentase penyesuaian Grade B harus antara 0% sampai 100%.',
       };
     }
+    const nextGoLiveLockdown =
+      op.patch.goLiveLockdown !== undefined
+        ? op.patch.goLiveLockdown
+        : state.companySettings.goLiveLockdown;
+    const nextGoLiveActivatedAt =
+      op.patch.goLiveLockdown === true
+        ? (op.patch.goLiveActivatedAt ?? state.companySettings.goLiveActivatedAt ?? now)
+        : op.patch.goLiveLockdown === false
+          ? undefined
+          : (op.patch.goLiveActivatedAt ?? state.companySettings.goLiveActivatedAt);
     const nextSettings: CompanySettings = {
       ...state.companySettings,
       ...op.patch,
+      ...(nextGoLiveLockdown !== undefined ? { goLiveLockdown: nextGoLiveLockdown } : {}),
+      ...(nextGoLiveActivatedAt ? { goLiveActivatedAt: nextGoLiveActivatedAt } : {}),
       updatedAt: now,
     };
+    if (op.patch.goLiveLockdown === false) delete nextSettings.goLiveActivatedAt;
     const summary = isGradeBRuleOnlyPatch
       ? `Perbarui aturan penyesuaian Grade B (Kesalahan Penjahit ${nextSettings.gradeBTailorFaultReductionPct ?? 20}%, Non-Penjahit ${nextSettings.gradeBNonFaultReductionPct ?? 0}%, Op. Kancing ${nextSettings.gradeBButtonReductionPct ?? 10}%)`
-      : `Perbarui pengaturan perusahaan (${nextSettings.companyName})`;
+      : op.patch.goLiveLockdown !== undefined && op.patch.goLiveLockdown !== state.companySettings.goLiveLockdown
+        ? `${op.patch.goLiveLockdown ? 'Aktifkan' : 'Nonaktifkan'} Mode Produksi Go-Live (${nextSettings.companyName})`
+        : `Perbarui pengaturan perusahaan (${nextSettings.companyName})`;
     const log = makeAuditLog(
       actor,
       'UPDATE_COMPANY_SETTINGS',
@@ -211,6 +228,17 @@ export function applyAdminAndPayrollHelpers(
       };
     }
     const cleanExtras = Array.from(new Set(op.extraCapabilities.filter((cap) => cap !== op.role)));
+    const nextDefaultWhId =
+      op.defaultWarehouseId !== undefined
+        ? op.defaultWarehouseId.trim() || undefined
+        : target.defaultWarehouseId;
+    if (nextDefaultWhId && !state.warehouses.some((w) => w.id === nextDefaultWhId)) {
+      return { ok: false, message: 'Lokasi gudang default yang dipilih tidak ditemukan.' };
+    }
+    const nextAssignedWhIds =
+      op.assignedWarehouseIds !== undefined
+        ? Array.from(new Set(op.assignedWarehouseIds.filter((id) => state.warehouses.some((w) => w.id === id))))
+        : target.assignedWarehouseIds;
     const log = makeAuditLog(
       actor,
       'UPDATE_USER_ACCESS',
@@ -233,6 +261,8 @@ export function applyAdminAndPayrollHelpers(
                   role: op.role,
                   extraCapabilities: cleanExtras,
                   isActive: op.isActive,
+                  ...(nextDefaultWhId ? { defaultWarehouseId: nextDefaultWhId } : { defaultWarehouseId: undefined }),
+                  ...(nextAssignedWhIds !== undefined ? { assignedWarehouseIds: nextAssignedWhIds } : {}),
                   updatedAt: now,
                 }
               : u

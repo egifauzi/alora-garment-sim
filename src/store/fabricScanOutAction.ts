@@ -1,3 +1,4 @@
+import { resolveEntityWarehouseId } from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
 import {
@@ -213,6 +214,10 @@ export function applyScanInFabricRollsAction(
         status: 'in_stock' as const,
         spkId: undefined,
         rackLocation: rackLocation?.trim() || r.rackLocation,
+        warehouseId: resolveEntityWarehouseId(
+          options?.warehouseId ?? r.warehouseId ?? actor.defaultWarehouseId,
+          state.warehouses,
+        ),
         lastReceivingLocation: recvLoc,
         scannedInAt: now,
         rollHistory: [
@@ -261,6 +266,10 @@ export function applyScanInFabricRollsAction(
       ...r,
       status: 'in_stock' as const,
       rackLocation: nextRack,
+      warehouseId: resolveEntityWarehouseId(
+        options?.warehouseId ?? r.warehouseId ?? actor.defaultWarehouseId,
+        state.warehouses,
+      ),
       ...(recvLoc ? { lastReceivingLocation: recvLoc } : {}),
       scannedInAt: now,
       rollHistory: [

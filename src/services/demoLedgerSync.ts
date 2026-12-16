@@ -63,7 +63,9 @@ function parseResetResult(raw: unknown): DemoLedgerResetResult {
   if (r?.ok === true && r.code === 'RESET_OK') {
     return { ok: true, code: 'RESET_OK', version: Number(r.version) || 1, resetEpoch: Number(r.resetEpoch) || 1, preset: normPreset(r.preset), updatedAt: str(r.updatedAt, new Date().toISOString()) };
   }
-  return { ok: false, code: r?.code === 'INVALID_RESET_KEY' ? 'INVALID_RESET_KEY' : 'NETWORK_ERROR', errorMessage: optStr(r?.errorMessage) };
+  const errCode =
+    r?.code === 'INVALID_RESET_KEY' || r?.code === 'GO_LIVE_LOCKED' ? r.code : 'NETWORK_ERROR';
+  return { ok: false, code: errCode, errorMessage: optStr(r?.errorMessage) };
 }
 
 export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null = supabase): DemoLedgerTransport | null {
@@ -278,6 +280,9 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
     try { res = await options.transport.resetLedger({ resetKey, preset: targetPreset, dataset: nextDataset, actorName }); }
     catch { res = { ok: false, code: 'NETWORK_ERROR' }; }
     if (!res.ok) {
+      if (res.code === 'GO_LIVE_LOCKED') {
+        return { ok: false, code: 'GO_LIVE_LOCKED', message: 'Server data pabrik terkunci pada Mode Produksi Go-Live. Reset dataset demo diblokir.' };
+      }
       return res.code === 'INVALID_RESET_KEY'
         ? { ok: false, code: 'INVALID_RESET_KEY', message: 'Kunci reset ditolak oleh server data pabrik. Pastikan Kunci Reset Pengelola Demo benar; data tidak diubah.' }
         : { ok: false, code: 'NETWORK_ERROR', message: 'Koneksi ke server data pabrik terputus. Reset dibatalkan agar data tetap konsisten.' };

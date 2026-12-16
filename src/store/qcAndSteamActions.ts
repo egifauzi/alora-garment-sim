@@ -1,3 +1,4 @@
+import { resolveEntityWarehouseId } from '../data/seedWarehouses';
 import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import {
@@ -27,7 +28,7 @@ function allocateFgBatchAndUnits(
   existingUnits: readonly FinishedGoodsUnit[],
   p: {
     spkId: string; spkMotifId: string; grade: 'A' | 'B'; trackingMode: FgTrackingMode;
-    sizeLabel: GarmentSize | 'MIX'; rackLocation: string; qtyPcs: number; nowIso: string;
+    sizeLabel: GarmentSize | 'MIX'; rackLocation: string; warehouseId?: string; qtyPcs: number; nowIso: string;
   },
 ): { batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] } {
   const { seq, batchQr } = allocateNextFgBatchQr(existingBatches);
@@ -35,6 +36,7 @@ function allocateFgBatchAndUnits(
   const batch: FinishedGoodsBatch = {
     id, batchQr, spkId: p.spkId, spkMotifId: p.spkMotifId, grade: p.grade,
     trackingMode: p.trackingMode, sizeLabel: p.sizeLabel, rackLocation: p.rackLocation,
+    ...(p.warehouseId ? { warehouseId: p.warehouseId } : {}),
     initialPcs: p.qtyPcs, inStockPcs: 0, shippedPcs: 0, status: 'pending_scan_in', createdAt: p.nowIso,
   };
   const units: FinishedGoodsUnit[] = [];
@@ -307,7 +309,7 @@ export function applyRecordQcInspection(
 export function applyRecordSteamHandover(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: { spkMotifId: string; steamedPcs: number; trackingMode: FgTrackingMode; sizeLabel?: GarmentSize | 'MIX'; rackLocation?: string },
+  params: { spkMotifId: string; steamedPcs: number; trackingMode: FgTrackingMode; sizeLabel?: GarmentSize | 'MIX'; rackLocation?: string; warehouseId?: string },
 ): ActionResult<{ next: AloraDataset; batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
     return { ok: false, message: 'Penerbitan label FG hanya diizinkan untuk Admin Produksi.' };
@@ -327,6 +329,7 @@ export function applyRecordSteamHandover(
   const { batch, units } = allocateFgBatchAndUnits(state.fgBatches, state.fgUnits, {
     spkId: sm.spkId, spkMotifId: sm.id, grade: 'A', trackingMode: params.trackingMode,
     sizeLabel: params.sizeLabel ?? 'MIX', rackLocation: params.rackLocation?.trim() || 'FG-A1',
+    warehouseId: resolveEntityWarehouseId(params.warehouseId ?? actor.defaultWarehouseId, state.warehouses),
     qtyPcs: params.steamedPcs, nowIso: now,
   });
 

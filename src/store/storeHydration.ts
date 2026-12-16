@@ -1,5 +1,6 @@
 import { IS_DEV_PANEL_ENABLED } from '../config/runtimeMode';
 import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
+import { SEED_WAREHOUSES } from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type { AloraDataset, SimulationPreset, SimulationPresetId } from './storeTypes';
 
@@ -22,6 +23,11 @@ export function hydrateAloraDatasetObject(raw: unknown): AloraDataset {
   return syncSpkStatuses({
     ...createInitialAloraState(),
     ...parsed,
+    warehouses:
+      Array.isArray(parsed.warehouses) && parsed.warehouses.length > 0
+        ? parsed.warehouses
+        : structuredClone(SEED_WAREHOUSES),
+    warehouseTransfers: Array.isArray(parsed.warehouseTransfers) ? parsed.warehouseTransfers : [],
     rejectRecords: Array.isArray(parsed.rejectRecords) ? parsed.rejectRecords : [],
   });
 }
@@ -45,7 +51,11 @@ export function applyDatasetSwapTransition(
 ): DatasetSwapState {
   if (action.kind === 'clear') {
     return {
-      dataset: createBlankAloraState(prev.dataset.companySettings, prev.dataset.users),
+      dataset: createBlankAloraState(
+        prev.dataset.companySettings,
+        prev.dataset.users,
+        prev.dataset.warehouses
+      ),
       simulationPreset: null,
       datasetEpoch: prev.datasetEpoch + 1,
     };

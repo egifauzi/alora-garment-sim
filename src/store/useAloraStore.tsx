@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { IS_DEV_PANEL_ENABLED } from '../config/runtimeMode';
+import { IS_DEV_PANEL_ENABLED, resolveEffectiveDevToolsEnabled } from '../config/runtimeMode';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
 import { runModuleTransition, type TransitionMode } from '../features/auth/moduleTransition';
@@ -74,12 +74,16 @@ const AloraStoreContext = createContext<AloraStoreLiveValue | null>(null);
 export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   children, auditRpcTransport, demoLedgerTransport, devPanelEnabled,
 }) => {
-  const isDevToolsEnabled = devPanelEnabled ?? IS_DEV_PANEL_ENABLED;
+  const buildDevToolsEnabled = devPanelEnabled ?? IS_DEV_PANEL_ENABLED;
   const defaultLedgerTransport = useMemo(() => createSupabaseDemoLedgerTransport(supabase), []);
   const activeLedgerTransport = demoLedgerTransport !== undefined ? demoLedgerTransport : defaultLedgerTransport;
   const isCloudLedgerMode = activeLedgerTransport !== null;
 
   const [dataset, setDataset] = useState<AloraDataset>(() => (isCloudLedgerMode ? hydrateAloraState(null) : loadPersistedState()));
+  const effectiveDevToolsEnabled = resolveEffectiveDevToolsEnabled(
+    buildDevToolsEnabled,
+    dataset.companySettings.goLiveLockdown,
+  );
   const [simulationPreset, setSimulationPreset] = useState<SimulationPreset>(() => (isCloudLedgerMode ? 'ringkas' : loadPersistedPreset()));
   const [datasetEpoch, setDatasetEpoch] = useState<number>(0);
   const initialSessionGuard = useMemo(() => {
@@ -95,7 +99,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const currentUserIdRef = useRef<string | null>(currentUserId);
   currentUserIdRef.current = currentUserId;
   const [authNotice, setAuthNotice] = useState<string | null>(() => initialSessionGuard.guard.logoutNotice);
-  const [isDevSession, setIsDevSession] = useState<boolean>(() => (initialSessionGuard.guard.shouldEvictSession ? false : loadPersistedDevSession(isDevToolsEnabled)));
+  const [isDevSession, setIsDevSession] = useState<boolean>(() => (initialSessionGuard.guard.shouldEvictSession ? false : loadPersistedDevSession(effectiveDevToolsEnabled)));
   const [splashReplayCount, setSplashReplayCount] = useState<number>(0);
   const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() => measureLocalStorageQuota());
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
@@ -195,8 +199,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   }, [simulationPreset, isCloudLedgerActive, markQuotaExceeded]);
   useEffect(() => { safeWriteLocalStorage(SESSION_USER_KEY, currentUserId, markQuotaExceeded); }, [currentUserId, markQuotaExceeded]);
   useEffect(() => {
-    safeWriteLocalStorage(DEV_SESSION_KEY, isDevToolsEnabled && isDevSession ? '1' : null, markQuotaExceeded);
-  }, [isDevToolsEnabled, isDevSession, markQuotaExceeded]);
+    safeWriteLocalStorage(DEV_SESSION_KEY, effectiveDevToolsEnabled && isDevSession ? '1' : null, markQuotaExceeded);
+  }, [effectiveDevToolsEnabled, isDevSession, markQuotaExceeded]);
   useEffect(() => {
     if (currentUser && effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(activeTab)) {
       commitTab(effectiveAllowedTabs[0], 'none');
@@ -240,7 +244,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const loginWithCredentials = useCallback(
     (identifier: string, pinOrPassword: string): ActionResult<UserProfile> => {
       if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
-      const matched = matchHybridUserLogin(dataset.users, identifier, pinOrPassword, { devPanelEnabled: isDevToolsEnabled });
+      const matched = matchHybridUserLogin(dataset.users, identifier, pinOrPassword, { devPanelEnabled: effectiveDevToolsEnabled });
       if (matched.kind === 'error') return { ok: false, message: matched.message };
       if (matched.kind === 'dev') {
         setAuthNotice(null); setIsDevSession(true); setCurrentUserId(matched.ownerUser.id); setNavIntent(null); setActiveTab('dashboard');
@@ -251,7 +255,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${matched.user.fullName}`, data: matched.user };
     },
-    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, isDevToolsEnabled, setActiveTab]
+    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, effectiveDevToolsEnabled, setActiveTab]
   );
 
   const loginAsRole = useCallback(
@@ -271,7 +275,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const devSwitchRole = useCallback(
     (role: UserRole): ActionResult<UserProfile> => {
-      if (!isDevToolsEnabled) return { ok: false, message: 'Panel DEV dinonaktifkan pada mode produksi.' };
+      if (!effectiveDevToolsEnabled) return { ok: false, message: 'Panel DEV dinonaktifkan pada mode produksi.' };
       if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
       const target = dataset.users.find((u) => u.role === role && u.isActive);
       if (!target) return { ok: false, message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.` };
@@ -280,12 +284,12 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `DEV switch ke ${target.fullName}`, data: target };
     },
-    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, isDevToolsEnabled, setActiveTab]
+    [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, effectiveDevToolsEnabled, setActiveTab]
   );
 
   const loadSimulationDataset = useCallback(
     (preset: SimulationPresetId) => {
-      if (isCloudLedgerActive) return;
+      if (isCloudLedgerActive || datasetRef.current.companySettings.goLiveLockdown) return;
       clearAuditSyncQueue();
       const next = applyDatasetSwapTransition({ dataset: datasetRef.current, simulationPreset: preset, datasetEpoch: 0 }, { kind: 'preset', preset }).dataset;
       datasetRef.current = next; setDataset(next); setSimulationPreset(preset); setDatasetEpoch((e) => e + 1);
@@ -296,7 +300,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const resetSimulationData = useCallback(() => loadSimulationDataset('ringkas'), [loadSimulationDataset]);
 
   const clearAllOperationalData = useCallback(() => {
-    if (isCloudLedgerActive) return;
+    if (isCloudLedgerActive || datasetRef.current.companySettings.goLiveLockdown) return;
     clearAuditSyncQueue();
     const next = applyDatasetSwapTransition({ dataset: datasetRef.current, simulationPreset: null, datasetEpoch: 0 }, { kind: 'clear' }).dataset;
     datasetRef.current = next; setDataset(next); setSimulationPreset(null); setDatasetEpoch((e) => e + 1);
@@ -304,10 +308,10 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const requestCloudDatasetReset = useCallback(
     (targetPreset: DemoLedgerPresetTarget, resetKey: string): Promise<CloudResetActionResult> =>
-      !isDevToolsEnabled
-        ? Promise.resolve({ ok: false, code: 'INVALID_RESET_KEY', message: 'Reset dataset demo dinonaktifkan pada lingkungan produksi.' })
+      !effectiveDevToolsEnabled
+        ? Promise.resolve({ ok: false, code: 'GO_LIVE_LOCKED', message: 'Reset dataset demo dinonaktifkan pada lingkungan produksi.' })
         : rawRequestCloudReset(targetPreset, resetKey, currentUserRef.current?.fullName ?? 'Pengelola Demo'),
-    [isDevToolsEnabled, rawRequestCloudReset]
+    [effectiveDevToolsEnabled, rawRequestCloudReset]
   );
 
   const dismissAuthNotice = useCallback(() => setAuthNotice(null), []);
@@ -346,8 +350,8 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const value: AloraStoreLiveValue = useMemo(
     () => ({
-      ...dataset, ...bound, currentUser, isDevSession: isDevToolsEnabled && isDevSession,
-      isDevToolsEnabled, authNotice, dismissAuthNotice, splashReplayCount, activeTab, tabTransitionMode, navIntent,
+      ...dataset, ...bound, currentUser, isDevSession: effectiveDevToolsEnabled && isDevSession,
+      isDevToolsEnabled: effectiveDevToolsEnabled, authNotice, dismissAuthNotice, splashReplayCount, activeTab, tabTransitionMode, navIntent,
       setActiveTab, navigateToTab, clearNavIntent, loginWithCredentials, loginAsRole, devSwitchRole,
       simulationPreset, datasetEpoch, loadSimulationDataset, resetSimulationData,
       clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
@@ -361,7 +365,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       valuationReport, getValuationByPeriod, getPayrollSummary,
     }),
     [
-      dataset, bound, currentUser, isDevToolsEnabled, authNotice, dismissAuthNotice, isDevSession, splashReplayCount, activeTab,
+      dataset, bound, currentUser, effectiveDevToolsEnabled, authNotice, dismissAuthNotice, isDevSession, splashReplayCount, activeTab,
       tabTransitionMode, navIntent, setActiveTab, navigateToTab, clearNavIntent,
       loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset, datasetEpoch,
       loadSimulationDataset, resetSimulationData, clearAllOperationalData,

@@ -1,0 +1,239 @@
+import {
+  normalizeInventoryStockByWarehouse,
+  resolveDefaultWarehouseId,
+  resolveEntityWarehouseId,
+} from '../data/seedWarehouses';
+import type {
+  ActionResult,
+  FabricRoll,
+  FinishedGoodsBatch,
+  FinishedGoodsUnit,
+  InventoryItem,
+  InventoryTransaction,
+  UserProfile,
+  WarehouseSite,
+  WarehouseTransferItem,
+  WarehouseTransferRecord,
+} from '../types';
+import { toWibDateKey } from '../utils/formatters';
+import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
+import type { AloraDataset, CreateWarehouseTransferPayload } from './storeTypes';
+
+const ACTIVE_ROLL_HOLD_STATUSES: ReadonlySet<FabricRoll['status']> = new Set([
+  'in_stock',
+  'pending_scan_in',
+  'menunggu_kembali_rak',
+  'ditahan_meja_gelar',
+  'in_transit_warehouse',
+]);
+
+export interface TransferMutationDraft {
+  items: WarehouseTransferItem[];
+  fabricRolls?: FabricRoll[];
+  fgBatches?: FinishedGoodsBatch[];
+  fgUnits?: FinishedGoodsUnit[];
+  inventoryItems?: InventoryItem[];
+  inventoryTransactions?: InventoryTransaction[];
+}
+
+export function countWarehouseActiveAssets(
+  state: AloraDataset,
+  warehouseId: string,
+): { rolls: number; fgBatches: number; accessorySkus: number; inTransitTransfers: number } {
+  const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
+  const rolls = state.fabricRolls.filter(
+    (r) =>
+      ACTIVE_ROLL_HOLD_STATUSES.has(r.status) &&
+      (resolveEntityWarehouseId(r.warehouseId, state.warehouses) === warehouseId ||
+        r.transitTargetWarehouseId === warehouseId),
+  ).length;
+  const fgBatches = state.fgBatches.filter(
+    (b) =>
+      (b.status === 'pending_scan_in' ||
+        ((b.status === 'in_stock' || b.status === 'in_transit_warehouse') && b.inStockPcs > 0)) &&
+      (resolveEntityWarehouseId(b.warehouseId, state.warehouses) === warehouseId ||
+        b.transitTargetWarehouseId === warehouseId),
+  ).length;
+  const accessorySkus = state.inventoryItems.filter(
+    (item) => (normalizeInventoryStockByWarehouse(item, defaultWhId)[warehouseId] ?? 0) > 0,
+  ).length;
+  const inTransitTransfers = state.warehouseTransfers.filter(
+    (t) =>
+      t.status === 'in_transit' &&
+      (t.fromWarehouseId === warehouseId || t.toWarehouseId === warehouseId),
+  ).length;
+  return { rolls, fgBatches, accessorySkus, inTransitTransfers };
+}
+
+export function generateTransferSjNumber(
+  existingTransfers: readonly WarehouseTransferRecord[],
+  nowIso: string,
+): string {
+  const dateCompact = toWibDateKey(nowIso).replace(/-/g, '');
+  const prefix = `SJ-TRF-${dateCompact}-`;
+  const todayCount = existingTransfers.filter((t) =>
+    t.sjNumber.toUpperCase().startsWith(prefix),
+  ).length;
+  return allocateNextSequentialCode(
+    existingTransfers.map((t) => t.sjNumber),
+    (seq) => `${prefix}${String(seq).padStart(3, '0')}`,
+    todayCount + 1,
+  ).code;
+}
+
+export function buildFabricRollTransferMutation(
+  state: AloraDataset,
+  actor: UserProfile,
+  params: CreateWarehouseTransferPayload,
+  fromWh: WarehouseSite,
+  toWh: WarehouseSite,
+  transferId: string,
+  now: string,
+): ActionResult<TransferMutationDraft> {
+  const rollIds = Array.from(new Set((params.rollIds ?? []).filter(Boolean)));
+  if (rollIds.length === 0) {
+    return { ok: false, message: 'Pilih minimal 1 roll kain yang akan ditransfer.' };
+  }
+  const rollIdSet = new Set(rollIds);
+  const selectedRolls = state.fabricRolls.filter((r) => rollIdSet.has(r.id));
+  if (selectedRolls.length !== rollIds.length) {
+    return { ok: false, message: 'Sebagian roll kain yang dipilih tidak ditemukan.' };
+  }
+  for (const roll of selectedRolls) {
+    if (roll.status !== 'in_stock') {
+      return {
+        ok: false,
+        message: `Roll ${roll.qrCode} tidak berstatus tersedia di rak sehingga tidak dapat ditransfer.`,
+      };
+    }
+    if (resolveEntityWarehouseId(roll.warehouseId, state.warehouses) !== fromWh.id) {
+      return { ok: false, message: `Roll ${roll.qrCode} tidak berada di gudang asal ${fromWh.name}.` };
+    }
+  }
+
+  const targetRack = params.targetRackLocation?.trim().toUpperCase() || undefined;
+  const notes = params.notes?.trim() || undefined;
+  const motifMap = new Map(state.fabricMotifs.map((m) => [m.id, m]));
+  const items: WarehouseTransferItem[] = selectedRolls.map((roll) => ({
+    kind: 'fabric_roll',
+    refId: roll.id,
+    code: roll.qrCode,
+    label: `${motifMap.get(roll.motifId)?.motifName ?? roll.motifId} • Roll #${roll.rollNumber}`,
+    qty: roll.yardInitial,
+    unit: 'yard',
+    targetRackLocation: targetRack || roll.rackLocation,
+  }));
+
+  const nextRolls: FabricRoll[] = state.fabricRolls.map((roll) => {
+    if (!rollIdSet.has(roll.id)) return roll;
+    const nextRack = targetRack || roll.rackLocation;
+    const outEntry = {
+      at: now,
+      actorName: actor.fullName,
+      action: 'transfer_out_warehouse' as const,
+      receivingLocation: `${fromWh.name} -> ${toWh.name}`,
+      reason: notes,
+    };
+    if (params.mode === 'instant') {
+      const updated: FabricRoll = {
+        ...roll,
+        warehouseId: toWh.id,
+        rackLocation: nextRack,
+        rollHistory: [
+          ...(roll.rollHistory ?? []),
+          outEntry,
+          {
+            at: now,
+            actorName: actor.fullName,
+            action: 'transfer_receive_warehouse',
+            receivingLocation: `${toWh.name} (${nextRack})`,
+            reason: notes,
+          },
+        ],
+      };
+      delete updated.transitTargetWarehouseId;
+      delete updated.transitTransferId;
+      return updated;
+    }
+    return {
+      ...roll,
+      status: 'in_transit_warehouse',
+      warehouseId: fromWh.id,
+      transitTargetWarehouseId: toWh.id,
+      transitTransferId: transferId,
+      rollHistory: [...(roll.rollHistory ?? []), outEntry],
+    };
+  });
+
+  return { ok: true, message: 'OK', data: { items, fabricRolls: nextRolls } };
+}
+
+export function buildAccessoryTransferMutation(
+  state: AloraDataset,
+  params: CreateWarehouseTransferPayload,
+  fromWh: WarehouseSite,
+  toWh: WarehouseSite,
+  transferId: string,
+  sjNumber: string,
+  now: string,
+): ActionResult<TransferMutationDraft> {
+  if (!params.inventoryItemId) {
+    return { ok: false, message: 'Pilih item aksesoris/sparepart yang akan ditransfer.' };
+  }
+  const item = state.inventoryItems.find((i) => i.id === params.inventoryItemId);
+  if (!item) return { ok: false, message: 'Item inventory tidak ditemukan.' };
+  const qty = params.accessoryQty ?? 0;
+  if (!Number.isFinite(qty) || qty <= 0) {
+    return { ok: false, message: 'Jumlah transfer aksesoris harus lebih dari 0.' };
+  }
+
+  const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
+  const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
+  const availableAtFrom = stockMap[fromWh.id] ?? 0;
+  if (qty > availableAtFrom) {
+    return {
+      ok: false,
+      message: `Stok ${item.name} di ${fromWh.name} tidak mencukupi (tersedia ${availableAtFrom} ${item.unit}).`,
+    };
+  }
+
+  const nextStockMap: Record<string, number> = { ...stockMap };
+  const remainingFrom = Math.max(0, availableAtFrom - qty);
+  if (remainingFrom > 0) nextStockMap[fromWh.id] = remainingFrom;
+  else delete nextStockMap[fromWh.id];
+
+  let nextInTransit = Math.max(0, item.inTransitQty ?? 0);
+  if (params.mode === 'instant') {
+    nextStockMap[toWh.id] = (nextStockMap[toWh.id] ?? 0) + qty;
+  } else {
+    nextInTransit += qty;
+  }
+
+  const nextItems: InventoryItem[] = state.inventoryItems.map((i) =>
+    i.id === item.id
+      ? { ...i, stockByWarehouse: nextStockMap, inTransitQty: nextInTransit, updatedAt: now }
+      : i,
+  );
+  const tx: InventoryTransaction = {
+    id: createUniqueEntityId('itx', new Set(state.inventoryTransactions.map((t) => t.id))),
+    itemId: item.id,
+    txType: 'transfer',
+    allocationTarget: 'umum',
+    qty,
+    unitPriceRp: item.unitPriceRp,
+    warehouseId: fromWh.id,
+    toWarehouseId: toWh.id,
+    transferId,
+    notes: params.notes?.trim() || `Transfer ${fromWh.name} -> ${toWh.name} (${sjNumber})`,
+    createdAt: now,
+  };
+  return {
+    ok: true,
+    message: 'OK',
+    data: {
+      items: [{ kind: 'accessory', refId: item.id, code: item.skuCode, label: item.name, qty, unit: item.unit }],
+      inventoryItems: nextItems,
+      inventoryTransactions: [tx, ...state.inventoryTransactions],
+    },
+  };
+}

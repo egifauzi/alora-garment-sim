@@ -49,6 +49,11 @@ import {
   applyResetUserPin,
   applyUpdateUserIdentity,
 } from './userManagementActions';
+import {
+  applyCreateWarehouseTransfer,
+  applyReceiveWarehouseTransfer,
+  applyUpsertWarehouseSite,
+} from './warehouseActions';
 
 type NonBoundStoreKeys =
   | keyof AloraDataset | 'currentUser' | 'isDevSession' | 'splashReplayCount'
@@ -171,6 +176,12 @@ export function bindStoreActions(
       run(applySetInventoryItemPrice(dataset, currentUser, params), (d) => d.item),
     recordInventoryTransaction: (params) =>
       runState(applyInventoryTransaction(dataset, currentUser, params)),
+    upsertWarehouseSite: (params) =>
+      run(applyUpsertWarehouseSite(dataset, currentUser, params), (d) => d.site),
+    createWarehouseTransfer: (params) =>
+      run(applyCreateWarehouseTransfer(dataset, currentUser, params), (d) => d.transfer),
+    receiveWarehouseTransfer: (params) =>
+      run(applyReceiveWarehouseTransfer(dataset, currentUser, params), (d) => d.transfer),
     updateCompanySettings: (patch) =>
       runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settings', patch })),
     upsertMasterModel: (payload) =>

@@ -34,6 +34,8 @@ export function applyCreateUserAccount(
     role: UserRole;
     extraCapabilities?: UserRole[];
     pinCode: string;
+    defaultWarehouseId?: string;
+    assignedWarehouseIds?: string[];
   }
 ): ActionResult<{ next: AloraDataset; user: UserProfile }> {
   if (!actor || !hasRoleCapability(actor, 'owner')) {
@@ -62,6 +64,13 @@ export function applyCreateUserAccount(
     };
   }
 
+  const cleanDefaultWhId = params.defaultWarehouseId?.trim() || undefined;
+  if (cleanDefaultWhId && !state.warehouses.some((w) => w.id === cleanDefaultWhId)) {
+    return { ok: false, message: 'Lokasi gudang default yang dipilih tidak ditemukan.' };
+  }
+  const cleanAssignedWhIds = params.assignedWarehouseIds
+    ? Array.from(new Set(params.assignedWarehouseIds.filter((id) => state.warehouses.some((w) => w.id === id))))
+    : undefined;
   const cleanExtras = Array.from(
     new Set((params.extraCapabilities ?? []).filter((cap) => cap !== params.role))
   );
@@ -75,6 +84,8 @@ export function applyCreateUserAccount(
     extraCapabilities: cleanExtras,
     isActive: true,
     pinCode: cleanPin,
+    ...(cleanDefaultWhId ? { defaultWarehouseId: cleanDefaultWhId } : {}),
+    ...(cleanAssignedWhIds && cleanAssignedWhIds.length > 0 ? { assignedWarehouseIds: cleanAssignedWhIds } : {}),
     createdAt: now,
     updatedAt: now,
   };

@@ -30,6 +30,7 @@ export const FG_BATCH_STATUS_META: Record<
   pending_scan_in: { label: 'Menunggu Scan Masuk', tone: 'warning' },
   in_stock: { label: 'Siap Jual', tone: 'success' },
   depleted: { label: 'Habis Terkirim', tone: 'neutral' },
+  in_transit_warehouse: { label: 'Transit Antar Gudang', tone: 'warning' },
 };
 
 export function resolveFgBatchDisplayStatus(

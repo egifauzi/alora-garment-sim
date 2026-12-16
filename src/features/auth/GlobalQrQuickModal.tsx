@@ -38,6 +38,7 @@ const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
   karantina_retur: 'Karantina Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
+  in_transit_warehouse: 'Transit Antar Gudang',
 };
 
 const FG_STATUS_ID: Record<FgBatchStatus | FgUnitStatus, string> = {
@@ -46,6 +47,7 @@ const FG_STATUS_ID: Record<FgBatchStatus | FgUnitStatus, string> = {
   depleted: 'Habis Terkirim',
   shipped: 'Terkirim',
   return_pending_qc: 'Retur Menunggu QC',
+  in_transit_warehouse: 'Transit Antar Gudang',
 };
 
 const INV_CATEGORY_ID: Record<InventoryCategory, string> = {

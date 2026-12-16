@@ -50,7 +50,7 @@ export interface DemoLedgerResetParams {
 
 export type DemoLedgerResetResult =
   | { ok: true; code: 'RESET_OK'; version: number; resetEpoch: number; preset: SimulationPreset; updatedAt: string }
-  | { ok: false; code: 'INVALID_RESET_KEY' | 'NETWORK_ERROR'; errorMessage?: string };
+  | { ok: false; code: 'INVALID_RESET_KEY' | 'GO_LIVE_LOCKED' | 'NETWORK_ERROR'; errorMessage?: string };
 
 export interface DemoLedgerTransport {
   getLedger: () => Promise<DemoLedgerSnapshot>;
@@ -83,7 +83,7 @@ export interface CloudLedgerNotice {
 
 export type CloudResetActionResult =
   | { ok: true; message: string; version: number; resetEpoch: number; preset: SimulationPreset }
-  | { ok: false; code: 'INVALID_RESET_KEY' | 'NETWORK_ERROR' | 'CONSERVATION_DRIFT'; message: string };
+  | { ok: false; code: 'INVALID_RESET_KEY' | 'GO_LIVE_LOCKED' | 'NETWORK_ERROR' | 'CONSERVATION_DRIFT'; message: string };
 
 export type CloudMutationOutcome =
   | { confirmed: true; version: number }

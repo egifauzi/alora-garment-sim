@@ -1,3 +1,4 @@
+import { resolveEntityWarehouseId } from '../data/seedWarehouses';
 import { validateButtoningQuota, validateSewingAssignment, validateSewingTransfer } from '../domain/quotaGuards';
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
@@ -57,6 +58,7 @@ export function applyCreateMultiMotifSpk(
     modelId: model.id,
     titikKancing: model.closureType === 'button' ? Math.floor(rawTitik) : 0,
     status: 'planned',
+    warehouseId: resolveEntityWarehouseId(payload.warehouseId ?? actor.defaultWarehouseId, state.warehouses),
     notes: payload.notes,
     createdBy: actor?.fullName ?? 'Koordinator Produksi',
     createdAt: now,

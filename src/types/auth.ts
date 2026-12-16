@@ -39,6 +39,8 @@ export interface UserProfile {
   extraCapabilities: UserRole[];
   isActive: boolean;
   pinCode?: string;
+  defaultWarehouseId?: string;
+  assignedWarehouseIds?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -52,6 +54,8 @@ export interface CompanySettings {
   gradeBTailorFaultReductionPct?: number;
   gradeBNonFaultReductionPct?: number;
   gradeBButtonReductionPct?: number;
+  goLiveLockdown?: boolean;
+  goLiveActivatedAt?: string;
   updatedAt: string;
 }
 

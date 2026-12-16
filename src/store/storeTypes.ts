@@ -5,6 +5,10 @@ import type {
   AddMotifToSpkPayload,
   AdjustPieceRateLedgerRowPayload,
   CancelSpkPayload,
+  CreateSpkPayload,
+  CreateWarehouseTransferPayload,
+  ReceiveFabricRollsPayload,
+  ReceiveWarehouseTransferPayload,
   RecordQcInspectionPayload,
   RemoveMotifFromSpkPayload,
   ResumePausedSpkPayload,
@@ -12,6 +16,8 @@ import type {
   SubmitGelarBatchInspectionPayload,
   UpdateRejectDispositionPayload,
   UpdateSpkMotifTargetRollsPayload,
+  UpsertModelPayload,
+  UpsertWarehouseSitePayload,
 } from './storeActionPayloads';
 import type {
   ActionResult,
@@ -19,7 +25,6 @@ import type {
   AuditLogEntry,
   ButtoningAssignment,
   ButtoningMode,
-  ClosureType,
   CompanySettings,
   CustomerReturn,
   FabricMotif,
@@ -60,6 +65,8 @@ import type {
   SuratJalanRetur,
   UserProfile,
   UserRole,
+  WarehouseSite,
+  WarehouseTransferRecord,
   WasteLog,
   Worker,
   WorkerType,
@@ -68,6 +75,8 @@ import type {
 export interface AloraDataset {
   users: UserProfile[];
   companySettings: CompanySettings;
+  warehouses: WarehouseSite[];
+  warehouseTransfers: WarehouseTransferRecord[];
   models: MasterModel[];
   workers: Worker[];
   fabricTypes: FabricType[];
@@ -101,45 +110,6 @@ export type SimulationPresetId = 'ringkas' | 'kaya';
 export type SimulationPreset = SimulationPresetId | null;
 export type { RecordQcInProcessParams };
 export * from './storeActionPayloads';
-
-export interface ReceiveFabricRollsPayload {
-  fabricTypeId: string;
-  motifName: string;
-  colorVariant: string;
-  photoUrl?: string;
-  minStockYards?: number;
-  supplierName: string;
-  rackLocation: string;
-  rollCount: number;
-  yardPerRoll: number;
-  rollYards?: number[];
-  pricePerYardRp: number;
-  priceStatus?: 'confirmed' | 'pending_finance';
-  forceNewLot?: boolean;
-}
-
-export interface CreateSpkPayload {
-  modelId: string;
-  titikKancing?: number;
-  notes?: string;
-  motifs: Array<{ motifId: string; targetRolls: number }>;
-}
-
-export interface UpsertModelPayload {
-  id?: string;
-  modelCode: string;
-  modelName: string;
-  category: string;
-  samplePhotoUrl?: string;
-  closureType: ClosureType;
-  titikKancing: number;
-  sewingRateRp: number;
-  cmtRateRp: number;
-  lubangRatePerTitikRp: number;
-  pasangRatePerTitikRp: number;
-  sellingPriceEstimateRp: number;
-  effectiveFromDate?: string;
-}
 
 export interface AloraStoreContextValue extends AloraDataset {
   currentUser: UserProfile | null;
@@ -275,6 +245,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     trackingMode: FgTrackingMode;
     sizeLabel?: GarmentSize | 'MIX';
     rackLocation?: string;
+    warehouseId?: string;
   }) => ActionResult<{ batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }>;
 
   // 4. Gudang Barang Jadi Dual-Mode & Customer Returns
@@ -282,6 +253,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     batchId: string;
     scannedQrs: string[];
     rackLocation?: string;
+    warehouseId?: string;
   }) => ActionResult<{ count: number }>;
   recordFgOutbound: (params: {
     batchId: string;
@@ -324,6 +296,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     itemId: string;
     unitPriceRp: number;
     reason?: string;
+    applyToPendingOnly?: boolean;
   }) => ActionResult<InventoryItem>;
   recordInventoryTransaction: (params: {
     itemId: string;
@@ -332,8 +305,18 @@ export interface AloraStoreContextValue extends AloraDataset {
     spkId?: string;
     qty: number;
     unitPriceRp?: number;
+    warehouseId?: string;
     notes?: string;
   }) => ActionResult;
+
+  // 5b. Multi-Gudang & Transfer Antar Gudang
+  upsertWarehouseSite: (params: UpsertWarehouseSitePayload) => ActionResult<WarehouseSite>;
+  createWarehouseTransfer: (
+    params: CreateWarehouseTransferPayload
+  ) => ActionResult<WarehouseTransferRecord>;
+  receiveWarehouseTransfer: (
+    params: ReceiveWarehouseTransferPayload
+  ) => ActionResult<WarehouseTransferRecord>;
 
   // 6. Owner, Finance & Toggleable Payroll Borongan
   updateCompanySettings: (patch: Partial<Omit<CompanySettings, 'id' | 'updatedAt'>>) => ActionResult;
@@ -352,6 +335,8 @@ export interface AloraStoreContextValue extends AloraDataset {
     role: UserRole;
     extraCapabilities: UserRole[];
     isActive: boolean;
+    defaultWarehouseId?: string;
+    assignedWarehouseIds?: string[];
   }) => ActionResult;
   createUserAccount: (params: {
     fullName: string;
@@ -359,6 +344,8 @@ export interface AloraStoreContextValue extends AloraDataset {
     role: UserRole;
     extraCapabilities?: UserRole[];
     pinCode: string;
+    defaultWarehouseId?: string;
+    assignedWarehouseIds?: string[];
   }) => ActionResult<UserProfile>;
   updateUserIdentity: (params: {
     userId: string;

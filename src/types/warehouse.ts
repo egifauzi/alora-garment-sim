@@ -2,7 +2,7 @@ import type { GarmentSize } from './production';
 
 export type GarmentGrade = 'A' | 'B';
 export type FgTrackingMode = 'batch' | 'per_pcs';
-export type FgBatchStatus = 'pending_scan_in' | 'in_stock' | 'depleted';
+export type FgBatchStatus = 'pending_scan_in' | 'in_stock' | 'depleted' | 'in_transit_warehouse';
 export type FgUnitStatus =
   | 'pending_scan_in'
   | 'in_stock'
@@ -24,6 +24,10 @@ export interface FinishedGoodsBatch {
   status: FgBatchStatus;
   createdAt: string;
   scannedInAt?: string;
+  warehouseId?: string;
+  transitTargetWarehouseId?: string;
+  transitTransferId?: string;
+  parentBatchId?: string;
 }
 
 export interface FinishedGoodsUnit {
@@ -45,6 +49,7 @@ export interface OutboundLog {
   qtyPcs: number;
   destination: string;
   unitQrs: string[];
+  warehouseId?: string;
   shippedAt: string;
 }
 
@@ -64,7 +69,7 @@ export interface CustomerReturn {
 }
 
 export type InventoryCategory = 'aksesoris' | 'sparepart' | 'kemasan';
-export type InventoryTxType = 'in' | 'out' | 'return_from_spk' | 'opname';
+export type InventoryTxType = 'in' | 'out' | 'return_from_spk' | 'opname' | 'transfer';
 export type InventoryAllocationTarget = 'spk' | 'umum';
 
 export interface InventoryItem {
@@ -80,6 +85,8 @@ export interface InventoryItem {
   photoUrl?: string;
   /** Optional physical storage rack/bin code (e.g. RAK-ACC-01). */
   rackLocation?: string;
+  stockByWarehouse?: Record<string, number>;
+  inTransitQty?: number;
   updatedAt: string;
 }
 
@@ -91,6 +98,9 @@ export interface InventoryTransaction {
   spkId?: string;
   qty: number;
   unitPriceRp: number;
+  warehouseId?: string;
+  toWarehouseId?: string;
+  transferId?: string;
   notes?: string;
   createdAt: string;
 }

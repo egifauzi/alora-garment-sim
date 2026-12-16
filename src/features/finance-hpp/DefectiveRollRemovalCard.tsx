@@ -20,6 +20,7 @@ const REMOVAL_STATUS_LABEL: Record<FabricRollStatus, string> = {
   karantina_retur: 'Karantina Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur Fisik',
+  in_transit_warehouse: 'Transit Antar Gudang',
 };
 
 export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> = ({

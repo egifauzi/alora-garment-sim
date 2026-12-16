@@ -1,3 +1,4 @@
+import { resolveEntityWarehouseId } from '../data/seedWarehouses';
 import { resolveRepeatOrderMotif } from '../domain/quotaGuards';
 import type {
   ActionResult,
@@ -230,6 +231,10 @@ export function applyReceiveFabricRolls(
 
   const allocatedQrs = allocateNextRollQrs(state.fabricRolls, yardList.length);
   const usedRollIds = new Set(state.fabricRolls.map((r) => r.id));
+  const targetWarehouseId = resolveEntityWarehouseId(
+    payload.warehouseId ?? actor.defaultWarehouseId,
+    state.warehouses,
+  );
   const mustDeferToFinance =
     payload.priceStatus === 'pending_finance' ||
     (Boolean(options?.enforceFinancialPriceGuard) && !canViewFinancials(actor));
@@ -244,6 +249,7 @@ export function applyReceiveFabricRolls(
       rollNumber: res.startRollNumber + i,
       supplierName: payload.supplierName.trim() || 'Supplier Kain',
       rackLocation: rackLoc,
+      warehouseId: targetWarehouseId,
       yardInitial: yardVal,
       yardUsedInSpk: 0,
       yardReturned: 0,

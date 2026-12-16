@@ -1,3 +1,5 @@
+import type { CompanySettings, UserProfile, UserRole } from '../types';
+
 /**
  * Parses the VITE_ENABLE_DEV_PANEL build-time flag.
  * Defaults to enabled (true) unless explicitly set to false / 'false' / '0'.
@@ -11,5 +13,134 @@ export function parseDevPanelEnabledFlag(raw: unknown): boolean {
 }
 
 export const IS_DEV_PANEL_ENABLED: boolean = parseDevPanelEnabledFlag(
-  import.meta.env.VITE_ENABLE_DEV_PANEL
+  import.meta.env.VITE_ENABLE_DEV_PANEL,
 );
+
+/**
+ * Effective DEV tools availability combines build-time flag AND runtime Go-Live lockdown.
+ * Once `goLiveLockdown` is true, DEV tools & dataset resets are disabled even on dev builds.
+ */
+export function resolveEffectiveDevToolsEnabled(
+  buildFlag: boolean,
+  goLiveLockdown?: boolean,
+): boolean {
+  return Boolean(buildFlag) && !goLiveLockdown;
+}
+
+export const WEAK_DEMO_PINS: ReadonlySet<string> = new Set(['1234', '0000', '1111', '9999']);
+
+export interface WeakPinUserSummary {
+  id: string;
+  fullName: string;
+  role: UserRole;
+  pinCode: string;
+}
+
+export interface GoLiveChecklistItem {
+  id: string;
+  label: string;
+  passed: boolean;
+  severity: 'blocker' | 'recommended';
+  detail: string;
+}
+
+export interface GoLiveSecurityAuditReport {
+  isProductionLocked: boolean;
+  devPanelActive: boolean;
+  weakPinUsers: WeakPinUserSummary[];
+  activeOwnerCount: number;
+  activeUserCount: number;
+  readyForGoLive: boolean;
+  checklist: GoLiveChecklistItem[];
+}
+
+export function auditGoLiveSecurityReadiness(params: {
+  users: readonly UserProfile[];
+  companySettings: CompanySettings;
+  buildDevFlag: boolean;
+  isCloudLedgerActive: boolean;
+}): GoLiveSecurityAuditReport {
+  const isProductionLocked = Boolean(params.companySettings.goLiveLockdown);
+  const devPanelActive = resolveEffectiveDevToolsEnabled(
+    params.buildDevFlag,
+    params.companySettings.goLiveLockdown,
+  );
+  const activeUsers = params.users.filter((u) => u.isActive);
+  const activeUserCount = activeUsers.length;
+  const activeOwnerCount = activeUsers.filter((u) => u.role === 'owner').length;
+  const weakPinUsers: WeakPinUserSummary[] = activeUsers
+    .filter((u) => {
+      const pin = (u.pinCode ?? '').trim();
+      return pin.length < 4 || WEAK_DEMO_PINS.has(pin);
+    })
+    .map((u) => ({
+      id: u.id,
+      fullName: u.fullName,
+      role: u.role,
+      pinCode: (u.pinCode ?? '').trim(),
+    }));
+
+  const checklist: GoLiveChecklistItem[] = [
+    {
+      id: 'active_owner',
+      label: 'Minimal 1 akun Owner aktif',
+      passed: activeOwnerCount >= 1,
+      severity: 'blocker',
+      detail:
+        activeOwnerCount >= 1
+          ? `${activeOwnerCount} akun Owner aktif tersedia.`
+          : 'Tidak ada akun Owner aktif. Aktifkan minimal 1 Owner sebelum Go-Live.',
+    },
+    {
+      id: 'strong_pins',
+      label: 'Tidak ada PIN bawaan demo (1234 / 0000 / 1111 / 9999)',
+      passed: weakPinUsers.length === 0,
+      severity: 'blocker',
+      detail:
+        weakPinUsers.length === 0
+          ? `Seluruh ${activeUserCount} akun aktif menggunakan PIN non-demo.`
+          : `${weakPinUsers.length} akun aktif masih memakai PIN lemah/demo.`,
+    },
+    {
+      id: 'dev_panel_disabled',
+      label: 'Panel DEV & login dev/9999 dinonaktifkan',
+      passed: !devPanelActive,
+      severity: 'blocker',
+      detail: !devPanelActive
+        ? 'Panel DEV dan bypass login dev/9999 terkunci penuh.'
+        : 'Panel DEV masih aktif. Kunci Mode Produksi Go-Live atau set VITE_ENABLE_DEV_PANEL=false.',
+    },
+    {
+      id: 'go_live_lockdown',
+      label: 'Mode Produksi Go-Live Lockdown aktif',
+      passed: isProductionLocked,
+      severity: 'blocker',
+      detail: isProductionLocked
+        ? 'Reset simulasi & hapus data operasional terkunci di runtime.'
+        : 'Mode Go-Live Lockdown belum diaktifkan pada Pengaturan Perusahaan.',
+    },
+    {
+      id: 'cloud_ledger_active',
+      label: 'Sinkronisasi Server Data Pabrik (Supabase) aktif',
+      passed: params.isCloudLedgerActive,
+      severity: 'recommended',
+      detail: params.isCloudLedgerActive
+        ? 'Buku besar bersama tersinkron ke server cloud.'
+        : 'Aplikasi berjalan pada penyimpanan lokal browser (disarankan aktifkan server cloud).',
+    },
+  ];
+
+  const readyForGoLive = checklist
+    .filter((item) => item.severity === 'blocker')
+    .every((item) => item.passed);
+
+  return {
+    isProductionLocked,
+    devPanelActive,
+    weakPinUsers,
+    activeOwnerCount,
+    activeUserCount,
+    readyForGoLive,
+    checklist,
+  };
+}

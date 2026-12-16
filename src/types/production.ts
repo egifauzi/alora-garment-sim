@@ -29,6 +29,7 @@ export interface ProductionSpk {
   modelId: string;
   titikKancing: number;
   status: SpkStatus;
+  warehouseId?: string;
   notes?: string;
   createdBy: string;
   createdAt: string;

@@ -1,58 +1,28 @@
+import { resolveDefaultWarehouseId } from '../data/seedWarehouses';
 import {
   getSpkAccessoryReturnAllowance,
   isSpkEligibleForAccessoryMutation,
 } from '../domain/inventoryReturnAllowance';
 import type {
-  ActionResult, InventoryAllocationTarget, InventoryCategory, InventoryItem,
-  InventoryTransaction, InventoryTxType, MinStockAlert, UserProfile,
+  ActionResult,
+  InventoryAllocationTarget,
+  InventoryCategory,
+  InventoryItem,
+  InventoryTransaction,
+  InventoryTxType,
+  UserProfile,
 } from '../types';
 import { canViewFinancials, formatRp, hasRoleCapability } from '../utils/formatters';
 import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
+import {
+  computeMinStockAlerts,
+  computeMovingWeightedAvgPriceRp,
+  resolveInventoryWarehouseMutation,
+} from './inventoryWarehouseHelper';
 import type { AloraDataset } from './storeTypes';
 
-export function computeMinStockAlerts(state: AloraDataset): MinStockAlert[] {
-  const alerts: MinStockAlert[] = [];
-
-  for (const motif of state.fabricMotifs) {
-    if (!motif.isActive) continue;
-    const stockYards = state.fabricRolls
-      .filter((r) => r.motifId === motif.id && (r.status === 'in_stock' || r.status === 'pending_scan_in'))
-      .reduce((s, r) => s + r.yardInitial, 0);
-
-    if (stockYards < motif.minStockYards) {
-      alerts.push({
-        id: `alt-kain-${motif.id}`,
-        source: 'kain',
-        code: motif.motifCode,
-        name: `${motif.motifName} (${motif.colorVariant})`,
-        currentQty: stockYards,
-        minQty: motif.minStockYards,
-        unit: 'yard',
-        deficitQty: motif.minStockYards - stockYards,
-        ...(motif.photoUrl ? { photoUrl: motif.photoUrl } : {}),
-      });
-    }
-  }
-
-  for (const item of state.inventoryItems) {
-    if (item.currentStock <= item.minStock) {
-      alerts.push({
-        id: `alt-inv-${item.id}`,
-        source: item.category,
-        code: item.skuCode,
-        name: item.name,
-        currentQty: item.currentStock,
-        minQty: item.minStock,
-        unit: item.unit,
-        deficitQty: Math.max(0, item.minStock - item.currentStock),
-        ...(item.photoUrl ? { photoUrl: item.photoUrl } : {}),
-      });
-    }
-  }
-
-  return alerts.sort((a, b) => b.deficitQty - a.deficitQty);
-}
+export { computeMinStockAlerts };
 
 export function applyAddInventoryItem(
   state: AloraDataset,
@@ -65,7 +35,7 @@ export function applyAddInventoryItem(
     unitPriceRp?: number;
     photoUrl?: string;
   },
-  actor?: UserProfile | null
+  actor?: UserProfile | null,
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
   if (actor !== undefined && (!actor || !hasRoleCapability(actor, 'admin_inventory'))) {
     return { ok: false, message: 'Penambahan barang hanya diizinkan untuk Admin Inventory.' };
@@ -79,7 +49,7 @@ export function applyAddInventoryItem(
   if (!trimmedName) return { ok: false, message: 'Nama barang wajib diisi.' };
 
   const duplicate = state.inventoryItems.find(
-    (i) => i.skuCode.trim().toUpperCase() === normalizedSku
+    (i) => i.skuCode.trim().toUpperCase() === normalizedSku,
   );
   if (duplicate) {
     return { ok: false, message: `Kode SKU ${normalizedSku} sudah digunakan oleh ${duplicate.name}.` };
@@ -91,6 +61,7 @@ export function applyAddInventoryItem(
     canSetPrice && params.unitPriceRp !== undefined && Number.isFinite(params.unitPriceRp)
       ? Math.max(0, params.unitPriceRp)
       : 0;
+  const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
   const item: InventoryItem = {
     id: createUniqueEntityId('inv', new Set(state.inventoryItems.map((i) => i.id))),
     skuCode: normalizedSku,
@@ -100,6 +71,8 @@ export function applyAddInventoryItem(
     currentStock: 0,
     minStock: Math.max(0, params.minStock),
     unitPriceRp: resolvedUnitPriceRp,
+    stockByWarehouse: { [defaultWhId]: 0 },
+    inTransitQty: 0,
     ...(cleanedPhoto ? { photoUrl: cleanedPhoto } : {}),
     updatedAt: new Date().toISOString(),
   };
@@ -110,7 +83,7 @@ export function applyAddInventoryItem(
           'ADD_INVENTORY_ITEM',
           'inventory_items',
           item.id,
-          `Tambah barang baru ${item.skuCode} — ${item.name}`
+          `Tambah barang baru ${item.skuCode} — ${item.name}`,
         ),
         ...state.auditLogs,
       ]
@@ -142,7 +115,7 @@ export function applyEditInventoryItem(
     minStock: number;
     unitPriceRp?: number;
     photoUrl?: string | null;
-  }
+  },
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
   if (!actor || !hasRoleCapability(actor, 'admin_inventory')) {
     return { ok: false, message: 'Perubahan master barang hanya diizinkan untuk Admin Inventory.' };
@@ -159,7 +132,7 @@ export function applyEditInventoryItem(
   if (!trimmedName) return { ok: false, message: 'Nama barang wajib diisi.' };
 
   const duplicate = state.inventoryItems.find(
-    (i) => i.id !== existing.id && i.skuCode.trim().toUpperCase() === normalizedSku
+    (i) => i.id !== existing.id && i.skuCode.trim().toUpperCase() === normalizedSku,
   );
   if (duplicate) {
     return { ok: false, message: `Kode SKU ${normalizedSku} sudah digunakan oleh ${duplicate.name}.` };
@@ -169,8 +142,8 @@ export function applyEditInventoryItem(
     params.photoUrl === undefined
       ? existing.photoUrl
       : params.photoUrl === null || params.photoUrl.trim() === ''
-      ? undefined
-      : params.photoUrl.trim();
+        ? undefined
+        : params.photoUrl.trim();
   const canEditPrice = canViewFinancials(actor);
   const resolvedUnitPriceRp =
     canEditPrice && params.unitPriceRp !== undefined && Number.isFinite(params.unitPriceRp)
@@ -178,17 +151,17 @@ export function applyEditInventoryItem(
       : existing.unitPriceRp;
 
   const updated: InventoryItem = {
-    id: existing.id,
+    ...existing,
     skuCode: normalizedSku,
     name: trimmedName,
     category: params.category,
     unit: params.unit.trim() || existing.unit,
-    currentStock: existing.currentStock,
     minStock: Math.max(0, params.minStock),
     unitPriceRp: resolvedUnitPriceRp,
-    ...(resolvedPhoto ? { photoUrl: resolvedPhoto } : {}),
+    ...(resolvedPhoto ? { photoUrl: resolvedPhoto } : { photoUrl: undefined }),
     updatedAt: new Date().toISOString(),
   };
+  if (!resolvedPhoto) delete updated.photoUrl;
 
   const nextItems = state.inventoryItems.map((i) => (i.id === existing.id ? updated : i));
   const log = makeAuditLog(
@@ -196,7 +169,7 @@ export function applyEditInventoryItem(
     'EDIT_INVENTORY_ITEM',
     'inventory_items',
     updated.id,
-    `Perbarui master ${updated.skuCode} — ${updated.name}`
+    `Perbarui master ${updated.skuCode} — ${updated.name}`,
   );
 
   return {
@@ -212,7 +185,7 @@ export function applyEditInventoryItem(
 export function applySetInventoryItemPrice(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: { itemId: string; unitPriceRp: number; reason?: string }
+  params: { itemId: string; unitPriceRp: number; reason?: string; applyToPendingOnly?: boolean },
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
   if (!actor || !canViewFinancials(actor)) {
     return {
@@ -226,25 +199,38 @@ export function applySetInventoryItemPrice(
     return { ok: false, message: 'Harga satuan barang harus lebih dari Rp 0.' };
   }
 
+  const prevPrice = existing.unitPriceRp;
   const nextPrice = Math.round(params.unitPriceRp);
   const now = new Date().toISOString();
   const updated: InventoryItem = { ...existing, unitPriceRp: nextPrice, updatedAt: now };
   const nextItems = state.inventoryItems.map((i) => (i.id === existing.id ? updated : i));
-  const nextTransactions = state.inventoryTransactions.map((tx) =>
-    tx.itemId === existing.id && tx.unitPriceRp === 0 ? { ...tx, unitPriceRp: nextPrice } : tx
-  );
+
+  // Default true: backfill only pending Rp 0 transactions while preserving historical SPK costs -> Rp 0 drift.
+  // When false: prospective catalog update only (leaves all existing transactions untouched -> Rp 0 drift).
+  const backfillPending = params.applyToPendingOnly ?? true;
+  const nextTransactions = backfillPending
+    ? state.inventoryTransactions.map((tx) =>
+        tx.itemId === existing.id && tx.unitPriceRp === 0 ? { ...tx, unitPriceRp: nextPrice } : tx,
+      )
+    : state.inventoryTransactions;
+
   const trimmedReason = params.reason?.trim() ?? '';
+  const isAdjustment = prevPrice > 0;
   const log = makeAuditLog(
     actor,
-    'SET_INVENTORY_ITEM_PRICE',
+    isAdjustment ? 'ADJUST_INVENTORY_ITEM_PRICE' : 'SET_INVENTORY_ITEM_PRICE',
     'inventory_items',
     updated.id,
-    `Harga satuan ${updated.skuCode} (${updated.name}) ditetapkan ${formatRp(nextPrice)}/${updated.unit}${trimmedReason ? ` (${trimmedReason})` : ''}`
+    isAdjustment
+      ? `Penyesuaian harga satuan ${updated.skuCode} (${updated.name}): ${formatRp(prevPrice)} -> ${formatRp(nextPrice)}/${updated.unit} (biaya SPK historis tetap terjaga)${trimmedReason ? ` — ${trimmedReason}` : ''}`
+      : `Harga satuan ${updated.skuCode} (${updated.name}) ditetapkan ${formatRp(nextPrice)}/${updated.unit}${trimmedReason ? ` (${trimmedReason})` : ''}`,
   );
 
   return {
     ok: true,
-    message: `Harga satuan ${updated.name} berhasil ditetapkan ${formatRp(nextPrice)}/${updated.unit}.`,
+    message: isAdjustment
+      ? `Harga satuan ${updated.name} disesuaikan dari ${formatRp(prevPrice)} menjadi ${formatRp(nextPrice)}/${updated.unit}.`
+      : `Harga satuan ${updated.name} berhasil ditetapkan ${formatRp(nextPrice)}/${updated.unit}.`,
     data: {
       item: updated,
       next: {
@@ -267,11 +253,18 @@ export function applyInventoryTransaction(
     spkId?: string;
     qty: number;
     unitPriceRp?: number;
+    warehouseId?: string;
     notes?: string;
-  }
+  },
 ): ActionResult<AloraDataset> {
   if (!actor || !hasRoleCapability(actor, 'admin_inventory')) {
     return { ok: false, message: 'Mutasi dan stock opname hanya diizinkan untuk Admin Inventory.' };
+  }
+  if (params.txType === 'transfer') {
+    return {
+      ok: false,
+      message: 'Gunakan fitur Transfer Antar Gudang untuk memindahkan stok aksesoris antar lokasi.',
+    };
   }
   const item = state.inventoryItems.find((i) => i.id === params.itemId);
   if (!item) return { ok: false, message: 'Item inventory tidak ditemukan.' };
@@ -281,12 +274,7 @@ export function applyInventoryTransaction(
   if (params.txType === 'opname' && (!Number.isFinite(params.qty) || params.qty < 0)) {
     return { ok: false, message: 'Stok fisik hasil opname tidak boleh negatif.' };
   }
-  if (params.txType === 'out' && params.qty > item.currentStock) {
-    return {
-      ok: false,
-      message: `Stok ${item.name} tidak mencukupi (tersedia ${item.currentStock} ${item.unit}).`,
-    };
-  }
+
   const target: InventoryAllocationTarget =
     params.txType === 'return_from_spk'
       ? 'spk'
@@ -294,13 +282,9 @@ export function applyInventoryTransaction(
 
   let returnUnitPrice: number | undefined;
   if (target === 'spk') {
-    if (!params.spkId) {
-      return { ok: false, message: 'Alokasi ke SPK wajib memilih nomor SPK.' };
-    }
+    if (!params.spkId) return { ok: false, message: 'Alokasi ke SPK wajib memilih nomor SPK.' };
     const targetSpk = state.spks.find((s) => s.id === params.spkId);
-    if (!targetSpk) {
-      return { ok: false, message: 'Data SPK tujuan tidak ditemukan.' };
-    }
+    if (!targetSpk) return { ok: false, message: 'Data SPK tujuan tidak ditemukan.' };
     const targetSpkCode = targetSpk.spkCode;
     if (params.txType === 'return_from_spk') {
       if (!isSpkEligibleForAccessoryMutation(targetSpk)) {
@@ -329,6 +313,17 @@ export function applyInventoryTransaction(
     }
   }
 
+  const whRes = resolveInventoryWarehouseMutation({
+    item,
+    warehouses: state.warehouses,
+    txType: params.txType,
+    qty: params.qty,
+    requestedWarehouseId: params.warehouseId,
+    actorDefaultWarehouseId: actor.defaultWarehouseId,
+  });
+  if (!whRes.ok || !whRes.data) return { ok: false, message: whRes.message };
+
+  const { newStock, txQty, targetWarehouseId, stockByWarehouse, inTransitQty } = whRes.data;
   const now = new Date().toISOString();
   const canSetPrice = canViewFinancials(actor);
   const incomingPrice =
@@ -339,19 +334,14 @@ export function applyInventoryTransaction(
     params.unitPriceRp > 0
       ? params.unitPriceRp
       : undefined;
-  const unitPrice =
+  const txUnitPrice =
     params.txType === 'return_from_spk' && returnUnitPrice !== undefined
       ? returnUnitPrice
       : incomingPrice ?? item.unitPriceRp;
-
-  let newStock = item.currentStock;
-  if (params.txType === 'in' || params.txType === 'return_from_spk') {
-    newStock = item.currentStock + params.qty;
-  } else if (params.txType === 'out') {
-    newStock = item.currentStock - params.qty;
-  } else if (params.txType === 'opname') {
-    newStock = params.qty;
-  }
+  const nextItemPrice =
+    params.txType === 'in'
+      ? computeMovingWeightedAvgPriceRp(item, params.qty, incomingPrice)
+      : item.unitPriceRp;
 
   const tx: InventoryTransaction = {
     id: createUniqueEntityId('itx', new Set(state.inventoryTransactions.map((t) => t.id))),
@@ -359,23 +349,31 @@ export function applyInventoryTransaction(
     txType: params.txType,
     allocationTarget: target,
     spkId: target === 'spk' ? params.spkId : undefined,
-    qty: params.txType === 'opname' ? params.qty - item.currentStock : params.qty,
-    unitPriceRp: unitPrice,
+    qty: txQty,
+    unitPriceRp: txUnitPrice,
+    warehouseId: targetWarehouseId,
     notes: params.notes,
     createdAt: now,
   };
 
   const nextItems = state.inventoryItems.map((i) =>
     i.id === item.id
-      ? { ...i, currentStock: newStock, unitPriceRp: incomingPrice ?? i.unitPriceRp, updatedAt: now }
-      : i
+      ? {
+          ...i,
+          currentStock: newStock,
+          unitPriceRp: nextItemPrice,
+          stockByWarehouse,
+          inTransitQty,
+          updatedAt: now,
+        }
+      : i,
   );
   const log = makeAuditLog(
     actor,
     `INV_${params.txType.toUpperCase()}`,
     'inventory_items',
     item.id,
-    `${params.txType.toUpperCase()} ${item.name}: stok akhir ${newStock} ${item.unit}`
+    `${params.txType.toUpperCase()} ${item.name}: stok akhir ${newStock} ${item.unit}`,
   );
 
   return {

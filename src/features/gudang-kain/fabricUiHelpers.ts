@@ -37,6 +37,7 @@ export const FABRIC_STATUS_META: Record<
   karantina_retur: { label: 'Karantina Retur', tone: 'danger' },
   dikirim_ke_supplier: { label: 'Dikirim ke Supplier', tone: 'gold' },
   selesai_retur: { label: 'Selesai Retur', tone: 'neutral' },
+  in_transit_warehouse: { label: 'Transit Antar Gudang', tone: 'warning' },
 };
 
 export const SJ_RETUR_STATUS_META: Record<
@@ -126,6 +127,8 @@ export function describeFabricRollState(
       return `Roll ${roll.qrCode} sedang dikirim ke supplier (${sjNumber ?? roll.supplierName}).`;
     case 'selesai_retur':
       return `Roll ${roll.qrCode} sudah selesai diretur ke supplier${sjNumber ? ` (${sjNumber})` : ''}.`;
+    case 'in_transit_warehouse':
+      return `Roll ${roll.qrCode} sedang dalam perjalanan transfer antar gudang (Transit Antar Gudang).`;
   }
 }
 

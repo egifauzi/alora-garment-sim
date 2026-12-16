@@ -1,3 +1,4 @@
+import { resolveEntityWarehouseId } from '../data/seedWarehouses';
 import { validateFgOutbound } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type {
@@ -15,7 +16,7 @@ import type { AloraDataset } from './storeTypes';
 export function applyScanInFgBatchOrUnits(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: { batchId: string; scannedQrs: string[]; rackLocation?: string }
+  params: { batchId: string; scannedQrs: string[]; rackLocation?: string; warehouseId?: string }
 ): ActionResult<{ next: AloraDataset; count: number }> {
   if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
     return { ok: false, message: 'Scan masuk Gudang Jadi hanya diizinkan untuk Admin Gudang.' };
@@ -32,9 +33,13 @@ export function applyScanInFgBatchOrUnits(
     if (normalized.length > 0 && !normalized.includes(batch.batchQr)) {
       return { ok: false, message: `QR tidak cocok dengan kode Master Batch (${batch.batchQr}).` };
     }
+    const resolvedWhId = resolveEntityWarehouseId(
+      params.warehouseId ?? batch.warehouseId ?? actor.defaultWarehouseId,
+      state.warehouses,
+    );
     const nextBatches = state.fgBatches.map((b) =>
       b.id === batch.id
-        ? { ...b, status: 'in_stock' as const, inStockPcs: b.initialPcs, rackLocation: params.rackLocation?.trim() || b.rackLocation, scannedInAt: now }
+        ? { ...b, status: 'in_stock' as const, inStockPcs: b.initialPcs, rackLocation: params.rackLocation?.trim() || b.rackLocation, warehouseId: resolvedWhId, scannedInAt: now }
         : b
     );
     const log = makeAuditLog(actor, 'SCAN_IN_FG_BATCH', 'finished_goods_batches', batch.id, `Scan-In Batch ${batch.batchQr}`);
@@ -65,9 +70,13 @@ export function applyScanInFgBatchOrUnits(
     u.batchId === batch.id && qrSet.has(u.unitQr) ? { ...u, status: 'in_stock' as const, scannedInAt: now } : u
   );
   const inStockCount = nextUnits.filter((u) => u.batchId === batch.id && u.status === 'in_stock').length;
+  const resolvedWhId = resolveEntityWarehouseId(
+    params.warehouseId ?? batch.warehouseId ?? actor.defaultWarehouseId,
+    state.warehouses,
+  );
   const nextBatches = state.fgBatches.map((b) =>
     b.id === batch.id
-      ? { ...b, status: 'in_stock' as const, inStockPcs: inStockCount, rackLocation: params.rackLocation?.trim() || b.rackLocation, scannedInAt: b.scannedInAt ?? now }
+      ? { ...b, status: 'in_stock' as const, inStockPcs: inStockCount, rackLocation: params.rackLocation?.trim() || b.rackLocation, warehouseId: resolvedWhId, scannedInAt: b.scannedInAt ?? now }
       : b
   );
   const log = makeAuditLog(actor, 'SCAN_IN_FG_UNITS', 'finished_goods_batches', batch.id, `Scan-In ${normalized.length} polybag pada ${batch.batchQr}`);
@@ -137,6 +146,7 @@ export function applyRecordFgOutbound(
     qtyPcs: params.qtyPcs,
     destination: params.destination.trim(),
     unitQrs: normalizedQrs,
+    warehouseId: resolveEntityWarehouseId(batch.warehouseId, state.warehouses),
     shippedAt: now,
   };
   const log = makeAuditLog(actor, 'OUTBOUND_FG', 'outbound_logs', outbound.id, `Kirim ${params.qtyPcs} Pcs ke ${outbound.destination}`);

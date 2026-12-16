@@ -23,6 +23,8 @@ const NON_WAREHOUSE_RACK_CODES = new Set([
   'TRANSIT-QC',
   'TRANSIT QC',
   'KARANTINA-REJECT',
+  'TRANSIT-ANTAR-GUDANG',
+  'TRANSIT ANTAR GUDANG',
 ]);
 
 export function isStoredWarehouseRackCode(value: string | undefined): boolean {
@@ -104,6 +106,12 @@ export function resolveActualFabricRollLocation(
         historyLabel: hasWarehouseRack ? `Asal ${storedRack}` : undefined,
         isAtWarehouseRack: false,
       };
+    case 'in_transit_warehouse':
+      return {
+        currentLocation: 'Transit Antar Gudang',
+        historyLabel: hasWarehouseRack ? `Asal ${storedRack}` : undefined,
+        isAtWarehouseRack: false,
+      };
   }
 }
 
@@ -141,6 +149,12 @@ export function resolveActualFgBatchLocation(
       }
       return {
         currentLocation: 'Habis Terkirim',
+        historyLabel: hasTargetRack ? `Asal ${storedRack}` : undefined,
+        isAtWarehouseRack: false,
+      };
+    case 'in_transit_warehouse':
+      return {
+        currentLocation: 'Transit Antar Gudang',
         historyLabel: hasTargetRack ? `Asal ${storedRack}` : undefined,
         isAtWarehouseRack: false,
       };

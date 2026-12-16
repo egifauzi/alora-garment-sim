@@ -309,6 +309,7 @@ const FABRIC_ROLL_STATUS_LABELS: Record<FabricRollStatus, string> = {
   karantina_retur: 'Karantina Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
+  in_transit_warehouse: 'Transit Antar Gudang',
 };
 
 export function formatFabricRollStatus(status: FabricRollStatus): string {

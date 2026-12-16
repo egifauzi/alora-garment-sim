@@ -1,4 +1,5 @@
 import type {
+  ClosureType,
   FgTrackingMode,
   GarmentSize,
   GelarRollDisposition,
@@ -6,11 +7,89 @@ import type {
   GradeBReasonCode,
   QcSizeMatrix,
   RejectDispositionStatus,
+  WarehouseTransferAssetKind,
+  WarehouseTransferMode,
 } from '../types';
 
 export interface ScanInFabricRollsOptions {
   entryType?: 'supplier_receipt' | 'return_from_gelar';
   receivingLocation?: string;
+  warehouseId?: string;
+}
+
+export interface ReceiveFabricRollsPayload {
+  fabricTypeId: string;
+  motifName: string;
+  colorVariant: string;
+  photoUrl?: string;
+  minStockYards?: number;
+  supplierName: string;
+  rackLocation: string;
+  warehouseId?: string;
+  rollCount: number;
+  yardPerRoll: number;
+  rollYards?: number[];
+  pricePerYardRp: number;
+  priceStatus?: 'confirmed' | 'pending_finance';
+  forceNewLot?: boolean;
+}
+
+export interface CreateSpkPayload {
+  modelId: string;
+  titikKancing?: number;
+  warehouseId?: string;
+  notes?: string;
+  motifs: Array<{ motifId: string; targetRolls: number }>;
+}
+
+export interface UpsertModelPayload {
+  id?: string;
+  modelCode: string;
+  modelName: string;
+  category: string;
+  samplePhotoUrl?: string;
+  closureType: ClosureType;
+  titikKancing: number;
+  sewingRateRp: number;
+  cmtRateRp: number;
+  lubangRatePerTitikRp: number;
+  pasangRatePerTitikRp: number;
+  sellingPriceEstimateRp: number;
+  effectiveFromDate?: string;
+}
+
+export interface UpsertWarehouseSitePayload {
+  id?: string;
+  code: string;
+  name: string;
+  address: string;
+  isDefault?: boolean;
+  isActive?: boolean;
+  supportsRawFabric?: boolean;
+  supportsFinishedGoods?: boolean;
+  supportsAccessories?: boolean;
+  supportsProductionFloor?: boolean;
+}
+
+export interface CreateWarehouseTransferPayload {
+  fromWarehouseId: string;
+  toWarehouseId: string;
+  assetKind: WarehouseTransferAssetKind;
+  mode: WarehouseTransferMode;
+  targetRackLocation?: string;
+  rollIds?: string[];
+  fgBatchId?: string;
+  fgQtyPcs?: number;
+  fgUnitQrs?: string[];
+  inventoryItemId?: string;
+  accessoryQty?: number;
+  notes?: string;
+}
+
+export interface ReceiveWarehouseTransferPayload {
+  transferId: string;
+  targetRackLocation?: string;
+  scannedQr?: string;
 }
 
 export interface AddMotifToSpkPayload {

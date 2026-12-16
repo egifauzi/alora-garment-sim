@@ -57,7 +57,11 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
   const validSpkIds = new Set(input.spks.map((s) => s.id));
 
   const isRawStockRoll = (st: FabricRoll['status']) =>
-    st === 'in_stock' || st === 'pending_scan_in' || st === 'menunggu_kembali_rak' || st === 'ditahan_meja_gelar';
+    st === 'in_stock' ||
+    st === 'pending_scan_in' ||
+    st === 'menunggu_kembali_rak' ||
+    st === 'ditahan_meja_gelar' ||
+    st === 'in_transit_warehouse';
   const rawFabricInStockRp = input.rolls
     .filter((r) => isRawStockRoll(r.status))
     .reduce((sum, r) => sum + r.yardInitial * r.pricePerYardRp, 0);

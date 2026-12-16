@@ -1,6 +1,7 @@
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type { AloraDataset } from '../store/storeTypes';
 import { SEED_COMPANY_SETTINGS, SEED_USERS } from './seedMasterAndFabric';
+import { SEED_WAREHOUSES } from './seedWarehouses';
 import {
   RICH_FABRIC_MOTIFS,
   RICH_FABRIC_ROLLS,
@@ -42,6 +43,8 @@ export function createRichDemoAloraState(): AloraDataset {
     structuredClone({
       users: SEED_USERS,
       companySettings: SEED_COMPANY_SETTINGS,
+      warehouses: SEED_WAREHOUSES,
+      warehouseTransfers: [],
       models: RICH_MODELS,
       workers: RICH_WORKERS,
       fabricTypes: RICH_FABRIC_TYPES,

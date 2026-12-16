@@ -1,6 +1,7 @@
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type { AloraDataset } from '../store/storeTypes';
-import type { CompanySettings, UserProfile } from '../types';
+import type { CompanySettings, UserProfile, WarehouseSite } from '../types';
+import { SEED_WAREHOUSES } from './seedWarehouses';
 import {
   SEED_COMPANY_SETTINGS,
   SEED_FABRIC_MOTIFS,
@@ -40,6 +41,8 @@ export function createInitialAloraState(): AloraDataset {
     structuredClone({
       users: SEED_USERS,
       companySettings: SEED_COMPANY_SETTINGS,
+      warehouses: SEED_WAREHOUSES,
+      warehouseTransfers: [],
       models: SEED_MODELS,
       workers: SEED_WORKERS,
       fabricTypes: SEED_FABRIC_TYPES,
@@ -72,11 +75,15 @@ export function createInitialAloraState(): AloraDataset {
 
 export function createBlankAloraState(
   existingSettings?: CompanySettings,
-  existingUsers?: UserProfile[]
+  existingUsers?: UserProfile[],
+  existingWarehouses?: WarehouseSite[]
 ): AloraDataset {
   return structuredClone({
     users: existingUsers && existingUsers.length > 0 ? existingUsers : SEED_USERS,
     companySettings: existingSettings ?? SEED_COMPANY_SETTINGS,
+    warehouses:
+      existingWarehouses && existingWarehouses.length > 0 ? existingWarehouses : SEED_WAREHOUSES,
+    warehouseTransfers: [],
     models: [],
     workers: [],
     fabricTypes: [],

@@ -30,6 +30,7 @@ export const TX_BADGE: Record<InventoryTxType, { label: string; tone: BadgeTone 
   out: { label: 'Stok Keluar', tone: 'navy' },
   return_from_spk: { label: 'Retur SPK', tone: 'gold' },
   opname: { label: 'Stock Opname', tone: 'warning' },
+  transfer: { label: 'Transfer Gudang', tone: 'gold' },
 };
 
 export function resolveOpnameDeltaBadge(qty: number, unit?: InventoryItem['unit']): { label: string; tone: BadgeTone } {

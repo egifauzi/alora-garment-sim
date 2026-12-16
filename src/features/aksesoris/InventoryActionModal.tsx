@@ -28,6 +28,7 @@ const TX_TITLES: Record<InventoryTxType, string> = {
   out: 'Pengeluaran Barang ke Produksi',
   return_from_spk: 'Pengembalian Sisa Barang dari SPK',
   opname: 'Stock Opname (Penyesuaian Fisik)',
+  transfer: 'Transfer Antar Gudang',
 };
 
 export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
