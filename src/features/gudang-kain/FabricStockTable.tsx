@@ -7,6 +7,7 @@ import {
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
+import { getWarehouseNameById, resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import { buildRichMotifSelectOption } from '../../domain/richSelectOptions';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -33,6 +34,7 @@ interface FabricStockTableProps {
   initialMotifFilter?: string;
   initialViewStyle?: FabricStockViewStyle;
   jumpFilterRequest?: FabricStockJumpFilterRequest | null;
+  warehouseFilter?: string;
 }
 
 export const FabricStockTable: React.FC<FabricStockTableProps> = ({
@@ -41,8 +43,9 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   initialMotifFilter,
   initialViewStyle = 'list',
   jumpFilterRequest,
+  warehouseFilter,
 }) => {
-  const { currentUser, fabricTypes, fabricMotifs, fabricRolls, spks } =
+  const { currentUser, warehouses, fabricTypes, fabricMotifs, fabricRolls, spks } =
     useAloraStore();
 
   const [viewStyle, setViewStyle] = useState<FabricStockViewStyle>(initialViewStyle);
@@ -101,9 +104,18 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     [fabricMotifs, fabricRolls],
   );
 
+  const warehouseScopedRolls = useMemo(() => {
+    if (!warehouseFilter || warehouseFilter === 'ALL') return fabricRolls;
+    return fabricRolls.filter(
+      (roll) =>
+        resolveEntityWarehouseId(roll.warehouseId, warehouses) === warehouseFilter ||
+        roll.transitTargetWarehouseId === warehouseFilter,
+    );
+  }, [fabricRolls, warehouseFilter, warehouses]);
+
   const filteredRolls = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...fabricRolls]
+    return [...warehouseScopedRolls]
       .reverse()
       .filter((roll) => {
         if (motifFilter !== 'ALL' && roll.motifId !== motifFilter) return false;
@@ -112,10 +124,12 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         const motif = motifMap.get(roll.motifId);
         const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
         const actualLoc = resolveActualFabricRollLocation(roll);
+        const whName = getWarehouseNameById(roll.warehouseId, warehouses).toLowerCase();
         return (
           roll.qrCode.toLowerCase().includes(q) ||
           roll.rackLocation.toLowerCase().includes(q) ||
           actualLoc.currentLocation.toLowerCase().includes(q) ||
+          whName.includes(q) ||
           roll.supplierName.toLowerCase().includes(q) ||
           (motif?.motifCode.toLowerCase().includes(q) ?? false) ||
           (motif?.motifName.toLowerCase().includes(q) ?? false) ||
@@ -123,14 +137,15 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           (fType?.name.toLowerCase().includes(q) ?? false)
         );
       });
-  }, [fabricRolls, motifFilter, statusFilter, search, motifMap, typeMap]);
+  }, [warehouseScopedRolls, motifFilter, statusFilter, search, motifMap, typeMap, warehouses]);
 
   const filteredMotifs = useMemo(() => {
     const q = search.trim().toLowerCase();
     const matchingRollMotifIds = new Set(filteredRolls.map((r) => r.motifId));
     return fabricMotifs.filter((motif) => {
       if (motifFilter !== 'ALL' && motif.id !== motifFilter) return false;
-      if (lowStockOnly && getActiveMotifYards(motif.id, fabricRolls).totalYards >= motif.minStockYards) {
+      if (warehouseFilter && warehouseFilter !== 'ALL' && !matchingRollMotifIds.has(motif.id)) return false;
+      if (lowStockOnly && getActiveMotifYards(motif.id, warehouseScopedRolls).totalYards >= motif.minStockYards) {
         return false;
       }
       if (statusFilter !== 'ALL') return matchingRollMotifIds.has(motif.id);
@@ -143,7 +158,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         (fType?.name.toLowerCase().includes(q) ?? false);
       return directMatch || matchingRollMotifIds.has(motif.id);
     });
-  }, [fabricMotifs, filteredRolls, motifFilter, statusFilter, search, typeMap]);
+  }, [fabricMotifs, filteredRolls, motifFilter, statusFilter, search, typeMap, warehouseFilter, lowStockOnly, warehouseScopedRolls]);
 
   const visibleRolls = useMemo(
     () => filteredRolls.slice(0, visibleLimit),
@@ -152,21 +167,21 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
 
   const selectedMotifActiveRolls = useMemo(() => {
     if (motifFilter === 'ALL') return [];
-    return fabricRolls.filter(
+    return warehouseScopedRolls.filter(
       (r) =>
         r.motifId === motifFilter &&
         (r.status === 'pending_scan_in' || r.status === 'in_stock'),
     );
-  }, [fabricRolls, motifFilter]);
+  }, [warehouseScopedRolls, motifFilter]);
 
   const countLabel =
     viewStyle === 'grid'
       ? filteredMotifs.length !== fabricMotifs.length
         ? `${filteredMotifs.length} / ${fabricMotifs.length} Motif`
         : `${fabricMotifs.length} Motif`
-      : search.trim().length > 0 || filteredRolls.length !== fabricRolls.length
-        ? `${filteredRolls.length} / ${fabricRolls.length} Roll`
-        : `${fabricRolls.length} Roll`;
+      : search.trim().length > 0 || filteredRolls.length !== warehouseScopedRolls.length
+        ? `${filteredRolls.length} / ${warehouseScopedRolls.length} Roll`
+        : `${warehouseScopedRolls.length} Roll`;
 
   return (
     <div
@@ -289,7 +304,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         <div className="p-4">
           <FabricMotifSummaryGrid
             fabricMotifs={filteredMotifs}
-            fabricRolls={fabricRolls}
+            fabricRolls={warehouseScopedRolls}
             filteredRolls={filteredRolls}
             activeStatusFilter={statusFilter}
             hasActiveSearch={search.trim().length > 0}
@@ -309,6 +324,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
             <FabricStockMobileCards
               rolls={visibleRolls}
+              warehouses={warehouses}
               motifMap={motifMap}
               typeMap={typeMap}
               spkMap={spkMap}
@@ -320,6 +336,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
 
             <FabricStockDesktopTable
               rolls={visibleRolls}
+              warehouses={warehouses}
               motifMap={motifMap}
               typeMap={typeMap}
               spkMap={spkMap}

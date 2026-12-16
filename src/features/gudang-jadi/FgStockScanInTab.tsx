@@ -2,32 +2,22 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PackageCheck } from 'lucide-react';
 import { ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
+import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type {
-  FgTrackingMode,
-  FinishedGoodsBatch,
-  FinishedGoodsUnit,
-  GarmentGrade,
-} from '../../types';
+import type { FgTrackingMode, FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade } from '../../types';
 import { FgBatchMobileCards } from './FgBatchMobileCards';
 import { FgStockDesktopTable } from './FgStockDesktopTable';
-import {
-  FgStockFilterBar,
-  FgUnitInspectorDrawer,
-} from './FgUnitInspectorDrawer';
-import {
-  FG_LIST_PAGE_STEP,
-  filterFgBatches,
-  validateFgScanInCode,
-} from './fgUiHelpers';
+import { FgStockFilterBar, FgUnitInspectorDrawer } from './FgUnitInspectorDrawer';
+import { FG_LIST_PAGE_STEP, filterFgBatches, validateFgScanInCode } from './fgUiHelpers';
 import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 
 interface FgStockScanInTabProps {
   viewMode: 'ready_stock' | 'scan_in';
   canWrite: boolean;
   canPrintQr?: boolean;
+  warehouseFilter?: string;
   autoOpenScanInSeq?: number;
   focusPanelSeq?: number;
   externalGradeReq?: { seq: number; grade: GarmentGrade | 'ALL' } | null;
@@ -38,19 +28,11 @@ interface FgStockScanInTabProps {
 }
 
 export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
-  viewMode,
-  canWrite,
-  canPrintQr = true,
-  autoOpenScanInSeq,
-  focusPanelSeq,
-  externalGradeReq,
-  onNotify,
-  onPrintBatch,
-  onPrintUnits,
-  onStartOutbound,
+  viewMode, canWrite, canPrintQr = true, warehouseFilter, autoOpenScanInSeq, focusPanelSeq,
+  externalGradeReq, onNotify, onPrintBatch, onPrintUnits, onStartOutbound,
 }) => {
   const {
-    models, fabricMotifs, fabricRolls, spks, spkMotifs,
+    warehouses, models, fabricMotifs, fabricRolls, spks, spkMotifs,
     fgBatches, fgUnits, inventoryItems, scanInFgBatchOrUnits, afterServerConfirm,
   } = useAloraStore();
 
@@ -123,10 +105,19 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     return m;
   }, [fgUnits]);
 
+  const warehouseScopedBatches = useMemo(() => {
+    if (!warehouseFilter || warehouseFilter === 'ALL') return fgBatches;
+    return fgBatches.filter(
+      (b) =>
+        resolveEntityWarehouseId(b.warehouseId, warehouses) === warehouseFilter ||
+        b.transitTargetWarehouseId === warehouseFilter,
+    );
+  }, [fgBatches, warehouseFilter, warehouses]);
+
   const { modeScopedCount, filteredBatches } = useMemo(
     () =>
       filterFgBatches({
-        fgBatches,
+        fgBatches: warehouseScopedBatches,
         pendingUnitCountByBatch,
         viewMode,
         gradeFilter,
@@ -137,7 +128,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         spkMotifMap,
         motifMap,
       }),
-    [fgBatches, pendingUnitCountByBatch, viewMode, gradeFilter, modeFilter, search, spkMap, modelMap, spkMotifMap, motifMap],
+    [warehouseScopedBatches, pendingUnitCountByBatch, viewMode, gradeFilter, modeFilter, search, spkMap, modelMap, spkMotifMap, motifMap],
   );
 
   const visibleBatches = useMemo(
@@ -210,8 +201,9 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     if (!scanTargetBatch) return;
     const target = scanTargetBatch;
     const rackLocation = rackInput.trim() || target.rackLocation || 'FG-A1';
+    const targetWarehouseId = warehouseFilter && warehouseFilter !== 'ALL' ? warehouseFilter : undefined;
     scanInMut.runConfirmedMutation({
-      mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation }),
+      mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation, warehouseId: targetWarehouseId }),
       onConfirmed: (res) => { setScanTargetBatch(null); onNotify(true, res.message); },
       onRejected: (msg) => onNotify(false, msg),
     });
@@ -223,14 +215,14 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
   const firstPendingBatch = useMemo(
     () =>
-      [...fgBatches]
+      [...warehouseScopedBatches]
         .reverse()
         .find((b) =>
           b.trackingMode === 'batch'
             ? b.status === 'pending_scan_in'
             : (pendingUnitCountByBatch.get(b.id) ?? 0) > 0,
         ) ?? null,
-    [fgBatches, pendingUnitCountByBatch],
+    [warehouseScopedBatches, pendingUnitCountByBatch],
   );
 
   useEffect(() => {
@@ -294,41 +286,19 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
         <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
           <FgBatchMobileCards
-            batches={visibleBatches}
-            fgUnits={fgUnits}
-            spkMap={spkMap}
-            spkMotifMap={spkMotifMap}
-            modelMap={modelMap}
-            motifMap={motifMap}
-            spkMotifs={spkMotifs}
-            fabricMotifs={fabricMotifs}
-            canWrite={canWrite}
-            canPrintQr={canPrintQr}
-            onPrintBatch={onPrintBatch}
-            onPrintUnits={onPrintUnits}
-            onToggleInspect={handleToggleInspect}
-            onOpenScanIn={handleOpenScanIn}
-            onStartOutbound={onStartOutbound}
+            batches={visibleBatches} warehouses={warehouses} fgUnits={fgUnits}
+            spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
+            spkMotifs={spkMotifs} fabricMotifs={fabricMotifs} canWrite={canWrite} canPrintQr={canPrintQr}
+            onPrintBatch={onPrintBatch} onPrintUnits={onPrintUnits} onToggleInspect={handleToggleInspect}
+            onOpenScanIn={handleOpenScanIn} onStartOutbound={onStartOutbound}
           />
 
           <FgStockDesktopTable
-            viewMode={viewMode}
-            batches={visibleBatches}
-            fgUnits={fgUnits}
-            pendingUnitCountByBatch={pendingUnitCountByBatch}
-            spkMap={spkMap}
-            spkMotifMap={spkMotifMap}
-            modelMap={modelMap}
-            motifMap={motifMap}
-            spkMotifs={spkMotifs}
-            fabricMotifs={fabricMotifs}
-            canWrite={canWrite}
-            canPrintQr={canPrintQr}
-            onPrintBatch={onPrintBatch}
-            onPrintUnits={onPrintUnits}
-            onToggleInspect={handleToggleInspect}
-            onOpenScanIn={handleOpenScanIn}
-            onStartOutbound={onStartOutbound}
+            viewMode={viewMode} batches={visibleBatches} warehouses={warehouses} fgUnits={fgUnits}
+            pendingUnitCountByBatch={pendingUnitCountByBatch} spkMap={spkMap} spkMotifMap={spkMotifMap}
+            modelMap={modelMap} motifMap={motifMap} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs}
+            canWrite={canWrite} canPrintQr={canPrintQr} onPrintBatch={onPrintBatch} onPrintUnits={onPrintUnits}
+            onToggleInspect={handleToggleInspect} onOpenScanIn={handleOpenScanIn} onStartOutbound={onStartOutbound}
           />
         </div>
 

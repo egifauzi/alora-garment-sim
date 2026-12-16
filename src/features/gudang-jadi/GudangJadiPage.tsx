@@ -1,51 +1,37 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, Clock, Coins, PackageCheck, QrCode, Truck } from 'lucide-react';
 import {
-  AloraSubTabBar,
-  type AloraSubTabItem,
-  FeedbackBanner,
-  MetricCard,
-  resolveThermalHandling,
-  StatusBadge,
-  ThermalLabelModal,
+  AloraSubTabBar, type AloraSubTabItem, FeedbackBanner, MetricCard,
+  resolveThermalHandling, StatusBadge, ThermalLabelModal, type ThermalLabelItem,
 } from '../../components/shared';
-import type { ThermalLabelItem } from '../../components/shared';
+import {
+  SuratJalanTransferPrintModal, WarehouseSiteFilterBar, WarehouseTransferModal,
+} from '../../components/warehouse';
+import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade } from '../../types';
-import {
-  canViewFinancials,
-  formatQty,
-  formatRp,
-  hasRoleCapability,
-} from '../../utils/formatters';
+import type { FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade, WarehouseTransferRecord } from '../../types';
+import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import { FgCustomerReturnTab } from './FgCustomerReturnTab';
 import { FgOutboundTab } from './FgOutboundTab';
 import { FgStockScanInTab } from './FgStockScanInTab';
 import { buildBatchThermalLabel, buildUnitThermalLabel } from './fgUiHelpers';
 
-type GudangJadiSubTab =
-  | 'stok_ready'
-  | 'scan_masuk_uap'
-  | 'pengiriman'
-  | 'retur_pelanggan';
-
-const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>([
-  'stok_ready',
-  'scan_masuk_uap',
-  'pengiriman',
-  'retur_pelanggan',
-]);
+type GudangJadiSubTab = 'stok_ready' | 'scan_masuk_uap' | 'pengiriman' | 'retur_pelanggan';
+const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>(['stok_ready', 'scan_masuk_uap', 'pengiriman', 'retur_pelanggan']);
 
 export const GudangJadiPage: React.FC = () => {
   const {
-    currentUser, navIntent, clearNavIntent, navigateToTab, models, fabricMotifs,
+    currentUser, warehouses, navIntent, clearNavIntent, navigateToTab, models, fabricMotifs,
     spks, spkMotifs, fgBatches, fgUnits, outboundLogs, customerReturns, valuationReport,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('ALL');
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
+  const [printTransfer, setPrintTransfer] = useState<WarehouseTransferRecord | null>(null);
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
   const [focusScanInSeq, setFocusScanInSeq] = useState(0);
   const [focusOutboundSeq, setFocusOutboundSeq] = useState(0);
@@ -139,33 +125,38 @@ export const GudangJadiPage: React.FC = () => {
     [valuationReport]
   );
 
-  const stats = useMemo(() => {
-    const gradeAPcs = fgBatches
-      .filter((b) => b.grade === 'A' && b.status === 'in_stock')
-      .reduce((s, b) => s + b.inStockPcs, 0);
-    const gradeBPcs = fgBatches
-      .filter((b) => b.grade === 'B' && b.status === 'in_stock')
-      .reduce((s, b) => s + b.inStockPcs, 0);
-    const pendingBatchPcs = fgBatches
-      .filter((b) => b.trackingMode === 'batch' && b.status === 'pending_scan_in')
-      .reduce((s, b) => s + b.initialPcs, 0);
-    const pendingUnitPcs = fgUnits.filter(
-      (u) => u.status === 'pending_scan_in'
-    ).length;
-    const totalPendingScanIn = pendingBatchPcs + pendingUnitPcs;
-    const totalOutboundPcs = outboundLogs.reduce((s, o) => s + o.qtyPcs, 0);
-    const pendingReturQcCount = customerReturns.filter(
-      (r) => r.status === 'pending_qc'
-    ).length;
+  const { warehouseFgCounts, totalFgReadyPcs, scopedBatches, scopedOutboundLogs } = useMemo(() => {
+    const counts: Record<string, number> = {};
+    let totalReady = 0;
+    const batchMap = new Map(fgBatches.map((b) => [b.id, b]));
+    for (const b of fgBatches) {
+      if (b.status === 'in_stock' && b.inStockPcs > 0) {
+        const whId = resolveEntityWarehouseId(b.warehouseId, warehouses);
+        counts[whId] = (counts[whId] ?? 0) + b.inStockPcs;
+        totalReady += b.inStockPcs;
+      }
+    }
+    const batches = selectedWarehouseId === 'ALL'
+      ? fgBatches
+      : fgBatches.filter((b) => resolveEntityWarehouseId(b.warehouseId, warehouses) === selectedWarehouseId || b.transitTargetWarehouseId === selectedWarehouseId);
+    const outbounds = selectedWarehouseId === 'ALL'
+      ? outboundLogs
+      : outboundLogs.filter((o) => resolveEntityWarehouseId(o.warehouseId ?? batchMap.get(o.batchId)?.warehouseId, warehouses) === selectedWarehouseId);
+    return { warehouseFgCounts: counts, totalFgReadyPcs: totalReady, scopedBatches: batches, scopedOutboundLogs: outbounds };
+  }, [fgBatches, outboundLogs, selectedWarehouseId, warehouses]);
 
-    return {
-      gradeAPcs,
-      gradeBPcs,
-      totalPendingScanIn,
-      totalOutboundPcs,
-      pendingReturQcCount,
-    };
-  }, [fgBatches, fgUnits, outboundLogs, customerReturns]);
+  const stats = useMemo(() => {
+    const scopedBatchIds = new Set(scopedBatches.map((b) => b.id));
+    const gradeAPcs = scopedBatches.filter((b) => b.grade === 'A' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
+    const gradeBPcs = scopedBatches.filter((b) => b.grade === 'B' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
+    const pendingBatchPcs = scopedBatches.filter((b) => b.trackingMode === 'batch' && b.status === 'pending_scan_in').reduce((s, b) => s + b.initialPcs, 0);
+    const pendingUnitPcs = fgUnits.filter((u) => u.status === 'pending_scan_in' && scopedBatchIds.has(u.batchId)).length;
+    const totalPendingScanIn = pendingBatchPcs + pendingUnitPcs;
+    const totalOutboundPcs = scopedOutboundLogs.reduce((s, o) => s + o.qtyPcs, 0);
+    const pendingReturQcCount = customerReturns.filter((r) => r.status === 'pending_qc').length;
+
+    return { gradeAPcs, gradeBPcs, totalPendingScanIn, totalOutboundPcs, pendingReturQcCount };
+  }, [scopedBatches, fgUnits, scopedOutboundLogs, customerReturns]);
 
   const handleSelectSubTab = (nextTab: GudangJadiSubTab) => {
     setSubTab(nextTab);
@@ -247,6 +238,12 @@ export const GudangJadiPage: React.FC = () => {
         )}
       </div>
 
+      <WarehouseSiteFilterBar
+        assetKind="fg_batch" selectedWarehouseId={selectedWarehouseId} onSelectWarehouse={setSelectedWarehouseId}
+        countByWarehouseId={warehouseFgCounts} totalCount={totalFgReadyPcs} unitLabel="Pcs"
+        canWrite={canWrite} onOpenTransfer={() => setTransferModalOpen(true)} onPrintTransfer={setPrintTransfer} onNotify={handleNotify}
+      />
+
       {/* KPI Strip */}
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
@@ -286,7 +283,7 @@ export const GudangJadiPage: React.FC = () => {
           <MetricCard
             label="Total Terkirim"
             value={formatQty(stats.totalOutboundPcs, 'Pcs')}
-            sublabel={`${outboundLogs.length} pengiriman tercatat`}
+            sublabel={`${scopedOutboundLogs.length} pengiriman tercatat`}
             accent="emerald"
             icon={<Truck className="h-4 w-4" />}
             onClick={() => jumpToFgSubTab('pengiriman')}
@@ -304,38 +301,22 @@ export const GudangJadiPage: React.FC = () => {
       <div key={subTab} ref={subTabPanelRef} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'stok_ready' ? (
           <FgStockScanInTab
-            viewMode="ready_stock"
-            canWrite={canWrite}
-            canPrintQr={canPrintQr}
-            externalGradeReq={gradeJumpReq}
-            onNotify={handleNotify}
-            onPrintBatch={handlePrintBatch}
-            onPrintUnits={handlePrintUnits}
-            onStartOutbound={handleStartOutbound}
+            viewMode="ready_stock" canWrite={canWrite} canPrintQr={canPrintQr} warehouseFilter={selectedWarehouseId}
+            externalGradeReq={gradeJumpReq} onNotify={handleNotify} onPrintBatch={handlePrintBatch}
+            onPrintUnits={handlePrintUnits} onStartOutbound={handleStartOutbound}
           />
         ) : null}
 
         {subTab === 'scan_masuk_uap' ? (
           <FgStockScanInTab
-            viewMode="scan_in"
-            canWrite={canWrite}
-            canPrintQr={canPrintQr}
-            autoOpenScanInSeq={autoOpenScanInSeq}
-            focusPanelSeq={focusScanInSeq}
-            onNotify={handleNotify}
-            onPrintBatch={handlePrintBatch}
-            onPrintUnits={handlePrintUnits}
-            onStartOutbound={handleStartOutbound}
+            viewMode="scan_in" canWrite={canWrite} canPrintQr={canPrintQr} warehouseFilter={selectedWarehouseId}
+            autoOpenScanInSeq={autoOpenScanInSeq} focusPanelSeq={focusScanInSeq} onNotify={handleNotify}
+            onPrintBatch={handlePrintBatch} onPrintUnits={handlePrintUnits} onStartOutbound={handleStartOutbound}
           />
         ) : null}
 
         {subTab === 'pengiriman' ? (
-          <FgOutboundTab
-            canWrite={canWrite}
-            focusPanelSeq={focusOutboundSeq}
-            initialBatchId={initialOutboundBatchId}
-            onNotify={handleNotify}
-          />
+          <FgOutboundTab canWrite={canWrite} warehouseFilter={selectedWarehouseId} focusPanelSeq={focusOutboundSeq} initialBatchId={initialOutboundBatchId} onNotify={handleNotify} />
         ) : null}
 
         {subTab === 'retur_pelanggan' ? (
@@ -344,14 +325,16 @@ export const GudangJadiPage: React.FC = () => {
       </div>
 
       {canPrintQr && (
-        <ThermalLabelModal
-          open={thermalOpen}
-          heading={thermalHeading}
-          items={thermalItems}
-          defaultPreset="50x30"
-          onClose={() => setThermalOpen(false)}
-        />
+        <ThermalLabelModal open={thermalOpen} heading={thermalHeading} items={thermalItems} defaultPreset="50x30" onClose={() => setThermalOpen(false)} />
       )}
+      {canWrite ? (
+        <WarehouseTransferModal
+          open={transferModalOpen} assetKind="fg_batch"
+          initialFromWarehouseId={selectedWarehouseId === 'ALL' ? undefined : selectedWarehouseId}
+          onClose={() => setTransferModalOpen(false)} onNotify={handleNotify} onPrintTransfer={setPrintTransfer}
+        />
+      ) : null}
+      <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} />
     </div>
   );
 };
