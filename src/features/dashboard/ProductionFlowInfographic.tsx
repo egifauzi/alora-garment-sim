@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { BookOpen, Layers, PackageCheck, Scissors, ShieldCheck, Shirt } from 'lucide-react';
+import { AlertTriangle, BookOpen, Layers, PackageCheck, Scissors, ShieldCheck, Shirt } from 'lucide-react';
+import { AtelierMicroLottie, type AtelierLottieKind } from '../../components/shared';
 import type { NavIntent, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { WholeSystemFlowModal } from './WholeSystemFlowModal';
@@ -21,6 +22,8 @@ export interface ProductionFlowInfographicProps {
   fgGradeB: number;
   shippedPcs: number;
   allowedTabs: NavTabId[];
+  criticalStockCount?: number;
+  onCriticalStockJump?: () => void;
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
@@ -34,6 +37,7 @@ interface StageSpec {
   targetTab: NavTabId;
   targetIntent: NavIntent;
   icon: React.ComponentType<{ className?: string }>;
+  lottieKind?: AtelierLottieKind;
 }
 
 export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps> = ({
@@ -53,9 +57,15 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   fgGradeB,
   shippedPcs,
   allowedTabs,
+  criticalStockCount = 0,
+  onCriticalStockJump,
   onNavigateTab,
 }) => {
   const [flowGuideOpen, setFlowGuideOpen] = useState(false);
+  const [stageTriggerSeq, setStageTriggerSeq] = useState<Record<string, number>>({});
+  const bumpStageLottie = (id: string) => {
+    setStageTriggerSeq((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+  };
   const rollNotes: string[] = [`${formatQty(readyYards, 'yd')} siap`];
   if (pendingScanRolls > 0) rollNotes.push(`${pendingScanRolls} antre scan`);
   if (pendingReturnRackRolls > 0) rollNotes.push(`${pendingReturnRackRolls} tunggu rak`);
@@ -63,9 +73,9 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   if (quarantineRollCount > 0) rollNotes.push(`${quarantineRollCount} retur`);
 
   const stages: StageSpec[] = [
-    { id: 'stg-kain', stepNum: '01', label: 'Gudang Kain', value: readyRollCount, suffix: ' Roll', sublabel: rollNotes.join(' • '), targetTab: 'gudang_kain', targetIntent: { subTab: 'stok_masuk' }, icon: Layers },
+    { id: 'stg-kain', stepNum: '01', label: 'Gudang Kain', value: readyRollCount, suffix: ' Roll', sublabel: rollNotes.join(' • '), targetTab: 'gudang_kain', targetIntent: { subTab: 'stok_masuk' }, icon: Layers, lottieKind: 'fabric_roll' },
     { id: 'stg-cutting', stepNum: '02', label: 'Meja Cutting', value: cutPcs, suffix: ' Pcs', sublabel: `${activeSpkCount} SPK aktif`, targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'cutting' }, icon: Scissors },
-    { id: 'stg-jahit', stepNum: '03', label: 'Jahit & Kancing', value: preQcPcs, suffix: ' Pcs', sublabel: 'WIP lantai produksi', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'sewing_button' }, icon: Shirt },
+    { id: 'stg-jahit', stepNum: '03', label: 'Jahit & Kancing', value: preQcPcs, suffix: ' Pcs', sublabel: 'WIP lantai produksi', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'sewing_button' }, icon: Shirt, lottieKind: 'tailor_needle' },
     {
       id: 'stg-qc-uap',
       stepNum: '04',
@@ -80,7 +90,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
       targetIntent: { subTab: 'final_qc' },
       icon: ShieldCheck,
     },
-    { id: 'stg-fg', stepNum: '05', label: 'Gudang Jadi', value: fgTotalPcs, suffix: ' Pcs', sublabel: `A: ${fgGradeA} • B: ${fgGradeB} • Kirim ${shippedPcs}`, targetTab: 'gudang_jadi', targetIntent: { subTab: 'stok_ready' }, icon: PackageCheck },
+    { id: 'stg-fg', stepNum: '05', label: 'Gudang Jadi', value: fgTotalPcs, suffix: ' Pcs', sublabel: `A: ${fgGradeA} • B: ${fgGradeB} • Kirim ${shippedPcs}`, targetTab: 'gudang_jadi', targetIntent: { subTab: 'stok_ready' }, icon: PackageCheck, lottieKind: 'garment_hanger' },
   ];
 
   const clickableCount = stages.filter((s) => allowedTabs.includes(s.targetTab)).length;
@@ -104,10 +114,25 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="alora-type-caption">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="alora-type-caption hidden xl:inline">
             {headerHint}
           </span>
+          {onCriticalStockJump && (
+            <button
+              type="button"
+              data-testid="production-flow-critical-stock-btn"
+              onClick={onCriticalStockJump}
+              className={`alora-tactile-card inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold tabular-nums transition-colors ${
+                criticalStockCount > 0
+                  ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink hover:bg-alora-danger-badge'
+                  : 'border-alora-success-border bg-alora-success-soft text-alora-success-ink hover:bg-alora-success-badge'
+              }`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Stok Kritis ({criticalStockCount})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setFlowGuideOpen(true)}
@@ -133,7 +158,17 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                     Tahap {stage.stepNum}
                   </span>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light sm:h-9 sm:w-9">
-                    <Icon className="h-4 w-4" />
+                    {stage.lottieKind ? (
+                      <AtelierMicroLottie
+                        kind={stage.lottieKind}
+                        size={20}
+                        tone="on_dark"
+                        triggerOn="hover_and_click"
+                        triggerSeq={stageTriggerSeq[stage.id] ?? 0}
+                      />
+                    ) : (
+                      <Icon className="h-4 w-4" />
+                    )}
                   </span>
                 </div>
                 <div className="mt-2 break-words text-xs font-bold text-[#14171A] sm:mt-2.5">{stage.label}</div>
@@ -152,8 +187,12 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                 {canJump ? (
                   <button
                     type="button"
-                    onClick={() => onNavigateTab(stage.targetTab, stage.targetIntent)}
-                    className={`alora-card-interactive flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 text-left hover:border-alora-gold hover:bg-white sm:p-3.5 ${
+                    onPointerEnter={stage.lottieKind ? () => bumpStageLottie(stage.id) : undefined}
+                    onClick={() => {
+                      if (stage.lottieKind) bumpStageLottie(stage.id);
+                      onNavigateTab(stage.targetTab, stage.targetIntent);
+                    }}
+                    className={`alora-card-interactive alora-tactile-card flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 text-left hover:border-alora-gold hover:bg-white sm:p-3.5 ${
                       isLast ? 'col-span-2 lg:col-span-1' : ''
                     }`}
                   >
@@ -161,7 +200,8 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                   </button>
                 ) : (
                   <div
-                    className={`flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 sm:p-3.5 ${
+                    onPointerEnter={stage.lottieKind ? () => bumpStageLottie(stage.id) : undefined}
+                    className={`alora-tactile-card flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 sm:p-3.5 ${
                       isLast ? 'col-span-2 lg:col-span-1' : ''
                     }`}
                   >
@@ -172,19 +212,8 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                 {!isLast && (
                   <div aria-hidden="true" className="hidden shrink-0 items-center justify-center px-0.5 lg:flex xl:px-1">
                     <svg className="h-6 w-6 xl:w-9" viewBox="0 0 40 24" fill="none">
-                      <path
-                        d="M4 12 H34"
-                        stroke="#B5895A"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M29 7 L35 12 L29 17"
-                        stroke="#0B1D3A"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
+                      <path d="M4 12 H34" stroke="#B5895A" strokeWidth="1.8" strokeLinecap="round" />
+                      <path d="M29 7 L35 12 L29 17" stroke="#0B1D3A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
                 )}

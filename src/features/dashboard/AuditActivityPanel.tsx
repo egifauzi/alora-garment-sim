@@ -1,5 +1,5 @@
-import React from 'react';
-import { Activity } from 'lucide-react';
+import React, { useState } from 'react';
+import { Activity, ChevronDown, ChevronUp } from 'lucide-react';
 import { EmptyState, LogTimestampGrid, StatusBadge } from '../../components/shared';
 import {
   isStrictlyFinancialAuditEntry,
@@ -32,11 +32,15 @@ function resolveSyncStatus(
   return queueStatusMap.get(entryId);
 }
 
+const INITIAL_VISIBLE_LOGS = 5;
+const MAX_EXPANDED_LOGS = 25;
+
 export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   auditLogs,
   showFinancials = true,
   unsyncedStatusById,
 }) => {
+  const [expanded, setExpanded] = useState(false);
   const store = useOptionalAloraStore();
   const queueStatusMap = new Map<string, AuditSyncStatus>(
     (store?.auditSyncQueue ?? []).map((item) => [item.entry.id, item.status])
@@ -44,7 +48,9 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   const visibleAuditLogs = showFinancials
     ? auditLogs
     : auditLogs.filter((log) => !isStrictlyFinancialAuditEntry(log));
-  const recentLogs = visibleAuditLogs.slice(0, 10);
+  const hasOverflow = visibleAuditLogs.length > INITIAL_VISIBLE_LOGS;
+  const expandedCount = Math.min(visibleAuditLogs.length, MAX_EXPANDED_LOGS);
+  const recentLogs = visibleAuditLogs.slice(0, expanded ? MAX_EXPANDED_LOGS : INITIAL_VISIBLE_LOGS);
   const renderSummary = (summary: string) => redactFinancialAuditSummary(summary, showFinancials);
 
   return (
@@ -69,35 +75,57 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2">
-          {recentLogs.map((log) => {
-            const syncStatus = resolveSyncStatus(log.id, queueStatusMap, unsyncedStatusById);
-            return (
-              <div
-                key={log.id}
-                className="min-w-0 space-y-2 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r"
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <span className="truncate text-xs font-semibold text-[#14171A]">{log.actorName}</span>
-                  <StatusBadge
-                    label={ROLE_PERMISSIONS[log.actorRole]?.shortBadge ?? log.actorRole}
-                    tone="neutral"
-                  />
-                  {syncStatus === 'failed' && (
-                    <StatusBadge label="Gagal Sinkron" tone="danger" size="sm" />
-                  )}
-                  {syncStatus === 'pending' && (
-                    <StatusBadge label="Menunggu Sinkron" tone="warning" size="sm" />
-                  )}
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2">
+            {recentLogs.map((log) => {
+              const syncStatus = resolveSyncStatus(log.id, queueStatusMap, unsyncedStatusById);
+              return (
+                <div
+                  key={log.id}
+                  className="min-w-0 space-y-2 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r"
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="truncate text-xs font-semibold text-[#14171A]">{log.actorName}</span>
+                    <StatusBadge
+                      label={ROLE_PERMISSIONS[log.actorRole]?.shortBadge ?? log.actorRole}
+                      tone="neutral"
+                    />
+                    {syncStatus === 'failed' && (
+                      <StatusBadge label="Gagal Sinkron" tone="danger" size="sm" />
+                    )}
+                    {syncStatus === 'pending' && (
+                      <StatusBadge label="Menunggu Sinkron" tone="warning" size="sm" />
+                    )}
+                  </div>
+                  <LogTimestampGrid iso={log.createdAt} />
+                  <p className="break-words text-xs leading-relaxed text-[#334155]">
+                    {renderSummary(log.summary)}
+                  </p>
                 </div>
-                <LogTimestampGrid iso={log.createdAt} />
-                <p className="break-words text-xs leading-relaxed text-[#334155]">
-                  {renderSummary(log.summary)}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+          {hasOverflow && (
+            <div className="flex justify-center bg-alora-linen/60 px-4 py-2.5 sm:px-5">
+              <button
+                type="button"
+                data-testid="audit-toggle-expand"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((prev) => !prev)}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-alora-linen"
+              >
+                <span>
+                  {expanded ? 'Ringkas (5 Terbaru)' : `Lihat Semua (${expandedCount} Catatan)`}
+                </span>
+                {expanded ? (
+                  <ChevronUp className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

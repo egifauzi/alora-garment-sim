@@ -69,7 +69,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         <span className="text-xs font-medium tracking-[0.01em] text-alora-passive">
           {label}
         </span>
-        {icon && <span className="alora-metric-icon shrink-0 text-alora-passive">{icon}</span>}
+        {icon && (
+          <span className="alora-metric-icon inline-flex shrink-0 items-center justify-center rounded-lg border border-alora-border/80 bg-alora-linen/70 p-1.5 text-alora-passive">
+            {icon}
+          </span>
+        )}
       </div>
       <div className="alora-type-kpi font-display mt-2 break-words tabular-nums text-[#14171A]">
         {value}

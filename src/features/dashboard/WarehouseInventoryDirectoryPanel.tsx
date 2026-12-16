@@ -34,11 +34,12 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 }) => {
   const {
     fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-    fgUnits, inventoryItems, models, spks, spkMotifs,
+    fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
   } = useAloraStore();
 
   const [category, setCategory] = useState<DirectoryCategory>('all');
   const [stockStatus, setStockStatus] = useState<DirectoryStockStatus>('all');
+  const [warehouseId, setWarehouseId] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [viewStyle, setViewStyle] = useState<'list' | 'grid'>('list');
   const [visibleLimit, setVisibleLimit] = useState(DIRECTORY_PAGE_STEP);
@@ -51,18 +52,24 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     setQuery('');
     setCategory(jumpRequest.category);
     setStockStatus(jumpRequest.stockStatus);
+    setWarehouseId('all');
     setVisibleLimit(DIRECTORY_PAGE_STEP);
   }, [jumpRequest]);
+
+  const activeWarehouses = useMemo(
+    () => warehouses.filter((w) => w.isActive),
+    [warehouses],
+  );
 
   const allItems = useMemo(
     () =>
       buildWarehouseDirectoryItems({
         fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-        fgUnits, inventoryItems, models, spks, spkMotifs,
+        fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
       }),
     [
       fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-      fgUnits, inventoryItems, models, spks, spkMotifs,
+      fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
     ],
   );
 
@@ -98,14 +105,25 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     return { kain, barangJadi, aksesoris, model, lowStock, safeStock };
   }, [allItems, isScopedLowStock]);
 
+  const warehouseCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of allItems) {
+      for (const whId of item.warehouseIds) {
+        map.set(whId, (map.get(whId) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [allItems]);
+
   const filteredItems = useMemo(() => {
     const base = filterWarehouseDirectoryItems(allItems, {
       category,
       stockStatus: stockStatus === 'minimum' ? 'all' : stockStatus,
       query,
+      warehouseId,
     });
     return stockStatus === 'minimum' ? base.filter(isScopedLowStock) : base;
-  }, [allItems, category, stockStatus, query, isScopedLowStock]);
+  }, [allItems, category, stockStatus, query, warehouseId, isScopedLowStock]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleLimit),
@@ -136,6 +154,11 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     setVisibleLimit(DIRECTORY_PAGE_STEP);
   };
 
+  const handleSelectWarehouse = (nextWhId: string) => {
+    setWarehouseId(nextWhId);
+    setVisibleLimit(DIRECTORY_PAGE_STEP);
+  };
+
   return (
     <section
       ref={sectionRef}
@@ -159,50 +182,28 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            type="button"
-            data-testid="directory-lens-all"
-            aria-pressed={stockStatus !== 'minimum'}
+            type="button" data-testid="directory-lens-all" aria-pressed={stockStatus !== 'minimum'}
             onClick={() => handleSelectStockStatus('all')}
             className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              stockStatus === 'all'
-                ? 'border-alora-navy bg-alora-navy text-white'
-                : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'
+              stockStatus === 'all' ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'
             }`}
           >
             <span>Semua Persediaan</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                stockStatus === 'all'
-                  ? 'bg-white/20 text-alora-gold-light'
-                  : 'bg-alora-linen text-alora-navy'
-              }`}
-            >
+            <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${stockStatus === 'all' ? 'bg-white/20 text-alora-gold-light' : 'bg-alora-linen text-alora-navy'}`}>
               {allItems.length}
             </span>
           </button>
 
           <button
-            type="button"
-            data-testid="directory-lens-low"
-            aria-pressed={stockStatus === 'minimum'}
-            onClick={() =>
-              handleSelectStockStatus(stockStatus === 'minimum' ? 'all' : 'minimum')
-            }
+            type="button" data-testid="directory-lens-low" aria-pressed={stockStatus === 'minimum'}
+            onClick={() => handleSelectStockStatus(stockStatus === 'minimum' ? 'all' : 'minimum')}
             className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              stockStatus === 'minimum'
-                ? 'border-alora-warning bg-alora-warning text-white'
-                : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
+              stockStatus === 'minimum' ? 'border-alora-warning bg-alora-warning text-white' : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
             }`}
           >
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Stok Menipis</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${
-                stockStatus === 'minimum'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-white/80 text-alora-warning-ink'
-              }`}
-            >
+            <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${stockStatus === 'minimum' ? 'bg-white/20 text-white' : 'bg-white/80 text-alora-warning-ink'}`}>
               {counts.lowStock}
             </span>
           </button>
@@ -217,23 +218,14 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                 const active = category === tab.id;
                 return (
                   <button
-                    key={tab.id}
-                    type="button"
-                    data-testid={`directory-cat-${tab.id}`}
-                    aria-pressed={active}
+                    key={tab.id} type="button" data-testid={`directory-cat-${tab.id}`} aria-pressed={active}
                     onClick={() => handleSelectCategory(tab.id)}
                     className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-alora-navy bg-alora-navy text-white'
-                        : 'border-alora-border bg-alora-linen text-[#334155] hover:border-alora-navy/50 hover:text-alora-navy'
+                      active ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-[#334155] hover:border-alora-navy/50 hover:text-alora-navy'
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${
-                        active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-[#334155]'
-                      }`}
-                    >
+                    <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-[#334155]'}`}>
                       {tab.count}
                     </span>
                   </button>
@@ -242,19 +234,12 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
             </div>
           </div>
 
-          <div
-            role="group"
-            aria-label="Filter status stok persediaan"
-            className="flex flex-wrap items-center gap-1.5"
-          >
+          <div role="group" aria-label="Filter status stok persediaan" className="flex flex-wrap items-center gap-1.5">
             {statusTabs.map((st) => {
               const active = stockStatus === st.id;
               return (
                 <button
-                  key={st.id}
-                  type="button"
-                  data-testid={`directory-status-${st.id}`}
-                  aria-pressed={active}
+                  key={st.id} type="button" data-testid={`directory-status-${st.id}`} aria-pressed={active}
                   onClick={() => handleSelectStockStatus(st.id)}
                   className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active
@@ -272,54 +257,52 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           </div>
         </div>
 
+        {activeWarehouses.length > 0 && (
+          <div role="group" aria-label="Filter lokasi gudang" className="flex flex-wrap items-center gap-1.5">
+            {[{ id: 'all', name: 'Semua Gudang', count: allItems.length }, ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: warehouseCounts.get(wh.id) ?? 0 }))].map((wh) => {
+              const active = warehouseId === wh.id;
+              return (
+                <button
+                  key={wh.id} type="button" data-testid={`directory-wh-${wh.id}`} aria-pressed={active}
+                  onClick={() => handleSelectWarehouse(wh.id)}
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    active ? 'border-alora-gold bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-alora-muted hover:border-alora-navy/50 hover:text-alora-navy'
+                  }`}
+                >
+                  <span>{wh.name}</span>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-alora-navy'}`}>
+                    {wh.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <ListSearchBar
-            unframed
-            value={query}
-            onChange={(next) => {
-              setQuery(next);
-              setVisibleLimit(DIRECTORY_PAGE_STEP);
-            }}
+            unframed value={query}
+            onChange={(next) => { setQuery(next); setVisibleLimit(DIRECTORY_PAGE_STEP); }}
             placeholder="Cari nama barang, motif, model, kode, atau lokasi rak..."
             ariaLabel="Cari persediaan dan lokasi rak gudang"
             className="w-full sm:max-w-md"
           />
 
           <div className="flex items-center justify-between gap-2 sm:justify-end">
-            <StatusBadge
-              label={`${filteredItems.length} / ${allItems.length} Item`}
-              tone="neutral"
-              size="sm"
-            />
-            <div
-              role="group"
-              aria-label="Tampilan direktori gudang"
-              className="inline-flex rounded-xl border border-alora-border-strong bg-white p-0.5"
-            >
+            <StatusBadge label={`${filteredItems.length} / ${allItems.length} Item`} tone="neutral" size="sm" />
+            <div role="group" aria-label="Tampilan direktori gudang" className="inline-flex rounded-xl border border-alora-border-strong bg-white p-0.5">
               <button
-                type="button"
-                data-testid="directory-view-list"
-                aria-pressed={viewStyle === 'list'}
+                type="button" data-testid="directory-view-list" aria-pressed={viewStyle === 'list'}
                 onClick={() => setViewStyle('list')}
-                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                  viewStyle === 'list'
-                    ? 'bg-alora-navy text-white'
-                    : 'text-[#334155] hover:bg-alora-linen'
-                }`}
+                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'list' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
               >
                 <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Daftar</span>
               </button>
               <button
-                type="button"
-                data-testid="directory-view-grid"
-                aria-pressed={viewStyle === 'grid'}
+                type="button" data-testid="directory-view-grid" aria-pressed={viewStyle === 'grid'}
                 onClick={() => setViewStyle('grid')}
-                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                  viewStyle === 'grid'
-                    ? 'bg-alora-navy text-white'
-                    : 'text-[#334155] hover:bg-alora-linen'
-                }`}
+                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'grid' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
               >
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Kartu</span>

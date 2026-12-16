@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowDown, ArrowRight, ClipboardList } from 'lucide-react';
-import { StatusBadge } from '../../components/shared';
+import { AtelierMicroLottie, StatusBadge, type AtelierLottieKind } from '../../components/shared';
 import type { RoleWorkspaceHomeModel } from '../../domain/roleWorkspaceBlueprint';
-import type { NavIntent, NavTabId } from '../../types';
+import type { NavIntent, NavTabId, UserRole } from '../../types';
 
 export interface SpkMonitorQuickJumpConfig {
   spkCount: number;
@@ -12,10 +12,23 @@ export interface SpkMonitorQuickJumpConfig {
 
 export interface RoleWorkspaceHomeSectionProps {
   model: RoleWorkspaceHomeModel;
+  viewerRole?: UserRole;
   showHeroBanner: boolean;
   unitBalanced: boolean;
   spkMonitorQuickJump?: SpkMonitorQuickJumpConfig;
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
+}
+
+function resolveRoleLottieKind(viewerRole?: UserRole, heroOverline?: string): AtelierLottieKind {
+  if (viewerRole === 'admin_produksi' || viewerRole === 'koordinator_produksi') return 'tailor_needle';
+  if (viewerRole === 'admin_gudang') return 'fabric_roll';
+  if (viewerRole === 'admin_inventory') return 'warehouse_transfer';
+  if (viewerRole === 'owner' || viewerRole === 'admin_finance') return 'garment_hanger';
+  const overline = (heroOverline ?? '').toLowerCase();
+  if (overline.includes('gudang')) return 'fabric_roll';
+  if (overline.includes('inventory')) return 'warehouse_transfer';
+  if (overline.includes('produksi')) return 'tailor_needle';
+  return 'garment_hanger';
 }
 
 const ACCENT_BORDER: Record<RoleWorkspaceHomeModel['cards'][number]['accent'], string> = {
@@ -28,10 +41,13 @@ const ACCENT_BORDER: Record<RoleWorkspaceHomeModel['cards'][number]['accent'], s
 
 export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> = ({
   model,
+  viewerRole,
   showHeroBanner,
   spkMonitorQuickJump,
   onNavigateTab,
 }) => {
+  const [headerIconSeq, setHeaderIconSeq] = useState(0);
+  const roleLottieKind = resolveRoleLottieKind(viewerRole, model.heroOverline);
   const gridColsClass = model.cards.length === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2';
   const oddSpanClass = model.cards.length === 3 ? 'alora-odd-last-full' : 'alora-odd-last-full-all';
   const hasQuickJump = Boolean(spkMonitorQuickJump);
@@ -54,14 +70,29 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             <rect width="100%" height="100%" fill="url(#aloraRoleHeroWeave)" />
           </svg>
           <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
-              <h1 className="font-display mt-1 text-xl font-bold tracking-[-0.02em] text-alora-linen sm:text-2xl">
-                {model.heroTitle}
-              </h1>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#E6DEC8] sm:text-sm">
-                {model.heroSubtitle}
-              </p>
+            <div className="flex min-w-0 items-start gap-3.5">
+              <div
+                onPointerEnter={() => setHeaderIconSeq((n) => n + 1)}
+                onClick={() => setHeaderIconSeq((n) => n + 1)}
+                className="alora-glass-dark hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl sm:flex"
+              >
+                <AtelierMicroLottie
+                  kind={roleLottieKind}
+                  size={28}
+                  tone="on_dark"
+                  triggerOn="hover_and_click"
+                  triggerSeq={headerIconSeq}
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="alora-type-overline text-alora-gold-light">{model.heroOverline}</div>
+                <h1 className="font-display mt-1 text-xl font-bold tracking-[-0.02em] text-alora-linen sm:text-2xl">
+                  {model.heroTitle}
+                </h1>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#E6DEC8] sm:text-sm">
+                  {model.heroSubtitle}
+                </p>
+              </div>
             </div>
             <div
               className={
@@ -113,10 +144,27 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
       {model.cards.length > 0 && (
         <section className="space-y-3" aria-label={model.sectionHeading}>
           <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
-            <div className="min-w-0">
-              <div className="alora-type-overline">{model.sectionOverline}</div>
-              <h2 className="alora-type-subheading mt-0.5">{model.sectionHeading}</h2>
-              <p className="alora-type-caption mt-0.5">{model.sectionSubheading}</p>
+            <div className="flex min-w-0 items-start gap-2.5">
+              {!showHeroBanner && (
+                <div
+                  onPointerEnter={() => setHeaderIconSeq((n) => n + 1)}
+                  onClick={() => setHeaderIconSeq((n) => n + 1)}
+                  className="alora-tactile-card mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white"
+                >
+                  <AtelierMicroLottie
+                    kind={roleLottieKind}
+                    size={24}
+                    tone="navy"
+                    triggerOn="hover_and_click"
+                    triggerSeq={headerIconSeq}
+                  />
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="alora-type-overline">{model.sectionOverline}</div>
+                <h2 className="alora-type-subheading mt-0.5">{model.sectionHeading}</h2>
+                <p className="alora-type-caption mt-0.5">{model.sectionSubheading}</p>
+              </div>
             </div>
             {!showHeroBanner && spkMonitorQuickJump && (
               <button
@@ -138,7 +186,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
               <div
                 key={card.id}
                 data-role-card={card.id}
-                className={`alora-card-interactive flex min-w-0 flex-col justify-between rounded-2xl border border-alora-border bg-white p-4 shadow-2xs hover:border-alora-border-strong ${ACCENT_BORDER[card.accent]}`}
+                className={`alora-card-interactive alora-tactile-card flex min-w-0 flex-col justify-between rounded-2xl border border-alora-border bg-white p-4 hover:border-alora-border-strong ${ACCENT_BORDER[card.accent]}`}
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">

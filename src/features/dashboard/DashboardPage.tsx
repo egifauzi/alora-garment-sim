@@ -1,14 +1,15 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Boxes, ClipboardCheck, Layers, RotateCcw, Scissors } from 'lucide-react';
-import { MetricCard } from '../../components/shared';
-import { buildOperationalInsights } from '../../domain/operationalInsights';
+import {
+  buildOperationalInsights,
+  filterNonDuplicateDashboardInsights,
+} from '../../domain/operationalInsights';
 import {
   buildRoleWorkspaceHome, buildWarehouseSpkMonitorRows, filterMinStockAlertsForViewer,
 } from '../../domain/roleWorkspaceBlueprint';
 import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
-import { canViewFinancials, formatQty, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
+import { canViewFinancials, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
 import { ExecutiveAssetBanner } from './ExecutiveAssetBanner';
 import { OperationalInsightsStrip } from './OperationalInsightsStrip';
 import { ProductionFlowInfographic } from './ProductionFlowInfographic';
@@ -23,7 +24,7 @@ export const DashboardPage: React.FC = () => {
     currentUser, companySettings, models, workers, fabricMotifs, fabricRolls, suratJalanReturs,
     spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
     fgBatches, fgUnits, customerReturns, outboundLogs, inventoryItems, pieceRateLedger,
-    auditLogs, minStockAlerts, valuationReport, navigateToTab,
+    auditLogs, minStockAlerts, valuationReport, warehouseTransfers, navigateToTab,
   } = useAloraStore();
 
   const showFinancials = canViewFinancials(currentUser);
@@ -95,13 +96,14 @@ export const DashboardPage: React.FC = () => {
       buildOperationalInsights({
         viewer: currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
         sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-        fgBatches, fgUnits, minStockAlerts, pieceRateLedger,
+        fgBatches, fgUnits, minStockAlerts, pieceRateLedger, warehouseTransfers,
         enablePayrollModule: companySettings.enablePayrollModule,
       }),
     [
       currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
       sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-      fgBatches, fgUnits, minStockAlerts, pieceRateLedger, companySettings.enablePayrollModule,
+      fgBatches, fgUnits, minStockAlerts, pieceRateLedger, warehouseTransfers,
+      companySettings.enablePayrollModule,
     ]
   );
 
@@ -150,6 +152,11 @@ export const DashboardPage: React.FC = () => {
     ]
   );
 
+  const dashboardInsights = useMemo(
+    () => filterNonDuplicateDashboardInsights(insights, roleHome),
+    [insights, roleHome]
+  );
+
   const warehouseSpkRows = useMemo(
     () =>
       isWarehouseOperator
@@ -187,16 +194,6 @@ export const DashboardPage: React.FC = () => {
     triggerDirectoryJump();
   };
 
-  const readyRollSublabel = useMemo(() => {
-    const extras: string[] = [];
-    if (stats.pendingScanRolls > 0) extras.push(`+${stats.pendingScanRolls} belum scan`);
-    if (stats.pendingReturnRackRolls > 0) extras.push(`+${stats.pendingReturnRackRolls} tunggu rak`);
-    if (stats.heldProductionRolls > 0) extras.push(`+${stats.heldProductionRolls} ditahan gelar`);
-    return extras.length > 0
-      ? `${formatQty(stats.readyYards, 'yd')} (${extras.join(' • ')})`
-      : formatQty(stats.readyYards, 'yd');
-  }, [stats.readyYards, stats.pendingScanRolls, stats.pendingReturnRackRolls, stats.heldProductionRolls]);
-
   return (
     <div className="min-w-0 space-y-6">
       {showFinancials && (
@@ -230,6 +227,7 @@ export const DashboardPage: React.FC = () => {
 
       <RoleWorkspaceHomeSection
         model={roleHome}
+        viewerRole={currentUser?.role}
         showHeroBanner={!showFinancials}
         unitBalanced={stats.unitBalanced}
         spkMonitorQuickJump={
@@ -254,7 +252,7 @@ export const DashboardPage: React.FC = () => {
         />
       )}
 
-      <OperationalInsightsStrip insights={insights} onNavigateTab={navigateToTab} />
+      <OperationalInsightsStrip insights={dashboardInsights} onNavigateTab={navigateToTab} />
 
       <ProductionFlowInfographic
         readyRollCount={stats.readyRollCount}
@@ -273,85 +271,10 @@ export const DashboardPage: React.FC = () => {
         fgGradeB={stats.fgGradeB}
         shippedPcs={stats.shippedPcs}
         allowedTabs={allowedTabs}
+        criticalStockCount={criticalMetricCount}
+        onCriticalStockJump={criticalMetricJump}
         onNavigateTab={navigateToTab}
       />
-
-      <section className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 lg:gap-4">
-        <MetricCard
-          label="Roll Kain Ready"
-          value={`${stats.readyRollCount} Roll`}
-          sublabel={readyRollSublabel}
-          accent="navy"
-          icon={<Layers className="h-4 w-4" />}
-          onClick={
-            allowedTabs.includes('gudang_kain')
-              ? () => navigateToTab('gudang_kain', { subTab: 'stok_masuk', focusSection: 'smart_subtab', statusFilter: 'in_stock' })
-              : undefined
-          }
-        />
-        <MetricCard
-          label="Karantina Retur"
-          value={`${stats.quarantineRollCount} Roll`}
-          sublabel={`${formatQty(stats.quarantineYards, 'yd')} kain cacat`}
-          accent={stats.quarantineRollCount > 0 ? 'danger' : 'neutral'}
-          icon={<RotateCcw className="h-4 w-4" />}
-          onClick={
-            allowedTabs.includes('gudang_kain')
-              ? () => navigateToTab('gudang_kain', { subTab: 'retur_supplier', focusSection: 'smart_subtab' })
-              : undefined
-          }
-        />
-        <MetricCard
-          label="SPK Aktif"
-          value={`${stats.activeSpkCount} SPK`}
-          sublabel={`Total ${spks.length} seri produksi`}
-          accent="navy"
-          icon={<ClipboardCheck className="h-4 w-4" />}
-          onClick={
-            allowedTabs.includes('perencanaan_spk')
-              ? () => navigateToTab('perencanaan_spk', { subTab: 'daftar_spk', focusSection: 'smart_subtab' })
-              : undefined
-          }
-        />
-        <MetricCard
-          label="Pcs WIP Lantai"
-          value={formatQty(stats.wipTotalPcs, 'pcs')}
-          sublabel="Jahit, kancing, QC & uap"
-          accent="gold"
-          icon={<Scissors className="h-4 w-4" />}
-          onClick={
-            allowedTabs.includes('produksi_cutting_jahit')
-              ? () => navigateToTab('produksi_cutting_jahit', { subTab: 'sewing_button', focusSection: 'smart_subtab' })
-              : undefined
-          }
-        />
-        <MetricCard
-          label="Ready Gudang Jadi"
-          value={formatQty(stats.fgTotalPcs, 'pcs')}
-          sublabel={`Grade A: ${stats.fgGradeA} • B: ${stats.fgGradeB}`}
-          accent="emerald"
-          icon={<Boxes className="h-4 w-4" />}
-          onClick={
-            allowedTabs.includes('gudang_jadi')
-              ? () => navigateToTab('gudang_jadi', { subTab: 'stok_ready', focusSection: 'smart_subtab' })
-              : undefined
-          }
-        />
-        <MetricCard
-          label="Stok Kritis"
-          value={`${criticalMetricCount} Item`}
-          sublabel={
-            criticalMetricCount > 0
-              ? 'Perlu belanja ulang'
-              : canSeeMinStockPanel
-                ? 'Semua terpantau'
-                : 'Tidak ada alert divisi'
-          }
-          accent={criticalMetricCount > 0 ? 'danger' : 'emerald'}
-          icon={<AlertTriangle className="h-4 w-4" />}
-          onClick={criticalMetricJump}
-        />
-      </section>
 
       <WarehouseInventoryDirectoryPanel
         sectionRef={directorySectionRef}
