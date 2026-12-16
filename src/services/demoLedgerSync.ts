@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
 import { SEED_USERS } from '../data/seedMasterAndFabric';
-import { calculateFactoryValuation } from '../domain/valuationEngine';
+import { getCachedFactoryValuation } from '../store/valuationMemoCache';
 import { INACTIVE_SESSION_LOGOUT_MESSAGE } from '../store/authSessionHelpers';
 import { hydrateAloraDatasetObject, PRESET_STORAGE_KEY, STORAGE_KEY } from '../store/storeHydration';
 import type { AloraDataset, SimulationPreset } from '../store/storeTypes';
@@ -101,13 +101,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
 }
 
 export function assertZeroConservationDrift(dataset: AloraDataset): { ok: true } | { ok: false; driftRp: number } {
-  const report = calculateFactoryValuation({
-    models: dataset.models, motifs: dataset.fabricMotifs, rolls: dataset.fabricRolls,
-    suratJalanReturs: dataset.suratJalanReturs, spks: dataset.spks, spkMotifs: dataset.spkMotifs,
-    qcInspections: dataset.qcInspections, fgBatches: dataset.fgBatches, outboundLogs: dataset.outboundLogs,
-    customerReturns: dataset.customerReturns, inventoryItems: dataset.inventoryItems,
-    inventoryTransactions: dataset.inventoryTransactions, pieceRateLedger: dataset.pieceRateLedger, wasteLogs: dataset.wasteLogs,
-  });
+  const report = getCachedFactoryValuation(dataset);
   return Number.isFinite(report.conservationDriftExactRp) && Math.abs(report.conservationDriftExactRp) <= 0.01
     ? { ok: true } : { ok: false, driftRp: report.conservationDriftExactRp };
 }

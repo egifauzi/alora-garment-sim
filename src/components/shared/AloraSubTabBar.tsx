@@ -175,7 +175,7 @@ export function AloraSubTabBar<T extends string>({
       {scrollFlags.canScrollLeft ? (
         <>
           <div className="alora-subtab-fade-left" aria-hidden="true" />
-          <button type="button" data-testid="subtab-chevron-left" aria-label="Geser sub-menu ke kiri" onClick={() => handleNudge(-1)} className="alora-subtab-chevron left-0.5">
+          <button type="button" data-side="left" data-testid="subtab-chevron-left" aria-label="Geser sub-menu ke kiri" onClick={() => handleNudge(-1)} className="alora-subtab-chevron left-1 z-30">
             <span className={CHEVRON_PILL_CLASS}><ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /></span>
           </button>
         </>
@@ -184,7 +184,7 @@ export function AloraSubTabBar<T extends string>({
       {scrollFlags.canScrollRight ? (
         <>
           <div className="alora-subtab-fade-right" aria-hidden="true" />
-          <button type="button" data-testid="subtab-chevron-right" aria-label="Geser sub-menu ke kanan" onClick={() => handleNudge(1)} className="alora-subtab-chevron right-0.5">
+          <button type="button" data-side="right" data-testid="subtab-chevron-right" aria-label="Geser sub-menu ke kanan" onClick={() => handleNudge(1)} className="alora-subtab-chevron right-1 z-30">
             <span className={CHEVRON_PILL_CLASS}><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
           </button>
         </>

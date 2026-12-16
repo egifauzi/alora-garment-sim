@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, PackageCheck, Printer, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, PackageCheck, Printer, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import type {
   ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FgTrackingMode, FinishedGoodsBatch,
   FinishedGoodsUnit, GarmentGrade, GarmentSize, GradeBReasonCode, MasterModel, PieceRateLedgerRow,
-  ProductionSpk, QcInspection, QcSizeCell, QcSizeMatrix, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
+  ProductionSpk, QcInProcessLog, QcInspection, QcSizeCell, QcSizeMatrix, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
 import type { RecordQcInspectionPayload } from '../../store/storeTypes';
 import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
@@ -37,7 +37,7 @@ export interface TabFinalQcSortirProps {
   canWrite: boolean; canPrintQr?: boolean; spks: ProductionSpk[]; spkMotifs: SpkMotifItem[];
   models: MasterModel[]; fabricMotifs: FabricMotif[]; workers: Worker[];
   sewingAssignments: SewingAssignment[]; buttoningAssignments: ButtoningAssignment[];
-  qcInspections: QcInspection[]; pieceRateLedger?: PieceRateLedgerRow[];
+  qcInProcessLogs?: QcInProcessLog[]; qcInspections: QcInspection[]; pieceRateLedger?: PieceRateLedgerRow[];
   remnantPermakStocks: RemnantPermakStock[]; customerReturns: CustomerReturn[];
   fgBatches: FinishedGoodsBatch[]; fgUnits?: FinishedGoodsUnit[];
   selectedSpkMotifId?: string; onSelectSpkMotifId?: (spkMotifId: string) => void;
@@ -51,7 +51,7 @@ export interface TabFinalQcSortirProps {
 
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, workers,
-  sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks,
+  sewingAssignments, buttoningAssignments, qcInProcessLogs = [], qcInspections, pieceRateLedger, remnantPermakStocks,
   customerReturns, fgBatches, fgUnits = [], selectedSpkMotifId, onSelectSpkMotifId,
   onProceedToSteam, onProceedToLabelTab, onRecordQcInspection, onResolveCustomerReturnQc,
   onPrintThermalLabels, onFeedback, afterServerConfirm,
@@ -170,6 +170,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   }, [activeSa, activeSm, activeSpk, gradeBMismatch, effGradeB.totalGradeB, totalGradeB, permakExceeded, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks, totalGradeA, effectiveReworkSeam, effectiveReworkPanel, effectivePermakMeters, effectiveGradeBKain, effectiveGradeBJahit, totalReject]);
 
   const lastGeneratedBatches = useMemo(() => fgBatches.filter((b) => lastGeneratedBatchIds.includes(b.id)), [fgBatches, lastGeneratedBatchIds]);
+  const gradeBCount = useMemo(() => fgBatches.filter((b) => b.grade === 'B').length, [fgBatches]);
   const handlePrintGeneratedBatches = () => {
     const items = lastGeneratedBatches.flatMap((batch) =>
       buildThermalLabelsForBatch({ batch, units: fgUnits.filter((u) => u.batchId === batch.id), spks, spkMotifs, models, fabricMotifs }),
@@ -231,6 +232,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           <PackageCheck className="h-3.5 w-3.5 text-alora-navy" /> Buka Label FG &amp; Reject
         </button>
       ) : null}
+      {nextPendingRow ? (
+        <button type="button" onClick={() => selectAssignmentRow(nextPendingRow.assignment.id, nextPendingRow.assignment.spkMotifId)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen">
+          Pilih Garapan Berikutnya
+        </button>
+      ) : null}
     </div>
   );
 
@@ -246,6 +252,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         <QcQueueSidebar
           canWrite={canWrite} rows={inspectableRows} selectedId={activeSa?.id}
           spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers}
+          qcInProcessLogs={qcInProcessLogs}
           onSelect={(id) => selectAssignmentRow(id, inspectableRows.find((r) => r.assignment.id === id)?.assignment.spkMotifId)}
           onJumpToForm={() => setQcFormRevealSeq((s) => s + 1)}
         />
@@ -277,11 +284,6 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 {inlineSavedSummary ? <div className="mx-auto max-w-md rounded-xl border border-alora-success-border bg-alora-success-soft px-3.5 py-2 text-xs font-medium text-alora-success-ink">{inlineSavedSummary}</div> : null}
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {renderPostSaveActions()}
-                  {nextPendingRow ? (
-                    <button type="button" onClick={() => selectAssignmentRow(nextPendingRow.assignment.id, nextPendingRow.assignment.spkMotifId)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen">
-                      Pilih Garapan Berikutnya
-                    </button>
-                  ) : null}
                 </div>
               </div>
             ) : (
@@ -365,7 +367,18 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         ) : null}
       </div>
 
-      <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />
+      {canWrite ? (
+        <details className="group rounded-2xl border border-alora-border bg-white shadow-2xs">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs font-semibold text-[#14171A] sm:px-5">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-[#14171A]">Daftar Cetak Ulang Batch Grade B ({gradeBCount})</div>
+              <div className="text-xs font-normal text-alora-muted">Seluruh label Grade A &amp; B terpusat di tab Label FG &amp; Reject</div>
+            </div>
+            <ChevronDown className="h-4 w-4 shrink-0 text-alora-navy transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="border-t border-alora-border p-3 sm:p-4"><GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} /></div>
+        </details>
+      ) : <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} onPrintThermalLabels={onPrintThermalLabels} />}
       <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm} />
       <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 

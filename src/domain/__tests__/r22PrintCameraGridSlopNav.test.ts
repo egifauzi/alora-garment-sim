@@ -2,6 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { classifyCameraError } from '../../utils/cameraErrorHelper';
+import { buildMonochromeRasterPdf, mmToPt } from '../../utils/pdfBinaryWriter';
+import { shareThermalPdfWithGesture, THERMAL_PDF_SPECS } from '../../utils/thermalPdfShare';
 import { detectIosStandaloneWebApp } from '../../components/shared/AloraPrintPortal';
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import {
@@ -91,11 +93,11 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
 
       for (const src of [thermalLabelModalSrc, printA4ModalSrc]) {
         expect(src).not.toContain('PDF ');
-        expect(src).not.toContain('Bagikan');
         expect(src).not.toContain('Salin Tautan');
         expect(src).not.toContain('TANPA UAP');
         expect(src).not.toContain('TEMPEL SETELAH UAP DINGIN');
       }
+      expect(printA4ModalSrc).not.toContain('Bagikan');
 
       const thermalHtml = renderToStaticMarkup(
         React.createElement(ThermalLabelModal, {
@@ -114,6 +116,7 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
       expect(thermalHtml).not.toContain('Bagikan');
       expect(thermalHtml).not.toContain('Salin Tautan');
       expect(thermalHtml).not.toContain('TANPA UAP');
+      expect(thermalHtml).not.toContain('TEMPEL SETELAH UAP DINGIN');
 
       const a4Html = renderToStaticMarkup(
         React.createElement(
@@ -133,9 +136,10 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
       expect(a4Html).not.toContain('Bagikan');
       expect(a4Html).not.toContain('Salin Tautan');
       expect(a4Html).not.toContain('TANPA UAP');
+      expect(a4Html).not.toContain('TEMPEL SETELAH UAP DINGIN');
     });
 
-    it('initializes ThermalLabelModal preset from localStorage and detects iOS standalone mode', () => {
+    it('initializes ThermalLabelModal preset from localStorage and adapts iOS standalone print/share & PDF output', async () => {
       expect(detectIosStandaloneWebApp()).toBe(false);
       expect(aloraPrintPortalSrc).toContain('window.print()');
       expect(aloraPrintPortalSrc).toContain('alora-print-portal');
@@ -179,6 +183,34 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
           },
         });
         expect(detectIosStandaloneWebApp()).toBe(true);
+
+        const iosThermalHtml = renderToStaticMarkup(
+          React.createElement(ThermalLabelModal, { open: true, items: [{ qrCode: 'ALR-R-000102', title: 'Rayon Polos', subtitle: '60 Yd' }], onClose: () => undefined }),
+        );
+        expect(iosThermalHtml).toContain('Bagikan untuk Cetak');
+        expect(iosThermalHtml).toContain('Tutup');
+        expect(iosThermalHtml).not.toContain('Cetak Label');
+        expect(iosThermalHtml).not.toContain('TANPA UAP');
+
+        const iosA4Html = renderToStaticMarkup(
+          React.createElement(AloraStoreProvider, null, React.createElement(PrintA4Modal, { open: true, documentTitle: 'Surat Jalan Uji', onClose: () => undefined, children: React.createElement('div', null, 'Isi A4') })),
+        );
+        expect(iosA4Html).toContain('Buka di Safari');
+        expect(iosA4Html).toContain('Mode aplikasi layar utama iOS');
+        expect(iosA4Html).not.toContain('Cetak Dokumen A4');
+
+        const pdfBytes = buildMonochromeRasterPdf([{ widthPx: 591, heightPx: 354, widthMm: 50, heightMm: 30, bitPackedRows: new Uint8Array(Math.ceil(591 / 8) * 354) }]);
+        const pdfText = new TextDecoder('latin1').decode(pdfBytes);
+        expect(pdfText.startsWith('%PDF-1.4')).toBe(true);
+        expect(pdfText).toContain(`/MediaBox [0 0 ${mmToPt(50).toFixed(2)} ${mmToPt(30).toFixed(2)}]`);
+        expect(pdfText).toContain('/DeviceGray /BitsPerComponent 1');
+        expect(THERMAL_PDF_SPECS['100x50']).toMatchObject({ widthMm: 100, heightMm: 50, widthPx: 1181, heightPx: 591 });
+        const sampleFile = new File([pdfBytes.slice()], 'test-50x30.pdf', { type: 'application/pdf' });
+        expect(await shareThermalPdfWithGesture(sampleFile, 'Uji')).toBe('unsupported');
+        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { canShare: () => true, share: async () => undefined } });
+        expect(await shareThermalPdfWithGesture(sampleFile, 'Uji')).toBe('shared');
+        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { canShare: () => true, share: async () => { throw new DOMException('Cancelled', 'AbortError'); } } });
+        expect(await shareThermalPdfWithGesture(sampleFile, 'Uji')).toBe('cancelled');
       } finally {
         Object.defineProperty(globalThis, 'navigator', { configurable: true, value: origNavigator });
         if (origWindow === undefined) {

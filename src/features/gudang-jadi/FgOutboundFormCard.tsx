@@ -143,7 +143,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         </div>
       ) : (
         <div className="space-y-4 p-4 sm:p-5">
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 md:items-end">
             <div>
               <label
                 htmlFor="fg-outbound-batch"
@@ -185,12 +185,23 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
             </div>
 
             <div>
-              <label
-                htmlFor="fg-outbound-note"
-                className="mb-1.5 block text-xs font-semibold text-[#14171A]"
-              >
-                Keterangan Resi / Penerima
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="fg-outbound-note"
+                  className="block text-xs font-semibold text-[#14171A]"
+                >
+                  Keterangan Resi / Penerima
+                </label>
+                {channelNote.trim().length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onChangeChannelNote('')}
+                    className="-my-2 inline-flex min-h-8 items-center rounded-lg px-2 py-0.5 text-xs font-semibold text-alora-muted transition-colors hover:bg-alora-linen hover:text-alora-navy"
+                  >
+                    Bersihkan
+                  </button>
+                ) : null}
+              </div>
               <MarqueeTextInput
                 id="fg-outbound-note"
                 name="outboundChannelNote"

@@ -4,7 +4,7 @@ import type {
   ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, MasterModel, PieceRateLedgerRow,
   ProductionSpk, QcInProcessLog, QcInspection, RecordQcInProcessParams, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
-import { getRemainingSewingQuota } from '../../domain/quotaGuards';
+import { getRemainingButtoningQuota, getRemainingSewingQuota } from '../../domain/quotaGuards';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
@@ -42,17 +42,22 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 }) => {
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(afterServerConfirm);
+  const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
   const activeTailors = useMemo(
     () => workers.filter((w) => w.isActive && (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon')),
     [workers]
   );
   const activeSewingMotifs = useMemo(
-    () =>
-      spkMotifs.filter((sm) => {
-        const spk = spks.find((s) => s.id === sm.spkId);
-        return spk?.status !== 'cancelled' && spk?.status !== 'completed';
-      }),
-    [spkMotifs, spks]
+    () => spkMotifs.filter((sm) => { const s = spkMap.get(sm.spkId); return s?.status !== 'cancelled' && s?.status !== 'completed'; }),
+    [spkMotifs, spkMap]
+  );
+  const pendingButtoningPcs = useMemo(
+    () => activeSewingMotifs.reduce((sum, sm) => {
+      const spk = spkMap.get(sm.spkId);
+      if (!spk || spk.titikKancing <= 0) return sum;
+      return sum + getRemainingButtoningQuota({ spkMotifId: sm.id, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger });
+    }, 0),
+    [activeSewingMotifs, spkMap, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger]
   );
 
   const [selectedSpkMotifId, setSelectedSpkMotifId] = useState<string>(() =>
@@ -70,6 +75,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   const [sewNotes, setSewNotes] = useState<string>('');
   const [confirmSewOpen, setConfirmSewOpen] = useState(false);
   const [transferSource, setTransferSource] = useState<SewingAssignment | null>(null);
+  const [quickSampleAssignment, setQuickSampleAssignment] = useState<SewingAssignment | null>(null);
   const [buttoningJumpSeq, setButtoningJumpSeq] = useState(0);
   const buttoningJumpRef = useRef<HTMLElement | null>(null);
   const lastExternalMotifRef = useRef<string | undefined>(externalSpkMotifId);
@@ -82,33 +88,24 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   };
 
   useEffect(() => {
-    if (
-      externalSpkMotifId &&
-      externalSpkMotifId !== lastExternalMotifRef.current &&
-      activeSewingMotifs.some((m) => m.id === externalSpkMotifId)
-    ) {
+    if (externalSpkMotifId && externalSpkMotifId !== lastExternalMotifRef.current && activeSewingMotifs.some((m) => m.id === externalSpkMotifId)) {
       lastExternalMotifRef.current = externalSpkMotifId;
       setSelectedSpkMotifId(externalSpkMotifId);
     }
   }, [externalSpkMotifId, activeSewingMotifs]);
 
   useEffect(() => {
-    if (!activeSewingMotifs.some((m) => m.id === selectedSpkMotifId)) {
-      setSelectedSpkMotifId(activeSewingMotifs[0]?.id ?? '');
-    }
+    if (!activeSewingMotifs.some((m) => m.id === selectedSpkMotifId)) setSelectedSpkMotifId(activeSewingMotifs[0]?.id ?? '');
   }, [activeSewingMotifs, selectedSpkMotifId]);
 
   useEffect(() => {
-    if (!activeTailors.some((w) => w.id === sewWorkerId)) {
-      setSewWorkerId(activeTailors[0]?.id ?? '');
-    }
+    if (!activeTailors.some((w) => w.id === sewWorkerId)) setSewWorkerId(activeTailors[0]?.id ?? '');
   }, [activeTailors, sewWorkerId]);
 
   useEffect(() => {
-    if (transferSource && !sewingAssignments.some((s) => s.id === transferSource.id)) {
-      setTransferSource(null);
-    }
-  }, [sewingAssignments, transferSource]);
+    if (transferSource && !sewingAssignments.some((s) => s.id === transferSource.id)) setTransferSource(null);
+    if (quickSampleAssignment && !sewingAssignments.some((s) => s.id === quickSampleAssignment.id)) setQuickSampleAssignment(null);
+  }, [sewingAssignments, transferSource, quickSampleAssignment]);
 
   const currentSpkMotif = useMemo(
     () => activeSewingMotifs.find((m) => m.id === selectedSpkMotifId) ?? activeSewingMotifs[0],
@@ -198,7 +195,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
           >
             <CircleDot className="h-4 w-4 text-alora-navy" />{' '}
-            {canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'}
+            <span>{canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'}</span>
+            {pendingButtoningPcs > 0 ? <span className="rounded-full bg-alora-navy px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-white">{pendingButtoningPcs}</span> : null}
           </button>
           <button
             type="button"
@@ -341,10 +339,17 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
       <SewingAssignmentsCard
         canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
-        workers={workers} sewingAssignments={sewingAssignments} qcInspections={qcInspections} onOpenTransfer={setTransferSource}
+        workers={workers} sewingAssignments={sewingAssignments} qcInspections={qcInspections}
+        qcInProcessLogs={qcInProcessLogs} onOpenTransfer={setTransferSource} onOpenQuickSampling={setQuickSampleAssignment}
       />
 
-      <QcInProcessSamplingCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers} sewingAssignments={sewingAssignments} qcInProcessLogs={qcInProcessLogs} onRecordQcInProcessLog={onRecordQcInProcessLog} onFeedback={onFeedback} />
+      <QcInProcessSamplingCard
+        canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
+        workers={workers} sewingAssignments={sewingAssignments} qcInProcessLogs={qcInProcessLogs}
+        onRecordQcInProcessLog={onRecordQcInProcessLog} onFeedback={onFeedback}
+        afterServerConfirm={afterServerConfirm} quickSampleAssignment={quickSampleAssignment}
+        onCloseQuickSample={() => setQuickSampleAssignment(null)}
+      />
 
       <ButtoningTrackingTable
         canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}

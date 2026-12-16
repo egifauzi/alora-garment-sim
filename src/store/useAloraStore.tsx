@@ -18,6 +18,7 @@ import { bindStoreActions } from './bindStoreActions';
 import { wrapActionsWithCloudGuard } from './guardCloudStoreActions';
 import { computeMinStockAlerts } from './inventoryActions';
 import { runAfterServerConfirmation } from './serverConfirmGate';
+import { buildValuationInput, getCachedFactoryValuation } from './valuationMemoCache';
 import {
   applyDatasetSwapTransition, DEV_SESSION_KEY, hydrateAloraState, loadPersistedDevSession,
   loadPersistedPreset, loadPersistedState, loadPersistedUserId, PRESET_STORAGE_KEY,
@@ -49,6 +50,7 @@ export interface AloraStoreLiveValue extends AloraStoreContextValue {
   dismissStorageQuotaAlert: () => void;
   moduleLoadErrorTab: NavTabId | null;
   dismissModuleLoadError: () => void;
+  isModuleTransitioning: boolean;
   afterServerConfirm: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
@@ -98,6 +100,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const [storageQuota, setStorageQuota] = useState<StorageQuotaSnapshot>(() => measureLocalStorageQuota());
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
   const [moduleLoadErrorTab, setModuleLoadErrorTab] = useState<NavTabId | null>(null);
+  const [isModuleTransitioning, setIsModuleTransitioning] = useState<boolean>(false);
   const [activeTab, setActiveTabState] = useState<NavTabId>('dashboard');
   const [tabTransitionMode, setTabTransitionMode] = useState<TransitionMode>('none');
   const [navIntent, setNavIntent] = useState<ActiveNavIntent | null>(null);
@@ -172,7 +175,10 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) return;
       if (intent) { intentSeqRef.current += 1; setNavIntent({ tab: nextTab, seq: intentSeqRef.current, ...intent }); }
       else setNavIntent(null);
-      void runModuleTransition({ nextTab, getCurrentTab: () => activeTabRef.current, commitTab, onLoadError: (tab) => setModuleLoadErrorTab(tab) });
+      void runModuleTransition({
+        nextTab, getCurrentTab: () => activeTabRef.current, commitTab,
+        onLoadingChange: setIsModuleTransitioning, onLoadError: (tab) => setModuleLoadErrorTab(tab),
+      });
     },
     [effectiveAllowedTabs, commitTab]
   );
@@ -316,18 +322,16 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const getValuationByPeriod = useCallback(
     (fromDate?: string, toDate?: string) =>
-      calculateFactoryValuation({
-        models: dataset.models, motifs: dataset.fabricMotifs, rolls: dataset.fabricRolls,
-        suratJalanReturs: dataset.suratJalanReturs, spks: dataset.spks, spkMotifs: dataset.spkMotifs,
-        qcInspections: dataset.qcInspections, fgBatches: dataset.fgBatches, outboundLogs: dataset.outboundLogs,
-        customerReturns: dataset.customerReturns, inventoryItems: dataset.inventoryItems,
-        inventoryTransactions: dataset.inventoryTransactions, pieceRateLedger: dataset.pieceRateLedger,
-        wasteLogs: dataset.wasteLogs, periodFilter: fromDate || toDate ? { fromDate, toDate } : undefined,
-      }),
+      !fromDate && !toDate ? getCachedFactoryValuation(dataset) : calculateFactoryValuation(buildValuationInput(dataset, { fromDate, toDate })),
     [dataset]
   );
 
-  const valuationReport = useMemo(() => getValuationByPeriod(), [getValuationByPeriod]);
+  const valuationReport = useMemo(() => getCachedFactoryValuation(dataset), [
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    dataset.models, dataset.fabricMotifs, dataset.fabricRolls, dataset.suratJalanReturs, dataset.spks, dataset.spkMotifs,
+    dataset.qcInspections, dataset.fgBatches, dataset.outboundLogs, dataset.customerReturns, dataset.inventoryItems,
+    dataset.inventoryTransactions, dataset.pieceRateLedger, dataset.wasteLogs,
+  ]);
 
   const getPayrollSummary = useCallback(
     (fromDate: string, toDate: string, includePaid = false) =>
@@ -348,7 +352,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       simulationPreset, datasetEpoch, loadSimulationDataset, resetSimulationData,
       clearAllOperationalData, replaySplashScreen, logout, minStockAlerts,
       storageQuota, storageQuotaExceeded, dismissStorageQuotaAlert, moduleLoadErrorTab, dismissModuleLoadError,
-      isAuditSyncActive, auditSyncQueue,
+      isModuleTransitioning, isAuditSyncActive, auditSyncQueue,
       auditSyncPendingCount, auditSyncFailedCount, auditSyncLastError,
       retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
       isCloudLedgerActive, cloudStatus, cloudVersion, cloudResetEpoch,
@@ -362,7 +366,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       loginWithCredentials, loginAsRole, devSwitchRole, simulationPreset, datasetEpoch,
       loadSimulationDataset, resetSimulationData, clearAllOperationalData,
       replaySplashScreen, logout, minStockAlerts, storageQuota, storageQuotaExceeded,
-      dismissStorageQuotaAlert, moduleLoadErrorTab, dismissModuleLoadError,
+      dismissStorageQuotaAlert, moduleLoadErrorTab, dismissModuleLoadError, isModuleTransitioning,
       isAuditSyncActive, auditSyncQueue, auditSyncPendingCount, auditSyncFailedCount,
       auditSyncLastError, retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError,
       isCloudLedgerActive, cloudStatus, cloudVersion, cloudResetEpoch,
@@ -375,9 +379,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   return <AloraStoreContext.Provider value={value}>{children}</AloraStoreContext.Provider>;
 };
 
-export function useOptionalAloraStore(): AloraStoreLiveValue | null {
-  return useContext(AloraStoreContext);
-}
+export function useOptionalAloraStore(): AloraStoreLiveValue | null { return useContext(AloraStoreContext); }
 
 export function useAloraStore(): AloraStoreLiveValue {
   const ctx = useContext(AloraStoreContext);

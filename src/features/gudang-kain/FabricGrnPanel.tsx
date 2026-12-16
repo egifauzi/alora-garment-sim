@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Plus, Printer } from 'lucide-react';
+import { ChevronDown, Plus, Printer, QrCode } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
@@ -16,9 +16,10 @@ import { padRollNum } from './fabricUiHelpers';
 interface FabricGrnPanelProps {
   onNotify: (ok: boolean, text: string) => void;
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
+  onJumpToScanIn?: () => void;
 }
 
-export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrintRolls }) => {
+export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrintRolls, onJumpToScanIn }) => {
   const {
     currentUser, fabricTypes, fabricMotifs, fabricRolls,
     addFabricType, deleteFabricType, setFabricTypeActive, receiveFabricRolls, afterServerConfirm,
@@ -189,14 +190,26 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ onNotify, onPrin
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {lastSaved ? (
-            <button
-              type="button"
-              onClick={() => onPrintRolls(lastSaved.rolls, lastSaved.motif)}
-              className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
-            >
-              <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />
-              <span>Cetak Ulang Label ({lastSaved.rolls.length})</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onPrintRolls(lastSaved.rolls, lastSaved.motif)}
+                className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
+              >
+                <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />
+                <span>Cetak Ulang Label ({lastSaved.rolls.length})</span>
+              </button>
+              {onJumpToScanIn ? (
+                <button
+                  type="button"
+                  onClick={onJumpToScanIn}
+                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                >
+                  <QrCode className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
+                  <span>Lanjut Scan Masuk Rak</span>
+                </button>
+              ) : null}
+            </>
           ) : null}
           <button
             type="button"

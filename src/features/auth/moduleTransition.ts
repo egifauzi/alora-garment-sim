@@ -9,6 +9,7 @@ export interface RunModuleTransitionOptions {
   commitTab: (tab: NavTabId, mode: TransitionMode) => void;
   getLoaded?: (tab: NavTabId) => unknown;
   loadModule?: (tab: NavTabId) => Promise<unknown>;
+  onLoadingChange?: (loading: boolean) => void;
   onLoadError?: (tab: NavTabId, error: unknown) => void;
   flush?: (fn: () => void) => void;
   doc?: Document | null;
@@ -44,24 +45,31 @@ export async function runModuleTransition(
     commitTab,
     getLoaded = getLoadedModule,
     loadModule = loadTabModule,
+    onLoadingChange,
     onLoadError,
     win = typeof window !== 'undefined' ? window : null,
   } = options;
 
   const seq = ++activeNavSeq;
   if (nextTab === getCurrentTab()) {
+    onLoadingChange?.(false);
     return;
   }
 
   if (!getLoaded(nextTab)) {
+    onLoadingChange?.(true);
     try {
       await loadModule(nextTab);
     } catch (err) {
       if (seq === activeNavSeq) onLoadError?.(nextTab, err);
       return;
+    } finally {
+      if (seq === activeNavSeq) onLoadingChange?.(false);
     }
     if (seq !== activeNavSeq) return;
     if (nextTab === getCurrentTab()) return;
+  } else {
+    onLoadingChange?.(false);
   }
 
   commitTab(nextTab, 'css');

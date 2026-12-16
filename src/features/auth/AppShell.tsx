@@ -34,6 +34,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     logout,
     minStockAlerts,
     isCloudLedgerActive,
+    cloudStatus,
     cloudVersion,
     isDevToolsEnabled,
     isDevSession,
@@ -41,13 +42,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     dismissStorageQuotaAlert,
     moduleLoadErrorTab,
     dismissModuleLoadError,
+    isModuleTransitioning,
   } = useAloraStore();
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
   const [shimmerSeq, setShimmerSeq] = useState(0);
+  const [syncPulseSeq, setSyncPulseSeq] = useState(0);
   const headerRef = useRef<HTMLElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const prevDatasetEpochRef = useRef<number>(datasetEpoch);
+  const prevCloudVersionRef = useRef<number>(cloudVersion);
 
   useAtelierChoreography({
     activeTab,
@@ -88,6 +92,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const timer = window.setTimeout(() => setShimmerSeq(0), 600);
     return () => window.clearTimeout(timer);
   }, [shimmerSeq]);
+
+  useEffect(() => {
+    const prev = prevCloudVersionRef.current;
+    prevCloudVersionRef.current = cloudVersion;
+    if (cloudVersion > prev) setSyncPulseSeq((seq) => seq + 1);
+  }, [cloudVersion]);
+
+  useEffect(() => {
+    if (syncPulseSeq <= 0 || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => setSyncPulseSeq(0), 900);
+    return () => window.clearTimeout(timer);
+  }, [syncPulseSeq]);
+
+  const isLoadingActive =
+    cloudStatus === 'booting' || cloudStatus === 'saving' || isModuleTransitioning;
 
   const effectiveTabs = useMemo(
     () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
@@ -205,7 +224,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         ref={mainRef}
         className="relative alora-shell-container flex-1 pt-4 sm:pt-6 pb-4 sm:pb-6 lg:pt-7 lg:pb-9"
       >
-        {shimmerSeq > 0 ? (
+        {isLoadingActive ? (
+          <div
+            aria-hidden="true"
+            data-alora-data-load-bar="true"
+            data-loading-active="true"
+            className="alora-data-load-bar alora-data-load-bar-active no-print"
+          />
+        ) : shimmerSeq > 0 ? (
           <div
             key={shimmerSeq}
             aria-hidden="true"
@@ -230,11 +256,33 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <GlobalQrQuickModal open={quickQrOpen} onClose={() => setQuickQrOpen(false)} />
       {isCloudLedgerActive && (!isDevToolsEnabled || !isDevSession) && (
         <footer
+          aria-label="Status Data Server Tersambung"
           data-testid="cloud-ledger-live-footer"
-          className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2"
+          data-cloud-status={cloudStatus}
+          className={`alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 transition-colors ${
+            syncPulseSeq > 0 ? 'alora-confirm-flash' : ''
+          }`.trim()}
         >
           <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
-            <span>Data Server Tersambung • Versi #{cloudVersion}</span>
+            <span className="inline-flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  cloudStatus === 'saving'
+                    ? 'animate-pulse bg-alora-gold'
+                    : cloudStatus === 'booting'
+                      ? 'animate-pulse bg-alora-info'
+                      : 'bg-alora-success'
+                }`}
+              />
+              <span>
+                {cloudStatus === 'saving'
+                  ? 'Menyimpan perubahan ke server...'
+                  : cloudStatus === 'booting'
+                    ? 'Menghubungkan ke server data pabrik...'
+                    : `Data Server Tersambung • Versi #${cloudVersion}`}
+              </span>
+            </span>
           </div>
         </footer>
       )}

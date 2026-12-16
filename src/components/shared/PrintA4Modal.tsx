@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Printer, X } from 'lucide-react';
+import { ExternalLink, Printer, X } from 'lucide-react';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatDateWib } from '../../utils/formatters';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
-import { AloraPrintPortal, triggerSynchronousPrint } from './AloraPrintPortal';
+import { AloraPrintPortal, detectIosStandaloneWebApp, triggerSynchronousPrint } from './AloraPrintPortal';
 
 export interface SignatureColumn {
   roleTitle: string;
@@ -24,6 +24,12 @@ export interface PrintA4ModalProps {
 const A4_PRINT_PAGE_CSS = `@page { size: A4 portrait; margin: 12mm; }`;
 const SILENT_PRINT_NOTICE =
   'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.';
+const IOS_STANDALONE_A4_NOTICE =
+  'Mode aplikasi layar utama iOS tidak mendukung cetak dokumen A4 langsung. Buka halaman ini di Safari untuk mencetak dokumen A4.';
+const SAFARI_COPIED_NOTICE =
+  'Alamat halaman telah disalin. Buka Safari lalu tempel alamat untuk mencetak dokumen A4.';
+const SAFARI_FALLBACK_NOTICE =
+  'Buka Safari lalu kunjungi alamat halaman ini untuk mencetak dokumen A4.';
 
 export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   open,
@@ -37,6 +43,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   const { companySettings } = useAloraStore();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [silentNoOpNotice, setSilentNoOpNotice] = useState<string | null>(null);
+  const isIosStandalone = detectIosStandaloneWebApp();
 
   useModalDialogA11y({ open, containerRef: dialogRef, onClose });
 
@@ -56,6 +63,24 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
       onSilentNoOp: () => setSilentNoOpNotice(SILENT_PRINT_NOTICE),
     });
   };
+
+  const handleOpenInSafari = (): void => {
+    const currentUrl = typeof window !== 'undefined' ? window.location?.href ?? '' : '';
+    try {
+      if (currentUrl && typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+        void navigator.clipboard.writeText(currentUrl).then(
+          () => setSilentNoOpNotice(SAFARI_COPIED_NOTICE),
+          () => setSilentNoOpNotice(SAFARI_FALLBACK_NOTICE),
+        );
+        return;
+      }
+    } catch {
+      /* fallback notice below */
+    }
+    setSilentNoOpNotice(SAFARI_FALLBACK_NOTICE);
+  };
+
+  const activeNotice = silentNoOpNotice ?? (isIosStandalone ? IOS_STANDALONE_A4_NOTICE : null);
 
   const printableSheet = (
     <div className="mx-auto min-w-[640px] max-w-[210mm] rounded-xl border border-alora-border bg-white p-6 text-black shadow-2xs sm:min-w-0 sm:p-8 print:mx-0 print:min-w-0 print:max-w-none print:rounded-none print:border-none print:p-0 print:shadow-none">
@@ -129,9 +154,9 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             {printableSheet}
           </div>
 
-          {silentNoOpNotice && (
+          {activeNotice && (
             <div role="status" className="border-t border-alora-info-border bg-alora-info-soft px-4 py-2.5 text-xs text-alora-info-ink sm:px-5">
-              {silentNoOpNotice}
+              {activeNotice}
             </div>
           )}
 
@@ -145,11 +170,20 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={handlePrint}
+              onClick={isIosStandalone ? handleOpenInSafari : handlePrint}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
-              <Printer className="h-4 w-4" />
-              Cetak Dokumen A4
+              {isIosStandalone ? (
+                <>
+                  <ExternalLink className="h-4 w-4" />
+                  Buka di Safari
+                </>
+              ) : (
+                <>
+                  <Printer className="h-4 w-4" />
+                  Cetak Dokumen A4
+                </>
+              )}
             </button>
           </div>
         </div>

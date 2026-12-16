@@ -1,9 +1,10 @@
 import React, { useMemo, useReducer } from 'react';
-import { ArrowRightLeft } from 'lucide-react';
+import { ArrowRightLeft, ClipboardCheck } from 'lucide-react';
 import type {
   FabricMotif,
   MasterModel,
   ProductionSpk,
+  QcInProcessLog,
   QcInspection,
   SewingAssignment,
   SpkMotifItem,
@@ -35,8 +36,10 @@ export interface SewingAssignmentsCardProps {
   workers: Worker[];
   sewingAssignments: SewingAssignment[];
   qcInspections: QcInspection[];
+  qcInProcessLogs?: QcInProcessLog[];
   initialQuery?: string;
   onOpenTransfer: (assignment: SewingAssignment) => void;
+  onOpenQuickSampling?: (assignment: SewingAssignment) => void;
 }
 
 export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
@@ -48,8 +51,10 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
   workers,
   sewingAssignments,
   qcInspections,
+  qcInProcessLogs = [],
   initialQuery = '',
   onOpenTransfer,
+  onOpenQuickSampling,
 }) => {
   const [listState, dispatchList] = useReducer(
     reduceProduksiListState,
@@ -57,14 +62,29 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
     createProduksiListState,
   );
 
+  const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
+  const modelMap = useMemo(() => new Map((models ?? []).map((m) => [m.id, m])), [models]);
+  const spkMotifMap = useMemo(() => new Map(spkMotifs.map((m) => [m.id, m])), [spkMotifs]);
+  const motifMap = useMemo(() => new Map(fabricMotifs.map((f) => [f.id, f])), [fabricMotifs]);
+  const workerMap = useMemo(() => new Map(workers.map((w) => [w.id, w])), [workers]);
+  const defectCountByAssignmentMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const entry of qcInProcessLogs) {
+      if (entry.sewingAssignmentId && entry.defectPcs > 0) {
+        map.set(entry.sewingAssignmentId, (map.get(entry.sewingAssignmentId) ?? 0) + entry.defectPcs);
+      }
+    }
+    return map;
+  }, [qcInProcessLogs]);
+
   const filteredAssignments = useMemo(
     () =>
       sewingAssignments.filter((sa) => {
-        const spk = spks.find((s) => s.id === sa.spkId);
-        const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;
-        const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
-        const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
-        const worker = workers.find((w) => w.id === sa.workerId);
+        const spk = spkMap.get(sa.spkId);
+        const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+        const sm = spkMotifMap.get(sa.spkMotifId);
+        const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+        const worker = workerMap.get(sa.workerId);
         return matchesProduksiSearch(listState.query, [
           spk?.spkCode,
           mdl?.modelCode,
@@ -79,7 +99,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
           sa.notes,
         ]);
       }),
-    [sewingAssignments, spks, models, spkMotifs, fabricMotifs, workers, listState.query],
+    [sewingAssignments, spkMap, modelMap, spkMotifMap, motifMap, workerMap, listState.query],
   );
 
   const visibleAssignments = useMemo(
@@ -128,19 +148,20 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
           <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleAssignments.map((sa) => {
-                const spk = spks.find((s) => s.id === sa.spkId);
-                const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
-                const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
-                const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                const spk = spkMap.get(sa.spkId);
+                const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+                const sm = spkMotifMap.get(sa.spkMotifId);
+                const mtf = sm ? motifMap.get(sm.motifId) : undefined;
                 const spkStack = spk
                   ? buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs, activeSpkMotifId: sa.spkMotifId })
                   : undefined;
-                const worker = workers.find((w) => w.id === sa.workerId);
+                const worker = workerMap.get(sa.workerId);
                 const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
                 const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
+                const defectCount = defectCountByAssignmentMap.get(sa.id) ?? 0;
 
                 return (
-                  <div key={sa.id} className="flex items-center justify-between gap-3 p-4 text-xs">
+                  <div key={sa.id} className="flex items-start justify-between gap-3 p-4 text-xs">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <EntityThumbnail
                         src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
@@ -151,40 +172,59 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                         size="sm"
                       />
                       <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-alora-navy">{spk?.spkCode}</span>
-                          <span className="font-semibold text-[#14171A]">
-                            {worker?.fullName ?? sa.workerId}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="shrink-0 whitespace-nowrap rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 font-mono text-[0.6875rem] font-bold text-alora-navy">
+                            {spk?.spkCode}
                           </span>
+                          {sa.transferredFromId ? (
+                            <StatusBadge label="Hasil Oper" tone="info" size="sm" />
+                          ) : null}
+                          {defectCount > 0 ? (
+                            <StatusBadge label={`Temuan QC: ${defectCount} Pcs`} tone="warning" size="sm" />
+                          ) : null}
+                        </div>
+                        <div className="truncate font-semibold text-[#14171A]">
+                          {worker?.fullName ?? sa.workerId}
                         </div>
                         <div className="text-[#334155]">
                           {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                          <span>
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs tabular-nums">
+                          <span className="rounded-md bg-alora-linen px-2 py-0.5 text-[#14171A]">
                             Net: <strong>{net} Pcs</strong>
                           </span>
                           <span
                             className={
                               uninspected > 0
-                                ? 'font-bold text-alora-navy'
-                                : 'font-bold text-alora-success'
+                                ? 'rounded-md bg-alora-navy/10 px-2 py-0.5 font-bold text-alora-navy'
+                                : 'rounded-md bg-alora-success-soft px-2 py-0.5 font-bold text-alora-success-ink'
                             }
                           >
-                            • Belum QC: {uninspected} Pcs
+                            Belum QC: {uninspected} Pcs
                           </span>
                         </div>
                       </div>
                     </div>
 
                     {canWrite && uninspected > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenTransfer(sa)}
-                        className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
-                      >
-                        <ArrowRightLeft className="h-3.5 w-3.5" /> Oper
-                      </button>
+                      <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+                        {onOpenQuickSampling ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenQuickSampling(sa)}
+                            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                          >
+                            <ClipboardCheck className="h-3.5 w-3.5 shrink-0" /> Cek QC
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => onOpenTransfer(sa)}
+                          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-white"
+                        >
+                          <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" /> Oper
+                        </button>
+                      </div>
                     )}
                   </div>
                 );
@@ -207,16 +247,17 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                 </thead>
                 <tbody className="divide-y divide-alora-border">
                   {visibleAssignments.map((sa) => {
-                    const spk = spks.find((s) => s.id === sa.spkId);
-                    const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
-                    const sm = spkMotifs.find((m) => m.id === sa.spkMotifId);
-                    const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
+                    const spk = spkMap.get(sa.spkId);
+                    const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+                    const sm = spkMotifMap.get(sa.spkMotifId);
+                    const mtf = sm ? motifMap.get(sm.motifId) : undefined;
                     const spkStack = spk
                       ? buildSpkMotifSwatchStack({ spkId: spk.id, spkMotifs, fabricMotifs, activeSpkMotifId: sa.spkMotifId })
                       : undefined;
-                    const worker = workers.find((w) => w.id === sa.workerId);
+                    const worker = workerMap.get(sa.workerId);
                     const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
                     const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
+                    const defectCount = defectCountByAssignmentMap.get(sa.id) ?? 0;
 
                     return (
                       <tr key={sa.id} className="hover:bg-alora-linen">
@@ -234,7 +275,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                               size="sm"
                             />
                             <div>
-                              <span className="font-mono text-xs font-bold text-alora-navy">
+                              <span className="whitespace-nowrap font-mono text-xs font-bold text-alora-navy">
                                 {spk?.spkCode}
                               </span>
                               <div className="text-xs text-[#334155]">
@@ -247,9 +288,14 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                           <div className="font-semibold text-[#14171A]">
                             {worker?.fullName ?? sa.workerId}
                           </div>
-                          <div className="text-xs text-[#334155]">
-                            {worker?.mandorGroup}
-                            {sa.transferredFromId ? ' • Hasil Oper' : ''}
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#334155]">
+                            <span>{worker?.mandorGroup}</span>
+                            {sa.transferredFromId ? (
+                              <StatusBadge label="Hasil Oper" tone="info" size="sm" />
+                            ) : null}
+                            {defectCount > 0 ? (
+                              <StatusBadge label={`Temuan QC: ${defectCount} Pcs`} tone="warning" size="sm" />
+                            ) : null}
                           </div>
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
@@ -275,13 +321,24 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                         {canWrite && (
                           <td className="px-4 py-2.5 text-right">
                             {uninspected > 0 ? (
-                              <button
-                                type="button"
-                                onClick={() => onOpenTransfer(sa)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
-                              >
-                                <ArrowRightLeft className="h-3 w-3" /> Oper Sisa
-                              </button>
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                {onOpenQuickSampling ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenQuickSampling(sa)}
+                                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                                  >
+                                    <ClipboardCheck className="h-3 w-3 shrink-0" /> Cek QC
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenTransfer(sa)}
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                                >
+                                  <ArrowRightLeft className="h-3 w-3 shrink-0" /> Oper Sisa
+                                </button>
+                              </div>
                             ) : (
                               <StatusBadge label="Selesai QC" tone="success" />
                             )}

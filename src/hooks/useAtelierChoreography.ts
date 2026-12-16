@@ -202,7 +202,7 @@ export function useAtelierChoreography({
               io?.unobserve(entry.target);
             }
           },
-          { threshold: 0.05, rootMargin: '0px 0px -24px 0px' },
+          { threshold: 0.05, rootMargin: '0px 0px 48px 0px' },
         );
         targets.forEach((el) => { el.setAttribute('data-alora-scroll-reveal', 'pending'); io?.observe(el); });
       });

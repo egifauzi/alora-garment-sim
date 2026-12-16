@@ -3,6 +3,7 @@ import type {
   FabricMotif,
   MasterModel,
   ProductionSpk,
+  QcInProcessLog,
   SewingAssignment,
   SpkMotifItem,
   Worker,
@@ -13,6 +14,7 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  StatusBadge,
 } from '../../components/shared';
 import { formatDateWib } from '../../utils/formatters';
 import {
@@ -46,6 +48,7 @@ export interface QcQueueSidebarProps {
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
   workers: Worker[];
+  qcInProcessLogs?: QcInProcessLog[];
   initialQuery?: string;
   onSelect: (assignmentId: string) => void;
   onJumpToForm?: () => void;
@@ -60,6 +63,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
   models,
   fabricMotifs,
   workers,
+  qcInProcessLogs = [],
   initialQuery = '',
   onSelect,
   onJumpToForm,
@@ -70,16 +74,31 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
     createProduksiListState,
   );
 
+  const spkMap = useMemo(() => new Map(spks.map((x) => [x.id, x])), [spks]);
+  const spkMotifMap = useMemo(() => new Map(spkMotifs.map((x) => [x.id, x])), [spkMotifs]);
+  const motifMap = useMemo(() => new Map(fabricMotifs.map((x) => [x.id, x])), [fabricMotifs]);
+  const modelMap = useMemo(() => new Map(models.map((x) => [x.id, x])), [models]);
+  const workerMap = useMemo(() => new Map(workers.map((x) => [x.id, x])), [workers]);
+  const defectCountByAssignmentMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const entry of qcInProcessLogs) {
+      if (entry.sewingAssignmentId && entry.defectPcs > 0) {
+        map.set(entry.sewingAssignmentId, (map.get(entry.sewingAssignmentId) ?? 0) + entry.defectPcs);
+      }
+    }
+    return map;
+  }, [qcInProcessLogs]);
+
   const sortedRows = useMemo(() => sortQcQueueRows(rows), [rows]);
 
   const filteredRows = useMemo(
     () =>
       sortedRows.filter(({ assignment }) => {
-        const s = spks.find((x) => x.id === assignment.spkId);
-        const sm = spkMotifs.find((x) => x.id === assignment.spkMotifId);
-        const mtf = sm ? fabricMotifs.find((x) => x.id === sm.motifId) : undefined;
-        const mdl = s ? models.find((x) => x.id === s.modelId) : undefined;
-        const wrk = workers.find((x) => x.id === assignment.workerId);
+        const s = spkMap.get(assignment.spkId);
+        const sm = spkMotifMap.get(assignment.spkMotifId);
+        const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+        const mdl = s ? modelMap.get(s.modelId) : undefined;
+        const wrk = workerMap.get(assignment.workerId);
         return matchesProduksiSearch(listState.query, [
           s?.spkCode,
           mdl?.modelCode,
@@ -92,7 +111,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
           wrk?.mandorGroup,
         ]);
       }),
-    [sortedRows, spks, spkMotifs, fabricMotifs, models, workers, listState.query],
+    [sortedRows, spkMap, spkMotifMap, motifMap, modelMap, workerMap, listState.query],
   );
 
   const visibleRows = useMemo(
@@ -153,10 +172,10 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
         <>
           <div className="max-h-60 overflow-y-auto lg:max-h-[460px] divide-y divide-alora-border">
             {visibleRows.map(({ assignment, uninspectedPcs }) => {
-              const s = spks.find((x) => x.id === assignment.spkId);
-              const sm = spkMotifs.find((x) => x.id === assignment.spkMotifId);
-              const mtf = sm ? fabricMotifs.find((x) => x.id === sm.motifId) : undefined;
-              const mdl = s ? models.find((x) => x.id === s.modelId) : undefined;
+              const s = spkMap.get(assignment.spkId);
+              const sm = spkMotifMap.get(assignment.spkMotifId);
+              const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+              const mdl = s ? modelMap.get(s.modelId) : undefined;
               const motifStack = mdl
                 ? buildSpkMotifSwatchStack({
                     spkId: assignment.spkId,
@@ -165,7 +184,8 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                     activeSpkMotifId: assignment.spkMotifId,
                   })
                 : undefined;
-              const wrk = workers.find((x) => x.id === assignment.workerId);
+              const wrk = workerMap.get(assignment.workerId);
+              const inProcessDefects = defectCountByAssignmentMap.get(assignment.id) ?? 0;
               const isSelected = assignment.id === selectedId;
               const rowContent = (
                 <>
@@ -181,8 +201,11 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono font-bold text-alora-navy">{s?.spkCode}</span>
+                        <span className="shrink-0 whitespace-nowrap font-mono font-bold text-alora-navy">{s?.spkCode}</span>
                         <span className="font-semibold text-[#14171A]">{mdl?.modelName}</span>
+                        {inProcessDefects > 0 ? (
+                          <StatusBadge label={`Pantau: ${inProcessDefects} Temuan`} tone="warning" size="sm" />
+                        ) : null}
                       </div>
                       <div className="mt-0.5 text-[#334155]">
                         {mtf?.motifName} ({mtf?.colorVariant})

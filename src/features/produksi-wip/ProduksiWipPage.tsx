@@ -302,7 +302,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             canWrite={canWriteFloor} canPrintQr={canPrintFloorQr} spks={spks} spkMotifs={spkMotifs}
             models={models} fabricMotifs={fabricMotifs} workers={workers}
             sewingAssignments={sewingAssignments} buttoningAssignments={buttoningAssignments}
-            qcInspections={qcInspections} pieceRateLedger={pieceRateLedger}
+            qcInProcessLogs={qcInProcessLogs} qcInspections={qcInspections} pieceRateLedger={pieceRateLedger}
             remnantPermakStocks={remnantPermakStocks} customerReturns={customerReturns} fgBatches={fgBatches} fgUnits={fgUnits}
             selectedSpkMotifId={selectedWorkflowSpkMotifId} onSelectSpkMotifId={handleSelectWorkflowMotif}
             onProceedToSteam={handleProceedToSteam} onProceedToLabelTab={handleProceedToSteam}

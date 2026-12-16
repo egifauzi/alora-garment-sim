@@ -276,7 +276,10 @@ export const GudangKainPage: React.FC = () => {
       <div ref={subTabPanelRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'stok_masuk' ? (
           <div key="stok_masuk" className="alora-surface-enter space-y-5">
-            {canWrite ? <FabricGrnPanel onNotify={handleNotify} onPrintRolls={handlePrintRolls} /> : null}
+            {canWrite ? (
+              <FabricGrnPanel onNotify={handleNotify} onPrintRolls={handlePrintRolls}
+                onJumpToScanIn={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanPanelSeq((seq) => seq + 1); triggerSmartJump(); }} />
+            ) : null}
             <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} jumpFilterRequest={stockJumpReq} />
           </div>
         ) : null}

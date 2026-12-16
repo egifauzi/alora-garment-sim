@@ -1,11 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Printer, X } from 'lucide-react';
+import { Printer, Share2, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { normalizeQrPayload } from '../../utils/formatters';
+import {
+  buildThermalPdfFileSync,
+  extractQrSvgForegroundPaths,
+  shareThermalPdfWithGesture,
+} from '../../utils/thermalPdfShare';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
-import { AloraPrintPortal, triggerSynchronousPrint } from './AloraPrintPortal';
+import { AloraPrintPortal, detectIosStandaloneWebApp, triggerSynchronousPrint } from './AloraPrintPortal';
 import { AtelierChoiceCard } from './AtelierChoiceCard';
 
 export type ThermalLabelPreset = '50x30' | '40x30' | '60x40' | '100x50';
@@ -95,6 +100,8 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
   const [silentNoOpNotice, setSilentNoOpNotice] = useState<string | null>(null);
   const optionalStore = useOptionalAloraStore();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const labelsContainerRef = useRef<HTMLDivElement | null>(null);
+  const isIosStandalone = detectIosStandaloneWebApp();
 
   useModalDialogA11y({ open, containerRef: dialogRef, onClose });
   useEffect(() => { if (open) setPreset(readStoredThermalPreset(defaultPreset)); }, [open, defaultPreset]);
@@ -128,6 +135,25 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
   const handlePrint = (): void => {
     setSilentNoOpNotice(null);
     triggerSynchronousPrint(fileBaseName, { onSilentNoOp: () => setSilentNoOpNotice(SILENT_PRINT_NOTICE) });
+  };
+
+  const handleIosStandaloneShare = (): void => {
+    setSilentNoOpNotice(null);
+    const qrPathsByCode = extractQrSvgForegroundPaths(labelsContainerRef.current);
+    const pdfFile = buildThermalPdfFileSync({
+      items,
+      preset,
+      companyName: resolvedCompanyName,
+      fileBaseName,
+      qrPathsByCode,
+    });
+    if (!pdfFile) {
+      setSilentNoOpNotice(SILENT_PRINT_NOTICE);
+      return;
+    }
+    void shareThermalPdfWithGesture(pdfFile, heading).then((status) => {
+      if (status === 'unsupported') setSilentNoOpNotice(SILENT_PRINT_NOTICE);
+    });
   };
 
   const printableLabels = (
@@ -198,7 +224,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 overflow-x-auto overflow-y-auto bg-alora-stone p-4 sm:p-5">{printableLabels}</div>
+          <div ref={labelsContainerRef} className="flex-1 overflow-x-auto overflow-y-auto bg-alora-stone p-4 sm:p-5">{printableLabels}</div>
 
           {silentNoOpNotice && (
             <div role="status" className="border-t border-alora-info-border bg-alora-info-soft px-4 py-2.5 text-xs text-alora-info-ink sm:px-5">
@@ -210,9 +236,23 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone">
               Tutup
             </button>
-            <button type="button" onClick={handlePrint} disabled={items.length === 0} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50">
-              <Printer className="h-4 w-4" />
-              Cetak Label
+            <button
+              type="button"
+              onClick={isIosStandalone ? handleIosStandaloneShare : handlePrint}
+              disabled={items.length === 0}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isIosStandalone ? (
+                <>
+                  <Share2 className="h-4 w-4" />
+                  Bagikan untuk Cetak
+                </>
+              ) : (
+                <>
+                  <Printer className="h-4 w-4" />
+                  Cetak Label
+                </>
+              )}
             </button>
           </div>
         </div>

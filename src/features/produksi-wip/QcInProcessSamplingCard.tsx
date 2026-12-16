@@ -41,6 +41,9 @@ export interface QcInProcessSamplingCardProps {
   initialQuery?: string;
   onRecordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
+  afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
+  quickSampleAssignment?: SewingAssignment | null;
+  onCloseQuickSample?: () => void;
 }
 
 export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = ({
@@ -55,6 +58,9 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
   initialQuery = '',
   onRecordQcInProcessLog,
   onFeedback,
+  afterServerConfirm,
+  quickSampleAssignment = null,
+  onCloseQuickSample,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [listState, dispatchList] = useReducer(
@@ -63,22 +69,27 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
     createProduksiListState,
   );
 
+  const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
+  const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
+  const spkMotifMap = useMemo(() => new Map(spkMotifs.map((x) => [x.id, x])), [spkMotifs]);
+  const motifMap = useMemo(() => new Map(fabricMotifs.map((f) => [f.id, f])), [fabricMotifs]);
+  const assignmentMap = useMemo(() => new Map(sewingAssignments.map((s) => [s.id, s])), [sewingAssignments]);
+  const workerMap = useMemo(() => new Map(workers.map((w) => [w.id, w])), [workers]);
+
   const rows = useMemo(
     () =>
       qcInProcessLogs
         .slice()
         .sort((a, b) => b.inspectedAt.localeCompare(a.inspectedAt))
         .map((entry) => {
-          const spk = spks.find((s) => s.id === entry.spkId);
-          const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
-          const sm = spkMotifs.find((x) => x.id === entry.spkMotifId);
-          const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
-          const sa = entry.sewingAssignmentId
-            ? sewingAssignments.find((s) => s.id === entry.sewingAssignmentId)
-            : undefined;
+          const spk = spkMap.get(entry.spkId);
+          const mdl = spk ? modelMap.get(spk.modelId) : undefined;
+          const sm = spkMotifMap.get(entry.spkMotifId);
+          const mtf = sm ? motifMap.get(sm.motifId) : undefined;
+          const sa = entry.sewingAssignmentId ? assignmentMap.get(entry.sewingAssignmentId) : undefined;
           const wrk =
-            (entry.workerId ? workers.find((w) => w.id === entry.workerId) : undefined) ??
-            (sa ? workers.find((w) => w.id === sa.workerId) : undefined);
+            (entry.workerId ? workerMap.get(entry.workerId) : undefined) ??
+            (sa ? workerMap.get(sa.workerId) : undefined);
           const motifStack = mdl?.samplePhotoUrl
             ? buildSpkMotifSwatchStack({
                 spkId: entry.spkId,
@@ -89,7 +100,7 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
             : undefined;
           return { entry, spk, mdl, mtf, sa, wrk, motifStack };
         }),
-    [qcInProcessLogs, spks, models, spkMotifs, fabricMotifs, sewingAssignments, workers],
+    [qcInProcessLogs, spkMap, modelMap, spkMotifMap, motifMap, assignmentMap, workerMap, spkMotifs, fabricMotifs],
   );
 
   const filteredRows = useMemo(
@@ -129,8 +140,8 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
               Log Sampling QC In-Process ({qcInProcessLogs.length})
             </h3>
             <p className="mt-0.5 alora-type-caption">
-              Pencatatan sampling kualitas selama proses jahit berlangsung (observasional — tidak
-              mengubah kuota garapan maupun buku besar).
+              Uji petik acak saat proses jahit agar cacat terdeteksi dini sebelum seluruh potongan
+              selesai. Catatan ini bersifat pencegahan dan tidak memotong jatah maupun upah penjahit.
             </p>
           </div>
         </div>
@@ -319,7 +330,8 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
       )}
 
       <QcInProcessFormModal
-        open={modalOpen}
+        open={modalOpen || Boolean(quickSampleAssignment)}
+        initialAssignment={quickSampleAssignment}
         spks={spks}
         spkMotifs={spkMotifs}
         models={models}
@@ -328,7 +340,11 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
         sewingAssignments={sewingAssignments}
         onRecordQcInProcessLog={onRecordQcInProcessLog}
         onFeedback={onFeedback}
-        onClose={() => setModalOpen(false)}
+        afterServerConfirm={afterServerConfirm}
+        onClose={() => {
+          setModalOpen(false);
+          onCloseQuickSample?.();
+        }}
       />
     </div>
   );

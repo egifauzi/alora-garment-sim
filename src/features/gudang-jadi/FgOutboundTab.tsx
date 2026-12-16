@@ -171,6 +171,10 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, focusPan
     if (!selectedBatch) return;
     const isPerPcs = selectedBatch.trackingMode === 'per_pcs';
     const qtyToShip = isPerPcs ? stagedUnitQrs.length : batchQty;
+    const willDeplete = selectedBatch.inStockPcs - qtyToShip <= 0;
+    const nextSiblingBatch = willDeplete
+      ? readyBatches.find((b) => b.id !== selectedBatch.id && b.spkMotifId === selectedBatch.spkMotifId)
+      : undefined;
     const payload = {
       batchId: selectedBatch.id,
       qtyPcs: qtyToShip,
@@ -183,8 +187,8 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, focusPan
         setConfirmOpen(false);
         setStagedUnitQrs([]);
         setBatchQty(1);
-        setChannelNote('');
         setClearanceMode(false);
+        if (nextSiblingBatch) setSelectedBatchId(nextSiblingBatch.id);
         onNotify(true, res.message);
       },
       onRejected: (msg) => onNotify(false, msg),
