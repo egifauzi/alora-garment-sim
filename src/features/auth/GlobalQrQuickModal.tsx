@@ -5,6 +5,7 @@ import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled } from '../../types';
 import { getEffectiveAllowedTabs, normalizeQrPayload } from '../../utils/formatters';
 import { resolveGlobalQrEntity } from './globalQrLookupHelper';
 
@@ -28,6 +29,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
   const resultDialogRef = useRef<HTMLDivElement | null>(null);
   const receiveMut = useConfirmedMutation(afterServerConfirm);
 
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
   const allowedTabs = useMemo(
     () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
     [currentUser, companySettings.enablePayrollModule],
@@ -48,10 +50,11 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       spkMotifs,
       models,
       inventoryItems,
+      includeWarehouseMeta: showMultiWh,
     });
   }, [
     lastScannedCode, currentUser, warehouses, warehouseTransfers,
-    fabricRolls, fabricMotifs, fgBatches, fgUnits, spks, spkMotifs, models, inventoryItems,
+    fabricRolls, fabricMotifs, fgBatches, fgUnits, spks, spkMotifs, models, inventoryItems, showMultiWh,
   ]);
 
   const handleClose = useCallback(() => {
@@ -100,6 +103,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       spkMotifs,
       models,
       inventoryItems,
+      includeWarehouseMeta: showMultiWh,
     });
     if (resolved) {
       setNotFoundCode(null);
@@ -118,8 +122,8 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         open={open}
         mode="single"
         deferSingleSuccessTone
-        title="Scan QR Cepat Lintas Gudang"
-        subtitle="Pindai stiker QR Roll Kain, Barang Jadi, Aksesoris, SPK, atau SJ Transfer"
+        title={showMultiWh ? 'Scan QR Cepat Lintas Gudang' : 'Scan QR Cepat'}
+        subtitle={showMultiWh ? 'Pindai stiker QR Roll Kain, Barang Jadi, Aksesoris, SPK, atau SJ Transfer' : 'Pindai stiker QR Roll Kain, Barang Jadi, Aksesoris, atau SPK'}
         onCommitBatch={(codes) => {
           if (codes[0]) resolveScannedCode(codes[0]);
         }}
@@ -237,7 +241,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             </div>
           ) : (
             <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-4 text-xs text-alora-danger-ink">
-              Kode QR <strong className="alora-code-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, aksesoris, SPK, maupun surat jalan transfer.
+              Kode QR <strong className="alora-code-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, aksesoris{showMultiWh ? ', SPK, maupun surat jalan transfer' : ', maupun SPK'}.
             </div>
           )}
         </div>

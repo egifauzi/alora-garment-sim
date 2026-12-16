@@ -8,7 +8,7 @@ import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { FabricMotif, FabricRoll, FabricRollStatus, WarehouseTransferRecord } from '../../types';
+import { isMultiWarehouseEnabled, type FabricMotif, type FabricRoll, type FabricRollStatus, type WarehouseTransferRecord } from '../../types';
 import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import { FabricGrnPanel } from './FabricGrnPanel';
 import { FabricReturTab } from './FabricReturTab';
@@ -22,9 +22,10 @@ const VALID_SUBTABS = new Set<GudangKainSubTab>(['stok_masuk', 'scan_spk', 'retu
 
 export const GudangKainPage: React.FC = () => {
   const {
-    currentUser, warehouses, fabricTypes, fabricMotifs, fabricRolls, spks, spkMotifs,
+    currentUser, companySettings, warehouses, fabricTypes, fabricMotifs, fabricRolls, spks, spkMotifs,
     minStockAlerts, valuationReport, navIntent, clearNavIntent, navigateToTab,
   } = useAloraStore();
+  const multiWh = isMultiWarehouseEnabled(companySettings);
 
   const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>(() =>
@@ -83,22 +84,23 @@ export const GudangKainPage: React.FC = () => {
     clearNavIntent();
   }, [navIntent, canWrite, showSpkRackTab, clearNavIntent, triggerSmartJump]);
 
+  const effectiveWarehouseId = multiWh ? selectedWarehouseId : 'ALL';
   const handleNotify = useCallback((ok: boolean, text: string) => setBanner({ ok, text }), []);
   const handlePrintRolls = useCallback((rolls: FabricRoll[], motifOverride?: FabricMotif) => {
     setThermalItems(rolls.map((roll) => {
       const motif = motifOverride ?? fabricMotifs.find((m) => m.id === roll.motifId);
       const fType = motif ? fabricTypes.find((t) => t.id === motif.fabricTypeId) : undefined;
-      return buildRollThermalLabel(roll, motif, fType, warehouses);
+      return buildRollThermalLabel(roll, motif, fType, multiWh ? warehouses : '');
     }));
     setThermalOpen(true);
-  }, [fabricMotifs, fabricTypes, warehouses]);
+  }, [fabricMotifs, fabricTypes, warehouses, multiWh]);
 
   const { warehouseRollCounts, totalActiveWarehouseRolls, stats } = useMemo(
     () => computeGudangKainScopedStats({
       warehouses, fabricMotifs, fabricRolls, spks, spkMotifs, minStockAlerts,
-      selectedWarehouseId, valuationRawFabricRp: valuationReport.rawFabricInStockRp,
+      selectedWarehouseId: effectiveWarehouseId, valuationRawFabricRp: valuationReport.rawFabricInStockRp,
     }),
-    [warehouses, fabricMotifs, fabricRolls, spks, spkMotifs, minStockAlerts, selectedWarehouseId, valuationReport.rawFabricInStockRp],
+    [warehouses, fabricMotifs, fabricRolls, spks, spkMotifs, minStockAlerts, effectiveWarehouseId, valuationReport.rawFabricInStockRp],
   );
 
   const handleSelectSubTab = (nextTab: GudangKainSubTab) => { setScanInTriggerSeq(0); setSubTab(nextTab); };
@@ -176,11 +178,13 @@ export const GudangKainPage: React.FC = () => {
         </div>
       </div>
 
-      <WarehouseSiteFilterBar
-        assetKind="fabric_roll" selectedWarehouseId={selectedWarehouseId} onSelectWarehouse={setSelectedWarehouseId}
-        countByWarehouseId={warehouseRollCounts} totalCount={totalActiveWarehouseRolls} unitLabel="Roll"
-        canWrite={canWrite} onOpenTransfer={() => setTransferModalOpen(true)} onPrintTransfer={setPrintTransfer} onNotify={handleNotify}
-      />
+      {multiWh ? (
+        <WarehouseSiteFilterBar
+          assetKind="fabric_roll" selectedWarehouseId={effectiveWarehouseId} onSelectWarehouse={setSelectedWarehouseId}
+          countByWarehouseId={warehouseRollCounts} totalCount={totalActiveWarehouseRolls} unitLabel="Roll"
+          canWrite={canWrite} onOpenTransfer={() => setTransferModalOpen(true)} onPrintTransfer={setPrintTransfer} onNotify={handleNotify}
+        />
+      ) : null}
 
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
@@ -239,18 +243,18 @@ export const GudangKainPage: React.FC = () => {
           <div key="stok_masuk" className="alora-surface-enter space-y-5">
             {canWrite ? (
               <FabricGrnPanel
-                defaultWarehouseId={selectedWarehouseId === 'ALL' ? undefined : selectedWarehouseId}
+                defaultWarehouseId={effectiveWarehouseId === 'ALL' ? undefined : effectiveWarehouseId}
                 onNotify={handleNotify} onPrintRolls={handlePrintRolls}
                 onJumpToScanIn={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanPanelSeq((seq) => seq + 1); triggerSmartJump(); }}
               />
             ) : null}
-            <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} jumpFilterRequest={stockJumpReq} warehouseFilter={selectedWarehouseId} />
+            <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} jumpFilterRequest={stockJumpReq} warehouseFilter={effectiveWarehouseId} />
           </div>
         ) : null}
 
         {subTab === 'scan_spk' && showSpkRackTab ? (
           <FabricScanSpkTab
-            canWrite={canWrite} warehouseFilter={selectedWarehouseId} onNotify={handleNotify}
+            canWrite={canWrite} warehouseFilter={effectiveWarehouseId} onNotify={handleNotify}
             autoOpenScanInSeq={scanInTriggerSeq} focusPanelSeq={focusScanPanelSeq}
             focusScanOutSeq={focusScanOutSeq} selectedSpkIdExternal={externalSpkId}
           />
@@ -258,7 +262,7 @@ export const GudangKainPage: React.FC = () => {
 
         {subTab === 'retur_supplier' ? (
           <div key="retur_supplier" className="alora-surface-enter">
-            <FabricReturTab canWrite={canWrite} warehouseFilter={selectedWarehouseId} onNotify={handleNotify} />
+            <FabricReturTab canWrite={canWrite} warehouseFilter={effectiveWarehouseId} onNotify={handleNotify} />
           </div>
         ) : null}
       </div>
@@ -266,14 +270,14 @@ export const GudangKainPage: React.FC = () => {
       {canPrintQr && (
         <ThermalLabelModal open={thermalOpen} heading="Cetak Label QR Roll Kain" items={thermalItems} defaultPreset="50x30" onClose={() => setThermalOpen(false)} />
       )}
-      {canWrite ? (
+      {canWrite && multiWh ? (
         <WarehouseTransferModal
           open={transferModalOpen} assetKind="fabric_roll"
-          initialFromWarehouseId={selectedWarehouseId === 'ALL' ? undefined : selectedWarehouseId}
+          initialFromWarehouseId={effectiveWarehouseId === 'ALL' ? undefined : effectiveWarehouseId}
           onClose={() => setTransferModalOpen(false)} onNotify={handleNotify} onPrintTransfer={setPrintTransfer}
         />
       ) : null}
-      <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} />
+      {multiWh ? <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} /> : null}
     </div>
   );
 };

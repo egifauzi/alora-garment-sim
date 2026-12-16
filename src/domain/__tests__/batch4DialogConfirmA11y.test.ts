@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { computeAloraPopoverRect } from '../../components/shared/aloraSelectHelpers';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { calculateFactoryValuation, getReconciledAssetDisplayBuckets } from '../valuationEngine';
 
 interface NodeFs { readFileSync(p: string, enc: 'utf8'): string; }
@@ -176,7 +177,7 @@ describe('Batch 4 — Server Confirmation, ConfirmDialog Enter/Focus Lock, Modal
   it('5. preserves exact Ringkas & Kaya Selisih Rp 0 conservation baselines', () => {
     for (const [state, expectedRp, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const report = calculateFactoryValuation({
         models: state.models, motifs: state.fabricMotifs, rolls: state.fabricRolls,

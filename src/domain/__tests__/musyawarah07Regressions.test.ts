@@ -243,8 +243,8 @@ describe('MUSYAWARAH_07 Regressions (F-G1, F-G3, F-G5, F-G6, F-G7, F-G9, F-G11)'
 
   it('F-G7: describeFabricRollState names exact rack, SPK code, and Surat Jalan Retur', () => {
     const state = createInitialAloraState();
-    const rollInStock = state.fabricRolls.find((r) => r.status === 'in_stock' && r.rackLocation === 'RAK-A1')!;
-    expect(describeFabricRollState(rollInStock, state.spks, state.suratJalanReturs)).toContain('RAK-A1');
+    const rollInStock = state.fabricRolls.find((r) => r.status === 'in_stock' && r.rackLocation === 'BP-A1')!;
+    expect(describeFabricRollState(rollInStock, state.spks, state.suratJalanReturs)).toContain('BP-A1');
 
     const rollSpk = state.fabricRolls.find((r) => r.spkId === 'spk-2026-001' && r.status === 'consumed_in_spk')!;
     expect(describeFabricRollState(rollSpk, state.spks, state.suratJalanReturs)).toContain('SPK-2612-001');

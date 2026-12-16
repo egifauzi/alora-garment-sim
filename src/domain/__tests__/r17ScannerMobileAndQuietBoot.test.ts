@@ -11,7 +11,8 @@ import {
 } from '../../components/shared/scannerCameraLatch';
 import { ScannerModal } from '../../components/shared/ScannerModal';
 import { StatusBadge } from '../../components/shared/StatusBadge';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { LoginPage } from '../../features/auth/LoginPage';
 import { blurActiveFormControl, POST_SPLASH_SHIELD_MS } from '../../features/auth/quietBootLock';
 import { TopNavHeader } from '../../features/auth/TopNavHeader';
@@ -359,7 +360,7 @@ describe('R17 Regression Guards — Findings #16 (Camera Latch), #17 (Mobile Lay
 
     for (const [dataset, expectedRp, expectedPcs] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const report = calculateFactoryValuation({
         models: dataset.models, motifs: dataset.fabricMotifs, rolls: dataset.fabricRolls,

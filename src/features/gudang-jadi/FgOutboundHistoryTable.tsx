@@ -11,14 +11,16 @@ import {
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
 import { getWarehouseNameById, resolveEntityWarehouseId } from '../../data/seedWarehouses';
-import type {
-  FabricMotif,
-  FinishedGoodsBatch,
-  MasterModel,
-  OutboundLog,
-  ProductionSpk,
-  SpkMotifItem,
-  WarehouseSite,
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import {
+  isMultiWarehouseEnabled,
+  type FabricMotif,
+  type FinishedGoodsBatch,
+  type MasterModel,
+  type OutboundLog,
+  type ProductionSpk,
+  type SpkMotifItem,
+  type WarehouseSite,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -49,6 +51,8 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
   spkMotifs,
   fabricMotifs,
 }) => {
+  const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const [search, setSearch] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(FG_LIST_PAGE_STEP);
 
@@ -186,10 +190,12 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                     <div className="font-semibold text-[#14171A]">
                       Tujuan: {out.destination}
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-semibold text-alora-navy">
-                      <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                      <span>{getWarehouseNameById(out.warehouseId ?? batch?.warehouseId, warehouses)}</span>
-                    </span>
+                    {showWh ? (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-semibold text-alora-navy">
+                        <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                        <span>{getWarehouseNameById(out.warehouseId ?? batch?.warehouseId, warehouses)}</span>
+                      </span>
+                    ) : null}
                   </div>
                   <LogTimestampGrid
                     iso={out.shippedAt}
@@ -282,10 +288,12 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-semibold text-[#14171A]">{out.destination}</div>
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
-                          <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                          <span>{getWarehouseNameById(out.warehouseId ?? batch?.warehouseId, warehouses)}</span>
-                        </span>
+                        {showWh ? (
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
+                            <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                            <span>{getWarehouseNameById(out.warehouseId ?? batch?.warehouseId, warehouses)}</span>
+                          </span>
+                        ) : null}
                       </td>
                       <td className="py-3 px-4 text-right text-sm font-bold tabular-nums text-[#14171A]">
                         {formatQty(out.qtyPcs, 'Pcs')}

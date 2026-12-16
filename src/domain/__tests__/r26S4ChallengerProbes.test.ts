@@ -37,7 +37,8 @@ vi.mock('lottie-react', () => {
 
 import { AtelierMicroLottie, getAtelierMicroLottieJson } from '../../components/shared';
 import { auditGoLiveSecurityReadiness } from '../../config/runtimeMode';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { GoLiveSecurityGateCard } from '../../features/auth/GoLiveSecurityGateCard';
 import { ProductionFlowInfographic } from '../../features/dashboard/ProductionFlowInfographic';
 import { RoleWorkspaceHomeSection } from '../../features/dashboard/RoleWorkspaceHomeSection';
@@ -365,7 +366,7 @@ describe('S4 Gate 2 Challenger Adversarial Probes (F-20..F-23, E2, R2)', () => {
 
     for (const [dataset, expectedRp, expectedPcs] of [
       [seed, 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       expect(assertZeroConservationDrift(dataset).ok).toBe(true);
       const val = calculateFactoryValuation(buildValuationInput(dataset));

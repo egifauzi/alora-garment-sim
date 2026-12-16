@@ -14,14 +14,9 @@ import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type {
-  ActionResult,
-  FabricMotif,
-  FabricRoll,
-  FabricType,
-  FactoryValuationReport,
-  SuratJalanRetur,
-  UserProfile,
+import {
+  isMultiWarehouseEnabled, type ActionResult, type FabricMotif, type FabricRoll,
+  type FabricType, type FactoryValuationReport, type SuratJalanRetur, type UserProfile,
 } from '../../types';
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import {
@@ -62,6 +57,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
   onSettleRollPrice, onCorrectRollPrice, onFeedback,
 }) => {
   const optionalStore = useOptionalAloraStore();
+  const showWh = optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true;
   const warehouses = optionalStore?.warehouses ?? SEED_WAREHOUSES;
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(optionalStore?.afterServerConfirm);
@@ -196,7 +192,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                               <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                                 Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                               </div>
-                              {locDist.summaryText ? (
+                              {showWh && locDist.summaryText ? (
                                 <div className="mt-1 inline-flex flex-wrap items-center gap-1 rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
                                   <span>{locDist.summaryText}</span>
                                 </div>
@@ -295,7 +291,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                     Supplier: {grp.supplierName} • Tgl Masuk: {arrivalDateLabel} • {grp.rolls.length} roll ({formatQty(totalYards, 'yd')})
                                   </div>
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                    {locDist.summaryText ? (
+                                    {showWh && locDist.summaryText ? (
                                       <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
                                         {locDist.summaryText}
                                       </span>
@@ -319,7 +315,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                       label: grp.motifLabel, supplierName: grp.supplierName, arrivalDateLabel,
                                       rollIds: grp.rolls.map((r) => r.id), currentPriceRp: grp.pricePerYardRp,
                                       photoUrl: grp.motif?.photoUrl, motifCode: grp.motifCode,
-                                      locationSummary: locDist.summaryText || undefined, totalYards,
+                                      locationSummary: showWh && locDist.summaryText ? locDist.summaryText : undefined, totalYards,
                                     })
                                   }
                                   className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
@@ -353,7 +349,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
       <ConfirmDialog
         open={pendingSettlement !== null}
         title="Simpan Harga Faktur Kain?"
-        description="Harga per yard ini akan langsung diterapkan serentak pada seluruh roll lintas gudang dan perhitungan HPP seri terkait."
+        description={showWh ? 'Harga per yard ini akan langsung diterapkan serentak pada seluruh roll lintas gudang dan perhitungan HPP seri terkait.' : 'Harga per yard ini akan langsung diterapkan serentak pada seluruh roll terkait dan perhitungan HPP seri terkait.'}
         confirmLabel="Simpan Harga"
         details={
           pendingSettlement
@@ -361,7 +357,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                 { label: 'Motif Kain', value: pendingSettlement.label },
                 { label: 'Tgl Masuk', value: pendingSettlement.arrivalDateLabel },
                 { label: 'Jumlah Roll', value: `${pendingSettlement.rollIds.length} Roll` },
-                ...(pendingSettlement.locationSummary ? [{ label: 'Sebaran Lokasi', value: pendingSettlement.locationSummary }] : []),
+                ...(showWh && pendingSettlement.locationSummary ? [{ label: 'Sebaran Lokasi', value: pendingSettlement.locationSummary }] : []),
                 { label: 'Harga / Yard', value: formatRp(pendingSettlement.pricePerYardRp, currentUser) },
               ]
             : undefined

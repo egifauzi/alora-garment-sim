@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { detectIosStandaloneWebApp } from '../../components/shared/AloraPrintPortal';
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState as _rawInit, createRichDemoAloraState as _rawRich, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
+const createInitialAloraState = () => { const s = _rawInit(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; }; const createRichDemoAloraState = () => { const s = _rawRich(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; };
 import { UserWarehouseAccessFields } from '../../features/auth/UserWarehouseAccessFields';
 import { WarehouseInventoryDirectoryPanel } from '../../features/dashboard/WarehouseInventoryDirectoryPanel';
 import { WholeSystemFlowModal } from '../../features/dashboard/WholeSystemFlowModal';
@@ -336,7 +338,7 @@ describe('S2 Acceptance & Regression Part 1 — Multi-WH Access Guards (F-13), i
   it('Global Guardrails: preserves Rp 0 conservation drift, <= 400L modularity, font-mono <= 130, 0 emojis in .tsx & 0 any', async () => {
     for (const [dataset, expectedRp, expectedPcs] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       expect(assertZeroConservationDrift(dataset).ok).toBe(true);
       const report = getCachedFactoryValuation(dataset);

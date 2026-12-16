@@ -66,6 +66,53 @@ export function countWarehouseActiveAssets(
   return { rolls, fgBatches, accessorySkus, inTransitTransfers };
 }
 
+export const MULTI_WAREHOUSE_DISABLED_MESSAGE =
+  'Fitur Multi-Gudang & Transfer Antar Gudang sedang dinonaktifkan.';
+
+export function validateDisableMultiWarehouse(state: AloraDataset): ActionResult {
+  const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
+  const inTransit = state.warehouseTransfers.filter((t) => t.status === 'in_transit').length;
+  const rolls = state.fabricRolls.filter(
+    (r) =>
+      r.status === 'in_transit_warehouse' ||
+      (resolveEntityWarehouseId(r.warehouseId, state.warehouses) !== defaultWhId &&
+        r.status !== 'consumed_in_spk' &&
+        r.status !== 'selesai_retur'),
+  ).length;
+  const fgBatches = state.fgBatches.filter(
+    (b) =>
+      b.status === 'in_transit_warehouse' ||
+      (resolveEntityWarehouseId(b.warehouseId, state.warehouses) !== defaultWhId &&
+        (b.inStockPcs > 0 || b.status === 'pending_scan_in')),
+  ).length;
+  const accessorySkus = state.inventoryItems.filter(
+    (item) =>
+      (item.inTransitQty ?? 0) > 0 ||
+      Object.entries(normalizeInventoryStockByWarehouse(item, defaultWhId)).some(
+        ([whId, qty]) => whId !== defaultWhId && qty > 0,
+      ),
+  ).length;
+  const activeSpks = state.spks.filter(
+    (s) =>
+      resolveEntityWarehouseId(s.warehouseId, state.warehouses) !== defaultWhId &&
+      s.status !== 'completed' &&
+      s.status !== 'cancelled',
+  ).length;
+  if (inTransit + rolls + fgBatches + accessorySkus + activeSpks === 0) {
+    return { ok: true, message: 'OK' };
+  }
+  const parts: string[] = [];
+  if (inTransit > 0) parts.push(`${inTransit} transfer dalam perjalanan`);
+  if (rolls > 0) parts.push(`${rolls} roll kain`);
+  if (fgBatches > 0) parts.push(`${fgBatches} batch barang jadi`);
+  if (accessorySkus > 0) parts.push(`${accessorySkus} SKU aksesoris`);
+  if (activeSpks > 0) parts.push(`${activeSpks} SPK aktif`);
+  return {
+    ok: false,
+    message: `Mode Multi-Gudang tidak dapat dinonaktifkan karena masih ada ${parts.join(', ')} di gudang cabang atau dalam perjalanan. Pindahkan atau selesaikan ke gudang utama terlebih dahulu.`,
+  };
+}
+
 export function generateTransferSjNumber(
   existingTransfers: readonly WarehouseTransferRecord[],
   nowIso: string,

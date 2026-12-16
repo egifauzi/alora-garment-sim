@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { SpkPipelineAndAuditPanel } from '../../features/dashboard/SpkPipelineAndAuditPanel';
 import { SpkMonitoringTable } from '../../features/spk-koordinator/SpkMonitoringTable';
@@ -380,7 +381,7 @@ describe('TL-03.1 + TL-05.2/3 + TL-06.3 + TL-07 — Visibility, Insights & Local
     // 5. Canonical Ringkas & Demo Kaya baselines 100% untouched
     for (const [preset, expectedAsset, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const val = calculateFactoryValuation({
         models: preset.models, motifs: preset.fabricMotifs, rolls: preset.fabricRolls,

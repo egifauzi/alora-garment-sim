@@ -229,7 +229,7 @@ export function buildFgSelectableScanInItems(params: {
   const thumbSrc = (mtf?.photoUrl || undefined) ?? scanModel?.samplePhotoUrl ?? fallbackModel?.samplePhotoUrl;
   const thumbAlt = mtf?.motifName ?? scanModel?.modelName ?? fallbackModel?.modelName;
   const thumbInitials = mtf?.motifCode ?? scanModel?.modelCode ?? fallbackModel?.modelCode;
-  const effectiveRack = rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1';
+  const effectiveRack = rackInput.trim() || scanTargetBatch.rackLocation || 'BP-FG-A1';
   if (scanTargetBatch.trackingMode === 'batch') {
     return [{
       qrCode: scanTargetBatch.batchQr,

@@ -11,7 +11,7 @@ import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import { canViewFinancials } from '../../utils/formatters';
-import type { InventoryAllocationTarget, InventoryCategory, InventoryItem, InventoryTxType } from '../../types';
+import { isMultiWarehouseEnabled, type InventoryAllocationTarget, type InventoryCategory, type InventoryItem, type InventoryTxType } from '../../types';
 import { AddInventoryItemFields } from './AddInventoryItemFields';
 import { buildInventoryModalCopy, validateInventoryModalInput } from './inventoryActionHelpers';
 import { InventorySetPriceFields } from './InventorySetPriceFields';
@@ -34,11 +34,12 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   modal, defaultWarehouseId, onNotify, onClose,
 }) => {
   const {
-    currentUser, warehouses, inventoryItems, inventoryTransactions, spks, spkMotifs, fabricMotifs, models,
+    currentUser, companySettings, warehouses, inventoryItems, inventoryTransactions, spks, spkMotifs, fabricMotifs, models,
     storageQuota, storageQuotaExceeded,
     addInventoryItem, editInventoryItem, setInventoryItemUnitPrice, recordInventoryTransaction, afterServerConfirm,
   } = useAloraStore();
   const showFinancials = canViewFinancials(currentUser);
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
   const defaultWhId = useMemo(() => resolveDefaultWarehouseId(warehouses), [warehouses]);
   const preferredWhId = useMemo(() => {
     const isValid = (id?: string) => Boolean(id && warehouses.some((w) => w.id === id && w.isActive && w.supportsAccessories));
@@ -204,6 +205,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const { modalTitle, confirmTitle, confirmDescription, confirmDetails } = buildInventoryModalCopy({
     modal, skuCode, itemName, category, unit, minStock, photoUrl,
     inUnitPriceInput, qty, warehouseId, notes, warehouses, currentUser,
+    showWarehouse: showMultiWh,
   });
 
   return (
@@ -253,12 +255,12 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                 txType={modal.txType} item={modal.item} activeSpks={activeSpks}
                 inventoryTransactions={inventoryTransactions} modelMap={modelMap} spkMotifs={spkMotifs} fabricMotifs={fabricMotifs}
                 warehouses={warehouses} warehouseId={warehouseId}
-                onChangeWarehouseId={(nextWh) => {
+                onChangeWarehouseId={showMultiWh ? (nextWh) => {
                   setFormError(null); setWarehouseId(nextWh);
                   if (modal.txType === 'opname') {
                     setQty(normalizeInventoryStockByWarehouse(modal.item, defaultWhId)[nextWh] ?? 0);
                   }
-                }}
+                } : undefined}
                 qty={qty} onChangeQty={(v) => { setFormError(null); setQty(v); }}
                 inUnitPriceInput={inUnitPriceInput} onChangeInUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
                 allocationTarget={allocationTarget} onChangeAllocationTarget={(v) => { setFormError(null); setAllocationTarget(v); }}

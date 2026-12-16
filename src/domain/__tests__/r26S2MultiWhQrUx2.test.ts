@@ -6,7 +6,8 @@ import { WarehouseSiteFilterBar } from '../../components/warehouse/WarehouseSite
 import { WarehouseTransferHistoryDrawer } from '../../components/warehouse/WarehouseTransferHistoryDrawer';
 import { WarehouseTransferModal } from '../../components/warehouse/WarehouseTransferModal';
 import { buildTransferConfirmationDraft, createInitialTransferDraft } from '../../components/warehouse/WarehouseTransferScannerBar';
-import { createRichDemoAloraState } from '../../data/seedIndex';
+import { createRichDemoAloraState as _rawRich } from '../../data/seedIndex';
+const createRichDemoAloraState = () => { const s = _rawRich(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; };
 import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { AksesorisPage } from '../../features/aksesoris/AksesorisPage';
 import { computeAksesorisScopedMetrics, getAccessoryBranchQty } from '../../features/aksesoris/aksesorisWarehouseKpi';

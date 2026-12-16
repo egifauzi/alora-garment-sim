@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeCenteredScrollLeft, computeSubTabScrollFlags } from '../../components/shared/AloraSubTabBar';
 import { MetricCard } from '../../components/shared/MetricCard';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { AksesorisPage } from '../../features/aksesoris/AksesorisPage';
 import { LaporanValuasiPage } from '../../features/finance-hpp/LaporanValuasiPage';
 import { GudangJadiPage } from '../../features/gudang-jadi/GudangJadiPage';
@@ -163,37 +164,37 @@ const MODULE_CASES: readonly ModuleCase[] = [
   {
     name: 'ProduksiWipPage (owner)', role: 'owner', element: () => React.createElement(ProduksiWipPage),
     expectedTabCount: 4, expectedLabels: ['Meja Gelar & Cutting', 'Jahit & Kancing', 'Final QC', 'Label FG & Reject'],
-    expectedPeekTabLabel: 'Final QC', expectedBadgesRingkas: ['45', '42', '26'], expectedBadgesKaya: ['7', '40', '131', '45'],
+    expectedPeekTabLabel: 'Final QC', expectedBadgesRingkas: ['45', '42', '26'], expectedBadgesKaya: ['8', '50', '161', '46'],
   },
   {
     name: 'GudangJadiPage (owner)', role: 'owner', element: () => React.createElement(GudangJadiPage),
     expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Antrean Masuk FG', 'Riwayat Pengiriman', 'Retur Pelanggan'],
-    expectedPeekTabLabel: 'Riwayat Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
+    expectedPeekTabLabel: 'Riwayat Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['29 Pcs'],
   },
   {
     name: 'GudangJadiPage (admin_gudang)', role: 'admin_gudang', element: () => React.createElement(GudangJadiPage),
     expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Scan Masuk FG', 'Pengiriman', 'Retur Pelanggan'],
-    expectedPeekTabLabel: 'Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
+    expectedPeekTabLabel: 'Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['29 Pcs'],
   },
   {
     name: 'GudangKainPage (owner)', role: 'owner', element: () => React.createElement(GudangKainPage),
     expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Kesiapan Kain SPK', 'Retur Supplier'],
-    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['9', '2'],
+    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['15', '3'],
   },
   {
     name: 'GudangKainPage (admin_gudang)', role: 'admin_gudang', element: () => React.createElement(GudangKainPage),
     expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Scan ke Cutting (SPK)', 'Retur Supplier'],
-    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['9', '2'],
+    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['15', '3'],
   },
   {
     name: 'SpkKoordinatorPage (koordinator_produksi)', role: 'koordinator_produksi', element: () => React.createElement(SpkKoordinatorPage),
     expectedTabCount: 3, expectedLabels: ['Daftar SPK Aktif', 'Buat SPK Baru', 'Katalog Model'],
-    expectedPeekTabLabel: 'Katalog Model', expectedBadgesRingkas: ['2', '3'], expectedBadgesKaya: ['7', '7'],
+    expectedPeekTabLabel: 'Katalog Model', expectedBadgesRingkas: ['2', '3'], expectedBadgesKaya: ['10', '9'],
   },
   {
     name: 'SpkKoordinatorPage (owner)', role: 'owner', element: () => React.createElement(SpkKoordinatorPage),
     expectedTabCount: 2, expectedLabels: ['Daftar SPK Aktif', 'Katalog Model'],
-    expectedPeekTabLabel: null, expectedBadgesRingkas: ['2', '3'], expectedBadgesKaya: ['7', '7'],
+    expectedPeekTabLabel: null, expectedBadgesRingkas: ['2', '3'], expectedBadgesKaya: ['10', '9'],
   },
   {
     name: 'AksesorisPage (owner)', role: 'owner', element: () => React.createElement(AksesorisPage),
@@ -359,6 +360,6 @@ describe('Workstream 4 — Uniform 1-Row Mobile Sub-Tab Slider, Natural Peek, Fa
       expect(Math.abs(report.conservationDriftExactRp)).toBe(0);
     };
     checkBaseline(createInitialAloraState(), 18_074_200, 150);
-    checkBaseline(createRichDemoAloraState(), 77_145_819, 445);
+    checkBaseline(createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS);
   });
 });

@@ -160,7 +160,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
       : 0;
   const projectedWeightedAvgRp =
     txType === 'in' && showFinancials && item.currentStock > 0 && item.unitPriceRp > 0 && parsedIncomingPrice > 0
-      ? computeMovingWeightedAvgPriceRp(item, Math.max(1, qty), parsedIncomingPrice)
+      ? computeMovingWeightedAvgPriceRp(item, Math.max(0.01, qty), parsedIncomingPrice)
       : null;
 
   return (
@@ -277,7 +277,9 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             id="inv-tx-qty"
             name="mutationQty"
             showStepper
-            min={txType === 'opname' ? 0 : 1}
+            allowDecimal
+            maxDecimals={2}
+            min={txType === 'opname' ? 0 : 0.01}
             max={qtyMax}
             ariaLabel={txType === 'opname' ? 'Stok Fisik Aktual' : 'Jumlah Mutasi'}
             value={qty}

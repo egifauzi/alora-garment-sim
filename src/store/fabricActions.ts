@@ -283,7 +283,7 @@ export function applyReceiveFabricRolls(
   const allocatedQrs = allocateNextRollQrs(state.fabricRolls, yardList.length);
   const usedRollIds = new Set(state.fabricRolls.map((r) => r.id));
   const newRolls: FabricRoll[] = yardList.map((yardVal, i) => {
-    const rackLoc = payload.rackLocation.trim() || 'RAK-A1';
+    const rackLoc = payload.rackLocation.trim() || 'BP-A1';
     const rollId = createUniqueEntityId('roll', usedRollIds);
     usedRollIds.add(rollId);
     return {

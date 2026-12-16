@@ -8,7 +8,7 @@ import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { ActionResult, InventoryCategory, InventoryItem, UserProfile } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult, type InventoryCategory, type InventoryItem, type UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 import { summarizeAccessoryWarehouseDistribution } from './rollWarehouseDistribution';
 
@@ -33,6 +33,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
   inventoryItems, currentUser, revealSeq = 0, onSetInventoryItemPrice, onFeedback,
 }) => {
   const optionalStore = useOptionalAloraStore();
+  const showWh = optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true;
   const warehouses = optionalStore?.warehouses ?? SEED_WAREHOUSES;
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(optionalStore?.afterServerConfirm);
@@ -126,11 +127,13 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
                 <><span>•</span><span className="font-semibold text-alora-navy">{formatRp(item.unitPriceRp, currentUser)}/{item.unit}</span></>
               ) : null}
             </div>
-            {dist.summaryText ? (
+            {(showWh && dist.summaryText) || (parsedDraft > 0 && isUpdate) ? (
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
-                  {dist.summaryText}
-                </span>
+                {showWh && dist.summaryText ? (
+                  <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
+                    {dist.summaryText}
+                  </span>
+                ) : null}
                 {parsedDraft > 0 && isUpdate ? (
                   <span className="text-xs font-semibold tabular-nums text-alora-navy">
                     Nilai: {formatRp(item.currentStock * item.unitPriceRp, currentUser)} → {formatRp(item.currentStock * parsedDraft, currentUser)}
@@ -217,7 +220,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
               className="flex min-h-11 w-full items-center justify-between gap-2 bg-alora-linen px-4 py-3 text-left transition-colors hover:bg-alora-stone sm:px-5"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-[#14171A]">Penyesuaian Harga Satuan Aksesoris Lintas Gudang</span>
+                <span className="text-xs font-bold text-[#14171A]">{showWh ? 'Penyesuaian Harga Satuan Aksesoris Lintas Gudang' : 'Penyesuaian Harga Satuan Aksesoris'}</span>
                 <StatusBadge label={`${pricedItems.length} Barang`} tone="neutral" />
               </div>
               {showPricedList ? <ChevronUp className="h-4 w-4 text-[#334155]" /> : <ChevronDown className="h-4 w-4 text-[#334155]" />}
@@ -254,16 +257,16 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
 
       <ConfirmDialog
         open={pendingConfirm !== null}
-        title={pendingConfirm?.isUpdate ? 'Sesuaikan Harga Satuan Lintas Gudang?' : 'Simpan Harga Satuan Barang?'}
+        title={pendingConfirm?.isUpdate ? (showWh ? 'Sesuaikan Harga Satuan Lintas Gudang?' : 'Sesuaikan Harga Satuan?') : 'Simpan Harga Satuan Barang?'}
         description={
           pendingConfirm?.isUpdate
-            ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang, melengkapi mutasi tertunda, dan menjaga biaya historis SPK tetap akurat.'
+            ? (showWh ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang, melengkapi mutasi tertunda, dan menjaga biaya historis SPK tetap akurat.' : 'Harga satuan baru memperbarui nilai stok aksesoris, melengkapi mutasi tertunda, dan menjaga biaya historis SPK tetap akurat.')
             : 'Harga satuan baru akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga.'
         }
         confirmLabel={pendingConfirm?.isUpdate ? 'Terapkan Penyesuaian' : 'Simpan Harga'}
         details={pendingConfirm ? [
           { label: 'Barang', value: `${pendingConfirm.item.skuCode} • ${pendingConfirm.item.name}` },
-          ...(pendingConfirm.warehouseSummary ? [{ label: 'Sebaran Stok', value: pendingConfirm.warehouseSummary }] : []),
+          ...(showWh && pendingConfirm.warehouseSummary ? [{ label: 'Sebaran Stok', value: pendingConfirm.warehouseSummary }] : []),
           { label: 'Harga Baru', value: `${formatRp(pendingConfirm.unitPriceRp, currentUser)} / ${pendingConfirm.item.unit}` },
           {
             label: 'Nilai Stok',

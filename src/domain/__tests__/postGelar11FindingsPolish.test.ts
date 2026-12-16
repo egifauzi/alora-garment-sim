@@ -7,7 +7,8 @@ import {
   resolveFeedbackAutoHideMs,
   scheduleFeedbackAutoDismiss,
 } from '../../components/shared/FeedbackBanner';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { AppShell } from '../../features/auth/AppShell';
 import { DevFloatingPanel } from '../../features/auth/DevFloatingPanel';
 import { TopNavHeader } from '../../features/auth/TopNavHeader';
@@ -329,9 +330,9 @@ describe('Post-GELAR 11-Item QA Polish & Seed Highlight Follow-Up', () => {
       React.createElement(AuditActivityPanel, {
         showFinancials: false,
         auditLogs: [{
-          id: 'aud-1', actorName: 'Rina Rahmawati', actorRole: 'admin_finance',
-          actionCode: 'SETTLE_ROLL_PRICE', entityType: 'fabric_roll', entityId: 'r-1',
-          summary: 'Konfirmasi harga nota: Rp 250.000', createdAt: '2026-12-07T09:00:00+07:00',
+          id: 'aud-1', actorName: 'Dedi Kurniawan', actorRole: 'admin_gudang',
+          actionCode: 'GRN_FABRIC_ROLLS', entityType: 'fabric_roll', entityId: 'r-1',
+          summary: 'Terima roll kain: Rp 250.000', createdAt: '2026-12-07T09:00:00+07:00',
         }],
       })
     );
@@ -373,11 +374,12 @@ describe('Post-GELAR 11-Item QA Polish & Seed Highlight Follow-Up', () => {
       inventoryTransactions: kaya.inventoryTransactions, pieceRateLedger: kaya.pieceRateLedger,
       wasteLogs: kaya.wasteLogs,
     });
-    expect(getReconciledAssetDisplayBuckets(repKaya).totalFactoryAssetRp).toBe(77_145_819);
-    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(445);
+    expect(getReconciledAssetDisplayBuckets(repKaya).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
+    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(RICH_DEMO_TOTAL_CUT_PCS);
     expect(repKaya.conservationDriftExactRp).toBe(0);
 
-    const payrollHtml = renderWithSession(kaya, 'admin_finance', false, 'kaya', React.createElement(PayrollBoronganPage));
+    const kayaPayroll = { ...kaya, companySettings: { ...kaya.companySettings, enablePayrollModule: true } };
+    const payrollHtml = renderWithSession(kayaPayroll, 'admin_finance', false, 'kaya', React.createElement(PayrollBoronganPage));
     expect(payrollHtml).toContain('Perlu penyesuaian — kesalahan penjahit');
     expect(payrollHtml).toContain('Kelim bawah miring perlu penyesuaian upah');
   });

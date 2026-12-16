@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { InventoryTxLogTable } from '../../features/aksesoris/InventoryTxLogTable';
 import { PayrollPrintModal } from '../../features/payroll-borongan/PayrollPrintModal';
 import { PayrollWorkerDesktopTable } from '../../features/payroll-borongan/PayrollWorkerDesktopTable';
@@ -373,8 +374,8 @@ describe('QC Loop Round 1 Fix Package — Multi-Reason Grade B, 4-Input QC Camps
 
     const kaya = createRichDemoAloraState();
     const repKaya = valOf(kaya);
-    expect(getReconciledAssetDisplayBuckets(repKaya).totalFactoryAssetRp).toBe(77_145_819);
-    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(445);
+    expect(getReconciledAssetDisplayBuckets(repKaya).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
+    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(RICH_DEMO_TOTAL_CUT_PCS);
     expect(repKaya.conservationDriftExactRp).toBe(0);
   });
 });

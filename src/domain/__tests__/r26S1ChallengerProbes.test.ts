@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState as _rawInit, createRichDemoAloraState as _rawRich } from '../../data/seedIndex';
+const createInitialAloraState = () => { const s = _rawInit(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; }; const createRichDemoAloraState = () => { const s = _rawRich(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; };
 import { cleanDecimalQty } from '../../data/seedWarehouses';
 import { applyLogCustomerReturn, applyRecordFgOutbound, applyResolveCustomerReturnQc, applyScanInFgBatchOrUnits } from '../../store/fgActions';
 import { applyInventoryTransaction, applySetInventoryItemPrice } from '../../store/inventoryActions';

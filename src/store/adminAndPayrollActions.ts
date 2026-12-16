@@ -1,5 +1,6 @@
 import { computePieceRateGrossRp, markPayrollRangePaid } from '../domain/payrollEngine';
 import { reconcileAssignedAndDefaultWarehouse } from '../domain/warehouseAccessGuards';
+import { validateDisableMultiWarehouse } from './warehouseTransferHelpers';
 import {
   GRADE_B_REASON_LABELS,
   type ActionResult,
@@ -93,10 +94,11 @@ export function applyAdminAndPayrollHelpers(
       op.patch.gradeBButtonReductionPct,
     ];
     if (pctChecks.some((v) => v !== undefined && (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100))) {
-      return {
-        ok: false,
-        message: 'Persentase penyesuaian Grade B harus antara 0% sampai 100%.',
-      };
+      return { ok: false, message: 'Persentase penyesuaian Grade B harus antara 0% sampai 100%.' };
+    }
+    if (op.patch.enableMultiWarehouse === false) {
+      const disableCheck = validateDisableMultiWarehouse(state);
+      if (!disableCheck.ok) return { ok: false, message: disableCheck.message };
     }
     const nextGoLiveLockdown =
       op.patch.goLiveLockdown !== undefined
@@ -120,7 +122,9 @@ export function applyAdminAndPayrollHelpers(
       ? `Perbarui aturan penyesuaian Grade B (Kesalahan Penjahit ${nextSettings.gradeBTailorFaultReductionPct ?? 20}%, Non-Penjahit ${nextSettings.gradeBNonFaultReductionPct ?? 0}%, Op. Kancing ${nextSettings.gradeBButtonReductionPct ?? 10}%)`
       : op.patch.goLiveLockdown !== undefined && op.patch.goLiveLockdown !== state.companySettings.goLiveLockdown
         ? `${op.patch.goLiveLockdown ? 'Aktifkan' : 'Nonaktifkan'} Mode Produksi Go-Live (${nextSettings.companyName})`
-        : `Perbarui pengaturan perusahaan (${nextSettings.companyName})`;
+        : op.patch.enableMultiWarehouse !== undefined && op.patch.enableMultiWarehouse !== state.companySettings.enableMultiWarehouse
+          ? `${op.patch.enableMultiWarehouse ? 'Aktifkan' : 'Nonaktifkan'} Modul Multi-Gudang (${nextSettings.companyName})`
+          : `Perbarui pengaturan perusahaan (${nextSettings.companyName})`;
     const log = makeAuditLog(
       actor,
       'UPDATE_COMPANY_SETTINGS',

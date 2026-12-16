@@ -5,7 +5,7 @@ import { WEAK_DEMO_PINS } from '../../config/runtimeMode';
 import { reconcileAssignedAndDefaultWarehouse } from '../../domain/warehouseAccessGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { ActionResult, CompanySettings, UserProfile, UserRole, WarehouseSite } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult, type CompanySettings, type UserProfile, type UserRole, type WarehouseSite } from '../../types';
 import { ROLE_PERMISSIONS, canViewFinancials, getEffectiveAllowedTabs } from '../../utils/formatters';
 import { OwnerAccountManagerModal, type OwnerAccountModalRequest } from './OwnerAccountManagerModal';
 import { UserWarehouseAccessFields } from './UserWarehouseAccessFields';
@@ -57,8 +57,9 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
   sectionRef, users, warehouses, currentUser, companySettings, afterServerConfirm,
   onUpdateUser, onCreateUser, onUpdateIdentity, onResetPin, onFeedback,
 }) => {
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
   const storeWarehouses = useOptionalAloraStore()?.warehouses ?? [];
-  const resolvedWarehouses = warehouses ?? storeWarehouses;
+  const resolvedWarehouses = showMultiWh ? (warehouses ?? storeWarehouses) : [];
   const [pendingChange, setPendingChange] = useState<PendingUserChange | null>(null);
   const [modalRequest, setModalRequest] = useState<OwnerAccountModalRequest | null>(null);
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation(afterServerConfirm);
@@ -230,7 +231,9 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
           <div>
             <h2 className="alora-type-subheading">Manajemen Akun Staf &amp; Wewenang Divisi</h2>
             <p className="alora-type-caption mt-0.5">
-              Kelola akun staf, identitas login, PIN, jabatan utama, gudang default, dan wewenang tambahan lintas gudang.
+              {showMultiWh
+                ? 'Kelola akun staf, identitas login, PIN, jabatan utama, gudang default, dan wewenang tambahan lintas gudang.'
+                : 'Kelola akun staf, identitas login, PIN, jabatan utama, dan wewenang tambahan lintas divisi.'}
             </p>
           </div>
         </div>
@@ -275,7 +278,9 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                     </div>
                   )}
                   <div>
-                    <div className="mb-1.5 text-xs font-semibold text-[#334155]">Wewenang Tambahan Lintas Gudang</div>
+                    <div className="mb-1.5 text-xs font-semibold text-[#334155]">
+                      {showMultiWh ? 'Wewenang Tambahan Lintas Gudang' : 'Wewenang Tambahan Lintas Divisi'}
+                    </div>
                     {renderCapabilityButtons(u)}
                   </div>
                 </div>
@@ -288,7 +293,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
               <thead>
                 <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
                   <th className="px-4 py-3">Nama Staf &amp; Identitas</th>
-                  <th className="px-4 py-3">Jabatan &amp; Gudang Utama</th>
+                  <th className="px-4 py-3">{showMultiWh ? 'Jabatan & Gudang Utama' : 'Jabatan Utama'}</th>
                   <th className="px-4 py-3">Wewenang Tambahan</th>
                   <th className="px-4 py-3">Cakupan Menu</th>
                   <th className="px-4 py-3 text-right">Status &amp; Aksi</th>

@@ -105,6 +105,7 @@ export function buildInventoryModalCopy(params: {
   notes: string;
   warehouses: readonly WarehouseSite[];
   currentUser: UserProfile | null;
+  showWarehouse?: boolean;
 }): {
   modalTitle: string;
   confirmTitle: string;
@@ -167,7 +168,7 @@ export function buildInventoryModalCopy(params: {
     modalTitle, confirmTitle, confirmDescription,
     confirmDetails: [
       { label: 'Barang', value: `${modal.item.skuCode} • ${modal.item.name}` },
-      { label: 'Lokasi Gudang', value: getWarehouseNameById(params.warehouseId, params.warehouses) },
+      ...(params.showWarehouse === false ? [] : [{ label: 'Lokasi Gudang', value: getWarehouseNameById(params.warehouseId, params.warehouses) }]),
       { label: modal.txType === 'opname' ? 'Stok Fisik Baru' : 'Jumlah Mutasi', value: `${params.qty} ${modal.item.unit}` },
     ],
   };

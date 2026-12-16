@@ -11,7 +11,7 @@ import { LogTimestampGrid } from './LogTimestampPair';
 import { StatusBadge } from './StatusBadge';
 
 function isHiddenFinancialSyncEntry(entry: Pick<AuditLogEntry, 'actionCode' | 'summary'>): boolean {
-  return isStrictlyFinancialAuditEntry(entry) || entry.actionCode === 'SETTLE_ROLL_PRICE';
+  return isStrictlyFinancialAuditEntry(entry);
 }
 
 export const AuditSyncAlertBanner: React.FC = () => {

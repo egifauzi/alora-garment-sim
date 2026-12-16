@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FilePlus2, Plus, RotateCcw } from 'lucide-react';
-import type { ActionResult, FabricMotif, FabricRoll, FabricType, MasterModel, ProductionSpk, UserProfile, WarehouseSite } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult, type FabricMotif, type FabricRoll, type FabricType, type MasterModel, type ProductionSpk, type UserProfile, type WarehouseSite } from '../../types';
 import type { CreateSpkPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
@@ -38,6 +38,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   onFeedback, onCreatedSuccess, afterServerConfirm,
 }) => {
   const store = useOptionalAloraStore();
+  const showMultiWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const currentUser = currentUserProp !== undefined ? currentUserProp : store?.currentUser ?? null;
   const warehouses = warehousesProp ?? store?.warehouses;
   const createMut = useConfirmedMutation(afterServerConfirm);
@@ -263,7 +264,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       ) : (
         <form onSubmit={handleSubmitForm} autoComplete="off" className="space-y-5 p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="md:col-span-4">
+            <div className={showMultiWh ? 'md:col-span-4' : 'md:col-span-6'}>
               <label htmlFor="spk-create-model" className="mb-1 block text-xs font-semibold text-[#14171A]">Model Pakaian</label>
               <AloraSelect
                 id="spk-create-model" aria-label="Model Pakaian" value={selectedModel?.id ?? ''}
@@ -290,19 +291,21 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
               />
             </div>
 
-            <div className="md:col-span-3">
-              <label htmlFor="spk-create-warehouse" className="mb-1 block text-xs font-semibold text-[#14171A]">Lokasi Produksi SPK</label>
-              <AloraSelect
-                id="spk-create-warehouse" aria-label="Lokasi Produksi SPK" value={warehouseId}
-                onChange={(e) => setWarehouseId(e.target.value)} className="w-full min-w-0 font-semibold"
-              >
-                {productionWarehouses.map((wh) => (
-                  <option key={wh.id} value={wh.id}>{wh.name} ({wh.code})</option>
-                ))}
-              </AloraSelect>
-            </div>
+            {showMultiWh ? (
+              <div className="md:col-span-3">
+                <label htmlFor="spk-create-warehouse" className="mb-1 block text-xs font-semibold text-[#14171A]">Lokasi Produksi SPK</label>
+                <AloraSelect
+                  id="spk-create-warehouse" aria-label="Lokasi Produksi SPK" value={warehouseId}
+                  onChange={(e) => setWarehouseId(e.target.value)} className="w-full min-w-0 font-semibold"
+                >
+                  {productionWarehouses.map((wh) => (
+                    <option key={wh.id} value={wh.id}>{wh.name} ({wh.code})</option>
+                  ))}
+                </AloraSelect>
+              </div>
+            ) : null}
 
-            <div className="md:col-span-3">
+            <div className={showMultiWh ? 'md:col-span-3' : 'md:col-span-4'}>
               <label htmlFor="spk-create-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan SPK (Opsional)</label>
               <MarqueeTextInput
                 id="spk-create-notes" name="spkNotes" type="text" autoComplete="off" value={notes}
@@ -331,21 +334,23 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             onRemoveRow={(rowKey) => setMotifRows((prev) => prev.filter((r) => r.rowKey !== rowKey))}
           />
 
-          <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs">
-            <div className="font-semibold text-[#14171A]">Stok Roll Kain per Lokasi Gudang</div>
-            <div className="mt-1 space-y-1 text-[#334155]">
-              {motifRows.map((row) => {
-                const m = activeMotifs.find((item) => item.id === row.motifId);
-                const bd = computePerWarehouseMotifRollBreakdown({ motifId: row.motifId, fabricRolls, warehouses });
-                return (
-                  <div key={row.rowKey} className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
-                    <span className="font-medium text-[#14171A]">{m?.motifCode ?? row.motifId} — {m?.motifName ?? ''}</span>
-                    <span>{bd.summaryText}</span>
-                  </div>
-                );
-              })}
+          {showMultiWh ? (
+            <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs">
+              <div className="font-semibold text-[#14171A]">Stok Roll Kain per Lokasi Gudang</div>
+              <div className="mt-1 space-y-1 text-[#334155]">
+                {motifRows.map((row) => {
+                  const m = activeMotifs.find((item) => item.id === row.motifId);
+                  const bd = computePerWarehouseMotifRollBreakdown({ motifId: row.motifId, fabricRolls, warehouses });
+                  return (
+                    <div key={row.rowKey} className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                      <span className="font-medium text-[#14171A]">{m?.motifCode ?? row.motifId} — {m?.motifName ?? ''}</span>
+                      <span>{bd.summaryText}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
@@ -373,7 +378,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
         confirmLabel="Terbitkan SPK"
         details={[
           { label: 'Model Pakaian', value: selectedModel ? `${selectedModel.modelCode} — ${selectedModel.modelName}` : '-' },
-          { label: 'Lokasi Produksi SPK', value: formatSpkWarehouseCodeName(warehouseId, warehouses) },
+          ...(showMultiWh ? [{ label: 'Lokasi Produksi SPK', value: formatSpkWarehouseCodeName(warehouseId, warehouses) }] : []),
           { label: 'Titik Kancing', value: `${resolveSpkTitikFloor(selectedModel, titikKancing)} Titik` },
           { label: 'Target Produksi', value: `${motifRows.length} Motif (${totalTargetRolls} Roll)` },
         ]}

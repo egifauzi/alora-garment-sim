@@ -12,7 +12,7 @@ import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade, WarehouseTransferRecord } from '../../types';
+import { isMultiWarehouseEnabled, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade, type WarehouseTransferRecord } from '../../types';
 import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import { FgCustomerReturnTab } from './FgCustomerReturnTab';
 import { FgOutboundTab } from './FgOutboundTab';
@@ -25,9 +25,10 @@ const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>(['stok_ready', 'scan
 
 export const GudangJadiPage: React.FC = () => {
   const {
-    currentUser, warehouses, navIntent, clearNavIntent, navigateToTab, models, fabricMotifs,
+    currentUser, companySettings, warehouses, navIntent, clearNavIntent, navigateToTab, models, fabricMotifs,
     spks, spkMotifs, fgBatches, fgUnits, outboundLogs, customerReturns, valuationReport,
   } = useAloraStore();
+  const multiWh = isMultiWarehouseEnabled(companySettings);
 
   const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>(() =>
@@ -96,22 +97,23 @@ export const GudangJadiPage: React.FC = () => {
     [spks, models, spkMotifs, fabricMotifs],
   );
 
+  const effectiveWarehouseId = multiWh ? selectedWarehouseId : 'ALL';
   const handlePrintBatch = useCallback(
     (batch: FinishedGoodsBatch) => {
       const { spk, mdl, mtf } = resolveBatchMeta(batch);
-      setThermalItems([buildBatchThermalLabel(batch, spk, mdl, mtf, warehouses)]);
+      setThermalItems([buildBatchThermalLabel(batch, spk, mdl, mtf, multiWh ? warehouses : '')]);
       setThermalOpen(true);
     },
-    [resolveBatchMeta, warehouses],
+    [resolveBatchMeta, warehouses, multiWh],
   );
 
   const handlePrintUnits = useCallback(
     (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => {
       const { spk, mdl, mtf } = resolveBatchMeta(batch);
-      setThermalItems(units.map((u) => buildUnitThermalLabel(u, batch, spk, mdl, mtf, warehouses)));
+      setThermalItems(units.map((u) => buildUnitThermalLabel(u, batch, spk, mdl, mtf, multiWh ? warehouses : '')));
       setThermalOpen(true);
     },
-    [resolveBatchMeta, warehouses],
+    [resolveBatchMeta, warehouses, multiWh],
   );
 
   const thermalHeading = useMemo(() => {
@@ -123,9 +125,9 @@ export const GudangJadiPage: React.FC = () => {
 
   const { warehouseFgCounts, totalFgReadyPcs, scopedOutboundLogs, scopedFgAssetRp, stats } = useMemo(
     () => computeGudangJadiScopedSummary({
-      warehouses, fgBatches, fgUnits, outboundLogs, customerReturns, selectedWarehouseId, valuationReport,
+      warehouses, fgBatches, fgUnits, outboundLogs, customerReturns, selectedWarehouseId: effectiveWarehouseId, valuationReport,
     }),
-    [warehouses, fgBatches, fgUnits, outboundLogs, customerReturns, selectedWarehouseId, valuationReport],
+    [warehouses, fgBatches, fgUnits, outboundLogs, customerReturns, effectiveWarehouseId, valuationReport],
   );
 
   const handleSelectSubTab = (nextTab: GudangJadiSubTab) => setSubTab(nextTab);
@@ -191,11 +193,13 @@ export const GudangJadiPage: React.FC = () => {
         )}
       </div>
 
-      <WarehouseSiteFilterBar
-        assetKind="fg_batch" selectedWarehouseId={selectedWarehouseId} onSelectWarehouse={setSelectedWarehouseId}
-        countByWarehouseId={warehouseFgCounts} totalCount={totalFgReadyPcs} unitLabel="Pcs"
-        canWrite={canWrite} onOpenTransfer={() => setTransferModalOpen(true)} onPrintTransfer={setPrintTransfer} onNotify={handleNotify}
-      />
+      {multiWh ? (
+        <WarehouseSiteFilterBar
+          assetKind="fg_batch" selectedWarehouseId={effectiveWarehouseId} onSelectWarehouse={setSelectedWarehouseId}
+          countByWarehouseId={warehouseFgCounts} totalCount={totalFgReadyPcs} unitLabel="Pcs"
+          canWrite={canWrite} onOpenTransfer={() => setTransferModalOpen(true)} onPrintTransfer={setPrintTransfer} onNotify={handleNotify}
+        />
+      ) : null}
 
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
@@ -213,7 +217,7 @@ export const GudangJadiPage: React.FC = () => {
         {showFinancials ? (
           <MetricCard
             label="Valuasi Barang Jadi" value={formatRp(scopedFgAssetRp, currentUser)}
-            sublabel={selectedWarehouseId === 'ALL' ? 'Total Grade A & Grade B' : `Cabang ${getWarehouseNameById(selectedWarehouseId, warehouses)}`}
+            sublabel={effectiveWarehouseId === 'ALL' ? 'Total Grade A & Grade B' : `Cabang ${getWarehouseNameById(effectiveWarehouseId, warehouses)}`}
             accent="gold" icon={<Coins className="h-4 w-4" />}
             onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset', focusSection: 'smart_subtab' })}
           />
@@ -235,7 +239,7 @@ export const GudangJadiPage: React.FC = () => {
       <div key={subTab} ref={subTabPanelRef} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'stok_ready' ? (
           <FgStockScanInTab
-            viewMode="ready_stock" canWrite={canWrite} canPrintQr={canPrintQr} warehouseFilter={selectedWarehouseId}
+            viewMode="ready_stock" canWrite={canWrite} canPrintQr={canPrintQr} warehouseFilter={effectiveWarehouseId}
             externalGradeReq={gradeJumpReq} onNotify={handleNotify} onPrintBatch={handlePrintBatch}
             onPrintUnits={handlePrintUnits} onStartOutbound={handleStartOutbound}
           />
@@ -243,14 +247,14 @@ export const GudangJadiPage: React.FC = () => {
 
         {subTab === 'scan_masuk_uap' ? (
           <FgStockScanInTab
-            viewMode="scan_in" canWrite={canWrite} canPrintQr={canPrintQr} warehouseFilter={selectedWarehouseId}
+            viewMode="scan_in" canWrite={canWrite} canPrintQr={canPrintQr} warehouseFilter={effectiveWarehouseId}
             autoOpenScanInSeq={autoOpenScanInSeq} focusPanelSeq={focusScanInSeq} onNotify={handleNotify}
             onPrintBatch={handlePrintBatch} onPrintUnits={handlePrintUnits} onStartOutbound={handleStartOutbound}
           />
         ) : null}
 
         {subTab === 'pengiriman' ? (
-          <FgOutboundTab canWrite={canWrite} warehouseFilter={selectedWarehouseId} focusPanelSeq={focusOutboundSeq} initialBatchId={initialOutboundBatchId} onNotify={handleNotify} />
+          <FgOutboundTab canWrite={canWrite} warehouseFilter={effectiveWarehouseId} focusPanelSeq={focusOutboundSeq} initialBatchId={initialOutboundBatchId} onNotify={handleNotify} />
         ) : null}
 
         {subTab === 'retur_pelanggan' ? (
@@ -261,14 +265,14 @@ export const GudangJadiPage: React.FC = () => {
       {canPrintQr && (
         <ThermalLabelModal open={thermalOpen} heading={thermalHeading} items={thermalItems} defaultPreset="50x30" onClose={() => setThermalOpen(false)} />
       )}
-      {canWrite ? (
+      {canWrite && multiWh ? (
         <WarehouseTransferModal
           open={transferModalOpen} assetKind="fg_batch"
-          initialFromWarehouseId={selectedWarehouseId === 'ALL' ? undefined : selectedWarehouseId}
+          initialFromWarehouseId={effectiveWarehouseId === 'ALL' ? undefined : effectiveWarehouseId}
           onClose={() => setTransferModalOpen(false)} onNotify={handleNotify} onPrintTransfer={setPrintTransfer}
         />
       ) : null}
-      <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} />
+      {multiWh ? <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} /> : null}
     </div>
   );
 };

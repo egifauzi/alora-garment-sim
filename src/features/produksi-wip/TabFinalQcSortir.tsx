@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, PackageCheck, Printer, RotateCcw, ShieldCheck, X } from 'lucide-react';
-import type {
-  ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FgTrackingMode, FinishedGoodsBatch,
-  FinishedGoodsUnit, GarmentGrade, GarmentSize, GradeBReasonCode, MasterModel, PieceRateLedgerRow,
-  ProductionSpk, QcInProcessLog, QcInspection, QcSizeCell, QcSizeMatrix, RemnantPermakStock, SewingAssignment, SpkMotifItem, WarehouseSite, Worker,
+import {
+  isMultiWarehouseEnabled, type ActionResult, type ButtoningAssignment, type CustomerReturn, type FabricMotif, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade, type GarmentSize, type GradeBReasonCode, type MasterModel, type PieceRateLedgerRow, type ProductionSpk, type QcInProcessLog, type QcInspection, type QcSizeCell, type QcSizeMatrix, type RemnantPermakStock, type SewingAssignment, type SpkMotifItem, type WarehouseSite, type Worker,
 } from '../../types';
 import type { RecordQcInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -57,7 +55,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   onProceedToSteam, onProceedToLabelTab, onRecordQcInspection, onResolveCustomerReturnQc,
   onPrintThermalLabels, onFeedback, afterServerConfirm,
 }) => {
-  const warehouses = warehousesProp ?? useOptionalAloraStore()?.warehouses;
+  const optionalStore = useOptionalAloraStore();
+  const showWh = optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true;
+  const warehouses = warehousesProp ?? optionalStore?.warehouses;
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation(afterServerConfirm);
   const proceedToLabelTab = onProceedToLabelTab ?? onProceedToSteam;
   const inspectableRows = useMemo(
@@ -75,9 +75,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [sizeMatrix, setSizeMatrix] = useState<QcSizeMatrix>(() => createEmptyQcSizeMatrix());
   const [draft, setDraft] = useState<FinalQcDraft>(EMPTY_FINAL_QC_DRAFT);
   const [fgTrackingMode, setFgTrackingMode] = useState<FgTrackingMode>('batch');
-  const [fgRackLocation, setFgRackLocation] = useState<string>('FG-A1');
-  const [gradeBRackLocation, setGradeBRackLocation] = useState<string>('FG-GRADE-B');
-  const [rejectStorageLocation, setRejectStorageLocation] = useState<string>('KARANTINA-REJECT');
+  const [fgRackLocation, setFgRackLocation] = useState<string>('BP-FG-A1');
+  const [gradeBRackLocation, setGradeBRackLocation] = useState<string>('BP-FG-GRADE-B');
+  const [rejectStorageLocation, setRejectStorageLocation] = useState<string>('BP-REJECT-01');
   const [confirmQcOpen, setConfirmQcOpen] = useState(false);
   const [draftSeq, setDraftSeq] = useState<number>(1);
   const [draftNonce, setDraftNonce] = useState<string>(() => createCollisionSafeNonce());
@@ -175,7 +175,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const gradeBCount = useMemo(() => fgBatches.filter((b) => b.grade === 'B').length, [fgBatches]);
   const handlePrintGeneratedBatches = () => {
     const items = lastGeneratedBatches.flatMap((batch) =>
-      buildThermalLabelsForBatch({ batch, units: fgUnits.filter((u) => u.batchId === batch.id), spks, spkMotifs, models, fabricMotifs, warehouses }),
+      buildThermalLabelsForBatch({ batch, units: fgUnits.filter((u) => u.batchId === batch.id), spks, spkMotifs, models, fabricMotifs, warehouses, warehouseCode: showWh ? undefined : '' }),
     );
     if (items.length > 0) onPrintThermalLabels(items);
   };
@@ -208,9 +208,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           passedGradeAPcs: totalGradeA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel,
           permakMetersUsed: effectivePermakMeters, gradeBKainPcs: effectiveGradeBKain, gradeBJahitPcs: effectiveGradeBJahit,
           ...(totalGradeB > 0 ? { gradeBReason: effectiveGradeBReason, gradeBReasonBreakdown: effectiveGradeBBreakdown, gradeBReasonNote: draft.gradeBReasonNote.trim() || undefined } : {}),
-          ...(totalReject > 0 ? { rejectTailorPcs: totalReject, rejectReasonNote: draft.rejectReasonNote.trim() || undefined, rejectStorageLocation: rejectStorageLocation.trim().toUpperCase() || 'KARANTINA-REJECT' } : {}),
+          ...(totalReject > 0 ? { rejectTailorPcs: totalReject, rejectReasonNote: draft.rejectReasonNote.trim() || undefined, rejectStorageLocation: rejectStorageLocation.trim().toUpperCase() || 'BP-REJECT-01' } : {}),
           sizeMatrix, ...(resolvesReworkBySize ? { resolvesReworkBySize } : {}),
-          fgTrackingMode, fgRackLocation: fgRackLocation.trim().toUpperCase() || 'FG-A1', gradeBRackLocation: gradeBRackLocation.trim().toUpperCase() || 'FG-GRADE-B',
+          fgTrackingMode, fgRackLocation: fgRackLocation.trim().toUpperCase() || 'BP-FG-A1', gradeBRackLocation: gradeBRackLocation.trim().toUpperCase() || 'BP-FG-GRADE-B',
           autoCreateFgBatches: true, idempotencyKey, notes: draft.notes.trim() || undefined,
         }),
       onConfirmed: (res) => {
@@ -309,7 +309,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                         <strong>Memeriksa Hasil Rework: {activeWorker?.fullName ?? activeReworkItem.workerId}</strong> ({formatSizeCountsCompact(activeReworkItem.openReworkBySize) || `${activeReworkItem.openReworkPcs} Pcs`}) - masukkan hasil akhir ke Grade A, Grade B, atau Reject.
                       </span>
                     </div>
-                    <button type="button" onClick={() => setReworkModeAssignmentId(null)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-alora-warning-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-warning-ink hover:bg-alora-linen">
+                    <button type="button" onClick={() => setReworkModeAssignmentId(null)} className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-lg border border-alora-warning-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-warning-ink hover:bg-alora-linen">
                       <X className="h-3.5 w-3.5" aria-hidden="true" /> Keluar Mode Rework
                     </button>
                   </div>

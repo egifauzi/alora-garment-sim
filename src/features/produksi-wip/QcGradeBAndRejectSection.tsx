@@ -164,10 +164,10 @@ export function buildMatrixQcConfirmDetails(params: {
   ];
   if (summary.totalGradeB > 0) rows.push({ label: 'Grade B', value: `${summary.totalGradeB} Pcs (${formatSizeCountsCompact(summary.gradeBBySize)})` });
   if (summary.totalRework > 0) rows.push({ label: 'Rework ke Penjahit', value: `${summary.totalRework} Pcs (${formatSizeCountsCompact(summary.reworkBySize)})${permakMetersUsed > 0 ? ` • Permak ${formatQty(permakMetersUsed, 'm')}` : ''}` });
-  if (summary.totalReject > 0) rows.push({ label: 'Reject (Karantina Fisik)', value: `${summary.totalReject} Pcs (${formatSizeCountsCompact(summary.rejectBySize)}) • ${rejectStorageLocation.trim().toUpperCase() || 'KARANTINA-REJECT'}` });
+  if (summary.totalReject > 0) rows.push({ label: 'Reject (Karantina Fisik)', value: `${summary.totalReject} Pcs (${formatSizeCountsCompact(summary.rejectBySize)}) • ${rejectStorageLocation.trim().toUpperCase() || 'BP-REJECT-01'}` });
   if (summary.totalGradeA + summary.totalGradeB > 0) {
-    const rackA = fgRackLocation.trim().toUpperCase() || 'FG-A1';
-    const rackB = gradeBRackLocation.trim().toUpperCase() || 'FG-GRADE-B';
+    const rackA = fgRackLocation.trim().toUpperCase() || 'BP-FG-A1';
+    const rackB = gradeBRackLocation.trim().toUpperCase() || 'BP-FG-GRADE-B';
     rows.push({ label: 'Label QR Barang Jadi', value: `${fgTrackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch per Ukuran'} • Rak A: ${rackA}${summary.totalGradeB > 0 ? ` / Rak B: ${rackB}` : ''}` });
   }
   if (resolvesReworkBySize) rows.push({ label: 'Menyelesaikan Rework', value: formatSizeCountsCompact(resolvesReworkBySize) });
@@ -192,7 +192,7 @@ const TEXT_INPUT_CLS = 'min-h-11 sm:min-h-10 w-full rounded-xl border border-alo
 
 export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> = ({
   canWrite, uninspectedCap, draft, onPatchDraft,
-  totalGradeBFromMatrix, totalRejectFromMatrix, rejectStorageLocation = 'KARANTINA-REJECT', onChangeRejectStorageLocation,
+  totalGradeBFromMatrix, totalRejectFromMatrix, rejectStorageLocation = 'BP-REJECT-01', onChangeRejectStorageLocation,
 }) => {
   const disabled = !canWrite || uninspectedCap <= 0;
   const eff = resolveEffectiveGradeBDraftCounts(draft);
@@ -241,7 +241,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-medium text-[#334155]">Isi cepat ({targetGradeB} Pcs):</span>
                 {GRADE_B_FIELDS.map((f) => (
-                  <button key={f.code} type="button" onClick={() => assignAllGradeB(f.code)} className="inline-flex min-h-9 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-stone">{f.short}</button>
+                  <button key={f.code} type="button" onClick={() => assignAllGradeB(f.code)} className="inline-flex min-h-11 sm:min-h-10 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-stone">{f.short}</button>
                 ))}
               </div>
             ) : null}
@@ -259,7 +259,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="final-qc-reject-location" className="mb-1 block text-xs font-semibold text-[#14171A]">Lokasi Simpan Fisik Reject</label>
-                <input id="final-qc-reject-location" name="rejectStorageLocation" type="text" autoComplete="off" disabled={disabled} value={rejectStorageLocation} onChange={(e) => onChangeRejectStorageLocation?.(e.target.value.toUpperCase())} placeholder="KARANTINA-REJECT" className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-danger-border bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
+                <input id="final-qc-reject-location" name="rejectStorageLocation" type="text" autoComplete="off" disabled={disabled} value={rejectStorageLocation} onChange={(e) => onChangeRejectStorageLocation?.(e.target.value.toUpperCase())} placeholder="BP-REJECT-01" className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-danger-border bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
               </div>
               {rejectNoteField('Catatan Alasan Reject (Opsional)')}
             </div>

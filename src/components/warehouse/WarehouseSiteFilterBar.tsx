@@ -11,7 +11,7 @@ import {
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { WarehouseSite, WarehouseTransferAssetKind, WarehouseTransferRecord } from '../../types';
+import { isMultiWarehouseEnabled, type WarehouseSite, type WarehouseTransferAssetKind, type WarehouseTransferRecord } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { ConfirmDialog, MarqueeTextInput, ScannerModal, StatusBadge } from '../shared';
 import { WarehouseTransferHistoryDrawer } from './WarehouseTransferHistoryDrawer';
@@ -136,6 +136,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
   };
 
   const keepDialogsAlive = Boolean(confirmState || scanTarget || historyOpen);
+  if (store && !isMultiWarehouseEnabled(store.companySettings)) return null;
   if (actorSites.length === 0 && accessibleTransfers.length === 0 && !keepDialogsAlive) {
     return null;
   }
@@ -314,6 +315,9 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
         mode="single"
         successTone="scan_in"
         validateCode={validateReceiveQr}
+        isSubmitting={mut.isSubmitting}
+        submitError={mut.submitError}
+        onClearSubmitError={mut.clearSubmitError}
         onCommitBatch={(codes) => {
           if (!scanTarget || codes.length === 0) return;
           const qr = codes[0];
@@ -328,7 +332,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
             targetRack: rackByTransferId[trf.id]?.trim().toUpperCase() || undefined,
           });
         }}
-        onClose={() => setScanTarget(null)}
+        onClose={() => { mut.clearSubmitError(); setScanTarget(null); }}
       />
 
       <ConfirmDialog

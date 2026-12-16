@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import {
   allocateButtoningQcSlices,
   buildButtonMotifSelectOptions,
@@ -361,7 +362,7 @@ describe('TL-02, TL-04 & TL-05.1 — Multi-Operator Buttoning FIFO, Floor Guards
 
     for (const [preset, expectedAsset, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const val = calculateFactoryValuation({
         models: preset.models, motifs: preset.fabricMotifs, rolls: preset.fabricRolls,

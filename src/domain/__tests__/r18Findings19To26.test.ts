@@ -5,7 +5,8 @@ import {
   AloraSelect, EntityThumbnail, ListLoadMoreBar, ListSearchBar, MarqueeTextInput,
   SwatchPreviewModal, computeMarqueeTiming, filterAloraSelectOptions,
 } from '../../components/shared';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { RoleWorkspaceHomeSection } from '../../features/dashboard/RoleWorkspaceHomeSection';
 import { WarehouseInventoryDirectoryPanel } from '../../features/dashboard/WarehouseInventoryDirectoryPanel';
@@ -329,9 +330,9 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
     expect(dirItems.some((i) => i.category === 'aksesoris')).toBe(true);
     expect(dirItems.some((i) => i.category === 'model')).toBe(true);
     expect(dirItems.every((i) => i.rackSummary.length > 0)).toBe(true);
-    expect(resolveInventoryRackLocation({ category: 'sparepart' })).toBe('RAK-PRT');
-    expect(resolveInventoryRackLocation({ category: 'kemasan' })).toBe('RAK-KMS');
-    expect(resolveInventoryRackLocation({ category: 'aksesoris' })).toBe('RAK-ACC');
+    expect(resolveInventoryRackLocation({ category: 'sparepart' })).toBe('BP-PRT');
+    expect(resolveInventoryRackLocation({ category: 'kemasan' })).toBe('BP-KMS');
+    expect(resolveInventoryRackLocation({ category: 'aksesoris' })).toBe('BP-ACC');
 
     const minOnly = filterWarehouseDirectoryItems(dirItems, { category: 'all', stockStatus: 'minimum', query: '' });
     const safeOnly = filterWarehouseDirectoryItems(dirItems, { category: 'all', stockStatus: 'aman', query: '' });
@@ -365,7 +366,7 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
     const kVal = calcVal(kaya);
     expect(getReconciledAssetDisplayBuckets(rVal).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(rVal.conservationDriftExactRp)).toBe(0);
-    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(77_145_819);
+    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(Math.abs(kVal.conservationDriftExactRp)).toBe(0);
   });
 });

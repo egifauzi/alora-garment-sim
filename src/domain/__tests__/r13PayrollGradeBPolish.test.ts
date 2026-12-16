@@ -2,7 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPLASH_TRANSITION_EFFECT } from '../../components/splash/splashTransitionConfig';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { PayrollGradeBAndRejectBanner } from '../../features/payroll-borongan/PayrollGradeBAndRejectBanner';
 import { PayrollPrintModal } from '../../features/payroll-borongan/PayrollPrintModal';
 import { PayrollWorkerDesktopTable } from '../../features/payroll-borongan/PayrollWorkerDesktopTable';
@@ -224,7 +225,7 @@ describe('R13 — Payroll Grade B Strict Validation & Resolved Tailor-Fault Stat
 
     for (const [preset, expectedAsset, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const rep = valOf(preset);
       expect(getReconciledAssetDisplayBuckets(rep).totalFactoryAssetRp).toBe(expectedAsset);

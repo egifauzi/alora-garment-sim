@@ -9,7 +9,7 @@ import type {
   ResumePausedSpkPayload,
   UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
-import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem, SpkStatus, WarehouseSite } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult, type FabricMotif, type ProductionSpk, type SpkMotifItem, type SpkStatus, type WarehouseSite } from '../../types';
 import { formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
@@ -107,6 +107,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
   onEditDialogChange,
 }) => {
   const optionalStore = useOptionalAloraStore();
+  const showWh = optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true;
   const warehouses = warehousesProp ?? optionalStore?.warehouses;
   const resolvedAfterConfirm = afterServerConfirm ?? optionalStore?.afterServerConfirm;
   const [localResumeIds, handleLocalResumeChange] = useActiveSpkDialogMap();
@@ -190,7 +191,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">{spk.spkCode}</span>
-                          <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" />
+                          {showWh ? <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" /> : null}
                           <StatusBadge label={badge.label} tone={badge.tone} />
                           {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
                           {spk.titikKancing > 0 && (

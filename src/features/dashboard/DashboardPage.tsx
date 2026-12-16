@@ -9,6 +9,7 @@ import {
 import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled } from '../../types';
 import { canViewFinancials, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
 import { ExecutiveAssetBanner } from './ExecutiveAssetBanner';
 import { OperationalInsightsStrip } from './OperationalInsightsStrip';
@@ -94,18 +95,20 @@ export const DashboardPage: React.FC = () => {
     };
   }, [fabricRolls, spks, valuationReport.motifBreakdowns, fgBatches, qcInspections]);
 
+  const multiWh = isMultiWarehouseEnabled(companySettings);
   const insights = useMemo(
     () =>
       buildOperationalInsights({
         viewer: currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
         sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-        fgBatches, fgUnits, minStockAlerts, pieceRateLedger, warehouseTransfers,
+        fgBatches, fgUnits, minStockAlerts, pieceRateLedger,
+        warehouseTransfers: multiWh ? warehouseTransfers : [],
         enablePayrollModule: companySettings.enablePayrollModule,
       }),
     [
       currentUser, allowedTabs, fabricRolls, spks, spkMotifs, models, workers,
       sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
-      fgBatches, fgUnits, minStockAlerts, pieceRateLedger, warehouseTransfers,
+      fgBatches, fgUnits, minStockAlerts, pieceRateLedger, warehouseTransfers, multiWh,
       companySettings.enablePayrollModule,
     ]
   );

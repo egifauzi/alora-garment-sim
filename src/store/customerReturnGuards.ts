@@ -44,7 +44,7 @@ export function resolveCustomerReturnRestockMutation(params: {
   const sourceBatch = state.fgBatches.find((b) => b.id === cr.batchId);
   const returnWhId = resolveEntityWarehouseId(sourceBatch?.warehouseId, state.warehouses);
   const targetTrackingMode = sourceBatch?.trackingMode ?? 'batch';
-  const defaultRack = finalGrade === 'A' ? 'FG-A1' : 'FG-GRADE-B';
+  const defaultRack = finalGrade === 'A' ? 'BP-FG-A1' : 'BP-FG-GRADE-B';
   const targetRackLocation = sourceBatch?.rackLocation || defaultRack;
 
   let nextBatches = state.fgBatches;

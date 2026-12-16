@@ -110,6 +110,7 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
   const lastSeqRef = useRef(triggerSeq);
   const pendingPlayRef = useRef(false);
   const revealedRef = useRef(false);
+  const settledRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -127,10 +128,12 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
     setIsPlaying(false);
     pendingPlayRef.current = false;
     revealedRef.current = false;
+    settledRef.current = false;
   }, [kind, tone]);
 
   const triggerOnce = useCallback(() => {
     if (reducedMotion || failed) return;
+    settledRef.current = false;
     setIsPlaying(true);
     if (isReady && playFromStart(lottieRef.current)) {
       pendingPlayRef.current = false;
@@ -175,6 +178,8 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
 
   const animationData = useMemo(() => getAtelierMicroLottieJson(kind, tone), [kind, tone]);
   const finishPlayback = useCallback(() => {
+    if (settledRef.current) return;
+    settledRef.current = true;
     pendingPlayRef.current = false;
     settleHandle(lottieRef.current);
     setIsPlaying(false);
@@ -188,6 +193,7 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
       }
       if (pendingPlayRef.current) {
         pendingPlayRef.current = false;
+        settledRef.current = false;
         playFromStart(lottieRef.current);
       }
     },

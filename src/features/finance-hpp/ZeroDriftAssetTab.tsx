@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Banknote, CheckCircle2, Printer, Recycle, Scale, Wallet, Wrench } from 'lucide-react';
 import { MetricCard, StatusBadge } from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
-import type {
-  ActionResult,
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import {
+  isMultiWarehouseEnabled,
+  type ActionResult,
   FabricMotif,
   FabricRoll,
   FabricType,
@@ -41,6 +43,9 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
   currentUser, pendingRollRevealSeq = 0, pendingAccRevealSeq = 0,
   onSettleRollPrice, onCorrectRollPrice, onSetInventoryItemPrice, onFeedback,
 }) => {
+  const store = useOptionalAloraStore();
+  const enablePayroll = store ? Boolean(store.companySettings.enablePayrollModule) : true;
+  const enableMultiWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const [printOpen, setPrintOpen] = useState(false);
 
   const absDriftRp = Math.abs(report.conservationDriftExactRp);
@@ -287,12 +292,14 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
         </div>
       </section>
 
-      <WarehouseAssetBreakdownCard
-        report={report}
-        currentUser={currentUser}
-        fabricRolls={fabricRolls}
-        inventoryItems={inventoryItems}
-      />
+      {enableMultiWh ? (
+        <WarehouseAssetBreakdownCard
+          report={report}
+          currentUser={currentUser}
+          fabricRolls={fabricRolls}
+          inventoryItems={inventoryItems}
+        />
+      ) : null}
 
       <DefectiveRollRemovalCard
         events={report.removedDefectiveRollEvents}
@@ -325,22 +332,26 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           icon={<Banknote className="h-4 w-4" />}
           className="lg:col-span-2"
         />
-        <MetricCard
-          label="Upah QC Belum Dibayar"
-          value={formatRp(report.unpaidPayrollLiabilityRp, currentUser)}
-          sublabel="Siap direkap pada menu Payroll"
-          accent={report.unpaidPayrollLiabilityRp > 0 ? 'gold' : 'neutral'}
-          icon={<Wallet className="h-4 w-4" />}
-          className="lg:col-span-3"
-        />
-        <MetricCard
-          label="Upah QC Sudah Lunas"
-          value={formatRp(report.paidPayrollDisbursedRp, currentUser)}
-          sublabel="Terkunci pada riwayat pembayaran"
-          accent="navy"
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          className="col-span-2 lg:col-span-3"
-        />
+        {enablePayroll ? (
+          <>
+            <MetricCard
+              label="Upah QC Belum Dibayar"
+              value={formatRp(report.unpaidPayrollLiabilityRp, currentUser)}
+              sublabel="Siap direkap pada menu Payroll"
+              accent={report.unpaidPayrollLiabilityRp > 0 ? 'gold' : 'neutral'}
+              icon={<Wallet className="h-4 w-4" />}
+              className="lg:col-span-3"
+            />
+            <MetricCard
+              label="Upah QC Sudah Lunas"
+              value={formatRp(report.paidPayrollDisbursedRp, currentUser)}
+              sublabel="Terkunci pada riwayat pembayaran"
+              accent="navy"
+              icon={<CheckCircle2 className="h-4 w-4" />}
+              className="col-span-2 lg:col-span-3"
+            />
+          </>
+        ) : null}
       </div>
 
       <PendingRollPriceAndPrintPanel

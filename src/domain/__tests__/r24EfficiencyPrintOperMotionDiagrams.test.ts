@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { detectIosStandaloneWebApp } from '../../components/shared/AloraPrintPortal';
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import { ThermalLabelModal, type ThermalLabelPreset } from '../../components/shared/ThermalLabelModal';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { WholeSystemFlowModal } from '../../features/dashboard/WholeSystemFlowModal';
 import { WholeSystemUseCaseSvgView } from '../../features/dashboard/WholeSystemUseCaseSvgView';
 import { FgOutboundFormCard } from '../../features/gudang-jadi/FgOutboundFormCard';
@@ -205,13 +206,14 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
       }));
       expect(tabBagiHtml).toMatch(/Ke Proses Kancing[\s\S]*rounded-full bg-alora-navy[^>]*>5</);
 
-      expect(horizontalSliderSrc).toContain('z-20 w-12');
-      expect(horizontalSliderSrc).toContain('64%');
-      expect(horizontalSliderSrc).toContain('z-30');
+      expect(horizontalSliderSrc).toContain('isolate relative flex min-w-0 items-center');
+      expect(horizontalSliderSrc).toContain('z-10 w-3');
+      expect(horizontalSliderSrc).not.toContain('z-30');
       expect(aloraSubTabBarSrc).toContain('alora-subtab-fade-left');
-      expect(aloraSubTabBarSrc).toContain('alora-subtab-chevron left-1 z-30');
-      expect(indexCssSrc).toMatch(/\.alora-subtab-fade-left,\s*\.alora-subtab-fade-right\s*\{[\s\S]*?width:\s*3rem;[\s\S]*?z-index:\s*20;/);
-      expect(indexCssSrc).toMatch(/\.alora-subtab-fade-left\s*\{[\s\S]*?64%[\s\S]*?\.alora-subtab-chevron\s*\{[\s\S]*?z-index:\s*30;/);
+      expect(aloraSubTabBarSrc).toContain('alora-subtab-shell isolate relative');
+      expect(aloraSubTabBarSrc).not.toContain('z-30');
+      expect(indexCssSrc).toMatch(/\.alora-subtab-shell\s*\{[^}]*isolation:\s*isolate;/);
+      expect(indexCssSrc).toMatch(/\.alora-subtab-chevron\s*\{[^}]*position:\s*relative;[^}]*flex-shrink:\s*0;/);
     });
   });
 
@@ -294,8 +296,8 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
       const kaya = createRichDemoAloraState();
       const k1 = getCachedFactoryValuation(kaya);
       expect(getCachedFactoryValuation({ ...kaya, auditLogs: [dummyAudit, ...kaya.auditLogs] })).toBe(k1);
-      expect(getReconciledAssetDisplayBuckets(k1).totalFactoryAssetRp).toBe(77_145_819);
-      expect(k1.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(445);
+      expect(getReconciledAssetDisplayBuckets(k1).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
+      expect(k1.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(RICH_DEMO_TOTAL_CUT_PCS);
       expect(k1.conservationDriftExactRp).toBe(0);
     });
 

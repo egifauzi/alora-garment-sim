@@ -34,22 +34,18 @@ function evaluateInvariants(state: AloraDataset) {
   let cutPcs = 0;
   let preQcPcs = 0;
   let transitPcs = 0;
-  let readyFgPcs = 0;
-  let shippedPcs = 0;
+  let readyFgPcs = 0; let shippedPcs = 0; let rejectPcs = 0;
   for (const mb of report.motifBreakdowns) {
-    cutPcs += mb.cutPcs;
-    preQcPcs += mb.preQcPcs;
+    cutPcs += mb.cutPcs; preQcPcs += mb.preQcPcs;
     transitPcs += mb.transitGradeAPcs + mb.transitGradeBPcs + mb.returnPendingQcPcs;
     readyFgPcs += mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs;
     shippedPcs += mb.netShippedGradeAPcs + mb.netShippedGradeBPcs;
+    rejectPcs += mb.rejectTailorPcs ?? 0;
   }
-  const fgStockTotal = state.fgBatches
-    .filter((b) => b.status === 'in_stock')
-    .reduce((s, b) => s + b.inStockPcs, 0);
+  const fgStockTotal = state.fgBatches.filter((b) => b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
   return {
-    report, buckets, cutPcs, preQcPcs, transitPcs, readyFgPcs, shippedPcs,
-    unitBalanced:
-      cutPcs === preQcPcs + transitPcs + readyFgPcs + shippedPcs && fgStockTotal === readyFgPcs,
+    report, buckets, cutPcs, preQcPcs, transitPcs, readyFgPcs, shippedPcs, rejectPcs,
+    unitBalanced: cutPcs === preQcPcs + transitPcs + readyFgPcs + shippedPcs + rejectPcs && fgStockTotal === readyFgPcs,
   };
 }
 
@@ -95,7 +91,7 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
 
     const kaya = createRichDemoAloraState();
     const kEval = evaluateInvariants(kaya);
-    expect([kEval.cutPcs, kEval.preQcPcs, kEval.transitPcs, kEval.readyFgPcs, kEval.shippedPcs]).toEqual([445, 171, 63, 123, 88]);
+    expect([kEval.cutPcs, kEval.preQcPcs, kEval.transitPcs, kEval.readyFgPcs, kEval.shippedPcs, kEval.rejectPcs]).toEqual([525, 211, 74, 142, 96, 2]);
     expect(kEval.unitBalanced).toBe(true);
 
     const gudang = kaya.users.find((u) => u.role === 'admin_gudang')!;
@@ -107,8 +103,8 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     const afterPend = evaluateInvariants(retB.data!.next);
     expect(afterPend.report.conservationDriftExactRp).toBe(0);
     expect(afterPend.unitBalanced).toBe(true);
-    expect(afterPend.shippedPcs).toBe(85);
-    expect(afterPend.transitPcs).toBe(66);
+    expect(afterPend.shippedPcs).toBe(93);
+    expect(afterPend.transitPcs).toBe(77);
 
     const dashHtml = renderWithStore(retB.data!.next, 'owner', 'kaya', React.createElement(DashboardPage));
     expect(dashHtml).not.toContain('Hitungan Potong Cocok');
@@ -119,10 +115,10 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     const kaya = createRichDemoAloraState();
     const owner = kaya.users.find((u) => u.role === 'owner')!;
     const kayaHtml = renderWithStore(kaya, 'owner', 'kaya', React.createElement(LaporanValuasiPage));
-    expect(kayaHtml).toContain(formatRp(77_145_819, owner));
-    expect(kayaHtml).toContain(formatRp(49_628_000, owner));
-    expect(kayaHtml).toContain(formatRp(27_517_819, owner));
-    expect(kayaHtml).not.toContain(formatRp(85_920_819, owner));
+    expect(kayaHtml).toContain(formatRp(106_412_819, owner));
+    expect(kayaHtml).toContain(formatRp(71_119_000, owner));
+    expect(kayaHtml).toContain(formatRp(35_293_819, owner));
+    expect(kayaHtml).not.toContain(formatRp(119_387_819, owner));
 
     const ringkasHtml = renderWithStore(createInitialAloraState(), 'owner', 'ringkas', React.createElement(LaporanValuasiPage));
     expect(ringkasHtml).toContain(formatRp(18_074_200, owner));
@@ -269,7 +265,7 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
       { dataset: createInitialAloraState(), simulationPreset: 'ringkas', datasetEpoch: 0 },
       { kind: 'preset', preset: 'kaya' }
     );
-    expect([s1.simulationPreset, s1.datasetEpoch, s1.dataset.fabricRolls.length]).toEqual(['kaya', 1, 34]);
+    expect([s1.simulationPreset, s1.datasetEpoch, s1.dataset.fabricRolls.length]).toEqual(['kaya', 1, 46]);
     const s2 = applyDatasetSwapTransition(s1, { kind: 'clear' });
     expect([s2.simulationPreset, s2.datasetEpoch, s2.dataset.fabricRolls.length]).toEqual([null, 2, 0]);
     const s3 = applyDatasetSwapTransition(s2, { kind: 'preset', preset: 'ringkas' });
@@ -323,7 +319,7 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     expect(btn.ok).toBe(true);
     expect(asRole('admin_produksi').recordQcInspection({ sewingAssignmentId: sew.data!.id, buttoningAssignmentId: btn.data!.id, passedGradeAPcs: 15, reworkSeamPcs: 1, reworkPanelPcs: 1, permakMetersUsed: 0.8, gradeBKainPcs: 2, gradeBJahitPcs: 1 }).ok).toBe(true);
     const qcGradeBBatch = state.fgBatches.find((b) => b.spkMotifId === 'spkm-k009-espresso' && b.grade === 'B' && b.status === 'pending_scan_in')!;
-    expect(qcGradeBBatch.batchQr).toBe('ALR-B-00212');
+    expect(qcGradeBBatch.batchQr).toBe('ALR-B-00218');
     const steam = asRole('admin_produksi').recordSteamHandover({ spkMotifId: 'spkm-k009-espresso', steamedPcs: 14, trackingMode: 'per_pcs', sizeLabel: 'MIX', rackLocation: 'FG-C2' });
     expect(steam.ok).toBe(true);
     assertStep();

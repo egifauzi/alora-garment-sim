@@ -9,15 +9,12 @@ import {
 } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
 import { getWarehouseNameById, resolveDefaultWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { getAccessoryBranchQty } from './aksesorisWarehouseKpi';
-import type {
-  InventoryCategory,
-  InventoryItem,
-  InventoryTransaction,
-  InventoryTxType,
-  ProductionSpk,
-  UserProfile,
-  WarehouseSite,
+import {
+  isMultiWarehouseEnabled,
+  type InventoryCategory, type InventoryItem, type InventoryTransaction,
+  type InventoryTxType, type ProductionSpk, type UserProfile, type WarehouseSite,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 import { AccessoryWarehouseStockChips } from './AccessoryWarehouseStrip';
@@ -58,6 +55,8 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
   items, warehouseFilter, warehouses, canWrite, showFinancials, currentUser,
   opnameFocus = false, onOpenModal,
 }) => {
+  const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const whPool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
   const defaultWhId = resolveDefaultWarehouseId(whPool);
   const activeWhFilter = warehouseFilter ?? 'ALL';
@@ -128,15 +127,12 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
                   {formatQty(item.minStock, item.unit)}
                 </div>
               </div>
-              <div className="col-span-2 border-t border-alora-border pt-1.5">
-                <div className="text-xs text-[#334155]">Sebaran Stok Gudang</div>
-                <AccessoryWarehouseStockChips
-                  item={item}
-                  warehouses={warehouses}
-                  highlightWarehouseId={warehouseFilter}
-                  compact
-                />
-              </div>
+              {showWh ? (
+                <div className="col-span-2 border-t border-alora-border pt-1.5">
+                  <div className="text-xs text-[#334155]">Sebaran Stok Gudang</div>
+                  <AccessoryWarehouseStockChips item={item} warehouses={warehouses} highlightWarehouseId={warehouseFilter} compact />
+                </div>
+              ) : null}
               {showFinancials ? (
                 <div className="col-span-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-alora-border pt-1.5 text-xs tabular-nums">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -270,6 +266,8 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
   transactions, itemMap, spkMap, warehouses, showFinancials, currentUser,
   onlyOpname = false, canWrite = false, hasAnyTransactions = false,
 }) => {
+  const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const whPool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
   if (transactions.length === 0) {
     return (
@@ -364,7 +362,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                   <StatusBadge label={`Dari ${fromWhName} → ${toWhName ?? fromWhName}`} tone="gold" size="sm" />
                 ) : (
                   <>
-                    <StatusBadge label={fromWhName} tone="neutral" size="sm" />
+                    {showWh ? <StatusBadge label={fromWhName} tone="neutral" size="sm" /> : null}
                     {tx.allocationTarget === 'spk' ? (
                       <StatusBadge label={spk?.spkCode ?? tx.spkId ?? 'SPK'} tone="navy" mono />
                     ) : (

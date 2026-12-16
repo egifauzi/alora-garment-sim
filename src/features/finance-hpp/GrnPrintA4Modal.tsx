@@ -146,6 +146,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
   const optionalStore = useOptionalAloraStore();
   if (!open) return null;
 
+  const enablePayroll = optionalStore ? Boolean(optionalStore.companySettings.enablePayrollModule) : true;
   const currentUser = optionalStore?.currentUser ?? null;
   const users = optionalStore?.users ?? [];
   const preparerName =
@@ -249,7 +250,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className={`grid gap-3 text-xs ${enablePayroll ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <div className="border border-black p-2.5">
             <div className="font-bold uppercase">Pos Operasional Non-SPK</div>
             <div className="mt-1 flex justify-between">
@@ -265,17 +266,19 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
               <span className="tabular-nums">{formatRp(report.supplierRefundReceivedRp)}</span>
             </div>
           </div>
-          <div className="border border-black p-2.5">
-            <div className="font-bold uppercase">Rekap Upah Borongan</div>
-            <div className="mt-1 flex justify-between">
-              <span>Upah QC Belum Dibayar:</span>
-              <span className="tabular-nums">{formatRp(report.unpaidPayrollLiabilityRp)}</span>
+          {enablePayroll ? (
+            <div className="border border-black p-2.5">
+              <div className="font-bold uppercase">Rekap Upah Borongan</div>
+              <div className="mt-1 flex justify-between">
+                <span>Upah QC Belum Dibayar:</span>
+                <span className="tabular-nums">{formatRp(report.unpaidPayrollLiabilityRp)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Upah QC Sudah Dibayar:</span>
+                <span className="tabular-nums">{formatRp(report.paidPayrollDisbursedRp)}</span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span>Upah QC Sudah Dibayar:</span>
-              <span className="tabular-nums">{formatRp(report.paidPayrollDisbursedRp)}</span>
-            </div>
-          </div>
+          ) : null}
         </div>
       </div>
     </PrintA4Modal>

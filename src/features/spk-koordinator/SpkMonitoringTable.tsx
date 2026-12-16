@@ -6,11 +6,12 @@ import type {
   AddMotifToSpkPayload, CancelSpkPayload, RemoveMotifFromSpkPayload,
   ResumePausedSpkPayload, UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
-import type {
-  ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FabricRoll,
-  FinishedGoodsBatch, InventoryTransaction, MasterModel, OutboundLog, PieceRateLedgerRow,
-  ProductionSpk, QcInProcessLog, QcInspection, RemnantPermakTx, SewingAssignment,
-  SpkMotifItem, SpkStatus, SteamEntry, WarehouseSite, WasteLog,
+import {
+  isMultiWarehouseEnabled, type ActionResult, type ButtoningAssignment, type CustomerReturn,
+  type FabricMotif, type FabricRoll, type FinishedGoodsBatch, type InventoryTransaction,
+  type MasterModel, type OutboundLog, type PieceRateLedgerRow, type ProductionSpk,
+  type QcInProcessLog, type QcInspection, type RemnantPermakTx, type SewingAssignment,
+  type SpkMotifItem, type SpkStatus, type SteamEntry, type WarehouseSite, type WasteLog,
 } from '../../types';
 import { formatDateWib, formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -72,6 +73,7 @@ export interface SpkMonitoringTableProps {
 
 export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => {
   const optionalStore = useOptionalAloraStore();
+  const showWh = optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true;
   const warehouses = props.warehouses ?? optionalStore?.warehouses;
   const resolvedAfterConfirm = props.afterServerConfirm ?? optionalStore?.afterServerConfirm;
   const [activeResumeSpkIds, handleResumeDialogChange] = useActiveSpkDialogMap();
@@ -223,7 +225,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
-                            <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" />
+                            {showWh ? <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" /> : null}
                             <StatusBadge label={badge.label} tone={badge.tone} />
                             {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
                             {spk.titikKancing > 0 && (

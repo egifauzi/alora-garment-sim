@@ -8,14 +8,16 @@ import {
 } from '../../components/shared';
 import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
-import type {
-  FabricMotif,
-  FinishedGoodsBatch,
-  FinishedGoodsUnit,
-  MasterModel,
-  ProductionSpk,
-  SpkMotifItem,
-  WarehouseSite,
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import {
+  isMultiWarehouseEnabled,
+  type FabricMotif,
+  type FinishedGoodsBatch,
+  type FinishedGoodsUnit,
+  type MasterModel,
+  type ProductionSpk,
+  type SpkMotifItem,
+  type WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -58,6 +60,8 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
   onOpenScanIn,
   onStartOutbound,
 }) => {
+  const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const resolvedSpkMotifs = useMemo(
     () => spkMotifs ?? Array.from(spkMotifMap.values()),
     [spkMotifs, spkMotifMap]
@@ -172,7 +176,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                 Ukuran {batch.sizeLabel} • <span className="alora-code-mono">{fgLoc.currentLocation}</span>
                 {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''}
               </span>
-              {batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (
+              {showWh ? (batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (
                 <StatusBadge
                   label={`Transit → ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
                   tone="warning"
@@ -183,7 +187,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
                   <span>{getWarehouseNameById(batch.warehouseId, warehouses)}</span>
                 </span>
-              )}
+              )) : null}
             </div>
 
             {sizeRef ? (

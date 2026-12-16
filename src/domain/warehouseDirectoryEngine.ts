@@ -55,21 +55,23 @@ export interface BuildWarehouseDirectoryParams {
   spks: readonly ProductionSpk[];
   spkMotifs: readonly SpkMotifItem[];
   warehouses?: readonly WarehouseSite[];
+  includeWarehouseMeta?: boolean;
 }
 
 export function resolveInventoryRackLocation(item: Pick<InventoryItem, 'category' | 'rackLocation'>): string {
   const custom = item.rackLocation?.trim();
   if (custom) return custom;
-  if (item.category === 'sparepart') return 'RAK-PRT';
-  if (item.category === 'kemasan') return 'RAK-KMS';
-  return 'RAK-ACC';
+  if (item.category === 'sparepart') return 'BP-PRT';
+  if (item.category === 'kemasan') return 'BP-KMS';
+  return 'BP-ACC';
 }
 
 export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryParams): WarehouseDirectoryItem[] {
   const {
     fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-    fgUnits = [], inventoryItems, models, spks, spkMotifs, warehouses,
+    fgUnits = [], inventoryItems, models, spks, spkMotifs, warehouses, includeWarehouseMeta,
   } = params;
+  const showWh = includeWarehouseMeta ?? Boolean(warehouses && warehouses.length > 0);
 
   const typeMap = new Map(fabricTypes.map((t) => [t.id, t]));
   const motifMap = new Map(fabricMotifs.map((m) => [m.id, m]));
@@ -145,7 +147,7 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       rackLocations,
       rackSummary: whMeta.rackSummary,
       warehouseIds: whMeta.warehouseIds,
-      warehouseSummary: whMeta.warehouseSummary,
+      warehouseSummary: showWh ? whMeta.warehouseSummary : undefined,
       isLowStock,
       statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
       photoUrl: motif.photoUrl || undefined,
@@ -155,7 +157,7 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       previewFacts: [
         { label: 'Stok & Posisi Roll', value: qtyParts.join(' • ') },
         { label: 'Batas Minimum', value: `${formatQty(motif.minStockYards, 'yd')} (${isLowStock ? 'Stok Minimum' : 'Persediaan Aman'})` },
-        { label: 'Lokasi Gudang', value: whMeta.warehouseSummary },
+        ...(showWh ? [{ label: 'Lokasi Gudang', value: whMeta.warehouseSummary }] : []),
         { label: 'Lokasi Aktual', value: whMeta.rackSummary },
         ...(permakMeters > 0 ? [{ label: 'Cadangan Permak', value: formatQty(permakMeters, 'm') }] : []),
       ],
@@ -224,7 +226,7 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       previewKind: 'barang_jadi',
       previewFacts: [
         { label: 'Jumlah Fisik', value: `${formatQty(qtyDisplay, 'Pcs')} (${gradeLabel} • Size ${batch.sizeLabel})` },
-        { label: 'Lokasi Gudang', value: whMeta.warehouseSummary },
+        ...(showWh ? [{ label: 'Lokasi Gudang', value: whMeta.warehouseSummary }] : []),
         { label: 'Lokasi Aktual', value: whMeta.rackSummary },
       ],
       swatches: spkPreviewSwatches,
@@ -253,7 +255,7 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       rackLocations: [rack],
       rackSummary: whMeta.rackSummary,
       warehouseIds: whMeta.warehouseIds,
-      warehouseSummary: whMeta.warehouseSummary,
+      warehouseSummary: showWh ? whMeta.warehouseSummary : undefined,
       isLowStock,
       statusLabel: isLowStock ? 'Stok Minimum' : 'Persediaan Aman',
       photoUrl: inv.photoUrl || undefined,
@@ -263,7 +265,7 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       previewFacts: [
         { label: 'Stok Tersedia', value: formatQty(inv.currentStock, inv.unit) },
         { label: 'Batas Minimum', value: `${formatQty(inv.minStock, inv.unit)} (${isLowStock ? 'Stok Minimum' : 'Persediaan Aman'})` },
-        { label: 'Lokasi Gudang', value: whMeta.warehouseSummary },
+        ...(showWh ? [{ label: 'Lokasi Gudang', value: whMeta.warehouseSummary }] : []),
         { label: 'Lokasi Penyimpanan', value: whMeta.rackSummary },
       ],
       swatches: [],
@@ -317,7 +319,7 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       previewKind: 'model',
       previewFacts: [
         { label: 'Status Produksi', value: `${activeSpkCount} SPK Aktif • ${readyPcs > 0 ? `${formatQty(readyPcs, 'Pcs')} Siap Jual` : '0 Pcs Siap Jual'}` },
-        { label: 'Lokasi Gudang', value: whMeta.warehouseSummary },
+        ...(showWh ? [{ label: 'Lokasi Gudang', value: whMeta.warehouseSummary }] : []),
         { label: 'Lokasi Aktual', value: whMeta.rackSummary },
       ],
       swatches,

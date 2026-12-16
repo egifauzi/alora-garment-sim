@@ -13,7 +13,7 @@ import {
   type DirectoryCategory, type DirectoryStockStatus, type WarehouseDirectoryItem,
 } from '../../domain/warehouseDirectoryEngine';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { NavIntent, NavTabId } from '../../types';
+import { isMultiWarehouseEnabled, type NavIntent, type NavTabId } from '../../types';
 import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
 
 const DIRECTORY_PAGE_STEP = 25;
@@ -41,8 +41,9 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 }) => {
   const {
     fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-    fgUnits, inventoryItems, models, spks, spkMotifs, warehouses, currentUser,
+    fgUnits, inventoryItems, models, spks, spkMotifs, warehouses, companySettings, currentUser,
   } = useAloraStore();
+  const multiWh = isMultiWarehouseEnabled(companySettings);
 
   const resolveScopedInitialWarehouse = useCallback((): string => {
     if (!currentUser) return 'all';
@@ -101,19 +102,19 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     () =>
       buildWarehouseDirectoryItems({
         fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-        fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
+        fgUnits, inventoryItems, models, spks, spkMotifs, warehouses: multiWh ? warehouses : undefined,
       }),
     [
       fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-      fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
+      fgUnits, inventoryItems, models, spks, spkMotifs, warehouses, multiWh,
     ],
   );
 
   const allItems = useMemo(() => {
-    if (allowedIds === null) return rawDirectoryItems;
+    if (!multiWh || allowedIds === null) return rawDirectoryItems;
     const allowedSet = new Set(allowedIds);
     return rawDirectoryItems.filter((item) => item.warehouseIds.some((id) => allowedSet.has(id)));
-  }, [rawDirectoryItems, allowedIds]);
+  }, [rawDirectoryItems, allowedIds, multiWh]);
 
   const isScopedLowStock = useMemo(() => {
     const canAlertKain = allowedTabs.includes('gudang_kain');
@@ -162,10 +163,10 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
       category,
       stockStatus: stockStatus === 'minimum' ? 'all' : stockStatus,
       query,
-      warehouseId,
+      warehouseId: multiWh ? warehouseId : 'all',
     });
     return stockStatus === 'minimum' ? base.filter(isScopedLowStock) : base;
-  }, [allItems, category, stockStatus, query, warehouseId, isScopedLowStock]);
+  }, [allItems, category, stockStatus, query, warehouseId, multiWh, isScopedLowStock]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleLimit),
@@ -299,7 +300,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           </div>
         </div>
 
-        {activeWarehouses.length > 0 && (
+        {multiWh && activeWarehouses.length > 0 && (
           <div role="group" aria-label="Filter lokasi gudang" className="flex flex-wrap items-center gap-1.5">
             {[
               ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: allItems.length }] : []),

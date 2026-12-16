@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState as _rawInit, createRichDemoAloraState as _rawRich } from '../../data/seedIndex';
+const createInitialAloraState = () => { const s = _rawInit(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; }; const createRichDemoAloraState = () => { const s = _rawRich(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; };
 import { SEED_WAREHOUSES, cleanDecimalQty } from '../../data/seedWarehouses';
 import { buildPendingFinanceGroups } from '../../features/finance-hpp/GrnPrintA4Modal';
 import { getActiveMotifYards } from '../../features/gudang-kain/fabricUiHelpers';
@@ -206,7 +207,7 @@ describe('S1 Acceptance & Regression — Core Data Integrity, Conservation Math 
     const restockedUnit = state.fgUnits.find((u) => u.unitQr === uQrsA[0])!;
     expect(restockedUnit.status).toBe('in_stock');
     const targetBatch = state.fgBatches.find((b) => b.id === restockedUnit.batchId)!;
-    expect([targetBatch.warehouseId, targetBatch.rackLocation]).toEqual([DEFAULT_WAREHOUSE_ID, 'FG-A1']);
+    expect([targetBatch.warehouseId, targetBatch.rackLocation]).toEqual([DEFAULT_WAREHOUSE_ID, 'BP-FG-A1']);
 
     const retA2 = applyLogCustomerReturn(state, gudang, { batchId: gradeABatch.id, qtyPcs: 1, reason: 'Downgrade B' });
     if (retA2.ok && retA2.data) {

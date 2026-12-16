@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import appShellSrc from '../../features/auth/AppShell.tsx?raw';
 import splashSrc from '../../components/splash/AloraSplashScreen.tsx?raw';
 import pkgRaw from '../../../package.json?raw';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { calculateFactoryValuation, getReconciledAssetDisplayBuckets } from '../valuationEngine';
 import { buildRoleWorkspaceHome } from '../roleWorkspaceBlueprint';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -236,7 +237,7 @@ describe('Batch 6 — Cutting Size Reference, Plain Reject, Anti-Slop Copy, 320p
   it('5. preserves exact Ringkas & Kaya Selisih Rp 0 baselines', () => {
     for (const [state, expectedRp, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const report = calculateFactoryValuation({
         models: state.models, motifs: state.fabricMotifs, rolls: state.fabricRolls,

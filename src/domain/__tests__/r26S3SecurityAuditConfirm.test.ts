@@ -9,7 +9,7 @@ import {
   IS_SUPABASE_AUTH_ENABLED, WEAK_DEMO_PINS, auditGoLiveSecurityReadiness,
   parseSupabaseAuthEnabledFlag, resolveEffectiveSupabaseAuthEnabled,
 } from '../../config/runtimeMode';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS } from '../../data/seedIndex';
 import { getReconciledAssetDisplayBuckets } from '../valuationEngine';
 import { GoLiveSecurityGateCard } from '../../features/auth/GoLiveSecurityGateCard';
 import { LoginPage } from '../../features/auth/LoginPage';
@@ -287,7 +287,7 @@ describe('S3 Security, Audit Privacy & Cutover Acceptance Suite (F-17 & F-18)', 
     const rich = createRichDemoAloraState();
     expect(isStrictlyFinancialAuditEntry({ actionCode: 'ADJUST_INVENTORY_ITEM_PRICE', summary: 'x' })).toBe(true);
     expect(isStrictlyFinancialAuditEntry({ actionCode: 'CORRECT_ROLL_PRICE', summary: 'x' })).toBe(true);
-    expect(isStrictlyFinancialAuditEntry({ actionCode: 'SETTLE_ROLL_PRICE', summary: 'Harga faktur Rp 35.000/yd' })).toBe(false);
+    expect(isStrictlyFinancialAuditEntry({ actionCode: 'SETTLE_ROLL_PRICE', summary: 'Harga faktur Rp 35.000/yd' })).toBe(true);
 
     const redactedNote = redactFinancialAuditSummary(
       'Koreksi harga kain Rp 45.000/yd (+12%) — alasan diskon supplier khusus | Alasan: nota revisi Rp 50.000',
@@ -340,10 +340,12 @@ describe('S3 Security, Audit Privacy & Cutover Acceptance Suite (F-17 & F-18)', 
       makeAuditEntry('a1', 'ADJUST_INVENTORY_ITEM_PRICE', 'Penyesuaian harga kancing Rp 12.500 — koreksi supplier'),
       makeAuditEntry('a2', 'CORRECT_ROLL_PRICE', 'Koreksi harga roll Rp 52.000/yd — salah input'),
       makeAuditEntry('a3', 'SETTLE_ROLL_PRICE', 'Pelunasan harga roll Rp 38.000/yd — faktur lunas'),
+      makeAuditEntry('a4', 'GRN_FABRIC_ROLLS', 'Terima 2 roll kain Rp 38.000/yd di BP-A1', 'admin_gudang'),
     ];
     const defaultAuditHtml = renderToStaticMarkup(React.createElement(AuditActivityPanel, { auditLogs }));
     expect(defaultAuditHtml).not.toContain('Penyesuaian harga kancing');
     expect(defaultAuditHtml).not.toContain('Koreksi harga roll');
+    expect(defaultAuditHtml).not.toContain('Pelunasan harga roll');
     expect(defaultAuditHtml).not.toContain('38.000');
     expect(defaultAuditHtml).toContain('[Nominal Disembunyikan]');
 
@@ -360,7 +362,7 @@ describe('S3 Security, Audit Privacy & Cutover Acceptance Suite (F-17 & F-18)', 
   it('Global Guardrails: Ringkas/Kaya Rp 0 conservation, <= 400 lines, FONT_MONO_TSX <= 130, 0 emojis, 0 any', async () => {
     for (const [dataset, expectedRp, expectedPcs] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       expect(assertZeroConservationDrift(dataset).ok).toBe(true);
       const report = getCachedFactoryValuation(dataset);

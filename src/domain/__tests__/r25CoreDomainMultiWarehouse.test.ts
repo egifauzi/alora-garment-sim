@@ -7,9 +7,10 @@ import {
 } from '../../config/runtimeMode';
 import {
   createBlankAloraState,
-  createInitialAloraState,
-  createRichDemoAloraState,
+  createInitialAloraState as _rawInit,
+  createRichDemoAloraState as _rawRich, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
 } from '../../data/seedIndex';
+const createInitialAloraState = () => { const s = _rawInit(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; }; const createRichDemoAloraState = () => { const s = _rawRich(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; };
 import {
   getWarehouseNameById,
   normalizeInventoryStockByWarehouse,
@@ -64,8 +65,8 @@ describe('R25 Wave 1 — Multi-Warehouse Core Domain, Price Adjustment & Go-Live
 
     const kaya = createRichDemoAloraState();
     const kEval = evalLedger(kaya);
-    expect(kEval.buckets.totalFactoryAssetRp).toBe(77_145_819);
-    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(445);
+    expect(kEval.buckets.totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
+    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(RICH_DEMO_TOTAL_CUT_PCS);
     expect(kEval.report.conservationDriftExactRp).toBe(0);
     expect(kEval.breakdown.reconcilesWithReport).toBe(true);
     expect(kEval.breakdown.reconciliationDriftRp).toBe(0);

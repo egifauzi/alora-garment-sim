@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   createInitialAloraState,
   createRichDemoAloraState,
+  RICH_DEMO_TOTAL_ASSET_RP,
+  RICH_DEMO_TOTAL_CUT_PCS,
 } from '../../data/seedIndex';
 import { DevFloatingPanel } from '../../features/auth/DevFloatingPanel';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
@@ -43,6 +45,7 @@ function evaluateDataset(state: AloraDataset) {
   let transitPcs = 0;
   let readyFgPcs = 0;
   let shippedPcs = 0;
+  let rejectPcs = 0;
   for (const mb of report.motifBreakdowns) {
     cutPcs += mb.cutPcs;
     preQcPcs += mb.preQcPcs;
@@ -50,6 +53,7 @@ function evaluateDataset(state: AloraDataset) {
       mb.transitGradeAPcs + mb.transitGradeBPcs + mb.returnPendingQcPcs;
     readyFgPcs += mb.fgReadyGradeAPcs + mb.fgReadyGradeBPcs;
     shippedPcs += mb.netShippedGradeAPcs + mb.netShippedGradeBPcs;
+    rejectPcs += mb.rejectTailorPcs ?? 0;
   }
 
   const readyBatches = state.fgBatches.filter((b) => b.status === 'in_stock');
@@ -72,8 +76,9 @@ function evaluateDataset(state: AloraDataset) {
       fgGradeB,
       fgTotalPcs: fgGradeA + fgGradeB,
       shippedPcs,
+      rejectPcs,
       unitBalanced:
-        cutPcs === preQcPcs + transitPcs + readyFgPcs + shippedPcs &&
+        cutPcs === preQcPcs + transitPcs + readyFgPcs + shippedPcs + rejectPcs &&
         fgGradeA + fgGradeB === readyFgPcs,
     },
   };
@@ -152,47 +157,49 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
 
     // Exact Zero-Leak conservation & integer bucket reconciliation (K-14: zero quarantine/claim envelope)
     expect(report.conservationDriftExactRp).toBe(0);
-    expect(report.totalSpkInputsExactRp).toBe(32_790_540);
-    expect(report.totalSpkAccountedExactRp).toBe(32_790_540);
-    expect(report.removedDefectiveRollsRp).toBe(8_775_000);
-    expect(report.removedDefectiveRollEvents).toHaveLength(5);
+    expect(report.totalSpkInputsExactRp).toBe(41_261_540);
+    expect(report.totalSpkAccountedExactRp).toBe(41_261_540);
+    expect(report.removedDefectiveRollsRp).toBe(12_975_000);
+    expect(report.removedDefectiveRollEvents).toHaveLength(7);
+    expect(report.supplierRefundReceivedRp).toBe(2_000_000);
     expect(buckets).toEqual({
-      inGrossKainRp: 38_395_000,
-      removedDefectiveKainRp: 8_775_000,
-      inNetKainRp: 29_620_000,
-      inNetAccRp: 983_500,
-      inLaborRp: 2_187_040,
-      totalSpkInputsRp: 32_790_540,
-      preQcWipRp: 15_953_550,
-      postQcTransitRp: 4_134_720,
-      fgReadyGradeARp: 6_970_808,
-      fgReadyGradeBRp: 458_741,
-      shippedCogsRp: 5_272_721,
-      totalSpkAccountedRp: 32_790_540,
-      rawFabricInStockRp: 38_720_000,
-      accessoriesInStockRp: 10_908_000,
-      fabricAssetRp: 38_720_000,
-      accAssetRp: 10_908_000,
-      wipAssetRp: 20_088_270,
-      fgAssetRp: 7_429_549,
-      totalFactoryAssetRp: 77_145_819,
+      inGrossKainRp: 50_625_000,
+      removedDefectiveKainRp: 12_975_000,
+      inNetKainRp: 37_650_000,
+      inNetAccRp: 1_118_500,
+      inLaborRp: 2_493_040,
+      totalSpkInputsRp: 41_261_540,
+      preQcWipRp: 20_983_550,
+      postQcTransitRp: 5_238_595,
+      fgReadyGradeARp: 8_360_808,
+      fgReadyGradeBRp: 710_866,
+      shippedCogsRp: 5_967_721,
+      totalSpkAccountedRp: 41_261_540,
+      rawFabricInStockRp: 59_725_000,
+      accessoriesInStockRp: 11_394_000,
+      fabricAssetRp: 59_725_000,
+      accAssetRp: 11_394_000,
+      wipAssetRp: 26_222_145,
+      fgAssetRp: 9_071_674,
+      totalFactoryAssetRp: RICH_DEMO_TOTAL_ASSET_RP,
     });
 
-    expect(report.unallocatedFloorSuppliesRp).toBe(276_000);
+    expect(report.unallocatedFloorSuppliesRp).toBe(305_000);
     expect(report.wasteMajunSoldRevenueRp).toBe(182_500);
-    expect(report.unpaidPayrollLiabilityRp).toBe(962_540);
+    expect(report.unpaidPayrollLiabilityRp).toBe(1_268_540);
     expect(report.paidPayrollDisbursedRp).toBe(1_224_500);
 
-    // Exact unit balance: 445 = 171 WIP + 63 transit + 123 siap jual (115 A + 8 B) + 88 terkirim
+    // Exact unit balance: 525 = 211 WIP + 74 transit + 142 siap jual (131 A + 11 B) + 96 terkirim + 2 reject
     expect(units).toEqual({
-      cutPcs: 445,
-      preQcPcs: 171,
-      transitPcs: 63,
-      readyFgPcs: 123,
-      fgGradeA: 115,
-      fgGradeB: 8,
-      fgTotalPcs: 123,
-      shippedPcs: 88,
+      cutPcs: RICH_DEMO_TOTAL_CUT_PCS,
+      preQcPcs: 211,
+      transitPcs: 74,
+      readyFgPcs: 142,
+      fgGradeA: 131,
+      fgGradeB: 11,
+      fgTotalPcs: 142,
+      shippedPcs: 96,
+      rejectPcs: 2,
       unitBalanced: true,
     });
 
@@ -203,18 +210,18 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     );
     expect(dashboardHtml).not.toContain('Hitungan Potong Cocok');
     expect(dashboardHtml).not.toContain('Selisih Hitungan Potong');
-    expect(dashboardHtml).toContain(formatRp(77_145_819, kaya.users[0]));
+    expect(dashboardHtml).toContain(formatRp(RICH_DEMO_TOTAL_ASSET_RP, kaya.users[0]));
   });
 
   it('(c) satisfies every volume & lifecycle stage coverage minimum across master, rolls, SPKs, FG, 2-stage retur, floor & payroll', () => {
     const kaya = createRichDemoAloraState();
 
     // Master volume, SVG swatch bounds & monogram fallback coverage
-    expect(kaya.models).toHaveLength(7);
+    expect(kaya.models).toHaveLength(9);
     expect(kaya.fabricTypes).toHaveLength(5);
-    expect(kaya.fabricMotifs).toHaveLength(14);
+    expect(kaya.fabricMotifs).toHaveLength(18);
     expect(kaya.workers).toHaveLength(21);
-    expect(kaya.inventoryItems).toHaveLength(17);
+    expect(kaya.inventoryItems).toHaveLength(20);
     expect(kaya.fabricMotifs.filter((m) => m.photoUrl === '')).toHaveLength(0);
     expect(kaya.inventoryItems.filter((i) => !i.photoUrl)).toHaveLength(2);
     for (const url of [
@@ -231,30 +238,32 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     }
 
     // Fabric rolls: 34 total across all 7 statuses + 3 pending_finance
-    expect(kaya.fabricRolls).toHaveLength(34);
+    expect(kaya.fabricRolls).toHaveLength(46);
     const countRoll = (st: string) =>
       kaya.fabricRolls.filter((r) => r.status === st).length;
-    expect(countRoll('pending_scan_in')).toBe(5);
-    expect(countRoll('in_stock')).toBe(11);
-    expect(countRoll('issued_to_cutting')).toBe(7);
-    expect(countRoll('consumed_in_spk')).toBe(6);
-    expect(countRoll('karantina_retur')).toBe(3);
+    expect(countRoll('pending_scan_in')).toBe(7);
+    expect(countRoll('in_stock')).toBe(15);
+    expect(countRoll('issued_to_cutting')).toBe(8);
+    expect(countRoll('consumed_in_spk')).toBe(7);
+    expect(countRoll('karantina_retur')).toBe(4);
+    expect(countRoll('menunggu_kembali_rak')).toBe(1);
+    expect(countRoll('ditahan_meja_gelar')).toBe(1);
     expect(
       kaya.fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId)
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(
       kaya.fabricRolls.filter((r) => r.status === 'karantina_retur' && Boolean(r.sjReturId))
     ).toHaveLength(1);
     expect(countRoll('dikirim_ke_supplier')).toBe(1);
-    expect(countRoll('selesai_retur')).toBe(1);
+    expect(countRoll('selesai_retur')).toBe(2);
     expect(
       kaya.fabricRolls.filter(
         (r) => r.priceStatus === 'pending_finance' && r.pricePerYardRp === 0
       )
-    ).toHaveLength(3);
+    ).toHaveLength(4);
 
-    // SPKs: 9 total synced accurately across all 5 active lifecycle statuses + floor sub-stages
-    expect(kaya.spks).toHaveLength(9);
+    // SPKs: 12 total synced accurately across all 6 lifecycle statuses + floor sub-stages
+    expect(kaya.spks).toHaveLength(12);
     for (const spk of kaya.spks) {
       expect(
         deriveSpkStatus(
@@ -268,9 +277,10 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     }
     expect(kaya.spks.filter((s) => s.status === 'planned')).toHaveLength(1);
     expect(kaya.spks.filter((s) => s.status === 'cutting')).toHaveLength(1);
-    expect(kaya.spks.filter((s) => s.status === 'in_progress')).toHaveLength(3);
-    expect(kaya.spks.filter((s) => s.status === 'partial_warehouse')).toHaveLength(2);
+    expect(kaya.spks.filter((s) => s.status === 'in_progress')).toHaveLength(4);
+    expect(kaya.spks.filter((s) => s.status === 'partial_warehouse')).toHaveLength(3);
     expect(kaya.spks.filter((s) => s.status === 'completed')).toHaveLength(2);
+    expect(kaya.spks.filter((s) => s.status === 'ditunda_kain_cacat')).toHaveLength(1);
 
     const inProgIds = kaya.spks
       .filter((s) => s.status === 'in_progress')
@@ -299,16 +309,17 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     ).toBe(true);
 
     // FG: 11 batches, 110 per_pcs units (66 on fgb-k01 for 60/+60 drawer), 6 outbounds
-    expect(kaya.fgBatches).toHaveLength(11);
-    expect(kaya.fgUnits).toHaveLength(110);
+    expect(kaya.fgBatches).toHaveLength(17);
+    expect(kaya.fgUnits).toHaveLength(118);
     expect(kaya.fgUnits.filter((u) => u.batchId === 'fgb-k01')).toHaveLength(66);
     expect(kaya.fgUnits.filter((u) => u.status === 'pending_scan_in')).toHaveLength(14);
-    expect(kaya.fgUnits.filter((u) => u.status === 'in_stock')).toHaveLength(70);
-    expect(kaya.fgUnits.filter((u) => u.status === 'shipped')).toHaveLength(26);
-    expect(kaya.outboundLogs).toHaveLength(6);
+    expect(kaya.fgUnits.filter((u) => u.status === 'in_stock')).toHaveLength(74);
+    expect(kaya.fgUnits.filter((u) => u.status === 'shipped')).toHaveLength(30);
+    expect(kaya.outboundLogs).toHaveLength(8);
+    expect(kaya.rejectRecords).toHaveLength(2);
 
-    // Two-stage Surat Jalan Retur: Stage 0, Stage 1, Stage 2
-    expect(kaya.suratJalanReturs).toHaveLength(3);
+    // Two-stage Surat Jalan Retur: Stage 0, Stage 1, Stage 2 (credit_note + refund)
+    expect(kaya.suratJalanReturs).toHaveLength(4);
     const sj0 = kaya.suratJalanReturs.find((s) => s.status === 'karantina_retur')!;
     const sj1 = kaya.suratJalanReturs.find((s) => s.status === 'dikirim_ke_supplier')!;
     const sj2 = kaya.suratJalanReturs.find((s) => s.status === 'selesai_retur')!;
@@ -324,18 +335,18 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(kaya.wasteLogs).toHaveLength(5);
     expect(kaya.remnantPermakStocks).toHaveLength(6);
     expect(kaya.remnantPermakTxs).toHaveLength(8);
-    expect(kaya.inventoryTransactions).toHaveLength(41);
+    expect(kaya.inventoryTransactions).toHaveLength(47);
     for (const item of kaya.inventoryItems) {
       const stockFromTxs = kaya.inventoryTransactions
         .filter((t) => t.itemId === item.id)
         .reduce((s, t) => (t.txType === 'out' ? s - t.qty : s + t.qty), 0);
-      expect(stockFromTxs).toBe(item.currentStock);
+      expect(stockFromTxs).toBeCloseTo(item.currentStock, 6);
     }
-    expect(kaya.qcInProcessLogs).toHaveLength(5);
+    expect(kaya.qcInProcessLogs).toHaveLength(6);
     expect(kaya.customerReturns).toHaveLength(2);
-    expect(kaya.pieceRateLedger).toHaveLength(32);
+    expect(kaya.pieceRateLedger).toHaveLength(36);
     expect(kaya.pieceRateLedger.filter((l) => l.status === 'paid')).toHaveLength(14);
-    expect(kaya.pieceRateLedger.filter((l) => l.status === 'unpaid')).toHaveLength(18);
+    expect(kaya.pieceRateLedger.filter((l) => l.status === 'unpaid')).toHaveLength(22);
     expect(kaya.payrollRuns).toHaveLength(2);
   });
 
@@ -349,7 +360,7 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(evaluateDataset(ringkas1).buckets.totalFactoryAssetRp).toBe(
       18_074_200
     );
-    expect(evaluateDataset(kaya1).buckets.totalFactoryAssetRp).toBe(77_145_819);
+    expect(evaluateDataset(kaya1).buckets.totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
   });
 
   it('(e) renders DevFloatingPanel with both Dataset Ringkas (Baseline) and Dataset Demo Kaya options', () => {

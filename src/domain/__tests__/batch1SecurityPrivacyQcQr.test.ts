@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { InventoryActionModal } from '../../features/aksesoris/InventoryActionModal';
 import { LoginPage } from '../../features/auth/LoginPage';
 import { applyAdminAndPayrollHelpers } from '../../store/adminAndPayrollActions';
@@ -231,9 +232,9 @@ describe('Batch 1 — Security, Accessory Price Privacy, QC Draft Nonce & QR/ID 
       expect(allocateNextFgBatchQr(blank.fgBatches).batchQr).toBe('ALR-B-00101');
       expect(allocateNextFgBatchQr(ringkas.fgBatches).batchQr).toBe('ALR-B-00103');
       const nextKaya = allocateNextFgBatchQr(kaya.fgBatches);
-      expect(nextKaya.batchQr).toBe('ALR-B-00212');
+      expect(nextKaya.batchQr).toBe('ALR-B-00218');
       expect(nextKaya.batchQr.length).toBeLessThanOrEqual(18);
-      expect(allocateNextFgBatchQr([...kaya.fgBatches, { batchQr: 'ALR-B-00212' }]).batchQr).toBe('ALR-B-00213');
+      expect(allocateNextFgBatchQr([...kaya.fgBatches, { batchQr: 'ALR-B-00218' }]).batchQr).toBe('ALR-B-00219');
 
       const unitQrs = allocateNextFgUnitQrs(kaya.fgUnits, nextKaya.seq, 10);
       expect(new Set(unitQrs).size).toBe(10);
@@ -244,7 +245,7 @@ describe('Batch 1 — Security, Accessory Price Privacy, QC Draft Nonce & QR/ID 
 
       const rollQrs = allocateNextRollQrs(kaya.fabricRolls, 5);
       expect(new Set(rollQrs).size).toBe(5);
-      expect(rollQrs[0]).toBe('ALR-R-001035');
+      expect(rollQrs[0]).toBe('ALR-R-001047');
       expect(allocateNextSequentialCode(['SJR-ALR-0002'], (s) => `SJR-ALR-${String(s).padStart(4, '0')}`, 2).code).toBe('SJR-ALR-0003');
     });
 
@@ -280,8 +281,8 @@ describe('Batch 1 — Security, Accessory Price Privacy, QC Draft Nonce & QR/ID 
       const kayaProd = kaya.users.find((u) => u.role === 'admin_produksi')!;
       const stm1 = applyRecordSteamHandover(kaya, kayaProd, { spkMotifId: 'spkm-k005-champagne', steamedPcs: 2, trackingMode: 'per_pcs', sizeLabel: 'MIX', rackLocation: 'FG-C1' });
       const stm2 = applyRecordSteamHandover(stm1.data!.next, kayaProd, { spkMotifId: 'spkm-k005-champagne', steamedPcs: 2, trackingMode: 'per_pcs', sizeLabel: 'MIX', rackLocation: 'FG-C1' });
-      expect(stm1.data!.batch.batchQr).toBe('ALR-B-00212');
-      expect(stm2.data!.batch.batchQr).toBe('ALR-B-00213');
+      expect(stm1.data!.batch.batchQr).toBe('ALR-B-00218');
+      expect(stm2.data!.batch.batchQr).toBe('ALR-B-00219');
       expect(stm1.data!.batch.id).not.toBe(stm2.data!.batch.id);
       const unitIds = [...stm1.data!.units, ...stm2.data!.units].map((u) => u.id);
       const unitQrs = [...stm1.data!.units, ...stm2.data!.units].map((u) => u.unitQr);
@@ -296,8 +297,8 @@ describe('Batch 1 — Security, Accessory Price Privacy, QC Draft Nonce & QR/ID 
       expect(ringkas.report.conservationDriftExactRp).toBe(0);
 
       const kaya = evalValuation(createRichDemoAloraState());
-      expect(kaya.buckets.totalFactoryAssetRp).toBe(77_145_819);
-      expect(kaya.report.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(445);
+      expect(kaya.buckets.totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
+      expect(kaya.report.motifBreakdowns.reduce((s, m) => s + m.cutPcs, 0)).toBe(RICH_DEMO_TOTAL_CUT_PCS);
       expect(kaya.report.conservationDriftExactRp).toBe(0);
     });
   });

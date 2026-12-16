@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { ExecutiveAssetBanner } from '../../features/dashboard/ExecutiveAssetBanner';
 import { MinStockAlertPanel } from '../../features/dashboard/MinStockAlertPanel';
 import { OperationalInsightsStrip } from '../../features/dashboard/OperationalInsightsStrip';
@@ -33,8 +34,8 @@ describe('Batch 5 — Floor Quotas, SPK Reject Completion, Unified Badges, Dynam
     const kaya = createRichDemoAloraState();
     const awaitingSj = kaya.fabricRolls.filter(isRollAwaitingSjRetur);
     const pendingIn = kaya.fabricRolls.filter(isRollPendingWarehouseScanIn);
-    expect(awaitingSj.length).toBe(2);
-    expect(pendingIn.length).toBe(5);
+    expect(awaitingSj.length).toBe(3);
+    expect(pendingIn.length).toBe(8);
     expect(isRollUsableForSpk({ status: 'karantina_retur', yardUsedInSpk: 0 })).toBe(false);
     expect(isRollUsableForSpk({ status: 'karantina_retur', yardUsedInSpk: 30 })).toBe(true);
     expect(isRollUsableForSpk({ status: 'issued_to_cutting', yardUsedInSpk: 0 })).toBe(true);
@@ -241,7 +242,7 @@ describe('Batch 5 — Floor Quotas, SPK Reject Completion, Unified Badges, Dynam
   it('5. preserves exact Ringkas & Kaya Selisih Rp 0 conservation baselines', () => {
     for (const [state, expectedRp, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const report = calculateFactoryValuation({
         models: state.models, motifs: state.fabricMotifs, rolls: state.fabricRolls,

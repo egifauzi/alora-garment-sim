@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CloudLedgerAlertBannerView } from '../../components/shared/CloudLedgerAlertBanner';
 import { parseDevPanelEnabledFlag } from '../../config/runtimeMode';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { SEED_USERS } from '../../data/seedMasterAndFabric';
 import { AppShell } from '../../features/auth/AppShell';
 import { DevDatasetResetDialog } from '../../features/auth/DevDatasetResetDialog';
@@ -191,7 +192,7 @@ describe('M2 Cara 3 Phase 1 — Shared Supabase Demo Ledger, Reset Guard, Confli
     expect([evaluateTotals(ringkas).totalAssetRp, evaluateTotals(ringkas).totalPcs, evaluateTotals(ringkas).report.conservationDriftExactRp])
       .toEqual([18_074_200, 150, 0]);
     expect([evaluateTotals(kaya).totalAssetRp, evaluateTotals(kaya).totalPcs, evaluateTotals(kaya).report.conservationDriftExactRp])
-      .toEqual([77_145_819, 445, 0]);
+      .toEqual([RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS, 0]);
     expect([evaluateTotals(kosong).totalAssetRp, evaluateTotals(kosong).totalPcs, evaluateTotals(kosong).report.conservationDriftExactRp])
       .toEqual([0, 0, 0]);
 
@@ -232,7 +233,7 @@ describe('M2 Cara 3 Phase 1 — Shared Supabase Demo Ledger, Reset Guard, Confli
     server.setFailResetNetwork(false);
 
     expect((await session.requestReset('kaya', 'KUNCI-DEMO-123', 'Owner')).ok).toBe(true);
-    expect([currentPreset, evaluateTotals(currentDataset).totalAssetRp]).toEqual(['kaya', 77_145_819]);
+    expect([currentPreset, evaluateTotals(currentDataset).totalAssetRp]).toEqual(['kaya', RICH_DEMO_TOTAL_ASSET_RP]);
 
     expect((await session.requestReset('kosong', 'KUNCI-DEMO-123', 'Owner')).ok).toBe(true);
     expect([currentPreset, currentDataset.users.length, evaluateTotals(currentDataset).totalAssetRp])

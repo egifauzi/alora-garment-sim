@@ -59,6 +59,7 @@ const STRICTLY_FINANCIAL_AUDIT_ACTIONS: ReadonlySet<string> = new Set([
   'SET_INVENTORY_ITEM_PRICE',
   'ADJUST_INVENTORY_ITEM_PRICE',
   'CORRECT_ROLL_PRICE',
+  'SETTLE_ROLL_PRICE',
 ]);
 
 export function isStrictlyFinancialAuditEntry(

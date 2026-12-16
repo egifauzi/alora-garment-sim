@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AtelierMicroLottie, getAtelierMicroLottieJson } from '../../components/shared';
 import { CloudLedgerAlertBannerView } from '../../components/shared/CloudLedgerAlertBanner';
 import { auditGoLiveSecurityReadiness } from '../../config/runtimeMode';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { buildRoleWorkspaceHome } from '../roleWorkspaceBlueprint';
 import { calculateFactoryValuation, getReconciledAssetDisplayBuckets } from '../valuationEngine';
 import { AksesorisPage } from '../../features/aksesoris/AksesorisPage';
@@ -349,7 +350,7 @@ describe('S4 Acceptance & Regression Suite (F-20, F-21, F-22, E2, F-23, R2)', ()
     expect(getReconciledAssetDisplayBuckets(rVal).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(rVal.conservationDriftExactRp)).toBe(0);
     const kVal = calculateFactoryValuation(buildValuationInput(createRichDemoAloraState()));
-    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(77_145_819);
+    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(Math.abs(kVal.conservationDriftExactRp)).toBe(0);
   });
 });

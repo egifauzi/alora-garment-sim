@@ -3,7 +3,7 @@ import { AlertTriangle, Lock } from 'lucide-react';
 import { ConfirmDialog, EntityThumbnail } from '../../components/shared';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { PayrollRangeSummary, UserProfile } from '../../types';
-import { formatRp, hasRoleCapability } from '../../utils/formatters';
+import { formatRp } from '../../utils/formatters';
 import type { ZeroRatePayrollInspection } from './payrollPageHelpers';
 
 export const PRE_ACTIVATION_ARCHIVE_NOTE = 'Arsip Pra-Aktivasi (Dibayar Manual)';
@@ -286,13 +286,13 @@ export const PayrollCommitConfirmModal: React.FC<{
 
 export const PayrollModuleGateCard: React.FC<{
   kind: 'unauthorized' | 'disabled';
-  currentUser: UserProfile | null;
+  currentUser?: UserProfile | null;
   onNavigateDashboard: () => void;
-  onNavigateSettings: () => void;
-}> = ({ kind, currentUser, onNavigateDashboard, onNavigateSettings }) => {
+  onNavigateSettings?: () => void;
+}> = ({ kind, onNavigateDashboard }) => {
   if (kind === 'unauthorized') {
     return (
-      <div className="rounded-2xl border border-alora-border bg-white p-6">
+      <div className="alora-tactile-surface rounded-2xl border border-alora-border bg-white p-6">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-danger-border bg-alora-danger-soft text-alora-danger">
             <Lock className="h-4 w-4" />
@@ -315,20 +315,18 @@ export const PayrollModuleGateCard: React.FC<{
     );
   }
   return (
-    <div className="rounded-2xl border border-alora-border bg-white p-6">
+    <div className="alora-tactile-surface rounded-2xl border border-alora-border bg-white p-6">
       <h2 className="alora-type-subheading">Modul Payroll Borongan Sedang Disembunyikan</h2>
       <p className="alora-type-caption mt-1">
-        Aktifkan kembali sakelar modul Payroll melalui Pengaturan &amp; User.
+        Modul Payroll Borongan sedang dinonaktifkan untuk tampilan saat ini. Perhitungan biaya upah pada HPP produksi tetap berjalan otomatis.
       </p>
-      {currentUser && hasRoleCapability(currentUser, 'owner') && (
-        <button
-          type="button"
-          onClick={onNavigateSettings}
-          className="mt-4 min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-        >
-          Buka Pengaturan &amp; User
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onNavigateDashboard}
+        className="mt-4 min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+      >
+        Kembali ke Dashboard
+      </button>
     </div>
   );
 };

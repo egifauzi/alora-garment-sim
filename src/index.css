@@ -1051,19 +1051,26 @@ input.alora-marquee-input-active::placeholder {
 
 .alora-subtab-shell {
   position: relative;
-  border-radius: 0.75rem;
-}
-
-.alora-subtab-track {
-  display: flex;
   isolation: isolate;
+  display: flex;
   align-items: center;
   gap: 0.25rem;
-  overflow-x: auto;
   border-radius: 0.75rem;
   border: 1px solid var(--color-alora-border);
   background: var(--color-alora-linen);
   padding: 0.25rem;
+}
+
+.alora-subtab-track {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  flex: 1 1 0%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
 }
 
 nav[aria-label="Navigasi Modul"] {
@@ -1176,42 +1183,30 @@ nav[aria-label="Navigasi Modul"] {
 .alora-subtab-fade-left,
 .alora-subtab-fade-right {
   position: absolute;
-  top: 1px;
-  bottom: 1px;
-  width: 3rem;
+  top: 0;
+  bottom: 0;
+  width: 0.875rem;
   pointer-events: none;
-  z-index: 20;
+  z-index: 10;
 }
 
 .alora-subtab-fade-left {
-  left: 1px;
-  border-radius: 0.6875rem 0 0 0.6875rem;
-  background: linear-gradient(
-    90deg,
-    var(--color-alora-linen) 0%,
-    var(--color-alora-linen) 64%,
-    rgba(245, 243, 236, 0) 100%
-  );
+  left: 0;
+  background: linear-gradient(90deg, var(--color-alora-linen) 0%, rgba(245, 243, 236, 0) 100%);
 }
 
 .alora-subtab-fade-right {
-  right: 1px;
-  border-radius: 0 0.6875rem 0.6875rem 0;
-  background: linear-gradient(
-    270deg,
-    var(--color-alora-linen) 0%,
-    var(--color-alora-linen) 64%,
-    rgba(245, 243, 236, 0) 100%
-  );
+  right: 0;
+  background: linear-gradient(270deg, var(--color-alora-linen) 0%, rgba(245, 243, 236, 0) 100%);
 }
 
 .alora-subtab-chevron {
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  z-index: 30;
+  position: relative;
+  z-index: 2;
   display: inline-flex;
-  width: 2.5rem;
+  flex-shrink: 0;
+  min-height: 2.5rem;
+  width: 1.875rem;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -1223,12 +1218,10 @@ nav[aria-label="Navigasi Modul"] {
     transform var(--duration-micro) var(--ease-out-atelier);
 }
 
-.alora-subtab-chevron[data-side="left"] {
-  justify-content: flex-start;
-}
-
-.alora-subtab-chevron[data-side="right"] {
-  justify-content: flex-end;
+.alora-subtab-chevron:disabled {
+  opacity: 0.32;
+  cursor: default;
+  pointer-events: none;
 }
 
 .alora-subtab-chevron:focus-visible {

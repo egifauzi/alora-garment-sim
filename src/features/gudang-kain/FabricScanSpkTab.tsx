@@ -6,6 +6,7 @@ import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled } from '../../types';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 import {
@@ -33,9 +34,10 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   canWrite, warehouseFilter, onNotify, autoOpenScanInSeq, focusPanelSeq, focusScanOutSeq, selectedSpkIdExternal,
 }) => {
   const {
-    currentUser, warehouses, fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
+    currentUser, companySettings, warehouses, fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
     suratJalanReturs, models, spks, spkMotifs, scanInFabricRolls, scanOutRollsToSpk, afterServerConfirm,
   } = useAloraStore();
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
 
   const actorRawWarehouses = useMemo(() => resolveActorRawWarehouses(currentUser, warehouses), [currentUser, warehouses]);
   const activeSpks = useMemo(
@@ -45,7 +47,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
 
   const [entryType, setEntryType] = useState<ScanInEntryType>('supplier_receipt');
   const [receivingLocation, setReceivingLocation] = useState('Gudang Kain');
-  const [rackTarget, setRackTarget] = useState('RAK-A1');
+  const [rackTarget, setRackTarget] = useState('BP-A1');
   const [scanInWarehouseId, setScanInWarehouseId] = useState(() =>
     resolveDefaultFabricScanInWarehouseId({ warehouseFilter, currentUser, warehouses }),
   );
@@ -221,7 +223,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
           canWrite={canWrite} rackTarget={rackTarget} rackInputRef={rackInputRef}
           pendingScanInRolls={pendingScanInRolls} returnFromGelarRolls={returnFromGelarRolls}
           entryType={entryType} receivingLocation={receivingLocation}
-          warehouses={actorRawWarehouses} targetWarehouseId={scanInWarehouseId} onChangeTargetWarehouseId={setScanInWarehouseId}
+          warehouses={showMultiWh ? actorRawWarehouses : []} targetWarehouseId={scanInWarehouseId} onChangeTargetWarehouseId={setScanInWarehouseId}
           motifMap={motifMap} spkMap={spkMap}
           onChangeEntryType={handleChangeEntryType} onChangeReceivingLocation={setReceivingLocation}
           onChangeRackTarget={setRackTarget} onOpenScanIn={() => setScanInOpen(true)}
@@ -239,7 +241,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 {canWrite ? 'Scan Keluar ke Meja Cutting (SPK)' : 'Kesiapan Kain di Rak per SPK'}
               </h3>
             </div>
-            <StatusBadge label={selectedSpk ? `${activeSpks.length} SPK • ${resolveWarehouseCode(selectedSpk.warehouseId, warehouses)}` : `${activeSpks.length} SPK Aktif`} tone="navy" />
+            <StatusBadge label={selectedSpk && showMultiWh ? `${activeSpks.length} SPK • ${resolveWarehouseCode(selectedSpk.warehouseId, warehouses)}` : `${activeSpks.length} SPK Aktif`} tone="navy" />
           </div>
 
           <div className="flex-1 space-y-4 p-5">
@@ -337,7 +339,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 ? 'Scan Terima Kembali Roll dari Meja Gelar'
                 : 'Scan Masuk Roll Kain ke Rak'
             }
-            subtitle={`Tujuan: ${formatWarehouseCodeAndName(scanInWarehouseId, warehouses)} • Lokasi: ${receivingLocation || (entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain')} • Rak: ${rackTarget || 'Sesuai data awal'}`}
+            subtitle={`${showMultiWh ? `Tujuan: ${formatWarehouseCodeAndName(scanInWarehouseId, warehouses)} • ` : ''}Lokasi: ${receivingLocation || (entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain')} • Rak: ${rackTarget || 'Sesuai data awal'}`}
             mode="staged_batch"
             successTone="scan_in"
             selectableItems={scanInSelectableItems}
@@ -347,9 +349,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 : 'Tidak ada roll kain yang menunggu Scan-In ke rak.'
             }
             validateCode={validateScanIn}
-            isSubmitting={scanInMut.isSubmitting}
+            isSubmitting={scanInMut.isSubmitting} submitError={scanInMut.submitError} onClearSubmitError={scanInMut.clearSubmitError}
             onCommitBatch={handleCommitScanIn}
-            onClose={() => { if (!scanInMut.isSubmitting) setScanInOpen(false); }}
+            onClose={() => { if (!scanInMut.isSubmitting) { scanInMut.clearSubmitError(); setScanInOpen(false); } }}
           />
 
           <ScannerModal
@@ -361,9 +363,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             selectableItems={scanOutSelectableItems}
             selectableEmptyText="Tidak ada roll tersedia di rak atau ruang produksi untuk motif SPK ini."
             validateCode={validateScanOut}
-            isSubmitting={scanOutMut.isSubmitting}
+            isSubmitting={scanOutMut.isSubmitting} submitError={scanOutMut.submitError} onClearSubmitError={scanOutMut.clearSubmitError}
             onCommitBatch={handleCommitScanOut}
-            onClose={() => { if (!scanOutMut.isSubmitting) setScanOutOpen(false); }}
+            onClose={() => { if (!scanOutMut.isSubmitting) { scanOutMut.clearSubmitError(); setScanOutOpen(false); } }}
           />
 
           <OverTargetScanOutModal

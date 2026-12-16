@@ -7,7 +7,7 @@ import {
   type AuditSyncStatus,
 } from '../../services/auditLogSync';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { AuditLogEntry } from '../../types';
+import { isMultiWarehouseEnabled, type AuditLogEntry } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 
 interface AuditActivityPanelProps {
@@ -35,6 +35,13 @@ function resolveSyncStatus(
 const INITIAL_VISIBLE_LOGS = 5;
 const MAX_EXPANDED_LOGS = 25;
 
+const PAYROLL_AUDIT_ACTIONS = new Set(['COMMIT_PAYROLL', 'PAYROLL_PAID', 'ADJUST_PAYROLL_LEDGER']);
+const MULTI_WH_AUDIT_ACTIONS = new Set([
+  'ADD_WAREHOUSE_SITE', 'UPDATE_WAREHOUSE_SITE',
+  'WAREHOUSE_TRANSFER_INSTANT', 'WAREHOUSE_TRANSFER_OUT', 'WAREHOUSE_TRANSFER_RECEIVE', 'WAREHOUSE_TRANSFER_CANCEL',
+  'CREATE_WAREHOUSE_TRANSFER', 'RECEIVE_WAREHOUSE_TRANSFER', 'CANCEL_WAREHOUSE_TRANSFER',
+]);
+
 export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   auditLogs,
   showFinancials = false,
@@ -45,9 +52,14 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   const queueStatusMap = new Map<string, AuditSyncStatus>(
     (store?.auditSyncQueue ?? []).map((item) => [item.entry.id, item.status])
   );
-  const visibleAuditLogs = showFinancials
-    ? auditLogs
-    : auditLogs.filter((log) => !isStrictlyFinancialAuditEntry(log));
+  const hidePayrollLogs = Boolean(store && !store.companySettings.enablePayrollModule);
+  const hideMultiWhLogs = Boolean(store && !isMultiWarehouseEnabled(store.companySettings));
+  const visibleAuditLogs = auditLogs.filter((log) => {
+    if (!showFinancials && isStrictlyFinancialAuditEntry(log)) return false;
+    if (hidePayrollLogs && PAYROLL_AUDIT_ACTIONS.has(log.actionCode)) return false;
+    if (hideMultiWhLogs && MULTI_WH_AUDIT_ACTIONS.has(log.actionCode)) return false;
+    return true;
+  });
   const hasOverflow = visibleAuditLogs.length > INITIAL_VISIBLE_LOGS;
   const expandedCount = Math.min(visibleAuditLogs.length, MAX_EXPANDED_LOGS);
   const recentLogs = visibleAuditLogs.slice(0, expanded ? MAX_EXPANDED_LOGS : INITIAL_VISIBLE_LOGS);

@@ -118,7 +118,8 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
   });
 
   it('2. TL-03.3: skips recalculateUnpaidLedgerForModel on koordinator_produksi physical edits and protects effectiveFromDate + manual overrides', () => {
-    const seed = createInitialAloraState();
+    const seedBase = createInitialAloraState();
+    const seed = { ...seedBase, companySettings: { ...seedBase.companySettings, enablePayrollModule: true } };
     const koord = seed.users.find((u) => u.role === 'koordinator_produksi')!;
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
     const melisa = seed.models.find((m) => m.closureType === 'button')!;
@@ -190,7 +191,8 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
   });
 
   it('3. TL-04: enforces titikKancing >= 1 floor on all button models in store and Finance Tariff Editor', () => {
-    const seed = createInitialAloraState();
+    const seedBase = createInitialAloraState();
+    const seed = { ...seedBase, companySettings: { ...seedBase.companySettings, enablePayrollModule: true } };
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
     const koord = seed.users.find((u) => u.role === 'koordinator_produksi')!;
 
@@ -235,7 +237,8 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
   });
 
   it('4. TL-03.2 & TL-01: detects unitRateRp === 0 rows with explicit lock warning dialog while keeping pre-activation archive confirmable', () => {
-    const seed = createInitialAloraState();
+    const seedBase = createInitialAloraState();
+    const seed = { ...seedBase, companySettings: { ...seedBase.companySettings, enablePayrollModule: true } };
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
     const melisa = seed.models[0];
     const zeroRow: PieceRateLedgerRow = {
@@ -304,7 +307,8 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
       initialDates: { from: '2026-12-07', to: '2026-12-07' },
     })).toEqual({ fromDate: '2026-12-07', toDate: '2026-12-07', resetCustomized: true });
 
-    const seed = createInitialAloraState();
+    const seedBase = createInitialAloraState();
+    const seed = { ...seedBase, companySettings: { ...seedBase.companySettings, enablePayrollModule: true } };
     const koord = seed.users.find((u) => u.role === 'koordinator_produksi')!;
     const delegatedKoord: UserProfile = { ...koord, extraCapabilities: ['admin_finance'], isActive: true };
     expect(canActorManagePayroll(delegatedKoord)).toBe(true);
@@ -333,7 +337,8 @@ describe('TL-01, TL-03.2, TL-03.3, TL-04 & TL-06 — Payroll SOP, Cut-Off Guards
     expect(printModalSrc).not.toContain('Pak Amin');
     expect(printModalSrc).not.toContain('Pak Salas');
 
-    const seed = createInitialAloraState();
+    const seedBase = createInitialAloraState();
+    const seed = { ...seedBase, companySettings: { ...seedBase.companySettings, enablePayrollModule: true } };
     const [wBonus, wClamped] = [seed.workers[0], seed.workers[1]];
     const base = seed.pieceRateLedger[0];
     const mixedLedger: PieceRateLedgerRow[] = [

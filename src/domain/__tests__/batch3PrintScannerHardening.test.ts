@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AloraPrintBrandLockup } from '../../components/brand/AloraPrintBrandLockup';
 import { detectIosStandaloneWebApp, PrintA4Modal, ThermalLabelModal } from '../../components/shared';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { GrnPrintA4Modal } from '../../features/finance-hpp/GrnPrintA4Modal';
 import { buildBatchThermalLabel, buildUnitThermalLabel } from '../../features/gudang-jadi/fgUiHelpers';
 import { SuratJalanReturPrintModal } from '../../features/gudang-kain/SuratJalanReturPrintModal';
@@ -222,7 +223,7 @@ describe('Batch 3 — Synchronous Print Portal, Dynamic Thermal Brand, Grade B N
 
     for (const [state, expectedRp, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const report = calculateFactoryValuation({
         models: state.models, motifs: state.fabricMotifs, rolls: state.fabricRolls,

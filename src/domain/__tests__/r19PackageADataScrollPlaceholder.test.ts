@@ -2,7 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AloraSelect, MarqueeTextInput, NumericInput } from '../../components/shared';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { FabricMotifSummaryGrid } from '../../features/gudang-kain/FabricMotifSummaryGrid';
 import { FabricStockDesktopTable } from '../../features/gudang-kain/FabricStockDesktopTable';
 import { FabricStockMobileCards } from '../../features/gudang-kain/FabricStockMobileCards';
@@ -228,7 +229,7 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
     const kVal = calcVal(kaya);
     expect(getReconciledAssetDisplayBuckets(rVal).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(rVal.conservationDriftExactRp)).toBe(0);
-    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(77_145_819);
+    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(Math.abs(kVal.conservationDriftExactRp)).toBe(0);
   });
 

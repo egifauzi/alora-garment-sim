@@ -102,7 +102,7 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
   });
 
   it('1. DEFECT-C6a: renders multi-motif swatch stacks and fallbackSrc on mobile & desktop Dashboard SPK pipeline', () => {
-    const seed = createInitialAloraState();
+    const seed = { ...createInitialAloraState(), companySettings: { ...createInitialAloraState().companySettings, enablePayrollModule: true } };
     const owner = seed.users.find((u) => u.role === 'owner')!;
     const modelsWithoutSample = seed.models.map((m, idx) => (idx === 0 ? { ...m, samplePhotoUrl: '' } : m));
 
@@ -137,7 +137,7 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
   });
 
   it('2. S14, S16 & DEFECT-C3: wires Konfirmasi Harga Nota jump + subtab reveal in LaporanValuasiPage and RollPriceCorrectionModal thumbnail', async () => {
-    const seed = createInitialAloraState();
+    const seed = { ...createInitialAloraState(), companySettings: { ...createInitialAloraState().companySettings, enablePayrollModule: true } };
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
     const withPending: AloraDataset = {
       ...seed,
@@ -187,7 +187,7 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
   });
 
   it('3. S15, DEFECT-C7, DEFECT-C6b & DEFECT-C2: persistent Tambah/Tutup Model toggle, editor thumbnail, collapsed SPK HPP stack & PeriodAnalytics thumbnails', async () => {
-    const seed = createInitialAloraState();
+    const seed = { ...createInitialAloraState(), companySettings: { ...createInitialAloraState().companySettings, enablePayrollModule: true } };
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
     const report = calculateFactoryValuation({
       models: seed.models, motifs: seed.fabricMotifs, rolls: seed.fabricRolls,
@@ -259,7 +259,7 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
   });
 
   it('4. S17, DEFECT-C1 & DEFECT-C8: Payroll QuickAddWorkerForm DOM order, ledger row thumbnails + inline focus, and ZeroRateLockDialog model chips', async () => {
-    const seed = createInitialAloraState();
+    const seed = { ...createInitialAloraState(), companySettings: { ...createInitialAloraState().companySettings, enablePayrollModule: true } };
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
 
     const payrollClosedHtml = renderWithStoreUser(seed, finance, React.createElement(PayrollBoronganPage));
@@ -340,7 +340,7 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
   });
 
   it('5. S18 & Guardrails: PengaturanPage Ke Manajemen Akun Staf jump, OwnerAccountManagerModal focus, <= 400L & font-mono <= 130', async () => {
-    const seed = createInitialAloraState();
+    const seed = { ...createInitialAloraState(), companySettings: { ...createInitialAloraState().companySettings, enablePayrollModule: true } };
     const owner = seed.users.find((u) => u.role === 'owner')!;
 
     const settingsHtml = renderWithStoreUser(seed, owner, React.createElement(PengaturanPage));

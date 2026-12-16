@@ -50,10 +50,16 @@ export function hydrateAloraDatasetObject(raw: unknown): AloraDataset {
   if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
     return syncSpkStatuses(createInitialAloraState());
   }
+  const base = createInitialAloraState();
   return syncSpkStatuses(
     stampLegacyWarehouseAssignments({
-      ...createInitialAloraState(),
+      ...base,
       ...parsed,
+      companySettings: {
+        ...base.companySettings,
+        ...(parsed.companySettings ?? {}),
+        enableMultiWarehouse: Boolean(parsed.companySettings?.enableMultiWarehouse),
+      },
       warehouses:
         Array.isArray(parsed.warehouses) && parsed.warehouses.length > 0
           ? parsed.warehouses

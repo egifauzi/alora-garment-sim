@@ -127,15 +127,15 @@ describe('Follow-Up Consolidation — K-14 Simplified Total, K-15 Companion Thum
     const kaya = createRichDemoAloraState();
     const k = evalVal(kaya);
     expect(k.report.conservationDriftExactRp).toBe(0);
-    expect(k.buckets.fabricAssetRp).toBe(38_720_000);
-    expect(k.buckets.inNetKainRp).toBe(29_620_000);
+    expect(k.buckets.fabricAssetRp).toBe(59_725_000);
+    expect(k.buckets.inNetKainRp).toBe(37_650_000);
     expect(k.buckets.inGrossKainRp - k.buckets.removedDefectiveKainRp).toBe(k.buckets.inNetKainRp);
-    expect(k.buckets.totalSpkInputsRp).toBe(32_790_540);
-    expect(k.buckets.totalSpkAccountedRp).toBe(32_790_540);
-    expect(k.buckets.totalFactoryAssetRp).toBe(77_145_819);
-    expect(k.report.removedDefectiveRollsRp).toBe(8_775_000);
-    expect(k.report.removedDefectiveRollEvents).toHaveLength(5);
-    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(445);
+    expect(k.buckets.totalSpkInputsRp).toBe(41_261_540);
+    expect(k.buckets.totalSpkAccountedRp).toBe(41_261_540);
+    expect(k.buckets.totalFactoryAssetRp).toBe(106_412_819);
+    expect(k.report.removedDefectiveRollsRp).toBe(12_975_000);
+    expect(k.report.removedDefectiveRollEvents).toHaveLength(7);
+    expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(525);
   });
 
   it('2. K-14 Live Lifecycle: immediate book removal, rollHistory + audit log, 0%-Rp privacy, physical SJ Retur close, refund cash-in & normal GRN replacement', () => {
@@ -338,7 +338,7 @@ describe('Follow-Up Consolidation — K-14 Simplified Total, K-15 Companion Thum
         })
       )
     ).toContain('h-[18px] w-[18px]');
-    expect(renderAsRole(kaya, 'admin_finance', React.createElement(PayrollBoronganPage))).toContain('h-[18px] w-[18px]');
+    expect(renderAsRole({ ...kaya, companySettings: { ...kaya.companySettings, enablePayrollModule: true } }, 'admin_finance', React.createElement(PayrollBoronganPage))).toContain('h-[18px] w-[18px]');
     expect(renderAsRole(kaya, 'admin_gudang', React.createElement(GudangJadiPage))).toContain('h-[18px] w-[18px]');
 
     const { fs, path, repoRoot, empireDir } = await resolveDocPaths();

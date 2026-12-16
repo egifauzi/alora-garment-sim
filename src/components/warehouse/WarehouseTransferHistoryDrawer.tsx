@@ -268,6 +268,9 @@ export const WarehouseTransferHistoryDrawer: React.FC<WarehouseTransferHistoryDr
         mode="single"
         successTone="scan_in"
         validateCode={validateTransferQr}
+        isSubmitting={mut.isSubmitting}
+        submitError={mut.submitError}
+        onClearSubmitError={mut.clearSubmitError}
         onCommitBatch={(codes) => {
           if (!scanTarget || codes.length === 0) return;
           const trf = scanTarget;
@@ -276,7 +279,7 @@ export const WarehouseTransferHistoryDrawer: React.FC<WarehouseTransferHistoryDr
           mut.clearSubmitError();
           setConfirmState({ kind: 'receive', transfer: trf, scannedQr: codes[0], targetRack: rackById[trf.id]?.trim().toUpperCase() || undefined });
         }}
-        onClose={() => setScanTarget(null)}
+        onClose={() => { mut.clearSubmitError(); setScanTarget(null); }}
       />
 
       <ConfirmDialog

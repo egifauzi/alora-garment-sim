@@ -13,7 +13,7 @@ import {
 } from '../../domain/warehouseAccessGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { InventoryCategory, WarehouseTransferRecord } from '../../types';
+import { isMultiWarehouseEnabled, type InventoryCategory, type WarehouseTransferRecord } from '../../types';
 import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
 import { computeAksesorisScopedMetrics } from './aksesorisWarehouseKpi';
 import { InventoryActionModal, type InventoryModalMode } from './InventoryActionModal';
@@ -31,9 +31,10 @@ export interface AksesorisPageProps {
 
 export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, initialSearch }) => {
   const {
-    currentUser, navIntent, clearNavIntent, navigateToTab, inventoryItems, inventoryTransactions,
+    currentUser, companySettings, navIntent, clearNavIntent, navigateToTab, inventoryItems, inventoryTransactions,
     warehouses, valuationReport, storageQuota, storageQuotaExceeded,
   } = useAloraStore();
+  const multiWh = isMultiWarehouseEnabled(companySettings);
 
   const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
@@ -98,15 +99,16 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
     }
   }, [inventoryItems, quickItemId, modal]);
 
+  const effectiveWarehouseFilter = multiWh ? warehouseFilter : 'ALL';
   const metrics = useMemo(
     () => computeAksesorisScopedMetrics({
       items: inventoryItems,
       transactions: inventoryTransactions,
       warehouses,
-      warehouseFilter,
+      warehouseFilter: effectiveWarehouseFilter,
       globalValuationRp: valuationReport.accessoriesInStockRp,
     }),
-    [inventoryItems, inventoryTransactions, warehouses, warehouseFilter, valuationReport.accessoriesInStockRp],
+    [inventoryItems, inventoryTransactions, warehouses, effectiveWarehouseFilter, valuationReport.accessoriesInStockRp],
   );
 
   const selectedQuickItem = useMemo(
@@ -168,18 +170,20 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         )}
       </div>
 
-      <WarehouseSiteFilterBar
-        assetKind="accessory"
-        selectedWarehouseId={warehouseFilter}
-        onSelectWarehouse={setWarehouseFilter}
-        countByWarehouseId={metrics.skuCountByWarehouseId}
-        totalCount={inventoryItems.length}
-        unitLabel="SKU"
-        canWrite={canWrite}
-        onOpenTransfer={() => setTransferModalOpen(true)}
-        onPrintTransfer={setPrintTransfer}
-        onNotify={handleNotify}
-      />
+      {multiWh ? (
+        <WarehouseSiteFilterBar
+          assetKind="accessory"
+          selectedWarehouseId={effectiveWarehouseFilter}
+          onSelectWarehouse={setWarehouseFilter}
+          countByWarehouseId={metrics.skuCountByWarehouseId}
+          totalCount={inventoryItems.length}
+          unitLabel="SKU"
+          canWrite={canWrite}
+          onOpenTransfer={() => setTransferModalOpen(true)}
+          onPrintTransfer={setPrintTransfer}
+          onNotify={handleNotify}
+        />
+      ) : null}
 
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
@@ -303,7 +307,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             onChangeSearch={setSearch}
             catFilter={catFilter}
             onChangeCatFilter={setCatFilter}
-            warehouseFilter={warehouseFilter}
+            warehouseFilter={effectiveWarehouseFilter}
             warehouses={warehouses}
             criticalOnly={criticalOnly}
             onChangeCriticalOnly={setCriticalOnly}
@@ -317,7 +321,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         ) : null}
 
         {subTab !== 'daftar_barang' ? (
-          <InventoryTxLogTable onlyOpname={subTab === 'opname'} warehouseFilter={warehouseFilter} />
+          <InventoryTxLogTable onlyOpname={subTab === 'opname'} warehouseFilter={effectiveWarehouseFilter} />
         ) : null}
       </div>
 
@@ -326,23 +330,23 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
       {(canWrite || showFinancials) && (
         <InventoryActionModal
           modal={modal}
-          defaultWarehouseId={warehouseFilter !== 'ALL' ? warehouseFilter : undefined}
+          defaultWarehouseId={effectiveWarehouseFilter !== 'ALL' ? effectiveWarehouseFilter : undefined}
           onNotify={handleNotify}
           onClose={() => setModal(null)}
         />
       )}
 
-      {canWrite ? (
+      {canWrite && multiWh ? (
         <WarehouseTransferModal
           open={transferModalOpen}
           assetKind="accessory"
-          initialFromWarehouseId={warehouseFilter !== 'ALL' ? warehouseFilter : undefined}
+          initialFromWarehouseId={effectiveWarehouseFilter !== 'ALL' ? effectiveWarehouseFilter : undefined}
           onNotify={handleNotify}
           onPrintTransfer={setPrintTransfer}
           onClose={() => setTransferModalOpen(false)}
         />
       ) : null}
-      <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} />
+      {multiWh ? <SuratJalanTransferPrintModal transfer={printTransfer} onClose={() => setPrintTransfer(null)} /> : null}
     </div>
   );
 };

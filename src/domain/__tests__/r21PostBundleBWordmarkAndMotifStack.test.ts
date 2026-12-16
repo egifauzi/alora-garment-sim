@@ -10,7 +10,8 @@ import {
   sliceMaxFourSwatches,
 } from '../../components/shared';
 import { AloraSelectOptionRow } from '../../components/shared/AloraSelectOptionRow';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { WarehouseDirectoryViews } from '../../features/dashboard/WarehouseDirectoryViews';
 import { ModelCatalogPanel } from '../../features/spk-koordinator/ModelCatalogPanel';
 import type { AloraDataset } from '../../store/storeTypes';
@@ -235,7 +236,7 @@ describe('R21 Post-Bundle-B — Wordmark Size Lock & Max-4 Layered Motif Preview
     expect(Math.abs(ringkasVal.conservationDriftExactRp)).toBe(0);
 
     const kayaVal = calcVal(createRichDemoAloraState());
-    expect(getReconciledAssetDisplayBuckets(kayaVal).totalFactoryAssetRp).toBe(77_145_819);
+    expect(getReconciledAssetDisplayBuckets(kayaVal).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(Math.abs(kayaVal.conservationDriftExactRp)).toBe(0);
   });
 });

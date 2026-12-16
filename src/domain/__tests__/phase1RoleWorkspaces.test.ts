@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { AksesorisPage } from '../../features/aksesoris/AksesorisPage';
 import { TopNavHeader } from '../../features/auth/TopNavHeader';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
@@ -379,6 +380,6 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     };
 
     verify(createInitialAloraState(), 18_074_200, 150);
-    verify(createRichDemoAloraState(), 77_145_819, 445);
+    verify(createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS);
   });
 });

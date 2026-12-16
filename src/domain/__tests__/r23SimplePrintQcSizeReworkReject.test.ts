@@ -2,7 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PrintA4Modal, ThermalLabelModal } from '../../components/shared';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { WholeSystemFlowModal } from '../../features/dashboard/WholeSystemFlowModal';
 import { RejectQuarantineCard } from '../../features/produksi-wip/RejectQuarantineCard';
 import { applyRecordQcInspection } from '../../store/qcAndSteamActions';
@@ -216,7 +217,7 @@ describe('R23 Regression Suite: Simple Print, Per-Size QC, Rework Loop, Direct F
     const kEval = checkZeroDrift(kaya);
     expect(rEval.buckets.totalFactoryAssetRp).toBe(18_074_200);
     expect(rEval.report.conservationDriftExactRp).toBe(0);
-    expect(kEval.buckets.totalFactoryAssetRp).toBe(77_145_819);
+    expect(kEval.buckets.totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(kEval.report.conservationDriftExactRp).toBe(0);
     expect(ringkas.qcInspections.every((q) => Boolean(q.sizeMatrix))).toBe(true);
     expect(kaya.qcInspections.every((q) => Boolean(q.sizeMatrix))).toBe(true);

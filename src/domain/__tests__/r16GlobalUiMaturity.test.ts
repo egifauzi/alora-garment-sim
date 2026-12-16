@@ -8,7 +8,8 @@ import {
   MetricCard,
   type AtelierLottieKind,
 } from '../../components/shared';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { AuditActivityPanel } from '../../features/dashboard/AuditActivityPanel';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { OperationalInsightsStrip } from '../../features/dashboard/OperationalInsightsStrip';
@@ -233,7 +234,7 @@ describe('R16 — Global UI/UX Maturity (#13, #14, #15 & Atelier Micro-Interacti
 
     for (const [dataset, expectedTotal, expectedCut] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const report = calculateFactoryValuation({
         models: dataset.models, motifs: dataset.fabricMotifs, rolls: dataset.fabricRolls,
@@ -328,9 +329,10 @@ describe('R16 — Global UI/UX Maturity (#13, #14, #15 & Atelier Micro-Interacti
     };
     const origWindow = (globalThis as { window?: unknown }).window;
     try {
+      const kayaMw = { ...kaya, companySettings: { ...kaya.companySettings, enableMultiWarehouse: true } };
       for (const [role, kind] of Object.entries(roleLottie) as Array<[UserRole, AtelierLottieKind]>) {
-        const user = kaya.users.find((u) => u.role === role)!;
-        const mem = new Map<string, string>([[STORAGE_KEY, JSON.stringify(kaya)], [SESSION_STORAGE_KEY, user.id]]);
+        const user = kayaMw.users.find((u) => u.role === role)!;
+        const mem = new Map<string, string>([[STORAGE_KEY, JSON.stringify(kayaMw)], [SESSION_STORAGE_KEY, user.id]]);
         const st = { get length() { return mem.size; }, key: (i: number) => [...mem.keys()][i] ?? null, getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k), clear: () => mem.clear() };
         Object.defineProperty(globalThis, 'window', { value: { localStorage: st, sessionStorage: st }, configurable: true, writable: true });
         const html = renderToStaticMarkup(React.createElement(AloraStoreProvider, null, React.createElement(DashboardPage)));

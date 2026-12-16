@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { SpkKoordinatorPage } from '../../features/spk-koordinator/SpkKoordinatorPage';
 import { applyReceiveFabricRolls, applyScanInFabricRolls, applyScanOutRollsToSpk } from '../../store/fabricActions';
 import { applySubmitGelarBatchInspection } from '../../store/gelarDefectActions';
@@ -68,8 +69,8 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
     const repKaya = assertZeroDrift(kaya);
     const dispKaya = getReconciledAssetDisplayBuckets(repKaya);
     const cutKayaPcs = kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0);
-    expect(Math.round(dispKaya.totalFactoryAssetRp)).toBe(77_145_819);
-    expect(cutKayaPcs).toBe(445);
+    expect(Math.round(dispKaya.totalFactoryAssetRp)).toBe(RICH_DEMO_TOTAL_ASSET_RP);
+    expect(cutKayaPcs).toBe(RICH_DEMO_TOTAL_CUT_PCS);
   });
 
   it('formats WIB seconds timestamps with colons, paused SPK badge, and new FabricRollStatus labels', () => {

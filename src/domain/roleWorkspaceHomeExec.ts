@@ -188,7 +188,7 @@ export function buildFinanceRoleHome(m: ExecutiveHomeMetrics): RoleWorkspaceHome
     sectionSubheading:
       'Urutan kerja dari verifikasi harga nota kain, penyelesaian klaim retur, hingga rekonsiliasi buku besar.',
     heroOverline: 'Pusat Keuangan & Valuasi',
-    heroTitle: 'Verifikasi Harga, HPP & Payroll Borongan',
+    heroTitle: m.enablePayrollModule ? 'Verifikasi Harga, HPP & Payroll Borongan' : 'Verifikasi Harga Faktur, Retur & HPP Produksi',
     heroSubtitle:
       'Kendali penuh valuasi pabrik, penyelesaian retur supplier, dan rekonsiliasi Selisih Rp 0.',
     cards: filterCards([

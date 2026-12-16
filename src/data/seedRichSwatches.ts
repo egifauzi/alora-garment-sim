@@ -40,6 +40,12 @@ export const RICH_MODEL_SWATCHES = {
       <line x1="22" y1="16" x2="42" y2="16" stroke="#D4AF7A" stroke-width="1.4" stroke-dasharray="2 2"/>
     </svg>`
   ),
+  'MDL-KML': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#F5F3EC"/><path d="M23 12 H41 L49 23 L44 29 L40 24 L43 52 H21 L24 24 L20 29 L15 23 Z" fill="#1F4D3A"/><line x1="28" y1="30" x2="26" y2="51" stroke="#D4AF7A" stroke-width="1.2"/><line x1="36" y1="30" x2="38" y2="51" stroke="#D4AF7A" stroke-width="1.2"/><circle cx="32" cy="18" r="1.4" fill="#FAF9F5"/><circle cx="32" cy="24" r="1.4" fill="#FAF9F5"/></svg>`
+  ),
+  'MDL-RNI': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#EAE6DD"/><path d="M25 10 H39 L48 22 L43 28 L40 23 L48 54 H16 L24 23 L21 28 L16 22 Z" fill="#6F8672"/><path d="M20 38 Q32 43 44 38" fill="none" stroke="#FAF9F5" stroke-width="1.6"/></svg>`
+  ),
 } as const;
 
 export const RICH_MOTIF_SWATCHES = {
@@ -129,6 +135,18 @@ export const RICH_MOTIF_SWATCHES = {
       <line x1="0" y1="64" x2="64" y2="0" stroke="#FAF9F5" stroke-width="6" opacity="0.45"/>
       <line x1="-16" y1="48" x2="48" y2="-16" stroke="#B5895A" stroke-width="2" opacity="0.35"/>
     </svg>`
+  ),
+  'mtf-poplin-floral': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#FAF7F0"/><g fill="#0B1D3A" opacity="0.78"><circle cx="16" cy="18" r="4"/><circle cx="48" cy="16" r="3.5"/><circle cx="32" cy="34" r="4.5"/><circle cx="18" cy="50" r="3.5"/><circle cx="46" cy="48" r="4"/></g><g fill="#D4AF7A"><circle cx="16" cy="18" r="1.5"/><circle cx="32" cy="34" r="1.7"/><circle cx="46" cy="48" r="1.5"/></g></svg>`
+  ),
+  'mtf-linen-terracotta': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#A95C42"/><g stroke="#F5EFE6" stroke-width="1" opacity="0.32"><line x1="0" y1="16" x2="64" y2="16"/><line x1="0" y1="32" x2="64" y2="32"/><line x1="0" y1="48" x2="64" y2="48"/><line x1="16" y1="0" x2="16" y2="64"/><line x1="32" y1="0" x2="32" y2="64"/><line x1="48" y1="0" x2="48" y2="64"/></g></svg>`
+  ),
+  'mtf-crinkle-sage': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#7D9380"/><g fill="none" stroke="#FAF9F5" stroke-width="1.3" opacity="0.4"><path d="M0 15 Q16 11 32 15 T64 15"/><path d="M0 32 Q16 28 32 32 T64 32"/><path d="M0 49 Q16 45 32 49 T64 49"/></g></svg>`
+  ),
+  'mtf-shakila-navy': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0E2444"/><line x1="0" y1="64" x2="64" y2="0" stroke="#D4AF7A" stroke-width="5" opacity="0.35"/><line x1="12" y1="64" x2="64" y2="12" stroke="#FAF9F5" stroke-width="1.5" opacity="0.25"/></svg>`
   ),
 } as const;
 
@@ -248,5 +266,14 @@ export const RICH_INVENTORY_SWATCHES = {
       <rect x="14" y="27" width="36" height="10" rx="5" fill="#FAF9F5"/>
       <g fill="#D4AF7A"><circle cx="22" cy="32" r="2"/><circle cx="32" cy="32" r="2"/><circle cx="42" cy="32" r="2"/></g>
     </svg>`
+  ),
+  'ACC-RND-MTR': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#F5F3EC"/><path d="M10 26 q5 -9 10 0 t10 0 t10 0 t14 0" fill="none" stroke="#0B1D3A" stroke-width="2.2"/><path d="M10 40 q5 -9 10 0 t10 0 t10 0 t14 0" fill="none" stroke="#B5895A" stroke-width="2.2"/></svg>`
+  ),
+  'ACC-LBL-SZ': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#EAE6DD"/><rect x="14" y="20" width="36" height="24" rx="4" fill="#0B1D3A"/><text x="32" y="36" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#D4AF7A" font-weight="bold">S-XL</text></svg>`
+  ),
+  'KEM-STG-ALR': toSvgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#FAF9F5"/><circle cx="32" cy="32" r="17" fill="#FFFFFF" stroke="#0B1D3A" stroke-width="3"/><circle cx="32" cy="32" r="7" fill="#EAE6DD" stroke="#B5895A" stroke-width="2"/></svg>`
   ),
 } as const;

@@ -85,14 +85,14 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
 
   const openEditor = (rec: RejectInventoryRecord) => {
     clearSubmitError(); setEditingId(rec.id);
-    setEditLocation(rec.storageLocation || 'KARANTINA-REJECT');
+    setEditLocation(rec.storageLocation || 'BP-REJECT-01');
     setEditStatus(rec.dispositionStatus); setEditNote(rec.dispositionNote ?? '');
   };
 
   const handleConfirmDisposition = () => {
     if (!editingRecord || !onUpdateRejectDisposition) return;
     const payload: UpdateRejectDispositionPayload = {
-      rejectId: editingRecord.id, storageLocation: editLocation.trim().toUpperCase() || 'KARANTINA-REJECT',
+      rejectId: editingRecord.id, storageLocation: editLocation.trim().toUpperCase() || 'BP-REJECT-01',
       dispositionStatus: editStatus, dispositionNote: editNote.trim() || undefined,
     };
     runConfirmedMutation({
@@ -147,7 +147,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="reject-disp-location" className="mb-1 block text-xs font-semibold text-[#14171A]">Lokasi Simpan Fisik</label>
-              <input id="reject-disp-location" name="rejectDispositionLocation" type="text" autoComplete="off" value={editLocation} onChange={(e) => setEditLocation(e.target.value.toUpperCase())} placeholder="KARANTINA-REJECT" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none" />
+              <input id="reject-disp-location" name="rejectDispositionLocation" type="text" autoComplete="off" value={editLocation} onChange={(e) => setEditLocation(e.target.value.toUpperCase())} placeholder="BP-REJECT-01" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none" />
             </div>
             <div>
               <label htmlFor="reject-disp-status" className="mb-1 block text-xs font-semibold text-[#14171A]">Status Disposisi</label>
@@ -268,7 +268,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
           description="Perubahan lokasi simpan dan status tindak lanjut Reject akan dicatat pada log audit."
           details={[
             { label: 'Kode Reject', value: `${editingRecord.rejectCode} (${editingRecord.qtyPcs} Pcs)` },
-            { label: 'Lokasi Simpan', value: editLocation.trim().toUpperCase() || 'KARANTINA-REJECT' },
+            { label: 'Lokasi Simpan', value: editLocation.trim().toUpperCase() || 'BP-REJECT-01' },
             { label: 'Status Disposisi', value: REJECT_DISPOSITION_LABELS[editStatus] },
             ...(editNote.trim() ? [{ label: 'Catatan', value: editNote.trim() }] : []),
           ]}

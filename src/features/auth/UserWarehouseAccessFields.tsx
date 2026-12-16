@@ -1,7 +1,8 @@
 import React from 'react';
 import { AloraSelect } from '../../components/shared';
 import { reconcileAssignedAndDefaultWarehouse } from '../../domain/warehouseAccessGuards';
-import type { UserRole, WarehouseSite } from '../../types';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled, type UserRole, type WarehouseSite } from '../../types';
 
 export interface UserWarehouseAccessFieldsProps {
   idPrefix: string;
@@ -27,6 +28,8 @@ export const UserWarehouseAccessFields: React.FC<UserWarehouseAccessFieldsProps>
   showDefaultLabel = true,
   onChange,
 }) => {
+  const store = useOptionalAloraStore();
+  if (store && !isMultiWarehouseEnabled(store.companySettings)) return null;
   const validIds = new Set(warehouses.map((w) => w.id));
   const assignedList = (assignedWarehouseIds ?? []).filter((id) => validIds.has(id));
   const checkboxSites = warehouses.filter((w) => w.isActive || assignedList.includes(w.id));

@@ -128,6 +128,7 @@ export interface GlobalQrLookupParams {
   spkMotifs: readonly SpkMotifItem[];
   models: readonly MasterModel[];
   inventoryItems: readonly InventoryItem[];
+  includeWarehouseMeta?: boolean;
 }
 
 export function resolveGlobalQrEntity(
@@ -136,11 +137,12 @@ export function resolveGlobalQrEntity(
   const clean = normalizeQrPayload(params.rawCode);
   if (!clean) return null;
   const stripped = stripQrPrefix(clean);
+  const showWh = params.includeWarehouseMeta !== false;
   const pool = params.warehouses.length > 0 ? params.warehouses : SEED_WAREHOUSES;
 
-  const matchedTransfer = params.warehouseTransfers.find(
-    (t) => normalizeQrPayload(t.sjNumber) === clean,
-  );
+  const matchedTransfer = showWh
+    ? params.warehouseTransfers.find((t) => normalizeQrPayload(t.sjNumber) === clean)
+    : undefined;
   if (matchedTransfer) {
     const fromLabel = formatWarehouseCodeName(matchedTransfer.fromWarehouseId, pool);
     const toLabel = formatWarehouseCodeName(matchedTransfer.toWarehouseId, pool);
@@ -217,7 +219,7 @@ export function resolveGlobalQrEntity(
       title: motif
         ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})`
         : matchedRoll.qrCode,
-      subtitle: `Roll #${matchedRoll.rollNumber} • ${formatQty(matchedRoll.yardInitial, 'yd')} • Rak ${matchedRoll.rackLocation} • ${transitWhLabel}${
+      subtitle: `Roll #${matchedRoll.rollNumber} • ${formatQty(matchedRoll.yardInitial, 'yd')} • Rak ${matchedRoll.rackLocation}${showWh ? ` • ${transitWhLabel}` : ''}${
         spk ? ` • ${spk.spkCode}` : originSpk ? ` • Asal ${originSpk.spkCode}` : ''
       }${matchedRoll.lastReceivingLocation ? ` • Terima ${matchedRoll.lastReceivingLocation}` : ''}${
         matchedRoll.returnToRackReason ? ` • ${matchedRoll.returnToRackReason}` : ''
@@ -229,7 +231,7 @@ export function resolveGlobalQrEntity(
           : matchedRoll.status === 'in_stock'
             ? 'success'
             : 'navy',
-      warehouseLabel: transitWhLabel,
+      warehouseLabel: showWh ? transitWhLabel : undefined,
       thumbnailSrc: motif?.photoUrl,
       thumbnailFallbackCode: motif?.motifCode ?? matchedRoll.qrCode,
       recommendedTabs: [
@@ -293,7 +295,7 @@ export function resolveGlobalQrEntity(
       code: matchedUnit ? matchedUnit.unitQr : parentBatch.batchQr,
       kindLabel: matchedUnit ? 'Unit Barang Jadi (Polybag)' : 'Batch Barang Jadi',
       title: `${model?.modelName ?? 'Barang Jadi'} — Grade ${parentBatch.grade}`,
-      subtitle: `${spk?.spkCode ?? '-'} • Ukuran ${matchedUnit ? matchedUnit.sizeLabel : parentBatch.sizeLabel} • Rak ${parentBatch.rackLocation} • ${transitLabel} • Stok ${parentBatch.inStockPcs} pcs`,
+      subtitle: `${spk?.spkCode ?? '-'} • Ukuran ${matchedUnit ? matchedUnit.sizeLabel : parentBatch.sizeLabel} • Rak ${parentBatch.rackLocation}${showWh ? ` • ${transitLabel}` : ''} • Stok ${parentBatch.inStockPcs} pcs`,
       statusLabel,
       statusTone:
         effectiveFgStatus === 'in_transit_warehouse'
@@ -301,7 +303,7 @@ export function resolveGlobalQrEntity(
           : effectiveFgStatus === 'in_stock'
             ? 'success'
             : 'navy',
-      warehouseLabel: transitLabel,
+      warehouseLabel: showWh ? transitLabel : undefined,
       thumbnailSrc: model?.samplePhotoUrl,
       thumbnailSecondarySrc: motif?.photoUrl,
       thumbnailSecondaryAlt: motif?.motifName,
@@ -322,10 +324,10 @@ export function resolveGlobalQrEntity(
       code: matchedSpk.spkCode,
       kindLabel: 'SPK Produksi',
       title: model ? `${model.modelCode} — ${model.modelName}` : matchedSpk.spkCode,
-      subtitle: `${motifCount} Motif • Lokasi ${whLabel}`,
+      subtitle: showWh ? `${motifCount} Motif • Lokasi ${whLabel}` : `${motifCount} Motif`,
       statusLabel: SPK_STATUS_ID[matchedSpk.status],
       statusTone: matchedSpk.status === 'completed' ? 'success' : 'navy',
-      warehouseLabel: whLabel,
+      warehouseLabel: showWh ? whLabel : undefined,
       thumbnailSrc: model?.samplePhotoUrl,
       thumbnailFallbackCode: model?.modelCode ?? matchedSpk.spkCode,
       recommendedTabs: [
@@ -352,11 +354,11 @@ export function resolveGlobalQrEntity(
       kindLabel: 'Aksesoris & Sparepart',
       title: matchedInv.name,
       subtitle: `Stok tersedia: ${formatQty(matchedInv.currentStock, matchedInv.unit)}${
-        branchNotes.length > 0 ? ` (${branchNotes.join(' | ')})` : ''
+        showWh && branchNotes.length > 0 ? ` (${branchNotes.join(' | ')})` : ''
       }`,
       statusLabel: INV_CATEGORY_ID[matchedInv.category],
       statusTone: 'navy',
-      warehouseLabel: branchNotes.length > 0 ? branchNotes.join(' • ') : undefined,
+      warehouseLabel: showWh && branchNotes.length > 0 ? branchNotes.join(' • ') : undefined,
       thumbnailSrc: matchedInv.photoUrl,
       thumbnailFallbackSrc: getInventoryCategoryIconUri(matchedInv.category),
       thumbnailFallbackCode: matchedInv.skuCode,

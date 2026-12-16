@@ -39,6 +39,8 @@ export interface ScannerModalProps {
   selectableEmptyText?: string;
   initialStagedCodes?: string[];
   isSubmitting?: boolean;
+  submitError?: string | null;
+  onClearSubmitError?: () => void;
   onCommitBatch: (qrCodes: string[]) => void;
   onClose: () => void;
 }
@@ -53,7 +55,7 @@ function buildInitialStagedEntries(codes?: string[]): StagedEntry[] {
 export const ScannerModal: React.FC<ScannerModalProps> = ({
   open, title, subtitle, mode = 'staged_batch', successTone = 'scan_in', deferSingleSuccessTone = false,
   expectedCount, selectedLabel = 'Roll Terpilih', validateCode, selectableItems,
-  selectableEmptyText, initialStagedCodes, isSubmitting, onCommitBatch, onClose,
+  selectableEmptyText, initialStagedCodes, isSubmitting, submitError, onClearSubmitError, onCommitBatch, onClose,
 }) => {
   const scanInputId = useId();
   const [inputValue, setInputValue] = useState('');
@@ -68,6 +70,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
   const cameraLatchRef = useRef<CameraPresenceLatchState | null>(null);
   const commitLockedRef = useRef(false);
   const mountedRef = useRef(true);
+  const prevSubmitErrorRef = useRef<string | null | undefined>(null);
   const prevIsSubmittingRef = useRef(Boolean(isSubmitting));
   const isSubmittingRef = useRef(Boolean(isSubmitting));
   isSubmittingRef.current = Boolean(isSubmitting);
@@ -123,7 +126,8 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     if (nextEntries.length > 0) { stagedRef.current = nextEntries; setStaged(nextEntries); }
   }, [open, initialCodesKey]);
 
-  const handleCloseSafe = () => { if (!isBusyNow()) onClose(); };
+  useEffect(() => { if (submitError && submitError !== prevSubmitErrorRef.current) playScanTone('error'); prevSubmitErrorRef.current = submitError; }, [submitError]);
+  const handleCloseSafe = () => { if (!isBusyNow()) { onClearSubmitError?.(); onClose(); } };
 
   useModalDialogA11y({
     open,
@@ -156,6 +160,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     const gate = evaluateCameraScanGate(cameraLatchRef.current, raw, source);
     cameraLatchRef.current = gate.nextLatch;
     if (!gate.shouldProcess) return;
+    onClearSubmitError?.();
     const code = gate.normalizedCode;
 
     if (stagedRef.current.some((s) => s.qrCode === code)) {
@@ -192,6 +197,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
     const code = normalizeQrPayload(raw);
     if (!code) return;
     if (stagedRef.current.some((s) => s.qrCode === code)) {
+      onClearSubmitError?.();
       cameraLatchRef.current = clearCameraLatchForCode(cameraLatchRef.current, code);
       commitStaged((prev) => prev.filter((item) => item.qrCode !== code));
       setFeedback({ ok: true, text: `Dibatalkan: ${code}` });
@@ -202,15 +208,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
 
   const handleRemoveStaged = (qrCode: string) => {
     if (isBusyNow()) return;
-    cameraLatchRef.current = clearCameraLatchForCode(cameraLatchRef.current, qrCode);
+    onClearSubmitError?.(); cameraLatchRef.current = clearCameraLatchForCode(cameraLatchRef.current, qrCode);
     commitStaged((prev) => prev.filter((p) => p.qrCode !== qrCode));
   };
 
   const handleClearStaged = () => {
     if (isBusyNow()) return;
-    cameraLatchRef.current = null;
-    commitStaged([]);
-    setFeedback(null);
+    onClearSubmitError?.(); cameraLatchRef.current = null; commitStaged([]); setFeedback(null);
   };
 
   useHidScanner({ enabled: open && !busy, onScanCode: (code) => handleIngestCode(code, 'hid') });
@@ -299,6 +303,13 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 <span className="min-w-0 break-words">{feedback.text}</span>
               </div>
             )
+          ) : null}
+
+          {submitError ? (
+            <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-medium text-alora-danger-ink">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
+              <span className="min-w-0 break-words">{submitError}</span>
+            </div>
           ) : null}
 
           {selectableItems !== undefined ? (

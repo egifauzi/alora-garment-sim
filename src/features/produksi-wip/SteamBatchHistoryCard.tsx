@@ -1,8 +1,8 @@
 import React, { useMemo, useReducer, useState } from 'react';
 import { Printer } from 'lucide-react';
-import type {
-  FabricMotif, FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade,
-  MasterModel, ProductionSpk, SpkMotifItem, WarehouseSite,
+import {
+  isMultiWarehouseEnabled, type FabricMotif, type FinishedGoodsBatch, type FinishedGoodsUnit,
+  type GarmentGrade, type MasterModel, type ProductionSpk, type SpkMotifItem, type WarehouseSite,
 } from '../../types';
 import {
   buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar,
@@ -20,7 +20,7 @@ function resolveSteamWhCode(
   warehouses?: readonly WarehouseSite[],
   warehouseCode?: string,
 ): string {
-  if (warehouseCode?.trim()) return warehouseCode.trim();
+  if (warehouseCode !== undefined) return warehouseCode.trim();
   const pool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
   return pool.find((w) => w.id === resolveEntityWarehouseId(warehouseId, pool))?.code ?? '';
 }
@@ -106,6 +106,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
   fgBatches, fgUnits, warehouses: warehousesProp, initialQuery = '', onPrintLabels,
 }) => {
   const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const warehouses = warehousesProp ?? store?.warehouses ?? SEED_WAREHOUSES;
   const [listState, dispatchList] = useReducer(reduceProduksiListState, initialQuery, createProduksiListState);
   const [gradeFilter, setGradeFilter] = useState<'ALL' | GarmentGrade>('ALL');
@@ -219,7 +220,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
                             <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} />
-                            {resolveSteamWhCode(b.warehouseId, warehouses) ? (
+                            {showWh && resolveSteamWhCode(b.warehouseId, warehouses) ? (
                               <StatusBadge label={resolveSteamWhCode(b.warehouseId, warehouses)} tone="neutral" size="sm" />
                             ) : null}
                           </div>
@@ -235,7 +236,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                       {canPrintQr ? (
                         <button
                           type="button"
-                          onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs, warehouses }))}
+                          onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs, warehouses, warehouseCode: showWh ? undefined : '' }))}
                           className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                         >
                           <Printer className="h-3.5 w-3.5 shrink-0" /> Cetak QR
@@ -303,7 +304,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         <td className="px-4 py-2.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusBadge label={warehouseStatus.label} tone={warehouseStatus.tone} />
-                            {resolveSteamWhCode(b.warehouseId, warehouses) ? (
+                            {showWh && resolveSteamWhCode(b.warehouseId, warehouses) ? (
                               <StatusBadge label={resolveSteamWhCode(b.warehouseId, warehouses)} tone="neutral" size="sm" />
                             ) : null}
                           </div>
@@ -312,7 +313,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           <td className="px-4 py-2.5 text-right">
                             <button
                               type="button"
-                              onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs, warehouses }))}
+                              onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs, warehouses, warehouseCode: showWh ? undefined : '' }))}
                               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
                             >
                               <Printer className="h-3 w-3 shrink-0" /> Cetak QR

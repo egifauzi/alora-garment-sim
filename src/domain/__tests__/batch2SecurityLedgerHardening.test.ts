@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { UserRoleAccessTable } from '../../features/auth/UserRoleAccessTable';
 import { AuditActivityPanel } from '../../features/dashboard/AuditActivityPanel';
 import { PendingAccessoryPricePanel } from '../../features/finance-hpp/PendingAccessoryPricePanel';
@@ -284,8 +285,9 @@ describe('Batch 2 — Security, Session, Financial Privacy & Zero-Leak Ledger Ha
       { id: 'l2', actorName: 'Rina', actorRole: 'admin_finance', actionCode: 'ADJUST_PAYROLL_LEDGER', entityType: 'piece_rate_ledger', entityId: 'r1', summary: 'Koreksi -Rp 3.900 -> -Rp 5.000 | Alasan: Jahitan miring', createdAt: '2026-12-10T10:01:00+07:00' },
       { id: 'l3', actorName: 'Rina', actorRole: 'admin_finance', actionCode: 'UPDATE_COMPANY_SETTINGS', entityType: 'company_settings', entityId: 'c1', summary: 'Perbarui aturan penyesuaian Grade B (Kesalahan Penjahit 20%, Op. Kancing 10%)', createdAt: '2026-12-10T10:02:00+07:00' },
       { id: 'l4', actorName: 'Rina', actorRole: 'admin_finance', actionCode: 'SETTLE_ROLL_PRICE', entityType: 'fabric_rolls', entityId: 'r-1', summary: 'Konfirmasi harga faktur 2 roll @ Rp 25.000/yard', createdAt: '2026-12-10T10:03:00+07:00' },
+      { id: 'l5', actorName: 'Dedi', actorRole: 'admin_gudang', actionCode: 'GRN_FABRIC_ROLLS', entityType: 'fabric_rolls', entityId: 'r-2', summary: 'Terima 2 roll kain @ Rp 25.000/yard', createdAt: '2026-12-10T10:04:00+07:00' },
     ];
-    expect(logs.filter((l) => isStrictlyFinancialAuditEntry(l)).map((l) => l.id)).toEqual(['l1', 'l2', 'l3']);
+    expect(logs.filter((l) => isStrictlyFinancialAuditEntry(l)).map((l) => l.id)).toEqual(['l1', 'l2', 'l3', 'l4']);
     expect(redactFinancialAuditSummary('Koreksi -Rp 3.900 (20%) | Alasan: Jahit', false)).not.toMatch(/Rp|%|Alasan|-/);
     const nonFinAuditHtml = renderToStaticMarkup(React.createElement(AuditActivityPanel, { auditLogs: logs, showFinancials: false }));
     expect(nonFinAuditHtml).toContain('[Nominal Disembunyikan]');
@@ -371,6 +373,6 @@ describe('Batch 2 — Security, Session, Financial Privacy & Zero-Leak Ledger Ha
       .toEqual([18_074_200, 150, 0]);
     const kayaVal = evalValuation(createRichDemoAloraState());
     expect([kayaVal.buckets.totalFactoryAssetRp, createRichDemoAloraState().spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0), kayaVal.report.conservationDriftExactRp])
-      .toEqual([77_145_819, 445, 0]);
+      .toEqual([RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS, 0]);
   });
 });

@@ -5,7 +5,7 @@ import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { computeWarehouseAssetBreakdown } from '../../domain/warehouseValuationSummary';
 import type { AloraDataset } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { FabricRoll, FactoryValuationReport, InventoryItem, UserProfile } from '../../types';
+import { isMultiWarehouseEnabled, type FabricRoll, type FactoryValuationReport, type InventoryItem, type UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
 export interface WarehouseAssetBreakdownCardProps {
@@ -37,6 +37,7 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
     [dataset, optionalStore, fabricRolls, inventoryItems],
   );
   const breakdown = useMemo(() => computeWarehouseAssetBreakdown(effectiveDataset, report), [effectiveDataset, report]);
+  if (optionalStore && !isMultiWarehouseEnabled(optionalStore.companySettings)) return null;
   const { inTransit } = breakdown;
   const hasTransit =
     inTransit.activeTransferCount > 0 || inTransit.totalInTransitRp > 0 ||

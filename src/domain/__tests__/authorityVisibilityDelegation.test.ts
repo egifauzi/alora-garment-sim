@@ -317,7 +317,7 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
     );
     expect(grantedScanHtml).toContain('Lokasi Rak Tujuan');
     expect(grantedScanHtml).toContain('Scan Masuk ke Rak');
-    expect(grantedScanHtml).toContain('Contoh: RAK-A1');
+    expect(grantedScanHtml).toContain('Contoh: BP-A1');
 
     state = applyAdminAndPayrollHelpers(state, owner, {
       kind: 'update_user', userId: koord.id, role: koord.role, extraCapabilities: [], isActive: true,

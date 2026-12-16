@@ -318,7 +318,7 @@ export const WarehouseTransferModal: React.FC<WarehouseTransferModalProps> = ({
                   {assetKind !== 'accessory' ? (
                     <div>
                       <label htmlFor="wh-trf-target-rack" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Rak Tujuan di Gudang Penerima (Opsional)</label>
-                      <input id="wh-trf-target-rack" name="targetRackLocation" type="text" autoComplete="off" disabled={busy} value={draft.targetRackLocation} onChange={(e) => patch({ targetRackLocation: e.target.value.toUpperCase() })} placeholder="cth: RAK-SMB-A1" className={`${INPUT_CLS} uppercase`} />
+                      <input id="wh-trf-target-rack" name="targetRackLocation" type="text" autoComplete="off" disabled={busy} value={draft.targetRackLocation} onChange={(e) => patch({ targetRackLocation: e.target.value.toUpperCase() })} placeholder="cth: SMB-A1" className={`${INPUT_CLS} uppercase`} />
                     </div>
                   ) : null}
                   <div className={assetKind === 'accessory' ? 'sm:col-span-2' : ''}>

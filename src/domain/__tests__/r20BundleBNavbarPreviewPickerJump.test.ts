@@ -6,7 +6,8 @@ import {
   OverflowMarqueeText,
   SwatchPreviewModal,
 } from '../../components/shared';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { AksesorisPage } from '../../features/aksesoris/AksesorisPage';
 import { TopNavHeader } from '../../features/auth/TopNavHeader';
 import { WarehouseDirectoryViews } from '../../features/dashboard/WarehouseDirectoryViews';
@@ -338,7 +339,7 @@ describe('R20 Bundle B — Responsive Navbar, Single Motif Preview, Deduplicated
     const kVal = calcVal(kaya);
     expect(getReconciledAssetDisplayBuckets(rVal).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(rVal.conservationDriftExactRp)).toBe(0);
-    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(77_145_819);
+    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(Math.abs(kVal.conservationDriftExactRp)).toBe(0);
   });
 });

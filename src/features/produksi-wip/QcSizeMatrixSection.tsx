@@ -204,7 +204,7 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                 <label htmlFor="final-qc-rack-a" className="mb-1 block text-xs font-semibold text-[#14171A]">Rak Grade A</label>
                 <input
                   id="final-qc-rack-a" name="fgRackLocation" type="text" autoComplete="off" disabled={!canWrite}
-                  value={fgRackLocation} onChange={(e) => onChangeFgRackLocation(e.target.value.toUpperCase())} placeholder="FG-A1"
+                  value={fgRackLocation} onChange={(e) => onChangeFgRackLocation(e.target.value.toUpperCase())} placeholder="BP-FG-A1"
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                 />
               </div>
@@ -214,7 +214,7 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                 <label htmlFor="final-qc-rack-b" className="mb-1 block text-xs font-semibold text-[#14171A]">Rak Grade B</label>
                 <input
                   id="final-qc-rack-b" name="gradeBRackLocation" type="text" autoComplete="off" disabled={!canWrite}
-                  value={gradeBRackLocation} onChange={(e) => onChangeGradeBRackLocation(e.target.value.toUpperCase())} placeholder="FG-GRADE-B"
+                  value={gradeBRackLocation} onChange={(e) => onChangeGradeBRackLocation(e.target.value.toUpperCase())} placeholder="BP-FG-GRADE-B"
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                 />
               </div>

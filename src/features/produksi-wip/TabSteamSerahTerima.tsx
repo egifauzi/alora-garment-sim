@@ -1,21 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, PackageCheck, QrCode } from 'lucide-react';
-import type {
-  ActionResult,
-  FabricMotif,
-  FgTrackingMode,
-  FinishedGoodsBatch,
-  FinishedGoodsUnit,
-  GarmentSize,
-  MasterModel,
-  ProductionSpk,
-  QcInspection,
-  RejectInventoryRecord,
-  SewingAssignment,
-  SpkMotifItem,
-  SteamEntry,
-  WarehouseSite,
-  Worker,
+import {
+  isMultiWarehouseEnabled, type ActionResult, type FabricMotif, type FgTrackingMode,
+  type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentSize, type MasterModel,
+  type ProductionSpk, type QcInspection, type RejectInventoryRecord, type SewingAssignment,
+  type SpkMotifItem, type SteamEntry, type WarehouseSite, type Worker,
 } from '../../types';
 import type { UpdateRejectDispositionPayload } from '../../store/storeTypes';
 import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
@@ -82,6 +71,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   afterServerConfirm,
 }) => {
   const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   const warehouses = warehousesProp ?? store?.warehouses ?? SEED_WAREHOUSES;
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(afterServerConfirm);
@@ -111,7 +101,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   const [steamedPcs, setSteamedPcs] = useState<number>(0);
   const [trackingMode, setTrackingMode] = useState<FgTrackingMode>('batch');
   const [sizeLabel, setSizeLabel] = useState<GarmentSize | 'MIX'>('MIX');
-  const [rackLocation, setRackLocation] = useState<string>('FG-A1');
+  const [rackLocation, setRackLocation] = useState<string>('BP-FG-A1');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [steamFormRevealSeq, setSteamFormRevealSeq] = useState(0);
   const steamFormRef = useRef<HTMLDivElement | null>(null);
@@ -147,7 +137,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     const targetSteamedPcs = steamedPcs;
     const targetTrackingMode = trackingMode;
     const targetSizeLabel = sizeLabel;
-    const targetRack = rackLocation.trim() || 'FG-A1';
+    const targetRack = rackLocation.trim() || 'BP-FG-A1';
     runConfirmedMutation({
       mutate: () =>
         onRecordSteamHandover({
@@ -163,7 +153,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         if (res.data) {
           onPrintThermalLabels(
             buildThermalLabelsForBatch({
-              batch: res.data.batch, units: res.data.units, spks, spkMotifs, models, fabricMotifs, warehouses,
+              batch: res.data.batch, units: res.data.units, spks, spkMotifs, models, fabricMotifs, warehouses, warehouseCode: showWh ? undefined : '',
             }),
           );
         }
@@ -274,7 +264,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                 <label htmlFor="steam-rack-location" className="mb-1 block text-xs font-semibold text-[#14171A]">Rak Tujuan</label>
                 <input
                   id="steam-rack-location" name="steamRackLocation" type="text" autoComplete="off" disabled={!canWrite}
-                  value={rackLocation} onChange={(e) => setRackLocation(e.target.value.toUpperCase())} placeholder="FG-A1"
+                  value={rackLocation} onChange={(e) => setRackLocation(e.target.value.toUpperCase())} placeholder="BP-FG-A1"
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                 />
               </div>
@@ -329,7 +319,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             { label: 'SPK / Motif', value: `${selectedRow?.spk?.spkCode ?? '-'} • ${selectedRow?.motif?.motifName ?? '-'}` },
             { label: 'Jumlah Label', value: `${steamedPcs} Pcs` },
             { label: 'Pelacakan QR', value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung' },
-            { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
+            { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'BP-FG-A1'}` },
             ...(selectedSizeRef ? [{ label: 'Acuan Potong', value: selectedSizeRef }] : []),
           ]}
           isSubmitting={isSubmitting}

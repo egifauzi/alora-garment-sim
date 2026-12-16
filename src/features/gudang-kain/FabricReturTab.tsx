@@ -4,7 +4,7 @@ import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, Status
 import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { SuratJalanRetur } from '../../types';
+import { isMultiWarehouseEnabled, type SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
 import { filterRollsByWarehouseScope, formatWarehouseCodeAndName } from './fabricScanSpkHelpers';
 import { KarantinaDesktopTable, SjReturDesktopTable } from './FabricReturDesktopTables';
@@ -27,9 +27,10 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   initialSelectedRollIds = [], initialConfirmCreateOpen = false,
 }) => {
   const {
-    currentUser, warehouses, fabricMotifs, fabricRolls, suratJalanReturs,
+    currentUser, companySettings, warehouses, fabricMotifs, fabricRolls, suratJalanReturs,
     createSuratJalanRetur, updateSuratJalanReturStatus, afterServerConfirm,
   } = useAloraStore();
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
 
   const showFinancials = canViewFinancials(currentUser);
   const canSettle = hasRoleCapability(currentUser, 'admin_finance');
@@ -149,7 +150,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
               <h3 className="alora-type-subheading">
                 Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
               </h3>
-              {warehouseFilter && warehouseFilter !== 'ALL' ? (
+              {showMultiWh && warehouseFilter && warehouseFilter !== 'ALL' ? (
                 <StatusBadge label={formatWarehouseCodeAndName(warehouseFilter, warehouses)} tone="navy" size="sm" />
               ) : null}
             </div>

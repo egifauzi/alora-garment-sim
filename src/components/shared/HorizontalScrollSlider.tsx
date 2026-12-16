@@ -72,6 +72,8 @@ export const HorizontalScrollSlider: React.FC<HorizontalScrollSliderProps> = ({
     };
   }, [syncScrollFlags, activeKey]);
 
+  const hasOverflow = scrollFlags.canScrollLeft || scrollFlags.canScrollRight;
+
   useEffect(() => {
     const track = trackRef.current;
     if (!track || activeKey === undefined) return;
@@ -83,7 +85,7 @@ export const HorizontalScrollSlider: React.FC<HorizontalScrollSliderProps> = ({
       else track.scrollLeft = left;
     }
     syncScrollFlags();
-  }, [activeKey, syncScrollFlags]);
+  }, [activeKey, hasOverflow, syncScrollFlags]);
 
   const handleNudge = useCallback((direction: -1 | 1) => {
     const track = trackRef.current;
@@ -111,44 +113,46 @@ export const HorizontalScrollSlider: React.FC<HorizontalScrollSliderProps> = ({
   const leftFadeStyle: React.CSSProperties = {
     background:
       fadeBg === 'white'
-        ? 'linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 64%, rgba(255, 255, 255, 0) 100%)'
-        : 'linear-gradient(90deg, #F5F3EC 0%, #F5F3EC 64%, rgba(245, 243, 236, 0) 100%)',
+        ? 'linear-gradient(90deg, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%)'
+        : 'linear-gradient(90deg, #F5F3EC 0%, rgba(245, 243, 236, 0) 100%)',
   };
   const rightFadeStyle: React.CSSProperties = {
     background:
       fadeBg === 'white'
-        ? 'linear-gradient(270deg, #FFFFFF 0%, #FFFFFF 64%, rgba(255, 255, 255, 0) 100%)'
-        : 'linear-gradient(270deg, #F5F3EC 0%, #F5F3EC 64%, rgba(245, 243, 236, 0) 100%)',
+        ? 'linear-gradient(270deg, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%)'
+        : 'linear-gradient(270deg, #F5F3EC 0%, rgba(245, 243, 236, 0) 100%)',
   };
   const TrackTag = as;
 
   return (
-    <div className={`relative min-w-0 ${className}`.trim()}>
-      <TrackTag
-        ref={trackRef as React.RefObject<HTMLDivElement & HTMLElement>}
-        aria-label={ariaLabel}
-        onFocusCapture={handleFocusCapture}
-        className={trackClassName}
-      >
-        {children}
-      </TrackTag>
-
-      {scrollFlags.canScrollLeft ? (
-        <>
-          <div aria-hidden="true" style={leftFadeStyle} className={`pointer-events-none absolute inset-y-0 left-0 z-20 w-12 ${chevronHideClass}`.trim()} />
-          <button type="button" data-side="left" data-testid={leftTestId} aria-label={leftAriaLabel} onClick={() => handleNudge(-1)} className={`alora-subtab-chevron left-1 z-30 ${chevronHideClass}`.trim()}>
-            <span className={CHEVRON_PILL_CLASS}><ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /></span>
-          </button>
-        </>
+    <div className={`isolate relative flex min-w-0 items-center gap-1 ${className}`.trim()}>
+      {hasOverflow ? (
+        <button type="button" data-side="left" data-testid={leftTestId} aria-label={leftAriaLabel} disabled={!scrollFlags.canScrollLeft} onClick={() => handleNudge(-1)} className={`alora-subtab-chevron pl-0.5 ${chevronHideClass}`.trim()}>
+          <span className={CHEVRON_PILL_CLASS}><ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /></span>
+        </button>
       ) : null}
 
-      {scrollFlags.canScrollRight ? (
-        <>
-          <div aria-hidden="true" style={rightFadeStyle} className={`pointer-events-none absolute inset-y-0 right-0 z-20 w-12 ${chevronHideClass}`.trim()} />
-          <button type="button" data-side="right" data-testid={rightTestId} aria-label={rightAriaLabel} onClick={() => handleNudge(1)} className={`alora-subtab-chevron right-1 z-30 ${chevronHideClass}`.trim()}>
-            <span className={CHEVRON_PILL_CLASS}><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
-          </button>
-        </>
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <TrackTag
+          ref={trackRef as React.RefObject<HTMLDivElement & HTMLElement>}
+          aria-label={ariaLabel}
+          onFocusCapture={handleFocusCapture}
+          className={`relative w-full ${trackClassName}`.trim()}
+        >
+          {children}
+        </TrackTag>
+        {scrollFlags.canScrollLeft ? (
+          <div aria-hidden="true" style={leftFadeStyle} className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-3 ${chevronHideClass}`.trim()} />
+        ) : null}
+        {scrollFlags.canScrollRight ? (
+          <div aria-hidden="true" style={rightFadeStyle} className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-3 ${chevronHideClass}`.trim()} />
+        ) : null}
+      </div>
+
+      {hasOverflow ? (
+        <button type="button" data-side="right" data-testid={rightTestId} aria-label={rightAriaLabel} disabled={!scrollFlags.canScrollRight} onClick={() => handleNudge(1)} className={`alora-subtab-chevron pr-0.5 ${chevronHideClass}`.trim()}>
+          <span className={CHEVRON_PILL_CLASS}><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+        </button>
       ) : null}
     </div>
   );

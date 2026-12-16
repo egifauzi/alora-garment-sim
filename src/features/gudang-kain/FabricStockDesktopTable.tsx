@@ -3,13 +3,15 @@ import { MapPin, Printer } from 'lucide-react';
 import { EmptyState, EntityThumbnail, StatusBadge } from '../../components/shared';
 import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
-import type {
-  FabricMotif,
-  FabricRoll,
-  FabricType,
-  ProductionSpk,
-  UserProfile,
-  WarehouseSite,
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import {
+  isMultiWarehouseEnabled,
+  type FabricMotif,
+  type FabricRoll,
+  type FabricType,
+  type ProductionSpk,
+  type UserProfile,
+  type WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
 import { FABRIC_STATUS_META, padRollNum } from './fabricUiHelpers';
@@ -36,7 +38,10 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
   currentUser,
   canPrintQr,
   onPrintRoll,
-}) => (
+}) => {
+  const store = useOptionalAloraStore();
+  const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
+  return (
   <div className="hidden md:block">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead className="sticky top-0 z-10 bg-alora-navy">
@@ -108,7 +113,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                     <span className="alora-code-mono text-xs font-bold text-alora-navy">
                       {loc.currentLocation}
                     </span>
-                    {roll.status === 'in_transit_warehouse' && roll.transitTargetWarehouseId ? (
+                    {showWh ? (roll.status === 'in_transit_warehouse' && roll.transitTargetWarehouseId ? (
                       <StatusBadge
                         label={`Transit → ${getWarehouseNameById(roll.transitTargetWarehouseId, warehouses)}`}
                         tone="warning"
@@ -119,7 +124,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                         <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
                         <span>{getWarehouseNameById(roll.warehouseId, warehouses)}</span>
                       </span>
-                    )}
+                    )) : null}
                   </div>
                   {loc.historyLabel ? (
                     <div className="text-xs font-medium text-[#526071]">{loc.historyLabel}</div>
@@ -197,4 +202,5 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
       </tbody>
     </table>
   </div>
-);
+  );
+};

@@ -5,19 +5,15 @@ import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
+import type { FgTrackingMode } from '../../types';
 import { FgOutboundFormCard } from './FgOutboundFormCard';
 import { FgOutboundHistoryTable } from './FgOutboundHistoryTable';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { buildKnownQrCatalogSet, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
-interface FgOutboundTabProps {
-  canWrite: boolean;
-  warehouseFilter?: string;
-  focusPanelSeq?: number;
-  initialBatchId?: string;
-  onNotify: (ok: boolean, text: string) => void;
-}
+interface OutboundConfirmTarget { batchId: string; batchQr: string; spkMotifId: string; trackingMode: FgTrackingMode; inStockPcs: number; qtyPcs: number; unitQrs?: string[]; destination: string; clearanceMode: boolean; }
+interface FgOutboundTabProps { canWrite: boolean; warehouseFilter?: string; focusPanelSeq?: number; initialBatchId?: string; onNotify: (ok: boolean, text: string) => void; }
 
 export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehouseFilter, focusPanelSeq, initialBatchId, onNotify }) => {
   const {
@@ -38,8 +34,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehous
   const [batchQty, setBatchQty] = useState(1);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [stagedUnitQrs, setStagedUnitQrs] = useState<string[]>([]);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [clearanceMode, setClearanceMode] = useState(false);
+  const [outboundConfirmTarget, setOutboundConfirmTarget] = useState<OutboundConfirmTarget | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const outboundMut = useConfirmedMutation(afterServerConfirm);
 
@@ -160,39 +155,36 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehous
       return;
     }
     outboundMut.clearSubmitError();
-    setClearanceMode(false);
-    setConfirmOpen(true);
+    setOutboundConfirmTarget({ batchId: selectedBatch.id, batchQr: selectedBatch.batchQr, spkMotifId: selectedBatch.spkMotifId, trackingMode: selectedBatch.trackingMode, inStockPcs: selectedBatch.inStockPcs, qtyPcs: batchQty, destination: fullDestination, clearanceMode: false });
   };
 
   const handleFullRemainingClearance = () => {
     if (!selectedBatch || inStockUnitsForSelected.length === 0) return;
-    outboundMut.clearSubmitError();
-    setStagedUnitQrs(inStockUnitsForSelected.map((u) => u.unitQr));
-    setClearanceMode(true);
-    setConfirmOpen(true);
+    const allQrs = inStockUnitsForSelected.map((u) => u.unitQr);
+    outboundMut.clearSubmitError(); setStagedUnitQrs(allQrs);
+    setOutboundConfirmTarget({ batchId: selectedBatch.id, batchQr: selectedBatch.batchQr, spkMotifId: selectedBatch.spkMotifId, trackingMode: 'per_pcs', inStockPcs: selectedBatch.inStockPcs, qtyPcs: allQrs.length, unitQrs: allQrs, destination: fullDestination, clearanceMode: true });
   };
 
   const handleExecuteOutbound = () => {
-    if (!selectedBatch) return;
-    const isPerPcs = selectedBatch.trackingMode === 'per_pcs';
-    const qtyToShip = isPerPcs ? stagedUnitQrs.length : batchQty;
-    const willDeplete = selectedBatch.inStockPcs - qtyToShip <= 0;
+    if (!outboundConfirmTarget) return;
+    const target = outboundConfirmTarget;
+    const isPerPcs = target.trackingMode === 'per_pcs';
+    const willDeplete = target.inStockPcs - target.qtyPcs <= 0;
     const nextSiblingBatch = willDeplete
-      ? readyBatches.find((b) => b.id !== selectedBatch.id && b.spkMotifId === selectedBatch.spkMotifId)
+      ? readyBatches.find((b) => b.id !== target.batchId && b.spkMotifId === target.spkMotifId)
       : undefined;
     const payload = {
-      batchId: selectedBatch.id,
-      qtyPcs: qtyToShip,
-      destination: fullDestination,
-      scannedUnitQrs: isPerPcs ? stagedUnitQrs : undefined,
+      batchId: target.batchId,
+      qtyPcs: target.qtyPcs,
+      destination: target.destination,
+      scannedUnitQrs: isPerPcs ? target.unitQrs : undefined,
     };
     outboundMut.runConfirmedMutation({
       mutate: () => recordFgOutbound(payload),
       onConfirmed: (res) => {
-        setConfirmOpen(false);
+        setOutboundConfirmTarget(null);
         setStagedUnitQrs([]);
         setBatchQty(1);
-        setClearanceMode(false);
         if (nextSiblingBatch) setSelectedBatchId(nextSiblingBatch.id);
         onNotify(true, res.message);
       },
@@ -220,11 +212,9 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehous
           selectedUnitQrs={stagedUnitQrs}
           onChangeSelectedUnitQrs={setStagedUnitQrs}
           onSubmitSelectedUnits={(qrs) => {
-            if (qrs.length === 0) return;
-            outboundMut.clearSubmitError();
-            setStagedUnitQrs(qrs);
-            setClearanceMode(false);
-            setConfirmOpen(true);
+            if (!selectedBatch || qrs.length === 0) return;
+            outboundMut.clearSubmitError(); setStagedUnitQrs(qrs);
+            setOutboundConfirmTarget({ batchId: selectedBatch.id, batchQr: selectedBatch.batchQr, spkMotifId: selectedBatch.spkMotifId, trackingMode: 'per_pcs', inStockPcs: selectedBatch.inStockPcs, qtyPcs: qrs.length, unitQrs: qrs, destination: fullDestination, clearanceMode: false });
           }}
           onSelectBatch={(batchId) => {
             setSelectedBatchId(batchId);
@@ -258,33 +248,32 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehous
         initialStagedCodes={stagedUnitQrs}
         onCommitBatch={(qrs) => {
           setScannerOpen(false);
-          outboundMut.clearSubmitError();
-          setStagedUnitQrs(qrs);
-          setClearanceMode(false);
-          setConfirmOpen(true);
+          if (!selectedBatch || qrs.length === 0) return;
+          outboundMut.clearSubmitError(); setStagedUnitQrs(qrs);
+          setOutboundConfirmTarget({ batchId: selectedBatch.id, batchQr: selectedBatch.batchQr, spkMotifId: selectedBatch.spkMotifId, trackingMode: 'per_pcs', inStockPcs: selectedBatch.inStockPcs, qtyPcs: qrs.length, unitQrs: qrs, destination: fullDestination, clearanceMode: false });
         }}
         onClose={() => setScannerOpen(false)}
       />
 
       <ConfirmDialog
-        open={confirmOpen}
+        open={outboundConfirmTarget !== null}
         title="Konfirmasi Pengiriman Barang Jadi"
         description={
-          clearanceMode
+          outboundConfirmTarget?.clearanceMode
             ? 'Seluruh sisa polybag pada batch ini akan dikeluarkan dan dicatat terkirim.'
             : 'Stok siap jual akan dikurangi sesuai jumlah pengiriman.'
         }
         confirmLabel="Konfirmasi Kirim"
-        details={[
-          { label: 'Kode Batch', value: selectedBatch?.batchQr ?? '-' },
-          { label: 'Metode Lacak', value: selectedBatch?.trackingMode === 'per_pcs' ? 'Per Pcs (QR Polybag)' : 'Per Batch' },
-          { label: 'Jumlah Dikirim', value: `${selectedBatch?.trackingMode === 'per_pcs' ? stagedUnitQrs.length : batchQty} Pcs` },
-          { label: 'Tujuan', value: fullDestination },
-        ]}
+        details={outboundConfirmTarget ? [
+          { label: 'Kode Batch', value: outboundConfirmTarget.batchQr },
+          { label: 'Metode Lacak', value: outboundConfirmTarget.trackingMode === 'per_pcs' ? 'Per Pcs (QR Polybag)' : 'Per Batch' },
+          { label: 'Jumlah Dikirim', value: `${outboundConfirmTarget.qtyPcs} Pcs` },
+          { label: 'Tujuan', value: outboundConfirmTarget.destination },
+        ] : []}
         isSubmitting={outboundMut.isSubmitting}
         errorMessage={outboundMut.submitError}
         onConfirm={handleExecuteOutbound}
-        onCancel={() => { if (!outboundMut.isSubmitting) { outboundMut.clearSubmitError(); setConfirmOpen(false); } }}
+        onCancel={() => { if (!outboundMut.isSubmitting) { outboundMut.clearSubmitError(); setOutboundConfirmTarget(null); } }}
       />
     </div>
   );

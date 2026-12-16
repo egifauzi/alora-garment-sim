@@ -12,7 +12,7 @@ import {
 } from '../../components/shared';
 import { getWarehouseNameById, resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { InventoryTxType } from '../../types';
+import { isMultiWarehouseEnabled, type InventoryTxType } from '../../types';
 import {
   canViewFinancials,
   formatQty,
@@ -38,8 +38,9 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
   initialSearch = '',
   warehouseFilter = 'ALL',
 }) => {
-  const { currentUser, warehouses, inventoryItems, inventoryTransactions, spks, auditLogs } =
+  const { currentUser, companySettings, warehouses, inventoryItems, inventoryTransactions, spks, auditLogs } =
     useAloraStore();
+  const showWh = isMultiWarehouseEnabled(companySettings);
 
   const [search, setSearch] = useState(initialSearch);
   const [txFilter, setTxFilter] = useState<InventoryTxType | 'ALL'>('ALL');
@@ -147,7 +148,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
               <option value="out">Stok Keluar</option>
               <option value="return_from_spk">Retur dari SPK</option>
               <option value="opname">Stock Opname</option>
-              <option value="transfer">Transfer Gudang</option>
+              {showWh ? <option value="transfer">Transfer Gudang</option> : null}
             </AloraSelect>
           ) : undefined
         }
@@ -270,7 +271,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                           />
                         ) : (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusBadge label={fromWhName} tone="neutral" size="sm" />
+                            {showWh ? <StatusBadge label={fromWhName} tone="neutral" size="sm" /> : null}
                             {tx.allocationTarget === 'spk' ? (
                               <StatusBadge
                                 label={spk?.spkCode ?? tx.spkId ?? 'SPK'}

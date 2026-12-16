@@ -2,7 +2,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ListSearchBar } from '../../components/shared';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { LoginPage } from '../../features/auth/LoginPage';
 import { PengaturanPage } from '../../features/auth/PengaturanPage';
 import { PayrollBoronganPage } from '../../features/payroll-borongan/PayrollBoronganPage';
@@ -301,7 +302,7 @@ describe('M1 — Repo-Wide Chromium DevTools Form Field Accessibility & Priority
 
     for (const [dataset, expectedRp, expectedPcs] of [
       [ringkas, 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const rep = calculateFactoryValuation({
         models: dataset.models, motifs: dataset.fabricMotifs, rolls: dataset.fabricRolls,

@@ -51,7 +51,7 @@ export function resolveActualFabricRollLocation(
         isAtWarehouseRack: true,
       };
     case 'pending_scan_in': {
-      if (storedRack.toUpperCase().startsWith('RAK-')) {
+      if (/^(?:RAK|BP|SMB|WH)-/i.test(storedRack)) {
         return {
           currentLocation: roll.lastReceivingLocation?.trim() || 'AREA-TERIMA',
           historyLabel: `Tujuan ${storedRack}`,

@@ -1,24 +1,12 @@
 import { getWarehouseNameById } from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { validateTransferActorScope } from '../domain/warehouseAccessGuards';
-import type {
-  ActionResult,
-  UserProfile,
-  WarehouseSite,
-  WarehouseTransferAssetKind,
-  WarehouseTransferRecord,
-} from '../types';
+import { isMultiWarehouseEnabled, type ActionResult, type UserProfile, type WarehouseSite, type WarehouseTransferAssetKind, type WarehouseTransferRecord } from '../types';
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import { stampLegacyWarehouseAssignments } from './storeHydration';
-import type {
-  AloraDataset,
-  CancelWarehouseTransferPayload,
-  CreateWarehouseTransferPayload,
-  ReceiveWarehouseTransferPayload,
-  UpsertWarehouseSitePayload,
-} from './storeTypes';
+import type { AloraDataset, CancelWarehouseTransferPayload, CreateWarehouseTransferPayload, ReceiveWarehouseTransferPayload, UpsertWarehouseSitePayload } from './storeTypes';
 import {
   applyCancelFgTransferMutation,
   applyReceiveTransferAssetMutation,
@@ -31,6 +19,7 @@ import {
   buildFabricRollTransferMutation,
   countWarehouseActiveAssets,
   generateTransferSjNumber,
+  MULTI_WAREHOUSE_DISABLED_MESSAGE,
 } from './warehouseTransferHelpers';
 
 function hasTransferRoleForKind(
@@ -54,6 +43,7 @@ export function applyUpsertWarehouseSite(
   actor: UserProfile | null,
   params: UpsertWarehouseSitePayload,
 ): ActionResult<{ next: AloraDataset; site: WarehouseSite }> {
+  if (!isMultiWarehouseEnabled(state.companySettings)) return { ok: false, message: MULTI_WAREHOUSE_DISABLED_MESSAGE };
   if (!actor || !hasRoleCapability(actor, 'owner')) {
     return { ok: false, message: 'Pengelolaan lokasi gudang hanya diizinkan untuk Owner.' };
   }
@@ -160,6 +150,7 @@ export function applyCreateWarehouseTransfer(
   actor: UserProfile | null,
   params: CreateWarehouseTransferPayload,
 ): ActionResult<{ next: AloraDataset; transfer: WarehouseTransferRecord }> {
+  if (!isMultiWarehouseEnabled(state.companySettings)) return { ok: false, message: MULTI_WAREHOUSE_DISABLED_MESSAGE };
   if (!hasTransferRoleForKind(actor, params.assetKind)) {
     return {
       ok: false,
@@ -252,6 +243,7 @@ export function applyReceiveWarehouseTransfer(
   actor: UserProfile | null,
   params: ReceiveWarehouseTransferPayload,
 ): ActionResult<{ next: AloraDataset; transfer: WarehouseTransferRecord }> {
+  if (!isMultiWarehouseEnabled(state.companySettings)) return { ok: false, message: MULTI_WAREHOUSE_DISABLED_MESSAGE };
   const transfer = state.warehouseTransfers.find((t) => t.id === params.transferId);
   if (!transfer) return { ok: false, message: 'Dokumen transfer antar gudang tidak ditemukan.' };
   if (transfer.status !== 'in_transit') {
@@ -341,6 +333,7 @@ export function applyCancelWarehouseTransfer(
   actor: UserProfile | null,
   params: CancelWarehouseTransferPayload,
 ): ActionResult<{ next: AloraDataset; transfer: WarehouseTransferRecord }> {
+  if (!isMultiWarehouseEnabled(state.companySettings)) return { ok: false, message: MULTI_WAREHOUSE_DISABLED_MESSAGE };
   const transfer = state.warehouseTransfers.find((t) => t.id === params.transferId);
   if (!transfer) return { ok: false, message: 'Dokumen transfer antar gudang tidak ditemukan.' };
   if (!hasTransferRoleForKind(actor, transfer.assetKind)) {

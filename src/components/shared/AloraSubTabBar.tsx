@@ -100,6 +100,8 @@ export function AloraSubTabBar<T extends string>({
     };
   }, [syncScrollFlags, items.length]);
 
+  const hasOverflow = scrollFlags.canScrollLeft || scrollFlags.canScrollRight;
+
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -111,7 +113,7 @@ export function AloraSubTabBar<T extends string>({
       else track.scrollLeft = left;
     }
     syncScrollFlags();
-  }, [activeId, syncScrollFlags]);
+  }, [activeId, hasOverflow, syncScrollFlags]);
 
   const handleNudge = useCallback((direction: -1 | 1) => {
     const track = trackRef.current;
@@ -141,53 +143,33 @@ export function AloraSubTabBar<T extends string>({
   );
 
   return (
-    <div className={`alora-subtab-shell relative ${className}`.trim()}>
-      <div
-        ref={trackRef}
-        role="tablist"
-        aria-label={ariaLabel}
-        onKeyDown={handleKeyDown}
-        className="alora-subtab-track no-scrollbar"
-      >
-        {items.map((item) => {
-          const active = item.id === activeId;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-active={active ? 'true' : 'false'}
-              data-tab-id={item.id}
-              tabIndex={active ? 0 : -1}
-              onClick={() => onSelect(item.id)}
-              className="alora-subtab-btn"
-            >
-              {active ? <i aria-hidden="true" data-alora-glide-pill="true" className="alora-glide-pill alora-subtab-glide-pill" /> : null}
-              {item.icon}
-              <span className="alora-subtab-label relative z-10">{item.label}</span>
-              {item.badge ?? null}
-            </button>
-          );
-        })}
-      </div>
-
-      {scrollFlags.canScrollLeft ? (
-        <>
-          <div className="alora-subtab-fade-left" aria-hidden="true" />
-          <button type="button" data-side="left" data-testid="subtab-chevron-left" aria-label="Geser sub-menu ke kiri" onClick={() => handleNudge(-1)} className="alora-subtab-chevron left-1 z-30">
-            <span className={CHEVRON_PILL_CLASS}><ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /></span>
-          </button>
-        </>
+    <div className={`alora-subtab-shell isolate relative ${className}`.trim()}>
+      {hasOverflow ? (
+        <button type="button" data-side="left" data-testid="subtab-chevron-left" aria-label="Geser sub-menu ke kiri" disabled={!scrollFlags.canScrollLeft} onClick={() => handleNudge(-1)} className="alora-subtab-chevron">
+          <span className={CHEVRON_PILL_CLASS}><ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /></span>
+        </button>
       ) : null}
-
-      {scrollFlags.canScrollRight ? (
-        <>
-          <div className="alora-subtab-fade-right" aria-hidden="true" />
-          <button type="button" data-side="right" data-testid="subtab-chevron-right" aria-label="Geser sub-menu ke kanan" onClick={() => handleNudge(1)} className="alora-subtab-chevron right-1 z-30">
-            <span className={CHEVRON_PILL_CLASS}><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
-          </button>
-        </>
+      <div className="relative min-w-0 flex-1 overflow-hidden rounded-lg">
+        <div ref={trackRef} role="tablist" aria-label={ariaLabel} onKeyDown={handleKeyDown} className="alora-subtab-track no-scrollbar">
+          {items.map((item) => {
+            const active = item.id === activeId;
+            return (
+              <button key={item.id} type="button" role="tab" aria-selected={active} data-active={active ? 'true' : 'false'} data-tab-id={item.id} tabIndex={active ? 0 : -1} onClick={() => onSelect(item.id)} className="alora-subtab-btn">
+                {active ? <i aria-hidden="true" data-alora-glide-pill="true" className="alora-glide-pill alora-subtab-glide-pill" /> : null}
+                {item.icon}
+                <span className="alora-subtab-label relative z-10">{item.label}</span>
+                {item.badge ?? null}
+              </button>
+            );
+          })}
+        </div>
+        {scrollFlags.canScrollLeft ? <div className="alora-subtab-fade-left" aria-hidden="true" /> : null}
+        {scrollFlags.canScrollRight ? <div className="alora-subtab-fade-right" aria-hidden="true" /> : null}
+      </div>
+      {hasOverflow ? (
+        <button type="button" data-side="right" data-testid="subtab-chevron-right" aria-label="Geser sub-menu ke kanan" disabled={!scrollFlags.canScrollRight} onClick={() => handleNudge(1)} className="alora-subtab-chevron">
+          <span className={CHEVRON_PILL_CLASS}><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+        </button>
       ) : null}
     </div>
   );

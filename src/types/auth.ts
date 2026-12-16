@@ -51,6 +51,7 @@ export interface CompanySettings {
   address: string;
   phone: string;
   enablePayrollModule: boolean;
+  enableMultiWarehouse?: boolean;
   gradeBTailorFaultReductionPct?: number;
   gradeBNonFaultReductionPct?: number;
   gradeBButtonReductionPct?: number;
@@ -90,4 +91,10 @@ export interface ActionResult<T = undefined> {
   ok: boolean;
   message: string;
   data?: T;
+}
+
+export function isMultiWarehouseEnabled(
+  settings?: Pick<CompanySettings, 'enableMultiWarehouse'> | null,
+): boolean {
+  return Boolean(settings?.enableMultiWarehouse);
 }

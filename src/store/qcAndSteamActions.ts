@@ -175,8 +175,8 @@ export function applyRecordQcInspection(
     const activeSizes = getActiveSpkMotifSizes(sm);
     const fallbackSize: GarmentSize = activeSizes.length === 1 ? activeSizes[0] : 'ALL';
     const gradeSpecs: ReadonlyArray<{ grade: 'A' | 'B'; bySize: Partial<Record<GarmentSize, number>>; rack: string }> = [
-      { grade: 'A', bySize: matrixAgg?.gradeABySize ?? (effectivePassedA > 0 ? { [fallbackSize]: effectivePassedA } : {}), rack: params.fgRackLocation?.trim().toUpperCase() || 'FG-A1' },
-      { grade: 'B', bySize: matrixAgg?.gradeBBySize ?? (totalGradeB > 0 ? { [fallbackSize]: totalGradeB } : {}), rack: params.gradeBRackLocation?.trim().toUpperCase() || 'FG-GRADE-B' },
+      { grade: 'A', bySize: matrixAgg?.gradeABySize ?? (effectivePassedA > 0 ? { [fallbackSize]: effectivePassedA } : {}), rack: params.fgRackLocation?.trim().toUpperCase() || 'BP-FG-A1' },
+      { grade: 'B', bySize: matrixAgg?.gradeBBySize ?? (totalGradeB > 0 ? { [fallbackSize]: totalGradeB } : {}), rack: params.gradeBRackLocation?.trim().toUpperCase() || 'BP-FG-GRADE-B' },
     ];
     for (const sz of GARMENT_SIZE_ORDER) {
       for (const spec of gradeSpecs) {
@@ -200,7 +200,7 @@ export function applyRecordQcInspection(
   } else if (totalGradeB > 0) {
     nextFgBatches.push(allocateFgBatchAndUnits(nextFgBatches, nextFgUnits, {
       spkId: spk.id, spkMotifId: sm.id, grade: 'B', trackingMode: 'batch',
-      sizeLabel: 'MIX', rackLocation: 'FG-GRADE-B', warehouseId: fgWarehouseId, qtyPcs: totalGradeB, nowIso: now,
+      sizeLabel: 'MIX', rackLocation: 'BP-FG-GRADE-B', warehouseId: fgWarehouseId, qtyPcs: totalGradeB, nowIso: now,
     }).batch);
   }
 
@@ -374,7 +374,7 @@ export function applyRecordSteamHandover(
   };
   const { batch, units } = allocateFgBatchAndUnits(state.fgBatches, state.fgUnits, {
     spkId: sm.spkId, spkMotifId: sm.id, grade: 'A', trackingMode: params.trackingMode,
-    sizeLabel: params.sizeLabel ?? 'MIX', rackLocation: params.rackLocation?.trim() || 'FG-A1',
+    sizeLabel: params.sizeLabel ?? 'MIX', rackLocation: params.rackLocation?.trim() || 'BP-FG-A1',
     warehouseId: whCheck.data.id,
     qtyPcs: params.steamedPcs, nowIso: now,
   });

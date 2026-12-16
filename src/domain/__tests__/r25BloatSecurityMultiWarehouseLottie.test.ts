@@ -11,7 +11,9 @@ import {
   auditGoLiveSecurityReadiness,
   resolveEffectiveDevToolsEnabled,
 } from '../../config/runtimeMode';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState as _rawInit, createRichDemoAloraState as _rawRich, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
+const createInitialAloraState = () => { const s = _rawInit(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; }; const createRichDemoAloraState = () => { const s = _rawRich(); return { ...s, companySettings: { ...s.companySettings, enableMultiWarehouse: true } } as typeof s; };
 import { filterNonDuplicateDashboardInsights } from '../dashboardInsightFilter';
 import { buildOperationalInsights } from '../operationalInsights';
 import { buildRoleWorkspaceHome } from '../roleWorkspaceBlueprint';
@@ -320,7 +322,7 @@ describe('R25 End-to-End — Bloat B1-B8, Go-Live Gate, Multi-Warehouse UI, Pric
 
     const kaya = createRichDemoAloraState();
     const kRep = calculateFactoryValuation(buildValuationInput(kaya));
-    expect(getReconciledAssetDisplayBuckets(kRep).totalFactoryAssetRp).toBe(77_145_819);
+    expect(getReconciledAssetDisplayBuckets(kRep).totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(kRep.conservationDriftExactRp).toBe(0);
   });
 

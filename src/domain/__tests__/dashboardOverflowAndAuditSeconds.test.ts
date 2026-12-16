@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
+} from '../../data/seedIndex';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { MinStockAlertPanel } from '../../features/dashboard/MinStockAlertPanel';
 import { SpkPipelineAndAuditPanel } from '../../features/dashboard/SpkPipelineAndAuditPanel';
@@ -350,7 +351,7 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
       wasteLogs: kaya.wasteLogs,
     });
     const kayaBuckets = getReconciledAssetDisplayBuckets(kayaReport);
-    expect(kayaBuckets.totalFactoryAssetRp).toBe(77_145_819);
+    expect(kayaBuckets.totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
     expect(kayaReport.conservationDriftExactRp).toBe(0);
 
     const kayaHtml = renderDashboardWithDataset(kaya, 'kaya');
@@ -363,7 +364,7 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
     expect(kayaHtml).not.toContain('Bukti Rekonsiliasi Zero-Drift');
     expect(kayaHtml).not.toContain('text-slate-200');
     expect(kayaHtml).not.toContain('text-slate-300');
-    expect(kayaHtml).toContain(formatRp(77_145_819, kaya.users[0]));
+    expect(kayaHtml).toContain(formatRp(RICH_DEMO_TOTAL_ASSET_RP, kaya.users[0]));
     expect(kayaHtml).toContain('Sebagian Gudang');
     expect(kayaHtml).not.toContain('overflow-x-auto');
     expect(kayaHtml).toMatch(/\d{2}:\d{2}:\d{2}\s+WIB/);

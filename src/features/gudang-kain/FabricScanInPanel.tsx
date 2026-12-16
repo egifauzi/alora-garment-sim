@@ -124,7 +124,7 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                 </label>
                 <input
                   id="fabric-scan-in-rack-target" name="rackTarget" ref={rackInputRef} type="text" autoComplete="off"
-                  value={rackTarget} onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())} placeholder="Contoh: RAK-A1"
+                  value={rackTarget} onChange={(e) => onChangeRackTarget(e.target.value.toUpperCase())} placeholder="Contoh: BP-A1"
                   className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 font-mono text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                 />
               </div>
@@ -178,9 +178,11 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                       </div>
                       <div className="shrink-0 text-right">
                         <div className="text-sm font-bold tabular-nums text-alora-navy">{formatQty(roll.yardInitial, 'Yd')}</div>
-                        <span className="alora-code-mono mt-0.5 inline-block rounded border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
-                          {resolveWarehouseCode(roll.warehouseId, warehouses)}
-                        </span>
+                        {warehouses && warehouses.length > 0 ? (
+                          <span className="alora-code-mono mt-0.5 inline-block rounded border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
+                            {resolveWarehouseCode(roll.warehouseId, warehouses)}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                     {entryType === 'return_from_gelar' ? (

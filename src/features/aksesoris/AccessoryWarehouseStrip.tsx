@@ -6,7 +6,8 @@ import {
   resolveDefaultWarehouseId,
   SEED_WAREHOUSES,
 } from '../../data/seedWarehouses';
-import type { InventoryItem, WarehouseSite } from '../../types';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled, type InventoryItem, type WarehouseSite } from '../../types';
 import { formatQty } from '../../utils/formatters';
 
 export interface WarehouseStockChipEntry {
@@ -49,10 +50,12 @@ export const AccessoryWarehouseStockChips: React.FC<{
   highlightWarehouseId?: string;
   compact?: boolean;
 }> = ({ item, warehouses, highlightWarehouseId, compact = false }) => {
+  const store = useOptionalAloraStore();
   const { entries, inTransitQty } = useMemo(
     () => buildAccessoryWarehouseBreakdown(item, warehouses),
     [item, warehouses],
   );
+  if (store && !isMultiWarehouseEnabled(store.companySettings)) return null;
   if (entries.length === 0 && inTransitQty <= 0) return null;
 
   return (

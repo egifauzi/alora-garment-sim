@@ -113,5 +113,5 @@ export function createBlankAloraState(
   });
 }
 
-export { createRichDemoAloraState } from './seedRichIndex';
+export { createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS } from './seedRichIndex';
 

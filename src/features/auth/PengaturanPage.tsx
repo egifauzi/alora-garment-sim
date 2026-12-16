@@ -4,7 +4,7 @@ import { ConfirmDialog, FeedbackBanner, StatusBadge } from '../../components/sha
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { ActionResult } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult } from '../../types';
 import { formatDateWib, hasRoleCapability } from '../../utils/formatters';
 import { GoLiveSecurityGateCard } from './GoLiveSecurityGateCard';
 import { UserRoleAccessTable } from './UserRoleAccessTable';
@@ -50,6 +50,9 @@ export const PengaturanPage: React.FC = () => {
     setPhone(companySettings.phone);
   }, [companySettings.companyName, companySettings.address, companySettings.phone]);
 
+  const showPayroll = Boolean(companySettings.enablePayrollModule);
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
+
   if (!hasRoleCapability(currentUser, 'owner') || !currentUser) {
     return (
       <div className="rounded-2xl border border-alora-border bg-white p-6">
@@ -62,7 +65,9 @@ export const PengaturanPage: React.FC = () => {
               Khusus Owner
             </h2>
             <p className="mt-1 text-xs text-[#334155]">
-              Pengaturan identitas pabrik, modul upah borongan, dan wewenang staf dikelola langsung oleh Owner.
+              {showPayroll
+                ? 'Pengaturan identitas pabrik, modul upah borongan, dan wewenang staf dikelola langsung oleh Owner.'
+                : 'Pengaturan identitas pabrik dan wewenang staf dikelola langsung oleh Owner.'}
             </p>
             <button
               type="button"
@@ -127,9 +132,13 @@ export const PengaturanPage: React.FC = () => {
       <div className="alora-tactile-surface flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <span className="alora-type-overline">Pengaturan Pabrik &amp; Akses Staf</span>
-          <h1 className="alora-type-heading mt-0.5">Identitas Perusahaan, Modul &amp; Hak Akses</h1>
+          <h1 className="alora-type-heading mt-0.5">
+            {showPayroll || showMultiWh ? 'Identitas Perusahaan, Modul & Hak Akses' : 'Identitas Perusahaan & Hak Akses'}
+          </h1>
           <p className="alora-type-caption mt-1">
-            Kelola kop dokumen resmi pabrik, sakelar modul payroll borongan, serta akun dan PIN staf lintas divisi.
+            {showPayroll
+              ? 'Kelola kop dokumen resmi pabrik, sakelar modul payroll borongan, serta akun dan PIN staf lintas divisi.'
+              : 'Kelola kop dokumen resmi pabrik serta akun dan PIN staf lintas divisi.'}
           </p>
         </div>
         <button
@@ -146,7 +155,7 @@ export const PengaturanPage: React.FC = () => {
 
       <div className="alora-stagger grid gap-6 lg:grid-cols-12">
         {/* 1. Identitas Resmi Pabrik */}
-        <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-7">
+        <section className={`overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs ${showPayroll ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-4">
             <div className="flex items-center gap-2.5">
               <Building2 className="h-4 w-4 text-alora-navy" />
@@ -155,7 +164,9 @@ export const PengaturanPage: React.FC = () => {
                   Identitas Resmi Perusahaan
                 </h2>
                 <p className="alora-type-caption mt-0.5">
-                  Tercetak otomatis pada kop Surat Jalan Retur, Laporan Valuasi &amp; Slip Upah A4.
+                  {showPayroll
+                    ? 'Tercetak otomatis pada kop Surat Jalan Retur, Laporan Valuasi & Slip Upah A4.'
+                    : 'Tercetak otomatis pada kop Surat Jalan Retur & Laporan Valuasi A4.'}
                 </p>
               </div>
             </div>
@@ -229,6 +240,7 @@ export const PengaturanPage: React.FC = () => {
         </section>
 
         {/* 2. Sakelar Modul Payroll Borongan */}
+        {showPayroll ? (
         <section className="flex flex-col justify-between overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
           <div>
             <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-4">
@@ -289,21 +301,25 @@ export const PengaturanPage: React.FC = () => {
             Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.
           </div>
         </section>
+        ) : null}
       </div>
 
       {/* 3. Master Lokasi Gudang Dinamis */}
-      <WarehouseMasterSettingsCard
-        warehouses={warehouses}
-        onUpsertWarehouse={upsertWarehouseSite}
-        afterServerConfirm={afterServerConfirm}
-        onFeedback={setFeedback}
-      />
+      {showMultiWh ? (
+        <WarehouseMasterSettingsCard
+          warehouses={warehouses}
+          onUpsertWarehouse={upsertWarehouseSite}
+          afterServerConfirm={afterServerConfirm}
+          onFeedback={setFeedback}
+        />
+      ) : null}
 
       {/* 4. Gerbang Keamanan Go-Live & Proteksi Data */}
       <GoLiveSecurityGateCard
         users={users}
         companySettings={companySettings}
         isCloudLedgerActive={isCloudLedgerActive}
+        defaultSqlGuideOpen={false}
         onUpdateCompanySettings={updateCompanySettings}
         afterServerConfirm={afterServerConfirm}
         onJumpToUsers={() => setUserAccountsRevealSeq((prev) => prev + 1)}

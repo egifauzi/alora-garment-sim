@@ -40,7 +40,7 @@ export function createRejectInventoryRecord(params: {
     Math.max(params.existingRecords.length + 1, maxSeq + 1),
   );
   const id = createUniqueEntityId('rej', new Set(params.existingRecords.map((r) => r.id)));
-  const cleanLocation = params.storageLocation?.trim().toUpperCase() || 'KARANTINA-REJECT';
+  const cleanLocation = params.storageLocation?.trim().toUpperCase() || 'BP-REJECT-01';
   const cleanReason = params.reasonNote?.trim() || undefined;
   const hasSizes = Boolean(
     params.sizeBreakdown && Object.values(params.sizeBreakdown).some((qty) => (qty ?? 0) > 0),

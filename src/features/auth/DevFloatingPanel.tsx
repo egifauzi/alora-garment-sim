@@ -8,6 +8,7 @@ import { ROLE_PERMISSIONS } from '../../utils/formatters';
 import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
 import { DevFlowGuideSection } from './DevFlowGuideSection';
+import { DevShowcaseModulesSection } from './DevShowcaseModulesSection';
 
 const DEV_ROLES: UserRole[] = [
   'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
@@ -129,6 +130,8 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                 </div>
               </div>
 
+              <DevShowcaseModulesSection />
+
               <div className="border-t border-white/12 pt-3">
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -245,25 +248,14 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
         <div className="alora-vt-dev alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2">
           <div className="alora-shell-container flex items-center justify-between gap-2">
             {isCloudLedgerActive ? (
-              <span
-                data-cloud-ledger-live="true"
-                className="min-w-0 truncate text-xs font-medium tabular-nums text-[#334155]"
-              >
+              <span data-cloud-ledger-live="true" className="min-w-0 truncate text-xs font-medium tabular-nums text-[#334155]">
                 Supabase Demo Live (v{cloudVersion}) • Dataset: {datasetLabel} • Aktif: {roleLabel}
               </span>
             ) : (
-              <span className="min-w-0 truncate text-xs font-medium text-[#334155]">
-                Mode Simulasi DEV • Aktif: {roleLabel}
-              </span>
+              <span className="min-w-0 truncate text-xs font-medium text-[#334155]">Mode Simulasi DEV • Aktif: {roleLabel}</span>
             )}
-            <button
-              type="button"
-              aria-label="Buka Panel Kendali DEV"
-              onClick={() => setOpen(true)}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-1.5 text-xs font-bold tracking-wide text-alora-gold-light shadow-sm hover:bg-alora-navy-light"
-            >
-              <Terminal className="h-3.5 w-3.5" />
-              <span>DEV</span>
+            <button type="button" aria-label="Buka Panel Kendali DEV" onClick={() => setOpen(true)} className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-1.5 text-xs font-bold tracking-wide text-alora-gold-light shadow-sm hover:bg-alora-navy-light">
+              <Terminal className="h-3.5 w-3.5" /><span>DEV</span>
             </button>
           </div>
         </div>

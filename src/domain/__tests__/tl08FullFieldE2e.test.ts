@@ -1,7 +1,8 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
+import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS,
+} from '../../data/seedIndex';
 import { buildBatchThermalLabel, filterFgBatches } from '../../features/gudang-jadi/fgUiHelpers';
 import { PayrollPrintModal } from '../../features/payroll-borongan/PayrollPrintModal';
 import { computeInitialPayrollDates, syncPayrollDateRangeOnLedgerChange } from '../../features/payroll-borongan/payrollPageHelpers';
@@ -91,7 +92,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
 
   it('Scenario 1: Multi-Model Buttoning (5-pt Combined FIFO + Preference + Cap + Unbuttoned B, 8-pt Split, 0-pt Zipper) -> 7 Hari Payroll -> A4 Slip -> Lock Paid with 0 Rp drift at every step', () => {
     const store = createFieldStoreHarness();
-    expect(store.state.companySettings.enablePayrollModule).toBe(true);
+    expect(store.state.companySettings.enablePayrollModule).toBe(false);
 
     const ownerId = store.state.users.find((u) => u.role === 'owner')!.id;
     const koordId = store.state.users.find((u) => u.role === 'koordinator_produksi')!.id;
@@ -387,7 +388,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
   it('Baseline Guard: preserves Ringkas (Rp 18.074.200 / 150 pcs) & Demo Kaya (Rp 77.145.819 / 445 pcs) with Rp 0 conservation drift', () => {
     for (const [dataset, expectedAssetRp, expectedCutPcs] of [
       [createInitialAloraState(), 18_074_200, 150],
-      [createRichDemoAloraState(), 77_145_819, 445],
+      [createRichDemoAloraState(), RICH_DEMO_TOTAL_ASSET_RP, RICH_DEMO_TOTAL_CUT_PCS],
     ] as const) {
       const snap = assertZeroDriftStep(dataset);
       expect(getReconciledAssetDisplayBuckets(snap).totalFactoryAssetRp).toBe(expectedAssetRp);

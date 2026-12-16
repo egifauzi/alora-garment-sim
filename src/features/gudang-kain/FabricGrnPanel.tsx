@@ -7,7 +7,7 @@ import { filterWarehousesForActor, resolveActorScopedDefaultWarehouseId } from '
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
-import type { FabricMotif, FabricRoll } from '../../types';
+import { isMultiWarehouseEnabled, type FabricMotif, type FabricRoll } from '../../types';
 import { canViewFinancials, formatQty } from '../../utils/formatters';
 import { compressImageFile } from '../../utils/imageCompressor';
 import { FabricGrnFieldsGrid } from './FabricGrnFieldsGrid';
@@ -24,9 +24,10 @@ interface FabricGrnPanelProps {
 
 export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouseId, onNotify, onPrintRolls, onJumpToScanIn }) => {
   const {
-    currentUser, warehouses, fabricTypes, fabricMotifs, fabricRolls,
+    currentUser, companySettings, warehouses, fabricTypes, fabricMotifs, fabricRolls,
     addFabricType, deleteFabricType, setFabricTypeActive, receiveFabricRolls, afterServerConfirm,
   } = useAloraStore();
+  const showMultiWh = isMultiWarehouseEnabled(companySettings);
 
   const activeFabricTypes = useMemo(() => fabricTypes.filter((t) => t.isActive !== false), [fabricTypes]);
   const activeRawWarehouses = useMemo(
@@ -308,7 +309,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
               onChangeForceNewLot={setForceNewLot}
               supplierName={supplierName}
               onChangeSupplierName={setSupplierName}
-              warehouses={activeRawWarehouses}
+              warehouses={showMultiWh ? activeRawWarehouses : []}
               warehouseId={warehouseId}
               onChangeWarehouseId={setWarehouseId}
               rackLocation={rackLocation}
@@ -369,7 +370,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
         confirmLabel="Simpan & Cetak QR"
         details={[
           { label: 'Motif & Warna', value: `${motifName.trim()} (${colorVariant.trim() || 'Standar'})` },
-          { label: 'Lokasi Gudang', value: getWarehouseNameById(warehouseId, warehouses) },
+          ...(showMultiWh ? [{ label: 'Lokasi Gudang', value: getWarehouseNameById(warehouseId, warehouses) }] : []),
           { label: 'Kode Motif & Roll', value: `${resolution.motifCode} (${padRollNum(resolution.startRollNumber)}–${padRollNum(resolution.endRollNumber)})` },
           { label: 'Total Roll / Yard', value: `${rollYards.length} Roll • ${formatQty(totalYards, 'Yard')}` },
           { label: 'Status Harga Beli', value: effectivePendingFinance ? 'Menunggu Nota Finance' : 'Terkonfirmasi' },
