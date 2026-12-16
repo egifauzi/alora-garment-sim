@@ -3,7 +3,6 @@ import { AlertTriangle, BookOpen, Layers, PackageCheck, Scissors, ShieldCheck, S
 import { AtelierMicroLottie, type AtelierLottieKind } from '../../components/shared';
 import type { NavIntent, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { WholeSystemFlowModal } from './WholeSystemFlowModal';
 
 export interface ProductionFlowInfographicProps {
   readyRollCount: number;
@@ -24,6 +23,7 @@ export interface ProductionFlowInfographicProps {
   allowedTabs: NavTabId[];
   criticalStockCount?: number;
   onCriticalStockJump?: () => void;
+  onOpenFlowGuide?: () => void;
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
@@ -41,27 +41,12 @@ interface StageSpec {
 }
 
 export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps> = ({
-  readyRollCount,
-  readyYards,
-  pendingScanRolls,
-  pendingReturnRackRolls = 0,
-  heldProductionRolls = 0,
-  quarantineRollCount,
-  cutPcs,
-  activeSpkCount,
-  preQcPcs,
-  transitPcs,
-  rejectPcs = 0,
-  fgTotalPcs,
-  fgGradeA,
-  fgGradeB,
-  shippedPcs,
-  allowedTabs,
-  criticalStockCount = 0,
-  onCriticalStockJump,
-  onNavigateTab,
+  readyRollCount, readyYards, pendingScanRolls, pendingReturnRackRolls = 0,
+  heldProductionRolls = 0, quarantineRollCount, cutPcs, activeSpkCount,
+  preQcPcs, transitPcs, rejectPcs = 0, fgTotalPcs, fgGradeA, fgGradeB,
+  shippedPcs, allowedTabs, criticalStockCount = 0,
+  onCriticalStockJump, onOpenFlowGuide, onNavigateTab,
 }) => {
-  const [flowGuideOpen, setFlowGuideOpen] = useState(false);
   const [stageTriggerSeq, setStageTriggerSeq] = useState<Record<string, number>>({});
   const bumpStageLottie = (id: string) => {
     setStageTriggerSeq((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -102,7 +87,6 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
         : 'Ringkasan alur fisik lintas divisi';
 
   return (
-    <>
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
@@ -133,14 +117,16 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
               <span>Stok Kritis ({criticalStockCount})</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setFlowGuideOpen(true)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy/20 bg-alora-navy px-3 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-alora-navy-light"
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
-            <span>Panduan Alur Lengkap</span>
-          </button>
+          {onOpenFlowGuide && (
+            <button
+              type="button"
+              onClick={onOpenFlowGuide}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy/20 bg-alora-navy px-3 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-alora-navy-light"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+              <span>Panduan Alur Lengkap</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -223,7 +209,5 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
         </div>
       </div>
     </section>
-    <WholeSystemFlowModal open={flowGuideOpen} onClose={() => setFlowGuideOpen(false)} />
-    </>
   );
 };

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
-import { ArrowDown, BookOpen, CheckCircle2, GitBranch, Layers, Network, Printer, Shield, Users, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowDown, BookOpen, CheckCircle2, Download, GitBranch, Layers, Network, Printer, Shield, Users, X } from 'lucide-react';
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { downloadFlowGuidePdfDocument } from '../../utils/flowGuidePdfBuilder';
 import {
   FIELD_CASES,
   FLOW_STAGES,
@@ -33,13 +34,30 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('semua');
   const [selectedStageNum, setSelectedStageNum] = useState<string | null>(null);
   const [printA4Open, setPrintA4Open] = useState(false);
+  const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done'>('idle');
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const pdfTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => () => { if (pdfTimerRef.current !== null) clearTimeout(pdfTimerRef.current); }, []);
   useModalDialogA11y({ open, containerRef: dialogRef, onClose });
   if (!open) return null;
 
   const visibleStages = phaseFilter === 'semua' ? FLOW_STAGES : FLOW_STAGES.filter((s) => s[1] === phaseFilter);
   const canPrintA4 = optionalStore !== null;
+  const pdfLabel = pdfState === 'busy' ? 'Mengunduh PDF...' : pdfState === 'done' ? 'PDF Diunduh' : 'Unduh Dokumen PDF';
+
+  const handleDownloadPdf = async (): Promise<void> => {
+    if (pdfState === 'busy') return;
+    setPdfState('busy');
+    try {
+      await downloadFlowGuidePdfDocument();
+      setPdfState('done');
+      if (pdfTimerRef.current !== null) clearTimeout(pdfTimerRef.current);
+      pdfTimerRef.current = setTimeout(() => setPdfState('idle'), 2400);
+    } catch {
+      setPdfState('idle');
+    }
+  };
 
   const handleSelectStageNum = (stageNum: string | null): void => {
     setSelectedStageNum(stageNum);
@@ -73,6 +91,17 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
               </h2>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                data-testid="flow-guide-download-pdf-btn"
+                onClick={() => void handleDownloadPdf()}
+                disabled={pdfState === 'busy'}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold bg-alora-gold px-3 py-2 text-xs font-semibold text-alora-navy-dark hover:bg-alora-gold-light disabled:opacity-60"
+              >
+                <Download className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">{pdfLabel}</span>
+                <span className="sm:hidden">{pdfState === 'done' ? 'Diunduh' : 'PDF'}</span>
+              </button>
               {canPrintA4 && (
                 <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold/55 bg-alora-gold/20 px-3 py-2 text-xs font-semibold text-alora-gold-light hover:bg-alora-gold/30">
                   <Printer className="h-4 w-4 shrink-0" />
@@ -255,6 +284,15 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-6">
             <span className="text-xs text-alora-muted">Zona waktu WIB (Asia/Jakarta) • Konservasi buku besar Selisih Rp 0</span>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleDownloadPdf()}
+                disabled={pdfState === 'busy'}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-alora-gold-ink hover:bg-alora-gold/30 disabled:opacity-60"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span>{pdfLabel}</span>
+              </button>
               {canPrintA4 && (
                 <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy/25 bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:border-alora-gold">
                   <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />

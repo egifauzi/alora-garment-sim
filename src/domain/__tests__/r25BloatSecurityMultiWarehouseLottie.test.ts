@@ -25,6 +25,8 @@ import { DevFloatingPanel } from '../../features/auth/DevFloatingPanel';
 import { PengaturanPage } from '../../features/auth/PengaturanPage';
 import { AuditActivityPanel } from '../../features/dashboard/AuditActivityPanel';
 import { DashboardPage } from '../../features/dashboard/DashboardPage';
+import { ProductionFlowInfographic } from '../../features/dashboard/ProductionFlowInfographic';
+import { WholeSystemFlowModal } from '../../features/dashboard/WholeSystemFlowModal';
 import { LaporanValuasiPage } from '../../features/finance-hpp/LaporanValuasiPage';
 import { GudangJadiPage } from '../../features/gudang-jadi/GudangJadiPage';
 import { GudangKainPage } from '../../features/gudang-kain/GudangKainPage';
@@ -50,6 +52,10 @@ import {
   type AuditLogEntry,
   type UserRole,
 } from '../../types';
+import {
+  buildWholeSystemFlowGuidePdfBytes,
+  FLOW_GUIDE_PDF_FILENAME,
+} from '../../utils/flowGuidePdfBuilder';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 
 function renderWithStore(
@@ -316,5 +322,58 @@ describe('R25 End-to-End — Bloat B1-B8, Go-Live Gate, Multi-Warehouse UI, Pric
     const kRep = calculateFactoryValuation(buildValuationInput(kaya));
     expect(getReconciledAssetDisplayBuckets(kRep).totalFactoryAssetRp).toBe(77_145_819);
     expect(kRep.conservationDriftExactRp).toBe(0);
+  });
+
+  it('5. R25.1: relocates Panduan Alur from Dashboard to DevFloatingPanel only and builds valid 5-page vector A4 PDF', () => {
+    const seed = createInitialAloraState();
+    const ownerDashHtml = renderWithStore(seed, 'owner', React.createElement(DashboardPage));
+    expect(ownerDashHtml).not.toContain('Panduan Alur Lengkap');
+
+    // Re-attaching on Dashboard/infographic later requires only the optional onOpenFlowGuide prop
+    const baseInfographicProps = {
+      readyRollCount: 4, readyYards: 240, pendingScanRolls: 0, quarantineRollCount: 0,
+      cutPcs: 100, activeSpkCount: 2, preQcPcs: 20, transitPcs: 10, fgTotalPcs: 70,
+      fgGradeA: 65, fgGradeB: 5, shippedPcs: 0, allowedTabs: ['dashboard'] as const,
+      onNavigateTab: () => undefined,
+    };
+    const withoutGuideHtml = renderToStaticMarkup(
+      React.createElement(ProductionFlowInfographic, { ...baseInfographicProps, allowedTabs: ['dashboard'] }),
+    );
+    expect(withoutGuideHtml).not.toContain('Panduan Alur Lengkap');
+    const withGuideHtml = renderToStaticMarkup(
+      React.createElement(ProductionFlowInfographic, {
+        ...baseInfographicProps, allowedTabs: ['dashboard'], onOpenFlowGuide: () => undefined,
+      }),
+    );
+    expect(withGuideHtml).toContain('Panduan Alur Lengkap');
+
+    const devOpenHtml = renderWithStore(
+      seed,
+      'owner',
+      React.createElement(DevFloatingPanel, { defaultOpen: true }),
+      { devSession: true, devPanelEnabled: true },
+    );
+    expect(devOpenHtml).toContain('dev-open-flow-guide-btn');
+    expect(devOpenHtml).toContain('dev-download-flow-pdf-btn');
+    expect(devOpenHtml).toContain('Panduan Alur &amp; Dokumen Sistem');
+
+    const modalHtml = renderToStaticMarkup(
+      React.createElement(WholeSystemFlowModal, { open: true, onClose: () => undefined }),
+    );
+    expect(modalHtml).toContain('flow-guide-download-pdf-btn');
+    expect(modalHtml).toContain('Unduh Dokumen PDF');
+
+    expect(FLOW_GUIDE_PDF_FILENAME).toBe('Panduan_Alur_Sistem_Alora_Garment.pdf');
+    const pdfBytes = buildWholeSystemFlowGuidePdfBytes();
+    expect(pdfBytes.byteLength).toBeGreaterThan(8000);
+    const pdfText = new TextDecoder('latin1').decode(pdfBytes);
+    expect(pdfText.startsWith('%PDF-1.4')).toBe(true);
+    expect(pdfText.endsWith('%%EOF')).toBe(true);
+    expect(pdfText).toContain('/Count 5');
+    expect(pdfText).toContain('/MediaBox [0 0 841.89 595.28]');
+    expect(pdfText).toContain('ALORA GARMENT');
+    expect(pdfText).toContain('Diagram Alur');
+    expect(pdfText).toContain('Diagram Use Case');
+    expect(pdfText).toContain('Selisih Rp 0');
   });
 });

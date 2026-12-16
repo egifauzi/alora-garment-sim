@@ -5,7 +5,9 @@ import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
+import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
+import { DevFlowGuideSection } from './DevFlowGuideSection';
 
 const DEV_ROLES: UserRole[] = [
   'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
@@ -25,6 +27,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
 
   const [open, setOpen] = useState(defaultOpen);
   const [confirmAction, setConfirmAction] = useState<DevResetAction>(null);
+  const [flowGuideOpen, setFlowGuideOpen] = useState(false);
   const activeSplashEffect = useSplashTransitionEffect();
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -32,7 +35,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
     open: isDevToolsEnabled && isDevSession && open,
     containerRef: panelRef,
     onClose: () => setOpen(false),
-    locked: confirmAction !== null,
+    locked: confirmAction !== null || flowGuideOpen,
     trapFocus: false,
     skipAutoFocus: true,
   });
@@ -183,6 +186,8 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                   <span className="rounded-full border border-alora-danger-on-dark/40 px-2 py-0.5 text-xs">Kosong</span>
                 </button>
 
+                <DevFlowGuideSection onOpenFlowGuide={() => { setOpen(false); setFlowGuideOpen(true); }} />
+
                 <div
                   data-testid="dev-splash-effect-selector"
                   data-active-effect={activeSplashEffect}
@@ -276,6 +281,8 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
         onCancel={() => setConfirmAction(null)}
         onSuccessClose={() => { setConfirmAction(null); setOpen(false); }}
       />
+
+      <WholeSystemFlowModal open={flowGuideOpen} onClose={() => setFlowGuideOpen(false)} />
     </>
   );
 };
