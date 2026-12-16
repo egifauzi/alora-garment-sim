@@ -135,8 +135,8 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
           </h3>
           <p className="mt-0.5 alora-type-caption">
             {canPrintQr
-              ? 'Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B (tanpa uap) sebelum scan masuk Gudang Jadi.'
-              : 'Daftar batch hasil sortir Grade B (stok obral, tanpa uap) untuk serah terima ke Gudang Jadi.'}
+              ? 'Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B sebelum scan masuk Gudang Jadi.'
+              : 'Daftar batch hasil sortir Grade B (stok obral) untuk serah terima ke Gudang Jadi.'}
           </p>
         </div>
       </div>

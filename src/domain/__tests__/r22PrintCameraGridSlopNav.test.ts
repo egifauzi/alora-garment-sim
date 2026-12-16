@@ -1,16 +1,14 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { classifyCameraError } from '../../utils/cameraErrorHelper';
+import { detectIosStandaloneWebApp } from '../../components/shared/AloraPrintPortal';
+import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import {
-  buildA4DomVectorPdf,
-  buildMonochromeRasterPdf,
-  mmToPt,
-  wrapZlibStoredDeflate,
-} from '../../utils/pdfBinaryWriter';
-import { THERMAL_PRESET_SPECS } from '../../utils/thermalStickerRenderer';
-import {
-  detectIosStandaloneWebApp,
-  sharePrintFilesWithGesture,
-} from '../../components/shared/AloraPrintPortal';
+  THERMAL_PRESET_STORAGE_KEY,
+  ThermalLabelModal,
+} from '../../components/shared/ThermalLabelModal';
+import { AloraStoreProvider } from '../../store/useAloraStore';
 
 import lazyQrCameraSrc from '../../components/shared/LazyQrCamera.tsx?raw';
 import thermalLabelModalSrc from '../../components/shared/ThermalLabelModal.tsx?raw';
@@ -26,13 +24,7 @@ import execBannerSrc from '../../features/dashboard/ExecutiveAssetBanner.tsx?raw
 import execHomeDomainSrc from '../../domain/roleWorkspaceHomeExec.ts?raw';
 import topNavSrc from '../../features/auth/TopNavHeader.tsx?raw';
 
-const decodeLatin1 = (bytes: Uint8Array): string => {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 1) out += String.fromCharCode(bytes[i]);
-  return out;
-};
-
-describe('R22 Mandatory Regression Guards: Camera, iOS Standalone Print, Odd Grids, Anti-Slop & ERP Nav', () => {
+describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Grids, Anti-Slop & ERP Nav', () => {
   describe('1. WebKit QR Camera Guards', () => {
     it('classifies plain-object react-qr-scanner errors and DOMExceptions across all 8 error kinds', () => {
       const insecure = classifyCameraError(null, { isSecureContext: false, hasMediaDevices: true });
@@ -74,93 +66,119 @@ describe('R22 Mandatory Regression Guards: Camera, iOS Standalone Print, Odd Gri
     });
   });
 
-  describe('2. iOS Standalone Print & Multi-Size Thermal Guards', () => {
-    it('supports all 4 thermal presets with 50x30mm as default and exact 300-DPI dimensions', () => {
-      expect(Object.keys(THERMAL_PRESET_SPECS)).toEqual(['50x30', '40x30', '60x40', '100x50']);
-      expect(THERMAL_PRESET_SPECS['50x30']).toMatchObject({ widthMm: 50, heightMm: 30, widthPx: 591, heightPx: 354 });
-      expect(THERMAL_PRESET_SPECS['40x30']).toMatchObject({ widthMm: 40, heightMm: 30, widthPx: 472, heightPx: 354 });
-      expect(THERMAL_PRESET_SPECS['60x40']).toMatchObject({ widthMm: 60, heightMm: 40, widthPx: 709, heightPx: 472 });
-      expect(THERMAL_PRESET_SPECS['100x50']).toMatchObject({ widthMm: 100, heightMm: 50, widthPx: 1181, heightPx: 591 });
-
+  describe('2. Simple Unified Print & Multi-Size Thermal Guards', () => {
+    it('supports all 4 thermal presets with 50x30mm default, localStorage persistence, z-[90], and clean footers', () => {
+      expect(THERMAL_PRESET_STORAGE_KEY).toBe('alora_thermal_preset_v1');
       expect(thermalLabelModalSrc).toContain("defaultPreset = '50x30'");
+      expect(thermalLabelModalSrc).toContain("'50x30', '40x30', '60x40', '100x50'");
+      expect(thermalLabelModalSrc).toContain('alora_thermal_preset_v1');
       expect(thermalLabelModalSrc).toContain('z-[90]');
+      expect(thermalLabelModalSrc).toContain('Cetak Label');
+      expect(thermalLabelModalSrc).toContain('onSilentNoOp');
+      expect(thermalLabelModalSrc).toContain(
+        'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.',
+      );
+
+      expect(printA4ModalSrc).toContain('z-[90]');
+      expect(printA4ModalSrc).toContain('Cetak Dokumen A4');
+      expect(printA4ModalSrc).toContain('onSilentNoOp');
+      expect(printA4ModalSrc).toContain(
+        'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.',
+      );
+
       expect(gudangJadiSrc).toContain('defaultPreset="50x30"');
       expect(fabricMotifGridSrc).toContain('setPreviewMotif(null)');
-      expect(printA4ModalSrc).toContain('z-[90]');
-    });
 
-    it('produces valid RFC 1950 zlib streams and exact PDF 1.4 MediaBox for all 4 thermal sizes and A4', () => {
-      const sample = new Uint8Array(70000);
-      for (let i = 0; i < sample.length; i += 1) sample[i] = i % 251;
-      const wrapped = wrapZlibStoredDeflate(sample);
-      expect(wrapped[0]).toBe(0x78);
-      expect(wrapped[1]).toBe(0x01);
-      // 2 stored blocks (65535 + 4465): 2 header + 2*5 block headers + 70000 data + 4 Adler-32 = 70016
-      expect(wrapped.length).toBe(2 + 10 + 70000 + 4);
-      expect(wrapped[2]).toBe(0x00); // first block BFINAL=0, stored
-      expect(wrapped[2 + 5 + 65535]).toBe(0x01); // final block BFINAL=1, stored
-
-      for (const spec of Object.values(THERMAL_PRESET_SPECS)) {
-        const rowBytes = Math.ceil(spec.widthPx / 8);
-        const bits = new Uint8Array(rowBytes * spec.heightPx).fill(0xff);
-        const pdf = buildMonochromeRasterPdf([
-          { widthPx: spec.widthPx, heightPx: spec.heightPx, widthMm: spec.widthMm, heightMm: spec.heightMm, bitPackedRows: bits },
-        ]);
-        const text = decodeLatin1(pdf);
-        expect(text.startsWith('%PDF-1.4')).toBe(true);
-        expect(text).toContain(`/MediaBox [0 0 ${mmToPt(spec.widthMm).toFixed(2)} ${mmToPt(spec.heightMm).toFixed(2)}]`);
-        expect(text).toContain('%%EOF');
+      for (const src of [thermalLabelModalSrc, printA4ModalSrc]) {
+        expect(src).not.toContain('PDF ');
+        expect(src).not.toContain('Bagikan');
+        expect(src).not.toContain('Salin Tautan');
+        expect(src).not.toContain('TANPA UAP');
+        expect(src).not.toContain('TEMPEL SETELAH UAP DINGIN');
       }
 
-      const a4Pdf = buildA4DomVectorPdf({ title: 'Surat Jalan Uji', rootEl: null });
-      const a4Text = decodeLatin1(a4Pdf);
-      expect(a4Text.startsWith('%PDF-1.4')).toBe(true);
-      expect(a4Text).toContain('/MediaBox [0 0 595.28 841.89]');
-      expect(a4Text).toContain('%%EOF');
+      const thermalHtml = renderToStaticMarkup(
+        React.createElement(ThermalLabelModal, {
+          open: true,
+          items: [{ qrCode: 'ALR-R-000101', title: 'Polkadot Navy', subtitle: '80 Yd • RAK-A1', metaRight: '80 YD' }],
+          onClose: () => undefined,
+        }),
+      );
+      expect(thermalHtml).toContain('50 x 30 mm');
+      expect(thermalHtml).toContain('40 x 30 mm');
+      expect(thermalHtml).toContain('60 x 40 mm');
+      expect(thermalHtml).toContain('100 x 50 mm');
+      expect(thermalHtml).toContain('Cetak Label');
+      expect(thermalHtml).toContain('Tutup');
+      expect(thermalHtml).not.toContain('PDF ');
+      expect(thermalHtml).not.toContain('Bagikan');
+      expect(thermalHtml).not.toContain('Salin Tautan');
+      expect(thermalHtml).not.toContain('TANPA UAP');
+
+      const a4Html = renderToStaticMarkup(
+        React.createElement(
+          AloraStoreProvider,
+          null,
+          React.createElement(PrintA4Modal, {
+            open: true,
+            documentTitle: 'Surat Jalan Uji',
+            onClose: () => undefined,
+            children: React.createElement('div', null, 'Isi A4'),
+          }),
+        ),
+      );
+      expect(a4Html).toContain('Cetak Dokumen A4');
+      expect(a4Html).toContain('Tutup');
+      expect(a4Html).not.toContain('PDF ');
+      expect(a4Html).not.toContain('Bagikan');
+      expect(a4Html).not.toContain('Salin Tautan');
+      expect(a4Html).not.toContain('TANPA UAP');
     });
 
-    it('detects iOS standalone mode and maps navigator.share resolved, AbortError, and unsupported outcomes synchronously', async () => {
+    it('initializes ThermalLabelModal preset from localStorage and detects iOS standalone mode', () => {
       expect(detectIosStandaloneWebApp()).toBe(false);
-      expect(aloraPrintPortalSrc).toMatch(/\.share\(/);
-      expect(aloraPrintPortalSrc).toContain('AbortError');
+      expect(aloraPrintPortalSrc).toContain('window.print()');
+      expect(aloraPrintPortalSrc).toContain('alora-print-portal');
       expect(aloraPrintPortalSrc).toContain('onSilentNoOp');
+      expect(aloraPrintPortalSrc).toContain('700');
+      expect(aloraPrintPortalSrc).not.toContain('sharePrintFilesWithGesture');
+      expect(aloraPrintPortalSrc).not.toContain('copyCurrentUrlForSafari');
 
       const origNavigator = globalThis.navigator;
       const origWindow = (globalThis as { window?: unknown }).window;
-      const sampleFile = new File(['%PDF-1.4'], 'stiker-50x30.pdf', { type: 'application/pdf' });
+      const mem = new Map<string, string>([[THERMAL_PRESET_STORAGE_KEY, '60x40']]);
+      const fakeStorage = {
+        get length() { return mem.size; },
+        key: (i: number) => Array.from(mem.keys())[i] ?? null,
+        getItem: (k: string) => mem.get(k) ?? null,
+        setItem: (k: string, v: string) => { mem.set(k, v); },
+        removeItem: (k: string) => { mem.delete(k); },
+        clear: () => { mem.clear(); },
+      };
+
       try {
         Object.defineProperty(globalThis, 'window', {
           configurable: true,
-          value: { matchMedia: () => ({ matches: false }) },
+          value: { localStorage: fakeStorage, matchMedia: () => ({ matches: false }) },
         });
+
+        const storedHtml = renderToStaticMarkup(
+          React.createElement(ThermalLabelModal, {
+            open: true,
+            items: [{ qrCode: 'ALR-R-000102', title: 'Rayon Polos', subtitle: '60 Yd' }],
+            onClose: () => undefined,
+          }),
+        );
+        expect(storedHtml).toContain('width:60mm;height:40mm');
+
         Object.defineProperty(globalThis, 'navigator', {
           configurable: true,
           value: {
             standalone: true,
             userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
-            canShare: () => true,
-            share: () => Promise.resolve(),
           },
         });
         expect(detectIosStandaloneWebApp()).toBe(true);
-        expect(await sharePrintFilesWithGesture([sampleFile], 'Stiker Alora')).toBe('shared');
-
-        Object.defineProperty(globalThis, 'navigator', {
-          configurable: true,
-          value: {
-            standalone: true,
-            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
-            canShare: () => true,
-            share: () => Promise.reject(new DOMException('Cancelled by user', 'AbortError')),
-          },
-        });
-        expect(await sharePrintFilesWithGesture([sampleFile], 'Stiker Alora')).toBe('cancelled');
-
-        Object.defineProperty(globalThis, 'navigator', {
-          configurable: true,
-          value: { standalone: true, userAgent: 'Mozilla/5.0 (iPhone)' },
-        });
-        expect(await sharePrintFilesWithGesture([sampleFile], 'Stiker Alora')).toBe('unsupported');
       } finally {
         Object.defineProperty(globalThis, 'navigator', { configurable: true, value: origNavigator });
         if (origWindow === undefined) {

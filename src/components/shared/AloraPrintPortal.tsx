@@ -5,12 +5,10 @@ const PRINT_PORTAL_ID = 'alora-print-portal';
 const PRINT_STYLE_ID = 'alora-print-page-style';
 const PRINT_ACTIVE_ATTR = 'data-alora-print-portal';
 const TITLE_RESTORE_FALLBACK_MS = 4000;
-const SILENT_PRINT_WATCHDOG_MS = 650;
+const SILENT_PRINT_WATCHDOG_MS = 700;
 
 let activePortalCount = 0;
 let activeTitleRestore: (() => void) | null = null;
-
-export type SharePrintOutcome = 'shared' | 'cancelled' | 'unsupported' | 'failed';
 
 function isIosTouchDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -27,80 +25,6 @@ export function detectIosStandaloneWebApp(): boolean {
     window.matchMedia('(display-mode: fullscreen)').matches ||
     window.matchMedia('(display-mode: minimal-ui)').matches
   );
-}
-
-export function isTouchMobileBrowser(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-  if (isIosTouchDevice() || /Android|Mobile/i.test(navigator.userAgent ?? '')) return true;
-  return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-}
-
-export function canSharePrintFiles(files: readonly File[]): boolean {
-  if (typeof navigator === 'undefined' || files.length === 0) return false;
-  const nav = navigator as Navigator & {
-    share?: (data: ShareData) => Promise<void>;
-    canShare?: (data?: ShareData) => boolean;
-  };
-  if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return false;
-  try { return nav.canShare({ files: [...files] }); } catch { return false; }
-}
-
-function getErrName(err: unknown): string {
-  return typeof err === 'object' && err !== null && 'name' in err
-    ? String((err as { name?: unknown }).name ?? '')
-    : '';
-}
-
-export function sharePrintFilesWithGesture(files: File[], title: string): Promise<SharePrintOutcome> {
-  if (!canSharePrintFiles(files)) return Promise.resolve('unsupported');
-  const nav = navigator as Navigator & { share: (data: ShareData) => Promise<void> };
-  try {
-    return nav.share({ files, title }).then(
-      () => 'shared' as const,
-      (err: unknown) => (getErrName(err) === 'AbortError' ? 'cancelled' : 'failed'),
-    );
-  } catch (err: unknown) {
-    return Promise.resolve(getErrName(err) === 'AbortError' ? 'cancelled' : 'failed');
-  }
-}
-
-export function downloadPrintFile(file: File): boolean {
-  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
-  try {
-    const objectUrl = URL.createObjectURL(file);
-    const a = Object.assign(document.createElement('a'), { href: objectUrl, download: file.name, rel: 'noopener' });
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
-    return true;
-  } catch { return false; }
-}
-
-function copyTextFallback(text: string): boolean {
-  if (typeof document === 'undefined' || !document.body) return false;
-  const prev = typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const field = Object.assign(document.createElement('textarea'), { value: text });
-  field.setAttribute('readonly', '');
-  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0;pointer-events:none;';
-  document.body.appendChild(field);
-  field.focus({ preventScroll: true });
-  field.select();
-  if (typeof field.setSelectionRange === 'function') field.setSelectionRange(0, text.length);
-  try { return typeof document.execCommand === 'function' && document.execCommand('copy'); }
-  catch { return false; }
-  finally { field.remove(); prev?.focus({ preventScroll: true }); }
-}
-
-export function copyCurrentUrlForSafari(): Promise<boolean> {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.resolve(false);
-  const url = window.location?.href ?? '';
-  if (!url) return Promise.resolve(false);
-  if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
-    return navigator.clipboard.writeText(url).then(() => true, () => copyTextFallback(url));
-  }
-  return Promise.resolve(copyTextFallback(url));
 }
 
 export function triggerSynchronousPrint(

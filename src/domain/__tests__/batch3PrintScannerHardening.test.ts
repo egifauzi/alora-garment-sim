@@ -66,7 +66,7 @@ describe('Batch 3 — Synchronous Print Portal, Dynamic Thermal Brand, Grade B N
     expect(lockupHtml).toContain('truncate');
   });
 
-  it('3. prints Grade B without steam warning (Tanpa Uap) and Grade A with TEMPEL SETELAH UAP DINGIN', () => {
+  it('3. keeps clean GRADE A / GRADE B metadata and renders clean Cetak Label without steam or PDF/share clutter', () => {
     const state = createRichDemoAloraState();
     const gradeA = state.fgBatches.find((b) => b.grade === 'A')!;
     const gradeB = state.fgBatches.find((b) => b.grade === 'B')!;
@@ -75,10 +75,18 @@ describe('Batch 3 — Synchronous Print Portal, Dynamic Thermal Brand, Grade B N
 
     const lblA = buildBatchThermalLabel(gradeA, spkA, state.models.find((m) => m.id === spkA?.modelId));
     const lblB = buildBatchThermalLabel(gradeB, spkB, state.models.find((m) => m.id === spkB?.modelId));
+    expect(lblA.metaRight).toBe('GRADE A');
     expect(lblA.isFinishedGoods).toBe(true);
     expect(lblA.thermalHandling).toBe('steam_cooldown');
+    expect(lblB.metaRight).toBe('GRADE B');
     expect(lblB.isFinishedGoods).toBe(false);
     expect(lblB.thermalHandling).toBe('grade_b_direct');
+
+    const steamA = buildThermalLabelsForBatch({
+      batch: gradeA, units: [], spks: state.spks, spkMotifs: state.spkMotifs,
+      models: state.models, fabricMotifs: state.fabricMotifs,
+    });
+    expect(steamA[0].metaRight).toBe('GRADE A');
 
     const steamB = buildThermalLabelsForBatch({
       batch: gradeB, units: [], spks: state.spks, spkMotifs: state.spkMotifs,
@@ -90,16 +98,24 @@ describe('Batch 3 — Synchronous Print Portal, Dynamic Thermal Brand, Grade B N
     const modalGradeBHtml = renderToStaticMarkup(
       React.createElement(ThermalLabelModal, { open: true, items: [lblB], onClose: () => undefined }),
     );
-    expect(modalGradeBHtml).toContain('GRADE B • TANPA UAP');
-    expect(modalGradeBHtml).toContain('Grade B tanpa uap');
-    expect(modalGradeBHtml).not.toContain('TEMPEL SETELAH UAP DINGIN');
-    expect(modalGradeBHtml).not.toContain('TEMPEL PASCA UAP DINGIN');
-
     const modalGradeAHtml = renderToStaticMarkup(
       React.createElement(ThermalLabelModal, { open: true, items: [lblA], onClose: () => undefined }),
     );
-    expect(modalGradeAHtml).toContain('TEMPEL SETELAH UAP DINGIN');
-    expect(modalGradeAHtml).not.toContain('GRADE B • TANPA UAP');
+
+    expect(modalGradeBHtml).toContain('GRADE B');
+    expect(modalGradeAHtml).toContain('GRADE A');
+
+    for (const html of [modalGradeBHtml, modalGradeAHtml]) {
+      expect(html).toContain('Cetak Label');
+      expect(html).toContain('Tutup');
+      expect(html).not.toContain('TANPA UAP');
+      expect(html).not.toContain('Grade B tanpa uap');
+      expect(html).not.toContain('TEMPEL SETELAH UAP DINGIN');
+      expect(html).not.toContain('TEMPEL PASCA UAP DINGIN');
+      expect(html).not.toContain('PDF 50');
+      expect(html).not.toContain('Bagikan');
+      expect(html).not.toContain('Salin Tautan');
+    }
 
     const perPcsBatch = state.fgBatches.find((b) => b.trackingMode === 'per_pcs' && b.grade === 'A');
     const unitA = perPcsBatch ? state.fgUnits.find((u) => u.batchId === perPcsBatch.id) : undefined;
