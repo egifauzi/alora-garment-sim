@@ -3,7 +3,11 @@ import { ArrowDown, BookOpen, CheckCircle2, Download, GitBranch, Layers, Network
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import { downloadFlowGuidePdfDocument } from '../../utils/flowGuidePdfBuilder';
+import {
+  FLOW_GUIDE_PDF_FILENAME,
+  buildWholeSystemFlowGuidePdfBytes,
+  downloadFlowGuidePdfDocument,
+} from '../../utils/flowGuidePdfBuilder';
 import {
   FIELD_CASES,
   FLOW_STAGES,
@@ -45,6 +49,14 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   const visibleStages = phaseFilter === 'semua' ? FLOW_STAGES : FLOW_STAGES.filter((s) => s[1] === phaseFilter);
   const canPrintA4 = optionalStore !== null;
   const pdfLabel = pdfState === 'busy' ? 'Mengunduh PDF...' : pdfState === 'done' ? 'PDF Diunduh' : 'Unduh Dokumen PDF';
+
+  const buildFlowGuideFileSync = (): File | null => {
+    if (typeof File === 'undefined') return null;
+    const bytes = buildWholeSystemFlowGuidePdfBytes();
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    return new File([copy], FLOW_GUIDE_PDF_FILENAME, { type: 'application/pdf' });
+  };
 
   const handleDownloadPdf = async (): Promise<void> => {
     if (pdfState === 'busy') return;
@@ -314,6 +326,8 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
           documentCode="SOP-SIM-ALORA-01"
           subtitle="Alur 12 Tahap Hulu-Hilir, Cabang Produksi & Matriks 6 Peran / 4 Mitra"
           signatures={[{ roleTitle: 'Disusun Oleh' }, { roleTitle: 'Diperiksa Koordinator' }, { roleTitle: 'Disetujui Owner' }]}
+          pdfOrientation="landscape"
+          onBuildPdfFile={buildFlowGuideFileSync}
           onClose={() => setPrintA4Open(false)}
         >
           <div className="space-y-5 text-black">

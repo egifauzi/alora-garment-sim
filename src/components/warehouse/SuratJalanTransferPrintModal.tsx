@@ -45,6 +45,7 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
   const toName = transfer ? toSite?.name ?? getWarehouseNameById(transfer.toWarehouseId, warehouses) : '';
   const totalQty = transfer ? transfer.items.reduce((sum, item) => sum + item.qty, 0) : 0;
   const primaryUnit = transfer?.items[0]?.unit ?? 'unit';
+  const safeSjQr = transfer ? normalizeQrPayload(transfer.sjNumber) : '';
 
   return (
     <PrintA4Modal
@@ -61,7 +62,7 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
     >
       {transfer ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 rounded border border-black p-3 text-xs">
+          <div className="grid grid-cols-1 gap-4 rounded border border-black p-3 text-xs sm:grid-cols-2 print:grid-cols-2">
             <div className="space-y-1.5">
               <div>
                 <div className="font-bold text-[#14171A] print:text-black">Gudang Asal</div>
@@ -83,23 +84,38 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
               </div>
             </div>
 
-            <div className="space-y-1 text-right tabular-nums">
-              <div>
-                No. SJ:{' '}
-                <span className="font-bold tracking-wide">{transfer.sjNumber}</span>
+            <div className="flex items-start justify-between gap-3 sm:justify-end print:justify-end">
+              <div className="space-y-1 text-left tabular-nums sm:text-right print:text-right">
+                <div>
+                  No. SJ:{' '}
+                  <span className="alora-code-mono font-bold tracking-wide">{transfer.sjNumber}</span>
+                </div>
+                <div>Jenis Aset: {ASSET_KIND_LABEL[transfer.assetKind]}</div>
+                <div>
+                  Mode Transfer:{' '}
+                  <span className="font-semibold">
+                    {transfer.mode === 'instant' ? 'Langsung Diterima' : '2-Tahap (Transit)'}
+                  </span>
+                </div>
+                <div>Status: {TRANSFER_STATUS_LABEL[transfer.status]}</div>
+                <div>Tgl Kirim: {formatDateWib(transfer.createdAt, true)} WIB</div>
+                {transfer.receivedAt ? (
+                  <div>Tgl Terima: {formatDateWib(transfer.receivedAt, true)} WIB</div>
+                ) : null}
+                {transfer.cancelledAt ? (
+                  <div>Tgl Batal: {formatDateWib(transfer.cancelledAt, true)} WIB</div>
+                ) : null}
               </div>
-              <div>Jenis Aset: {ASSET_KIND_LABEL[transfer.assetKind]}</div>
-              <div>
-                Mode Transfer:{' '}
-                <span className="font-semibold">
-                  {transfer.mode === 'instant' ? 'Pindah Langsung' : '2-Tahap Transit'}
-                </span>
+              <div className="shrink-0 rounded border border-black bg-white p-1">
+                <QRCodeSVG
+                  value={safeSjQr}
+                  size={64}
+                  level="Q"
+                  bgColor="#FFFFFF"
+                  fgColor="#000000"
+                  marginSize={0}
+                />
               </div>
-              <div>Status: {TRANSFER_STATUS_LABEL[transfer.status]}</div>
-              <div>Tgl Kirim: {formatDateWib(transfer.createdAt, true)} WIB</div>
-              {transfer.receivedAt ? (
-                <div>Tgl Terima: {formatDateWib(transfer.receivedAt, true)} WIB</div>
-              ) : null}
             </div>
           </div>
 
@@ -117,7 +133,7 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
               {transfer.items.map((item, idx) => {
                 const safeCode = normalizeQrPayload(item.code);
                 return (
-                  <tr key={`${item.refId}-${idx}`} className="border-b border-black">
+                  <tr key={`${item.refId}-${idx}`} className="border-b border-black align-top">
                     <td className="border-r border-black px-2 py-1.5">{idx + 1}</td>
                     <td className="border-r border-black px-2 py-1.5">
                       <div className="flex items-center gap-2">
@@ -129,22 +145,33 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
                           fgColor="#000000"
                           marginSize={0}
                         />
-                        <span className="font-bold tracking-wide">{safeCode}</span>
+                        <span className="alora-code-mono font-bold tracking-wide">{safeCode}</span>
                       </div>
                     </td>
                     <td className="border-r border-black px-2 py-1.5">
                       <div className="font-semibold">{item.label}</div>
                       {item.unitQrs && item.unitQrs.length > 0 ? (
-                        <div className="mt-0.5 text-xs text-[#334155] print:text-black">
-                          Polybag QR ({item.unitQrs.length}): {item.unitQrs.slice(0, 4).join(', ')}
-                          {item.unitQrs.length > 4 ? ` (+${item.unitQrs.length - 4} lainnya)` : ''}
+                        <div className="mt-1 space-y-1">
+                          <div className="text-xs font-semibold text-[#334155] print:text-black">
+                            Polybag QR ({item.unitQrs.length} unit):
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 print:grid-cols-3">
+                            {item.unitQrs.map((uqr) => (
+                              <span
+                                key={uqr}
+                                className="alora-code-mono rounded border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs text-[#14171A] print:border-black print:bg-white print:text-black"
+                              >
+                                {normalizeQrPayload(uqr)}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       ) : null}
                     </td>
-                    <td className="border-r border-black px-2 py-1.5 text-right font-bold">
-                      {formatQty(item.qty)} {item.unit}
+                    <td className="border-r border-black px-2 py-1.5 text-right font-bold whitespace-nowrap">
+                      {formatQty(item.qty, item.unit)}
                     </td>
-                    <td className="px-2 py-1.5 font-semibold tracking-wide">
+                    <td className="alora-code-mono px-2 py-1.5 font-semibold tracking-wide">
                       {item.targetRackLocation || '-'}
                     </td>
                   </tr>
@@ -156,11 +183,13 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
                 <td colSpan={3} className="border-r border-black px-2 py-1.5 text-right">
                   TOTAL ({transfer.items.length} ITEM)
                 </td>
-                <td className="border-r border-black px-2 py-1.5 text-right">
-                  {formatQty(totalQty)} {primaryUnit}
+                <td className="border-r border-black px-2 py-1.5 text-right whitespace-nowrap">
+                  {formatQty(totalQty, primaryUnit)}
                 </td>
                 <td className="px-2 py-1.5 font-normal">
-                  Catatan: {transfer.notes || '-'}
+                  {transfer.cancelReason
+                    ? `Alasan Batal: ${transfer.cancelReason}`
+                    : `Catatan: ${transfer.notes || '-'}`}
                 </td>
               </tr>
             </tfoot>

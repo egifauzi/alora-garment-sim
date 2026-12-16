@@ -4,9 +4,8 @@ import {
   AloraSubTabBar, type AloraSubTabItem, AtelierMicroLottie, FeedbackBanner, MetricCard, StatusBadge, ThermalLabelModal, type ThermalLabelItem,
 } from '../../components/shared';
 import { SuratJalanTransferPrintModal, WarehouseSiteFilterBar, WarehouseTransferModal } from '../../components/warehouse';
-import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
-import { isRollAwaitingSjRetur, isRollPendingWarehouseScanIn, isRollUsableForSpk } from '../../domain/spkRollAndQuarantineMetrics';
+import { resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus, WarehouseTransferRecord } from '../../types';
@@ -16,10 +15,10 @@ import { FabricReturTab } from './FabricReturTab';
 import { FabricScanSpkTab } from './FabricScanSpkTab';
 import { FabricStockTable, type FabricStockJumpFilterRequest } from './FabricStockTable';
 import { buildRollThermalLabel } from './fabricUiHelpers';
+import { computeGudangKainScopedStats, resolveGudangKainWarehouseSelection } from './gudangKainScopeHelpers';
 
 type GudangKainSubTab = 'stok_masuk' | 'scan_spk' | 'retur_supplier';
 const VALID_SUBTABS = new Set<GudangKainSubTab>(['stok_masuk', 'scan_spk', 'retur_supplier']);
-const ACTIVE_WH_ROLL = new Set<FabricRollStatus>(['in_stock', 'pending_scan_in', 'menunggu_kembali_rak', 'ditahan_meja_gelar', 'in_transit_warehouse']);
 
 export const GudangKainPage: React.FC = () => {
   const {
@@ -28,7 +27,9 @@ export const GudangKainPage: React.FC = () => {
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
-  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('ALL');
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>(() =>
+    resolveActorScopedDefaultWarehouseId(currentUser, warehouses, { allowAllWhenUnset: true, assetKind: 'fabric_roll' }),
+  );
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [printTransfer, setPrintTransfer] = useState<WarehouseTransferRecord | null>(null);
   const [externalSpkId, setExternalSpkId] = useState<string | undefined>(undefined);
@@ -42,6 +43,17 @@ export const GudangKainPage: React.FC = () => {
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [thermalItems, setThermalItems] = useState<ThermalLabelItem[]>([]);
   const [thermalOpen, setThermalOpen] = useState(false);
+
+  const actorScopeKey = `${currentUser?.id ?? ''}|${(currentUser?.assignedWarehouseIds ?? []).join(',')}|${currentUser?.defaultWarehouseId ?? ''}`;
+  const prevActorScopeRef = useRef(actorScopeKey);
+
+  useEffect(() => {
+    const actorChanged = prevActorScopeRef.current !== actorScopeKey;
+    prevActorScopeRef.current = actorScopeKey;
+    setSelectedWarehouseId((prev) =>
+      resolveGudangKainWarehouseSelection({ currentSelectedId: prev, currentUser, warehouses, actorChanged }),
+    );
+  }, [actorScopeKey, currentUser, warehouses]);
 
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
@@ -76,55 +88,18 @@ export const GudangKainPage: React.FC = () => {
     setThermalItems(rolls.map((roll) => {
       const motif = motifOverride ?? fabricMotifs.find((m) => m.id === roll.motifId);
       const fType = motif ? fabricTypes.find((t) => t.id === motif.fabricTypeId) : undefined;
-      return buildRollThermalLabel(roll, motif, fType);
+      return buildRollThermalLabel(roll, motif, fType, warehouses);
     }));
     setThermalOpen(true);
-  }, [fabricMotifs, fabricTypes]);
+  }, [fabricMotifs, fabricTypes, warehouses]);
 
-  const { warehouseRollCounts, totalActiveWarehouseRolls, stats } = useMemo(() => {
-    const counts: Record<string, number> = {};
-    let totalActive = 0;
-    for (const r of fabricRolls) {
-      if (ACTIVE_WH_ROLL.has(r.status)) {
-        const whId = resolveEntityWarehouseId(r.warehouseId, warehouses);
-        counts[whId] = (counts[whId] ?? 0) + 1;
-        totalActive += 1;
-      }
-    }
-    const scoped = selectedWarehouseId === 'ALL'
-      ? fabricRolls
-      : fabricRolls.filter((r) => resolveEntityWarehouseId(r.warehouseId, warehouses) === selectedWarehouseId || r.transitTargetWarehouseId === selectedWarehouseId);
-    const inStock = scoped.filter((r) => r.status === 'in_stock');
-    const pending = scoped.filter(isRollPendingWarehouseScanIn);
-    const karantina = scoped.filter(isRollAwaitingSjRetur);
-    const activeSpkIds = new Set(spks.filter((s) => s.status !== 'completed' && s.status !== 'cancelled').map((s) => s.id));
-    const spkShortageRolls = spkMotifs.reduce((sum, sm) => {
-      if (!activeSpkIds.has(sm.spkId)) return sum;
-      const issued = fabricRolls.filter((r) => r.spkId === sm.spkId && r.motifId === sm.motifId && isRollUsableForSpk(r)).length;
-      return sum + Math.max(0, sm.targetRolls - issued);
-    }, 0);
-    const scopedRawFabricRp = selectedWarehouseId === 'ALL'
-      ? valuationReport.rawFabricInStockRp
-      : scoped
-          .filter((r) => ACTIVE_WH_ROLL.has(r.status) && resolveEntityWarehouseId(r.warehouseId, warehouses) === selectedWarehouseId)
-          .reduce((s, r) => s + r.yardInitial * r.pricePerYardRp, 0);
-    return {
-      warehouseRollCounts: counts,
-      totalActiveWarehouseRolls: totalActive,
-      stats: {
-        inStockCount: inStock.length,
-        inStockYards: inStock.reduce((s, r) => s + r.yardInitial, 0),
-        pendingCount: pending.length,
-        pendingYards: pending.reduce((s, r) => s + Math.max(0, r.yardInitial - r.yardUsedInSpk - r.yardReturned), 0),
-        returnFromGelarCount: pending.filter((r) => r.status === 'menunggu_kembali_rak').length,
-        karantinaCount: karantina.length,
-        karantinaYards: karantina.reduce((s, r) => s + r.yardReturned, 0),
-        kainAlertCount: minStockAlerts.filter((a) => a.source === 'kain').length,
-        spkShortageRolls,
-        scopedRawFabricRp,
-      },
-    };
-  }, [fabricRolls, spks, spkMotifs, minStockAlerts, selectedWarehouseId, valuationReport.rawFabricInStockRp, warehouses]);
+  const { warehouseRollCounts, totalActiveWarehouseRolls, stats } = useMemo(
+    () => computeGudangKainScopedStats({
+      warehouses, fabricMotifs, fabricRolls, spks, spkMotifs, minStockAlerts,
+      selectedWarehouseId, valuationRawFabricRp: valuationReport.rawFabricInStockRp,
+    }),
+    [warehouses, fabricMotifs, fabricRolls, spks, spkMotifs, minStockAlerts, selectedWarehouseId, valuationReport.rawFabricInStockRp],
+  );
 
   const handleSelectSubTab = (nextTab: GudangKainSubTab) => { setScanInTriggerSeq(0); setSubTab(nextTab); };
   const jumpToKainSubTab = (nextTab: GudangKainSubTab, filterPatch?: Omit<FabricStockJumpFilterRequest, 'seq'>) => {
@@ -275,14 +250,15 @@ export const GudangKainPage: React.FC = () => {
 
         {subTab === 'scan_spk' && showSpkRackTab ? (
           <FabricScanSpkTab
-            canWrite={canWrite} onNotify={handleNotify} autoOpenScanInSeq={scanInTriggerSeq}
-            focusPanelSeq={focusScanPanelSeq} focusScanOutSeq={focusScanOutSeq} selectedSpkIdExternal={externalSpkId}
+            canWrite={canWrite} warehouseFilter={selectedWarehouseId} onNotify={handleNotify}
+            autoOpenScanInSeq={scanInTriggerSeq} focusPanelSeq={focusScanPanelSeq}
+            focusScanOutSeq={focusScanOutSeq} selectedSpkIdExternal={externalSpkId}
           />
         ) : null}
 
         {subTab === 'retur_supplier' ? (
           <div key="retur_supplier" className="alora-surface-enter">
-            <FabricReturTab canWrite={canWrite} onNotify={handleNotify} />
+            <FabricReturTab canWrite={canWrite} warehouseFilter={selectedWarehouseId} onNotify={handleNotify} />
           </div>
         ) : null}
       </div>

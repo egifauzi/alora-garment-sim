@@ -1,6 +1,10 @@
 import { resolveEntityWarehouseId, validateWarehouseForAsset } from '../data/seedWarehouses';
 import { validateFgOutbound } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import {
+  resolveActorScopedDefaultWarehouseId,
+  validateActorWarehouseAccess,
+} from '../domain/warehouseAccessGuards';
 import type {
   ActionResult,
   CustomerReturn,
@@ -40,13 +44,24 @@ export function applyScanInFgBatchOrUnits(
       'fg_batch',
       {
         allowFallbackToDefault: params.warehouseId === undefined,
-        fallbackWarehouseId: actor.defaultWarehouseId,
+        fallbackWarehouseId: resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
+          assetKind: 'fg_batch',
+        }),
       },
     );
     if (!whCheck.ok || !whCheck.data) {
       return { ok: false, message: whCheck.message };
     }
     const resolvedWhId = whCheck.data.id;
+    const whAccess = validateActorWarehouseAccess(
+      actor,
+      resolvedWhId,
+      state.warehouses,
+      'Scan-In batch barang jadi',
+    );
+    if (!whAccess.ok) {
+      return { ok: false, message: whAccess.message };
+    }
     const nextBatches = state.fgBatches.map((b) =>
       b.id === batch.id
         ? { ...b, status: 'in_stock' as const, inStockPcs: b.initialPcs, rackLocation: params.rackLocation?.trim() || b.rackLocation, warehouseId: resolvedWhId, scannedInAt: now }
@@ -91,13 +106,24 @@ export function applyScanInFgBatchOrUnits(
     'fg_batch',
     {
       allowFallbackToDefault: params.warehouseId === undefined,
-      fallbackWarehouseId: actor.defaultWarehouseId,
+      fallbackWarehouseId: resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
+        assetKind: 'fg_batch',
+      }),
     },
   );
   if (!whCheck.ok || !whCheck.data) {
     return { ok: false, message: whCheck.message };
   }
   const resolvedWhId = whCheck.data.id;
+  const whAccess = validateActorWarehouseAccess(
+    actor,
+    resolvedWhId,
+    state.warehouses,
+    'Scan-In polybag barang jadi',
+  );
+  if (!whAccess.ok) {
+    return { ok: false, message: whAccess.message };
+  }
 
   const nextUnits = state.fgUnits.map((u) =>
     u.batchId === batch.id && qrSet.has(u.unitQr) ? { ...u, status: 'in_stock' as const, scannedInAt: now } : u
@@ -132,6 +158,14 @@ export function applyRecordFgOutbound(
   }
   const batch = state.fgBatches.find((b) => b.id === params.batchId);
   if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
+  const batchWhId = resolveEntityWarehouseId(batch.warehouseId, state.warehouses);
+  const whAccess = validateActorWarehouseAccess(
+    actor,
+    batchWhId,
+    state.warehouses,
+    'Pengiriman barang jadi',
+  );
+  if (!whAccess.ok) return { ok: false, message: whAccess.message };
   if (!params.destination.trim()) return { ok: false, message: 'Tujuan pengiriman wajib diisi.' };
 
   const check = validateFgOutbound({ batch, allUnits: state.fgUnits, qtyPcs: params.qtyPcs, scannedUnitQrs: params.scannedUnitQrs });
@@ -208,6 +242,14 @@ export function applyLogCustomerReturn(
   }
   const batch = state.fgBatches.find((b) => b.id === params.batchId);
   if (!batch) return { ok: false, message: 'Batch barang jadi tidak ditemukan.' };
+  const batchWhId = resolveEntityWarehouseId(batch.warehouseId, state.warehouses);
+  const whAccess = validateActorWarehouseAccess(
+    actor,
+    batchWhId,
+    state.warehouses,
+    'Pencatatan retur pelanggan',
+  );
+  if (!whAccess.ok) return { ok: false, message: whAccess.message };
   if (!Number.isInteger(params.qtyPcs) || params.qtyPcs <= 0) {
     return { ok: false, message: 'Jumlah retur customer harus minimal 1 Pcs.' };
   }
@@ -273,6 +315,21 @@ export function applyResolveCustomerReturnQc(
   const cr = state.customerReturns.find((r) => r.id === params.returnId);
   if (!cr || cr.status !== 'pending_qc') {
     return { ok: false, message: 'Data retur belum selesai QC tidak ditemukan.' };
+  }
+  const sourceBatch = state.fgBatches.find((b) => b.id === cr.batchId);
+  const spk = state.spks.find((s) => s.id === cr.spkId);
+  const resolvedWhId = resolveEntityWarehouseId(
+    sourceBatch?.warehouseId ?? spk?.warehouseId,
+    state.warehouses,
+  );
+  const whAccess = validateActorWarehouseAccess(
+    actor,
+    resolvedWhId,
+    state.warehouses,
+    'Menyelesaikan QC retur pelanggan',
+  );
+  if (!whAccess.ok) {
+    return { ok: false, message: whAccess.message };
   }
   const now = new Date().toISOString();
   const restockRes = resolveCustomerReturnRestockMutation({

@@ -1,5 +1,9 @@
 import { validateWarehouseForAsset } from '../data/seedWarehouses';
 import { resolveRepeatOrderMotif } from '../domain/quotaGuards';
+import {
+  resolveActorScopedDefaultWarehouseId,
+  validateActorWarehouseAccess,
+} from '../domain/warehouseAccessGuards';
 import type {
   ActionResult,
   AuditLogEntry,
@@ -219,13 +223,24 @@ export function applyReceiveFabricRolls(
     'fabric_roll',
     {
       allowFallbackToDefault: payload.warehouseId === undefined,
-      fallbackWarehouseId: actor.defaultWarehouseId,
+      fallbackWarehouseId: resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
+        assetKind: 'fabric_roll',
+      }),
     },
   );
   if (!whCheck.ok || !whCheck.data) {
     return { ok: false, message: whCheck.message };
   }
   const targetWarehouseId = whCheck.data.id;
+  const whAccess = validateActorWarehouseAccess(
+    actor,
+    targetWarehouseId,
+    state.warehouses,
+    'Penerimaan roll kain',
+  );
+  if (!whAccess.ok) {
+    return { ok: false, message: whAccess.message };
+  }
 
   const res = resolveRepeatOrderMotif({
     motifName: payload.motifName,

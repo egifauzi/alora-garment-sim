@@ -2,16 +2,28 @@ import React, { useMemo, useReducer, useState } from 'react';
 import { Printer } from 'lucide-react';
 import type {
   FabricMotif, FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade,
-  MasterModel, ProductionSpk, SpkMotifItem,
+  MasterModel, ProductionSpk, SpkMotifItem, WarehouseSite,
 } from '../../types';
 import {
   buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar,
   LogTimestampCells, LogTimestampGrid, StatusBadge, type ThermalLabelItem,
 } from '../../components/shared';
+import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
   PRODUKSI_LIST_PAGE_STEP, createProduksiListState, matchesProduksiSearch, reduceProduksiListState,
 } from './produksiListHelpers';
+
+function resolveSteamWhCode(
+  warehouseId: string | undefined,
+  warehouses?: readonly WarehouseSite[],
+  warehouseCode?: string,
+): string {
+  if (warehouseCode?.trim()) return warehouseCode.trim();
+  const pool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
+  return pool.find((w) => w.id === resolveEntityWarehouseId(warehouseId, pool))?.code ?? '';
+}
 
 export function buildThermalLabelsForBatch(params: {
   batch: FinishedGoodsBatch;
@@ -20,8 +32,10 @@ export function buildThermalLabelsForBatch(params: {
   spkMotifs: SpkMotifItem[];
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
+  warehouses?: readonly WarehouseSite[];
+  warehouseCode?: string;
 }): ThermalLabelItem[] {
-  const { batch, units, spks, spkMotifs, models, fabricMotifs } = params;
+  const { batch, units, spks, spkMotifs, models, fabricMotifs, warehouses, warehouseCode } = params;
   const spk = spks.find((s) => s.id === batch.spkId);
   const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
   const sm = spkMotifs.find((x) => x.id === batch.spkMotifId);
@@ -31,12 +45,14 @@ export function buildThermalLabelsForBatch(params: {
   const isFinishedGoods = !isGradeB;
   const modelName = model?.modelName ?? 'Alora';
   const title = motif?.motifName ? `${modelName} • ${motif.motifName}` : modelName;
+  const whCode = resolveSteamWhCode(batch.warehouseId, warehouses, warehouseCode);
+  const whTag = whCode ? ` [${whCode}]` : '';
 
   if (batch.trackingMode === 'per_pcs' && units.length > 0) {
     return units.map((u) => ({
       qrCode: u.unitQr,
       title,
-      subtitle: `${spk?.spkCode ?? ''} • ${u.sizeLabel === 'MIX' ? 'Ukuran MIX' : `Size ${u.sizeLabel}`} • Grade ${batch.grade}`,
+      subtitle: `${spk?.spkCode ?? ''} • ${u.sizeLabel === 'MIX' ? 'Ukuran MIX' : `Size ${u.sizeLabel}`} • Grade ${batch.grade}${whTag}`,
       metaRight: `${u.sizeLabel} • GRD-${batch.grade}`,
       isFinishedGoods,
       thermalHandling,
@@ -46,17 +62,20 @@ export function buildThermalLabelsForBatch(params: {
   return [{
     qrCode: batch.batchQr,
     title,
-    subtitle: `${spk?.spkCode ?? ''} • ${batch.initialPcs} Pcs (${batch.sizeLabel})`,
+    subtitle: `${spk?.spkCode ?? ''} • ${batch.initialPcs} Pcs (${batch.sizeLabel})${whTag}`,
     metaRight: `GRADE ${batch.grade}`,
     isFinishedGoods,
     thermalHandling,
   }];
 }
 
-function resolveSteamBatchWarehouseStatus(
+export function resolveSteamBatchWarehouseStatus(
   b: Pick<FinishedGoodsBatch, 'status' | 'inStockPcs' | 'shippedPcs'>,
   pendingUnits: number,
-): { label: string; tone: 'warning' | 'success' | 'neutral' } {
+): { label: string; tone: 'warning' | 'success' | 'neutral' | 'info' } {
+  if (b.status === 'in_transit_warehouse') {
+    return { label: 'Transit Gudang', tone: 'info' };
+  }
   if (pendingUnits > 0 && (b.inStockPcs > 0 || b.shippedPcs > 0)) {
     return { label: 'Sebagian Scan-In', tone: 'warning' };
   }
@@ -77,14 +96,17 @@ export interface SteamBatchHistoryCardProps {
   fabricMotifs: FabricMotif[];
   fgBatches: FinishedGoodsBatch[];
   fgUnits: FinishedGoodsUnit[];
+  warehouses?: readonly WarehouseSite[];
   initialQuery?: string;
   onPrintLabels: (items: ThermalLabelItem[]) => void;
 }
 
 export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
   canPrintQr = true, spks, spkMotifs, models, fabricMotifs,
-  fgBatches, fgUnits, initialQuery = '', onPrintLabels,
+  fgBatches, fgUnits, warehouses: warehousesProp, initialQuery = '', onPrintLabels,
 }) => {
+  const store = useOptionalAloraStore();
+  const warehouses = warehousesProp ?? store?.warehouses ?? SEED_WAREHOUSES;
   const [listState, dispatchList] = useReducer(reduceProduksiListState, initialQuery, createProduksiListState);
   const [gradeFilter, setGradeFilter] = useState<'ALL' | GarmentGrade>('ALL');
 
@@ -197,6 +219,9 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono font-bold text-[#14171A]">{b.batchQr}</span>
                             <StatusBadge label={`Grade ${b.grade}`} tone={b.grade === 'A' ? 'success' : 'warning'} />
+                            {resolveSteamWhCode(b.warehouseId, warehouses) ? (
+                              <StatusBadge label={resolveSteamWhCode(b.warehouseId, warehouses)} tone="neutral" size="sm" />
+                            ) : null}
                           </div>
                           <div className="text-[#334155]">
                             <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span> • {mtf?.motifName}
@@ -210,7 +235,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                       {canPrintQr ? (
                         <button
                           type="button"
-                          onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs }))}
+                          onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs, warehouses }))}
                           className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A]"
                         >
                           <Printer className="h-3.5 w-3.5 shrink-0" /> Cetak QR
@@ -276,13 +301,18 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         </td>
                         <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{b.initialPcs} Pcs</td>
                         <td className="px-4 py-2.5">
-                          <StatusBadge label={warehouseStatus.label} tone={warehouseStatus.tone} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge label={warehouseStatus.label} tone={warehouseStatus.tone} />
+                            {resolveSteamWhCode(b.warehouseId, warehouses) ? (
+                              <StatusBadge label={resolveSteamWhCode(b.warehouseId, warehouses)} tone="neutral" size="sm" />
+                            ) : null}
+                          </div>
                         </td>
                         {canPrintQr ? (
                           <td className="px-4 py-2.5 text-right">
                             <button
                               type="button"
-                              onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs }))}
+                              onClick={() => onPrintLabels(buildThermalLabelsForBatch({ batch: b, units: batchUnits, spks, spkMotifs, models, fabricMotifs, warehouses }))}
                               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
                             >
                               <Printer className="h-3 w-3 shrink-0" /> Cetak QR

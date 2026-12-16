@@ -11,10 +11,10 @@ import {
   useFilterScopedLimit,
 } from '../../components/shared';
 import {
-  normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
   SEED_WAREHOUSES,
 } from '../../data/seedWarehouses';
+import { getAccessoryBranchQty } from './aksesorisWarehouseKpi';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   InventoryCategory,
@@ -83,15 +83,15 @@ export const InventoryMasterTableCard: React.FC<
   const filterKey = `${search}__${catFilter}__${String(criticalOnly)}__${String(opnameFocus)}__${warehouseFilter}`;
   const [visibleLimit, handleLoadMore] = useFilterScopedLimit(filterKey, INVENTORY_PAGE_STEP);
 
+  const isBranchScoped = warehouseFilter !== 'ALL';
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
       if (catFilter !== 'ALL' && item.category !== catFilter) return false;
-      if (criticalOnly && item.currentStock > item.minStock) return false;
-      if (warehouseFilter !== 'ALL') {
-        const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
-        if ((stockMap[warehouseFilter] ?? 0) <= 0) return false;
-      }
+      const effectiveStock = getAccessoryBranchQty(item, warehouseFilter, defaultWhId);
+      if (isBranchScoped && effectiveStock <= 0) return false;
+      if (criticalOnly && effectiveStock > item.minStock) return false;
       if (!q) return true;
       return (
         item.skuCode.toLowerCase().includes(q) ||
@@ -99,7 +99,7 @@ export const InventoryMasterTableCard: React.FC<
         CATEGORY_LABELS[item.category].toLowerCase().includes(q)
       );
     });
-  }, [items, search, catFilter, criticalOnly, warehouseFilter, defaultWhId]);
+  }, [items, search, catFilter, criticalOnly, warehouseFilter, isBranchScoped, defaultWhId]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleLimit),
@@ -196,7 +196,8 @@ export const InventoryMasterTableCard: React.FC<
                 </tr>
               ) : (
                 visibleItems.map((item) => {
-                  const isCritical = item.currentStock <= item.minStock;
+                  const branchQty = getAccessoryBranchQty(item, warehouseFilter, defaultWhId);
+                  const isCritical = branchQty <= item.minStock;
                   const priceActionLabel = item.unitPriceRp > 0 ? 'Sesuaikan Harga' : 'Atur Harga';
                   return (
                     <tr key={item.id} className="hover:bg-alora-linen">
@@ -233,7 +234,12 @@ export const InventoryMasterTableCard: React.FC<
                           isCritical ? 'text-alora-danger' : 'text-[#14171A]'
                         }`}
                       >
-                        {formatQty(item.currentStock, item.unit)}
+                        <div>{formatQty(branchQty, item.unit)}</div>
+                        {isBranchScoped ? (
+                          <div className="mt-0.5 text-xs font-normal text-[#334155]">
+                            Total Global: {formatQty(item.currentStock, item.unit)}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-[#334155]">
                         {formatQty(item.minStock, item.unit)}
@@ -249,10 +255,12 @@ export const InventoryMasterTableCard: React.FC<
                             </div>
                           </td>
                           <td className="py-3 px-4 text-right font-bold tabular-nums text-[#14171A]">
-                            {formatRp(
-                              item.currentStock * item.unitPriceRp,
-                              currentUser
-                            )}
+                            <div>{formatRp(branchQty * item.unitPriceRp, currentUser)}</div>
+                            {isBranchScoped ? (
+                              <div className="mt-0.5 text-xs font-normal text-[#334155]">
+                                Total Global: {formatRp(item.currentStock * item.unitPriceRp, currentUser)}
+                              </div>
+                            ) : null}
                           </td>
                         </>
                       ) : null}

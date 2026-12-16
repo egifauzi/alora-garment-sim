@@ -3,9 +3,10 @@ import { CheckCircle2, ChevronDown, PackageCheck, Printer, RotateCcw, ShieldChec
 import type {
   ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FgTrackingMode, FinishedGoodsBatch,
   FinishedGoodsUnit, GarmentGrade, GarmentSize, GradeBReasonCode, MasterModel, PieceRateLedgerRow,
-  ProductionSpk, QcInProcessLog, QcInspection, QcSizeCell, QcSizeMatrix, RemnantPermakStock, SewingAssignment, SpkMotifItem, Worker,
+  ProductionSpk, QcInProcessLog, QcInspection, QcSizeCell, QcSizeMatrix, RemnantPermakStock, SewingAssignment, SpkMotifItem, WarehouseSite, Worker,
 } from '../../types';
 import type { RecordQcInspectionPayload } from '../../store/storeTypes';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
 import {
   aggregateQcSizeMatrix, buildFastFillGradeASizeMatrix, computeOpenReworkQueue,
@@ -39,7 +40,7 @@ export interface TabFinalQcSortirProps {
   sewingAssignments: SewingAssignment[]; buttoningAssignments: ButtoningAssignment[];
   qcInProcessLogs?: QcInProcessLog[]; qcInspections: QcInspection[]; pieceRateLedger?: PieceRateLedgerRow[];
   remnantPermakStocks: RemnantPermakStock[]; customerReturns: CustomerReturn[];
-  fgBatches: FinishedGoodsBatch[]; fgUnits?: FinishedGoodsUnit[];
+  fgBatches: FinishedGoodsBatch[]; fgUnits?: FinishedGoodsUnit[]; warehouses?: readonly WarehouseSite[];
   selectedSpkMotifId?: string; onSelectSpkMotifId?: (spkMotifId: string) => void;
   onProceedToSteam?: (spkMotifId: string) => void; onProceedToLabelTab?: (spkMotifId: string) => void;
   onRecordQcInspection: (params: RecordQcInspectionPayload) => ActionResult<QcInspection>;
@@ -52,10 +53,11 @@ export interface TabFinalQcSortirProps {
 export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, workers,
   sewingAssignments, buttoningAssignments, qcInProcessLogs = [], qcInspections, pieceRateLedger, remnantPermakStocks,
-  customerReturns, fgBatches, fgUnits = [], selectedSpkMotifId, onSelectSpkMotifId,
+  customerReturns, fgBatches, fgUnits = [], warehouses: warehousesProp, selectedSpkMotifId, onSelectSpkMotifId,
   onProceedToSteam, onProceedToLabelTab, onRecordQcInspection, onResolveCustomerReturnQc,
   onPrintThermalLabels, onFeedback, afterServerConfirm,
 }) => {
+  const warehouses = warehousesProp ?? useOptionalAloraStore()?.warehouses;
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation(afterServerConfirm);
   const proceedToLabelTab = onProceedToLabelTab ?? onProceedToSteam;
   const inspectableRows = useMemo(
@@ -173,7 +175,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const gradeBCount = useMemo(() => fgBatches.filter((b) => b.grade === 'B').length, [fgBatches]);
   const handlePrintGeneratedBatches = () => {
     const items = lastGeneratedBatches.flatMap((batch) =>
-      buildThermalLabelsForBatch({ batch, units: fgUnits.filter((u) => u.batchId === batch.id), spks, spkMotifs, models, fabricMotifs }),
+      buildThermalLabelsForBatch({ batch, units: fgUnits.filter((u) => u.batchId === batch.id), spks, spkMotifs, models, fabricMotifs, warehouses }),
     );
     if (items.length > 0) onPrintThermalLabels(items);
   };
@@ -376,9 +378,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
             </div>
             <ChevronDown className="h-4 w-4 shrink-0 text-alora-navy transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <div className="border-t border-alora-border p-3 sm:p-4"><GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} onPrintThermalLabels={onPrintThermalLabels} /></div>
+          <div className="border-t border-alora-border p-3 sm:p-4"><GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} warehouses={warehouses} onPrintThermalLabels={onPrintThermalLabels} /></div>
         </details>
-      ) : <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} onPrintThermalLabels={onPrintThermalLabels} />}
+      ) : <GradeBBatchPrintCard canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} warehouses={warehouses} onPrintThermalLabels={onPrintThermalLabels} />}
       <CustomerReturnQcCard canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} customerReturns={customerReturns} fgBatches={fgBatches} onResolveCustomerReturnQc={onResolveCustomerReturnQc} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm} />
       <QcInspectionHistoryTable qcInspections={qcInspections} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} workers={workers} />
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, QrCode, ZoomIn } from 'lucide-react';
 import { AloraSelect, EmptyState, ScannerModal, StatusBadge, SwatchPreviewModal } from '../../components/shared';
+import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
@@ -8,9 +9,11 @@ import { useAloraStore } from '../../store/useAloraStore';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 import {
-  buildScanInSelectableItems, buildScanOutSelectableItems, buildScanOutSpkOptions,
-  validateFabricScanInRoll, validateFabricScanOutRoll,
-} from './fabricUiHelpers';
+  filterRollsByWarehouseScope, filterSpksByWarehouseScope, formatWarehouseCodeAndName,
+  resolveActorRawWarehouses, resolveDefaultFabricScanInWarehouseId, resolveWarehouseCode,
+  validateFabricScanOutWithWarehouse,
+} from './fabricScanSpkHelpers';
+import { buildScanInSelectableItems, buildScanOutSelectableItems, buildScanOutSpkOptions, validateFabricScanInRoll } from './fabricUiHelpers';
 import { FabricScanInPanel, type ScanInEntryType } from './FabricScanInPanel';
 import { FabricSpkMotifList } from './FabricSpkMotifList';
 import { OverTargetScanOutModal } from './OverTargetScanOutModal';
@@ -18,6 +21,7 @@ import { countIssuedRollsForSpkMotif, detectOverTargetScanOut, type OverTargetMo
 
 interface FabricScanSpkTabProps {
   canWrite: boolean;
+  warehouseFilter?: string;
   onNotify: (ok: boolean, text: string) => void;
   autoOpenScanInSeq?: number;
   focusPanelSeq?: number;
@@ -26,22 +30,25 @@ interface FabricScanSpkTabProps {
 }
 
 export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
-  canWrite, onNotify, autoOpenScanInSeq, focusPanelSeq, focusScanOutSeq, selectedSpkIdExternal,
+  canWrite, warehouseFilter, onNotify, autoOpenScanInSeq, focusPanelSeq, focusScanOutSeq, selectedSpkIdExternal,
 }) => {
   const {
-    fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
-    suratJalanReturs, models, spks, spkMotifs,
-    scanInFabricRolls, scanOutRollsToSpk, afterServerConfirm,
+    currentUser, warehouses, fabricMotifs, fabricRolls, fgBatches, fgUnits, inventoryItems,
+    suratJalanReturs, models, spks, spkMotifs, scanInFabricRolls, scanOutRollsToSpk, afterServerConfirm,
   } = useAloraStore();
 
+  const actorRawWarehouses = useMemo(() => resolveActorRawWarehouses(currentUser, warehouses), [currentUser, warehouses]);
   const activeSpks = useMemo(
-    () => spks.filter((s) => s.status !== 'completed' && s.status !== 'cancelled'),
-    [spks],
+    () => filterSpksByWarehouseScope(spks.filter((s) => s.status !== 'completed' && s.status !== 'cancelled'), warehouseFilter, warehouses),
+    [spks, warehouseFilter, warehouses],
   );
 
   const [entryType, setEntryType] = useState<ScanInEntryType>('supplier_receipt');
   const [receivingLocation, setReceivingLocation] = useState('Gudang Kain');
   const [rackTarget, setRackTarget] = useState('RAK-A1');
+  const [scanInWarehouseId, setScanInWarehouseId] = useState(() =>
+    resolveDefaultFabricScanInWarehouseId({ warehouseFilter, currentUser, warehouses }),
+  );
   const [scanInOpen, setScanInOpen] = useState(false);
   const [selectedSpkId, setSelectedSpkId] = useState(activeSpks[0]?.id ?? '');
   const [scanOutOpen, setScanOutOpen] = useState(false);
@@ -62,30 +69,24 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   };
 
   useEffect(() => {
-    if (autoOpenScanInSeq && autoOpenScanInSeq > 0 && canWrite) setScanInOpen(true);
-  }, [autoOpenScanInSeq, canWrite]);
-
-  useFormRevealAndFocus({
-    targetRef: panelRef,
-    revealSeq: focusPanelSeq ?? 0,
-    firstFieldSelector:
-      'input:not([disabled]):not([type="search"]), #alora-scan-out-spk, button[aria-haspopup="listbox"]:not([disabled])',
-    onlyIfOutOfBand: false,
-  });
-
-  useFormRevealAndFocus({
-    targetRef: scanOutCardRef,
-    revealSeq: (focusScanOutSeq ?? 0) + localScanOutSeq,
-    firstFieldSelector: '#alora-scan-out-spk',
-    onlyIfOutOfBand: false,
-  });
+    setScanInWarehouseId(resolveDefaultFabricScanInWarehouseId({ warehouseFilter, currentUser, warehouses }));
+  }, [warehouseFilter, currentUser?.id, currentUser?.defaultWarehouseId, warehouses]);
 
   useEffect(() => {
-    if (selectedSpkIdExternal && activeSpks.some((s) => s.id === selectedSpkIdExternal)) {
-      setSelectedSpkId(selectedSpkIdExternal);
-    }
+    if (autoOpenScanInSeq && autoOpenScanInSeq > 0 && canWrite) setScanInOpen(true);
+  }, [autoOpenScanInSeq, canWrite]);
+  useFormRevealAndFocus({
+    targetRef: panelRef, revealSeq: focusPanelSeq ?? 0,
+    firstFieldSelector: 'input:not([disabled]):not([type="search"]), #alora-scan-out-spk, button[aria-haspopup="listbox"]:not([disabled])',
+    onlyIfOutOfBand: false,
+  });
+  useFormRevealAndFocus({
+    targetRef: scanOutCardRef, revealSeq: (focusScanOutSeq ?? 0) + localScanOutSeq,
+    firstFieldSelector: '#alora-scan-out-spk', onlyIfOutOfBand: false,
+  });
+  useEffect(() => {
+    if (selectedSpkIdExternal && activeSpks.some((s) => s.id === selectedSpkIdExternal)) setSelectedSpkId(selectedSpkIdExternal);
   }, [selectedSpkIdExternal, activeSpks]);
-
   useEffect(() => {
     if (activeSpks.length === 0) {
       if (selectedSpkId !== '') setSelectedSpkId('');
@@ -98,8 +99,14 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
   const modelMap = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
   const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
   const rollByQr = useMemo(() => new Map(fabricRolls.map((r) => [r.qrCode, r])), [fabricRolls]);
-  const pendingScanInRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'pending_scan_in'), [fabricRolls]);
-  const returnFromGelarRolls = useMemo(() => fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak'), [fabricRolls]);
+  const pendingScanInRolls = useMemo(
+    () => filterRollsByWarehouseScope(fabricRolls.filter((r) => r.status === 'pending_scan_in'), warehouseFilter, warehouses),
+    [fabricRolls, warehouseFilter, warehouses],
+  );
+  const returnFromGelarRolls = useMemo(
+    () => filterRollsByWarehouseScope(fabricRolls.filter((r) => r.status === 'menunggu_kembali_rak'), warehouseFilter, warehouses),
+    [fabricRolls, warehouseFilter, warehouses],
+  );
   const selectedSpk = useMemo(() => activeSpks.find((s) => s.id === selectedSpkId) ?? null, [activeSpks, selectedSpkId]);
   const spkSelectOptions = useMemo(() => buildScanOutSpkOptions(activeSpks, modelMap, spkMotifs, motifMap, fabricRolls), [activeSpks, modelMap, spkMotifs, motifMap, fabricRolls]);
   const selectedSpkSwatches = useMemo(
@@ -121,9 +128,13 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
     () => buildScanInSelectableItems(entryType === 'return_from_gelar' ? returnFromGelarRolls : pendingScanInRolls, motifMap, spkMap, entryType),
     [entryType, returnFromGelarRolls, pendingScanInRolls, motifMap, spkMap],
   );
+  const scanOutScopedRolls = useMemo(
+    () => selectedSpk ? filterRollsByWarehouseScope(fabricRolls, resolveEntityWarehouseId(selectedSpk.warehouseId, warehouses), warehouses) : fabricRolls,
+    [fabricRolls, selectedSpk, warehouses],
+  );
   const scanOutSelectableItems = useMemo(
-    () => buildScanOutSelectableItems(fabricRolls, allowedSpkMotifIds, motifMap).map((item) => ({ ...item, showThumbnail: true })),
-    [fabricRolls, allowedSpkMotifIds, motifMap],
+    () => buildScanOutSelectableItems(scanOutScopedRolls, allowedSpkMotifIds, motifMap).map((item) => ({ ...item, showThumbnail: true })),
+    [scanOutScopedRolls, allowedSpkMotifIds, motifMap],
   );
 
   const knownCatalogQrs = useMemo(
@@ -133,15 +144,14 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
 
   const validateScanIn = (qrCode: string) =>
     validateFabricScanInRoll({ qrCode, entryType, rollByQr, motifMap, spks, suratJalanReturs, knownCatalogQrs });
-
   const validateScanOut = (qrCode: string) =>
-    validateFabricScanOutRoll({
-      qrCode, selectedSpk, allowedSpkMotifIds, rollByQr, motifMap, spks, suratJalanReturs, knownCatalogQrs,
+    validateFabricScanOutWithWarehouse({
+      qrCode, selectedSpk, allowedSpkMotifIds, rollByQr, motifMap, spks, suratJalanReturs, knownCatalogQrs, warehouses,
     });
 
   const handleCommitScanIn = (qrCodes: string[]) => {
     scanInMut.runConfirmedMutation({
-      mutate: () => scanInFabricRolls(qrCodes, rackTarget, { entryType, receivingLocation }),
+      mutate: () => scanInFabricRolls(qrCodes, rackTarget, { entryType, receivingLocation, warehouseId: scanInWarehouseId || undefined }),
       onConfirmed: (res) => { setScanInOpen(false); onNotify(true, res.message); },
       onRejected: (msg) => onNotify(false, msg),
     });
@@ -211,6 +221,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
           canWrite={canWrite} rackTarget={rackTarget} rackInputRef={rackInputRef}
           pendingScanInRolls={pendingScanInRolls} returnFromGelarRolls={returnFromGelarRolls}
           entryType={entryType} receivingLocation={receivingLocation}
+          warehouses={actorRawWarehouses} targetWarehouseId={scanInWarehouseId} onChangeTargetWarehouseId={setScanInWarehouseId}
           motifMap={motifMap} spkMap={spkMap}
           onChangeEntryType={handleChangeEntryType} onChangeReceivingLocation={setReceivingLocation}
           onChangeRackTarget={setRackTarget} onOpenScanIn={() => setScanInOpen(true)}
@@ -228,7 +239,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 {canWrite ? 'Scan Keluar ke Meja Cutting (SPK)' : 'Kesiapan Kain di Rak per SPK'}
               </h3>
             </div>
-            <StatusBadge label={`${activeSpks.length} SPK Aktif`} tone="navy" />
+            <StatusBadge label={selectedSpk ? `${activeSpks.length} SPK • ${resolveWarehouseCode(selectedSpk.warehouseId, warehouses)}` : `${activeSpks.length} SPK Aktif`} tone="navy" />
           </div>
 
           <div className="flex-1 space-y-4 p-5">
@@ -326,7 +337,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                 ? 'Scan Terima Kembali Roll dari Meja Gelar'
                 : 'Scan Masuk Roll Kain ke Rak'
             }
-            subtitle={`Lokasi terima: ${receivingLocation || (entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain')} • Rak tujuan: ${rackTarget || 'Sesuai data awal'}`}
+            subtitle={`Tujuan: ${formatWarehouseCodeAndName(scanInWarehouseId, warehouses)} • Lokasi: ${receivingLocation || (entryType === 'return_from_gelar' ? 'Ruang Produksi' : 'Gudang Kain')} • Rak: ${rackTarget || 'Sesuai data awal'}`}
             mode="staged_batch"
             successTone="scan_in"
             selectableItems={scanInSelectableItems}
@@ -373,15 +384,11 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
         </>
       )}
       <SwatchPreviewModal
-        open={spkPreviewOpen && Boolean(selectedSpk)}
-        entityKind="spk"
+        open={spkPreviewOpen && Boolean(selectedSpk)} entityKind="spk"
         title={selectedSpk ? `${selectedSpk.spkCode} — ${selectedModel?.modelName ?? selectedSpk.modelId}` : ''}
         subtitle={selectedModel ? `${selectedModel.category} • ${selectedSpkSwatches.length} Motif` : undefined}
-        primaryImageSrc={selectedModel?.samplePhotoUrl}
-        primaryCode={selectedModel?.modelCode ?? selectedSpk?.spkCode}
-        colorHint={selectedModel?.category}
-        swatches={selectedSpkSwatches}
-        onClose={() => setSpkPreviewOpen(false)}
+        primaryImageSrc={selectedModel?.samplePhotoUrl} primaryCode={selectedModel?.modelCode ?? selectedSpk?.spkCode}
+        colorHint={selectedModel?.category} swatches={selectedSpkSwatches} onClose={() => setSpkPreviewOpen(false)}
       />
     </div>
   );

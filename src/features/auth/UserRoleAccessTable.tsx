@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Check, KeyRound, Pencil, Plus, Shield, UserPlus } from 'lucide-react';
 import { AloraSelect, ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
 import { WEAK_DEMO_PINS } from '../../config/runtimeMode';
+import { reconcileAssignedAndDefaultWarehouse } from '../../domain/warehouseAccessGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, CompanySettings, UserProfile, UserRole, WarehouseSite } from '../../types';
 import { ROLE_PERMISSIONS, canViewFinancials, getEffectiveAllowedTabs } from '../../utils/formatters';
 import { OwnerAccountManagerModal, type OwnerAccountModalRequest } from './OwnerAccountManagerModal';
+import { UserWarehouseAccessFields } from './UserWarehouseAccessFields';
 
 interface UserRoleAccessTableProps {
   sectionRef?: React.Ref<HTMLElement>;
@@ -16,10 +18,12 @@ interface UserRoleAccessTableProps {
   companySettings: CompanySettings;
   afterServerConfirm?: AfterServerConfirmFn;
   onUpdateUser: (params: {
-    userId: string; role: UserRole; extraCapabilities: UserRole[]; isActive: boolean; defaultWarehouseId?: string;
+    userId: string; role: UserRole; extraCapabilities: UserRole[]; isActive: boolean;
+    defaultWarehouseId?: string; assignedWarehouseIds?: string[];
   }) => ActionResult;
   onCreateUser: (params: {
-    fullName: string; identifier: string; role: UserRole; extraCapabilities?: UserRole[]; pinCode: string; defaultWarehouseId?: string;
+    fullName: string; identifier: string; role: UserRole; extraCapabilities?: UserRole[];
+    pinCode: string; defaultWarehouseId?: string; assignedWarehouseIds?: string[];
   }) => ActionResult<UserProfile>;
   onUpdateIdentity: (params: { userId: string; fullName: string; identifier: string }) => ActionResult<UserProfile>;
   onResetPin: (params: { userId: string; newPinCode: string }) => ActionResult;
@@ -42,6 +46,7 @@ interface PendingUserChange {
   nextExtra: UserRole[];
   nextActive: boolean;
   nextDefaultWarehouseId?: string;
+  nextAssignedWarehouseIds?: string[];
   summaryLabel: string;
 }
 
@@ -66,12 +71,12 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
 
   const stageUserUpdate = (
     user: UserProfile, nextRole: UserRole, nextExtra: UserRole[], nextActive: boolean,
-    summaryLabel: string, nextDefaultWarehouseId?: string,
+    summaryLabel: string, nextDefaultWarehouseId?: string, nextAssignedWarehouseIds?: string[],
   ) => {
     clearSubmitError();
     setPendingChange({
       user, nextRole, nextExtra: nextExtra.filter((r) => r !== nextRole),
-      nextActive, nextDefaultWarehouseId, summaryLabel,
+      nextActive, nextDefaultWarehouseId, nextAssignedWarehouseIds, summaryLabel,
     });
   };
 
@@ -91,6 +96,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       mutate: () => onUpdateUser({
         userId: change.user.id, role: change.nextRole, extraCapabilities: change.nextExtra, isActive: change.nextActive,
         ...(change.nextDefaultWarehouseId !== undefined ? { defaultWarehouseId: change.nextDefaultWarehouseId } : {}),
+        ...(change.nextAssignedWarehouseIds !== undefined ? { assignedWarehouseIds: change.nextAssignedWarehouseIds } : {}),
       }),
       onConfirmed: (res) => { onFeedback(res); setPendingChange(null); },
       onRejected: (message) => { onFeedback({ ok: false, message }); },
@@ -117,7 +123,18 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       id={id} name={`role_${u.id}`} aria-label={`Jabatan utama ${u.fullName}`} disabled={isSelfOwner} value={u.role}
       onChange={(e) => {
         const nextRole = e.target.value as UserRole;
-        stageUserUpdate(u, nextRole, u.extraCapabilities, u.isActive, `Ubah jabatan utama ${u.fullName} menjadi ${ROLE_PERMISSIONS[nextRole].label}`);
+        const rec = reconcileAssignedAndDefaultWarehouse({
+          role: nextRole,
+          assignedWarehouseIds: u.assignedWarehouseIds,
+          defaultWarehouseId: u.defaultWarehouseId,
+          warehouses: resolvedWarehouses,
+        });
+        stageUserUpdate(
+          u, nextRole, u.extraCapabilities, u.isActive,
+          `Ubah jabatan utama ${u.fullName} menjadi ${ROLE_PERMISSIONS[nextRole].label}`,
+          rec.defaultWarehouseId ?? '',
+          u.assignedWarehouseIds,
+        );
       }}
       className={`w-full min-w-0 ${bold ? 'font-semibold' : 'font-medium'}`}
     >
@@ -125,21 +142,33 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
     </AloraSelect>
   );
 
-  const renderWarehouseSelect = (u: UserProfile, id: string) => {
-    const sites = resolvedWarehouses.filter((w) => w.isActive || w.id === u.defaultWarehouseId);
-    if (sites.length === 0) return null;
+  const renderWarehouseAccess = (u: UserProfile, idPrefix: string) => {
+    if (resolvedWarehouses.length === 0) return null;
     return (
-      <AloraSelect
-        id={id} name={`warehouse_${u.id}`} aria-label={`Gudang default ${u.fullName}`} value={u.defaultWarehouseId ?? ''}
-        onChange={(e) => {
-          const nextWhId = e.target.value;
-          stageUserUpdate(u, u.role, u.extraCapabilities, u.isActive, `Ubah gudang default ${u.fullName} ke ${getWarehouseLabel(nextWhId || undefined)}`, nextWhId);
+      <UserWarehouseAccessFields
+        idPrefix={idPrefix}
+        role={u.role}
+        warehouses={resolvedWarehouses}
+        defaultWarehouseId={u.defaultWarehouseId}
+        assignedWarehouseIds={u.assignedWarehouseIds}
+        compact
+        showDefaultLabel={false}
+        onChange={({ defaultWarehouseId, assignedWarehouseIds }) => {
+          const scopeLabel =
+            assignedWarehouseIds.length === 0
+              ? 'Semua gudang aktif'
+              : assignedWarehouseIds.map((whId) => getWarehouseLabel(whId)).join(', ');
+          stageUserUpdate(
+            u,
+            u.role,
+            u.extraCapabilities,
+            u.isActive,
+            `Ubah akses gudang ${u.fullName} ke ${scopeLabel}`,
+            defaultWarehouseId ?? '',
+            assignedWarehouseIds,
+          );
         }}
-        className="w-full min-w-0 font-normal"
-      >
-        <option value="">Semua Gudang (Default)</option>
-        {sites.map((wh) => (<option key={wh.id} value={wh.id}>{wh.name} ({wh.code}){wh.isActive ? '' : ' [Nonaktif]'}</option>))}
-      </AloraSelect>
+      />
     );
   };
 
@@ -228,7 +257,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
             {users.map((u) => {
               const isSelfOwner = u.id === currentUser.id && u.role === 'owner';
               const effectiveCount = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule).length;
-              const whControl = renderWarehouseSelect(u, `wh-mobile-${u.id}`);
+              const whControl = renderWarehouseAccess(u, `wh-mobile-${u.id}`);
               return (
                 <div key={u.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">{renderUserIdentity(u)}{renderActiveToggle(u, isSelfOwner, true)}</div>
@@ -241,7 +270,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                   </div>
                   {whControl && (
                     <div>
-                      <label htmlFor={`wh-mobile-${u.id}`} className="mb-1 block text-xs font-semibold text-[#334155]">Gudang Default Staf</label>
+                      <label htmlFor={`wh-mobile-${u.id}-default-wh`} className="mb-1 block text-xs font-semibold text-[#334155]">Gudang Default Staf</label>
                       {whControl}
                     </div>
                   )}
@@ -269,7 +298,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                 {users.map((u) => {
                   const isSelfOwner = u.id === currentUser.id && u.role === 'owner';
                   const effectiveTabs = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule);
-                  const whControl = renderWarehouseSelect(u, `wh-desktop-${u.id}`);
+                  const whControl = renderWarehouseAccess(u, `wh-desktop-${u.id}`);
                   return (
                     <tr key={u.id} className="transition-colors duration-150 hover:bg-alora-linen">
                       <td className="px-4 py-3 align-top">{renderUserIdentity(u)}</td>
@@ -314,6 +343,13 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
                 ? pendingChange.nextDefaultWarehouseId || undefined
                 : pendingChange.user.defaultWarehouseId,
             ),
+          }, {
+            label: 'Akses Gudang',
+            value: (() => {
+              const ids = pendingChange.nextAssignedWarehouseIds ?? pendingChange.user.assignedWarehouseIds ?? [];
+              if (pendingChange.nextRole === 'owner') return 'Penuh (Owner)';
+              return ids.length === 0 ? 'Semua Gudang Aktif' : ids.map((id) => getWarehouseLabel(id)).join(', ');
+            })(),
           }] : []),
           {
             label: 'Wewenang Tambahan',

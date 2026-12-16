@@ -11,6 +11,7 @@ import {
 } from '../domain/qcSizeAndReworkEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import { validateSpkActorWarehouseAccess } from '../domain/warehouseAccessGuards';
 import {
   GRADE_B_REASON_LABELS,
   type ActionResult, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit,
@@ -71,11 +72,10 @@ export function applyRecordQcInspection(
   const model = spk ? state.models.find((m) => m.id === spk.modelId) : undefined;
   if (!sm || !spk || !model) return { ok: false, message: 'Data SPK/Model tidak ditemukan.' };
   if (spk.status === 'completed' || spk.status === 'cancelled') {
-    return {
-      ok: false,
-      message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat mencatat Final QC.`,
-    };
+    return { ok: false, message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat mencatat Final QC.` };
   }
+  const spkWhAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, 'Pemeriksaan Final QC');
+  if (!spkWhAccess.ok) return { ok: false, message: spkWhAccess.message };
   const fgWhCheck = validateWarehouseForAsset(
     state.warehouses,
     spk.warehouseId ?? actor.defaultWarehouseId,
@@ -346,10 +346,7 @@ export function applyRecordSteamHandover(
   const spk = state.spks.find((s) => s.id === sm.spkId);
   if (!spk) return { ok: false, message: 'Data SPK tidak ditemukan.' };
   if (spk.status === 'completed' || spk.status === 'cancelled') {
-    return {
-      ok: false,
-      message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menerbitkan label FG.`,
-    };
+    return { ok: false, message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menerbitkan label FG.` };
   }
   const whCheck = validateWarehouseForAsset(
     state.warehouses,
@@ -363,6 +360,8 @@ export function applyRecordSteamHandover(
   if (!whCheck.ok || !whCheck.data) {
     return { ok: false, message: whCheck.message };
   }
+  const spkWhAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, 'Serah terima uap', whCheck.data.id);
+  if (!spkWhAccess.ok) return { ok: false, message: spkWhAccess.message };
   const check = validateSteamInput({
     spkMotifId: sm.id, qcInspections: state.qcInspections, steamEntries: state.steamEntries, steamedPcs: params.steamedPcs,
   });

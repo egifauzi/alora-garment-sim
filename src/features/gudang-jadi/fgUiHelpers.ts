@@ -16,7 +16,9 @@ import type {
   OutboundLog,
   ProductionSpk,
   SpkMotifItem,
+  WarehouseSite,
 } from '../../types';
+import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { isKnownCatalogQr } from '../../utils/scanSoundClassifier';
@@ -64,19 +66,31 @@ export const OUTBOUND_CHANNELS = [
   'Live Sample',
 ] as const;
 
+function resolveFgLabelWhCode(
+  warehouseId: string | undefined,
+  warehouseCodeOrSites?: string | readonly WarehouseSite[],
+): string {
+  if (typeof warehouseCodeOrSites === 'string') return warehouseCodeOrSites.trim();
+  const pool =
+    warehouseCodeOrSites && warehouseCodeOrSites.length > 0 ? warehouseCodeOrSites : SEED_WAREHOUSES;
+  return pool.find((w) => w.id === resolveEntityWarehouseId(warehouseId, pool))?.code ?? '';
+}
+
 export function buildBatchThermalLabel(
   batch: FinishedGoodsBatch,
   spk?: ProductionSpk,
   model?: MasterModel,
   motif?: FabricMotif,
+  warehouseCodeOrSites?: string | readonly WarehouseSite[],
 ): ThermalLabelItem {
   const modelPart = model?.modelName ?? spk?.spkCode ?? batch.spkId;
   const motifPart = motif ? `${motif.motifName} (${motif.colorVariant})` : '';
   const isGradeB = batch.grade === 'B';
+  const whCode = resolveFgLabelWhCode(batch.warehouseId, warehouseCodeOrSites);
   return {
     qrCode: batch.batchQr,
     title: motifPart ? `${modelPart} • ${motifPart}` : modelPart,
-    subtitle: `${spk?.spkCode ?? ''} | Ukuran ${batch.sizeLabel} | ${batch.initialPcs} Pcs | ${batch.rackLocation}`,
+    subtitle: `${spk?.spkCode ?? ''} | Ukuran ${batch.sizeLabel} | ${batch.initialPcs} Pcs | ${batch.rackLocation}${whCode ? ` [${whCode}]` : ''}`,
     metaRight: `GRADE ${batch.grade}`,
     isFinishedGoods: !isGradeB,
     thermalHandling: isGradeB ? 'grade_b_direct' : 'steam_cooldown',
@@ -89,14 +103,16 @@ export function buildUnitThermalLabel(
   spk?: ProductionSpk,
   model?: MasterModel,
   motif?: FabricMotif,
+  warehouseCodeOrSites?: string | readonly WarehouseSite[],
 ): ThermalLabelItem {
   const modelPart = model?.modelName ?? spk?.spkCode ?? batch.spkId;
   const motifPart = motif ? `${motif.motifName}` : '';
   const isGradeB = batch.grade === 'B';
+  const whCode = resolveFgLabelWhCode(batch.warehouseId, warehouseCodeOrSites);
   return {
     qrCode: unit.unitQr,
     title: motifPart ? `${modelPart} • ${motifPart}` : modelPart,
-    subtitle: `${spk?.spkCode ?? ''} | Ukuran ${unit.sizeLabel} | Batch ${batch.batchQr}`,
+    subtitle: `${spk?.spkCode ?? ''} | Ukuran ${unit.sizeLabel} | Batch ${batch.batchQr}${whCode ? ` [${whCode}]` : ''}`,
     metaRight: `${unit.sizeLabel} • GRD-${batch.grade}`,
     isFinishedGoods: !isGradeB,
     thermalHandling: isGradeB ? 'grade_b_direct' : 'steam_cooldown',

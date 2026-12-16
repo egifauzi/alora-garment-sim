@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PackageCheck } from 'lucide-react';
-import { ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
+import { AloraSelect, ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
@@ -11,6 +11,13 @@ import { FgBatchMobileCards } from './FgBatchMobileCards';
 import { FgStockDesktopTable } from './FgStockDesktopTable';
 import { FgStockFilterBar, FgUnitInspectorDrawer } from './FgUnitInspectorDrawer';
 import { FG_LIST_PAGE_STEP, filterFgBatches, validateFgScanInCode } from './fgUiHelpers';
+import {
+  buildFgSelectableScanInItems,
+  collectPendingFgOriginLabels,
+  formatFgWarehouseLabel,
+  resolveActorFgWarehouses,
+  resolveDefaultFgScanInWarehouseId,
+} from './gudangJadiScopeHelpers';
 import { buildKnownQrCatalogSet } from '../../utils/scanSoundClassifier';
 
 interface FgStockScanInTabProps {
@@ -32,10 +39,17 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   externalGradeReq, onNotify, onPrintBatch, onPrintUnits, onStartOutbound,
 }) => {
   const {
-    warehouses, models, fabricMotifs, fabricRolls, spks, spkMotifs,
+    currentUser, warehouses, models, fabricMotifs, fabricRolls, spks, spkMotifs,
     fgBatches, fgUnits, inventoryItems, scanInFgBatchOrUnits, afterServerConfirm,
   } = useAloraStore();
 
+  const actorFgWarehouses = useMemo(
+    () => resolveActorFgWarehouses(currentUser, warehouses),
+    [currentUser, warehouses],
+  );
+  const [targetWarehouseId, setTargetWarehouseId] = useState<string>(() =>
+    resolveDefaultFgScanInWarehouseId({ warehouseFilter, currentUser, warehouses }),
+  );
   const [search, setSearch] = useState('');
   const [gradeFilter, setGradeFilter] = useState<GarmentGrade | 'ALL'>('ALL');
   const [modeFilter, setModeFilter] = useState<FgTrackingMode | 'ALL'>('ALL');
@@ -56,6 +70,10 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scanInMut = useConfirmedMutation(afterServerConfirm);
+
+  useEffect(() => {
+    setTargetWarehouseId(resolveDefaultFgScanInWarehouseId({ warehouseFilter, currentUser, warehouses }));
+  }, [warehouseFilter, currentUser?.id, currentUser?.defaultWarehouseId, warehouses]);
 
   useEffect(() => {
     if (!externalGradeReq || externalGradeReq.seq === lastGradeSeqRef.current) return;
@@ -107,12 +125,14 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
 
   const warehouseScopedBatches = useMemo(() => {
     if (!warehouseFilter || warehouseFilter === 'ALL') return fgBatches;
-    return fgBatches.filter(
-      (b) =>
+    return fgBatches.filter((b) => {
+      if (viewMode === 'scan_in' && b.status === 'pending_scan_in') return true;
+      return (
         resolveEntityWarehouseId(b.warehouseId, warehouses) === warehouseFilter ||
-        b.transitTargetWarehouseId === warehouseFilter,
-    );
-  }, [fgBatches, warehouseFilter, warehouses]);
+        b.transitTargetWarehouseId === warehouseFilter
+      );
+    });
+  }, [fgBatches, viewMode, warehouseFilter, warehouses]);
 
   const { modeScopedCount, filteredBatches } = useMemo(
     () =>
@@ -157,53 +177,23 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   const validateScanInCode = (qrCode: string): StagedScanValidation =>
     validateFgScanInCode(scanTargetBatch, fgUnits, qrCode, knownCatalogQrs);
 
-  const selectableScanInItems = useMemo<ScannerSelectableItem[]>(() => {
-    if (!scanTargetBatch) return [];
-    const scanSpk = spkMap.get(scanTargetBatch.spkId);
-    const scanModel = scanSpk ? modelMap.get(scanSpk.modelId) : undefined;
-    const sm = spkMotifMap.get(scanTargetBatch.spkMotifId);
-    const mtf = sm ? motifMap.get(sm.motifId) : undefined;
-    const thumbSrc = (mtf?.photoUrl || undefined) ?? scanModel?.samplePhotoUrl ?? inspectModel?.samplePhotoUrl;
-    const thumbAlt = mtf?.motifName ?? scanModel?.modelName ?? inspectModel?.modelName;
-    const thumbInitials = mtf?.motifCode ?? scanModel?.modelCode ?? inspectModel?.modelCode;
-    const effectiveRack = rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1';
-    if (scanTargetBatch.trackingMode === 'batch') {
-      return [
-        {
-          qrCode: scanTargetBatch.batchQr,
-          title: `Master Batch ${scanTargetBatch.batchQr}`,
-          subtitle: `Grade ${scanTargetBatch.grade}${mtf ? ` • ${mtf.motifName}` : ''} • Rak ${effectiveRack}`,
-          metaRight: `${scanTargetBatch.initialPcs} Pcs`,
-          thumbnailSrc: thumbSrc,
-          thumbnailAlt: thumbAlt,
-          thumbnailColorHint: mtf?.colorVariant,
-          thumbnailInitials: thumbInitials,
-          showThumbnail: true,
-        },
-      ];
-    }
-    return fgUnits
-      .filter((u) => u.batchId === scanTargetBatch.id && u.status === 'pending_scan_in')
-      .map((u) => ({
-        qrCode: u.unitQr,
-        title: `Polybag Ukuran ${u.sizeLabel}`,
-        subtitle: `Batch ${scanTargetBatch.batchQr}${mtf ? ` • ${mtf.motifName}` : ''} • Grade ${scanTargetBatch.grade}`,
-        metaRight: '1 Pcs',
-        thumbnailSrc: thumbSrc,
-        thumbnailAlt: thumbAlt,
-        thumbnailColorHint: mtf?.colorVariant,
-        thumbnailInitials: thumbInitials,
-        showThumbnail: true,
-      }));
-  }, [scanTargetBatch, rackInput, fgUnits, spkMap, modelMap, spkMotifMap, motifMap, inspectModel]);
+  const selectableScanInItems = useMemo<ScannerSelectableItem[]>(
+    () => buildFgSelectableScanInItems({
+      scanTargetBatch, rackInput, fgUnits, spkMap, modelMap, spkMotifMap, motifMap, fallbackModel: inspectModel,
+    }).map((item) => ({ ...item, showThumbnail: true })),
+    [scanTargetBatch, rackInput, fgUnits, spkMap, modelMap, spkMotifMap, motifMap, inspectModel],
+  );
 
   const handleCommitScanIn = (qrCodes: string[]) => {
     if (!scanTargetBatch) return;
     const target = scanTargetBatch;
     const rackLocation = rackInput.trim() || target.rackLocation || 'FG-A1';
-    const targetWarehouseId = warehouseFilter && warehouseFilter !== 'ALL' ? warehouseFilter : undefined;
+    const resolvedTargetWhId =
+      target.status === 'in_stock' && target.warehouseId
+        ? target.warehouseId
+        : targetWarehouseId || (warehouseFilter && warehouseFilter !== 'ALL' ? warehouseFilter : undefined);
     scanInMut.runConfirmedMutation({
-      mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation, warehouseId: targetWarehouseId }),
+      mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation, warehouseId: resolvedTargetWhId }),
       onConfirmed: (res) => { setScanTargetBatch(null); onNotify(true, res.message); },
       onRejected: (msg) => onNotify(false, msg),
     });
@@ -238,6 +228,11 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
     if (firstPendingBatch) handleOpenScanIn(firstPendingBatch);
   }, [autoOpenScanInSeq, canWrite, firstPendingBatch, handleOpenScanIn]);
 
+  const pendingOriginLabels = useMemo(
+    () => collectPendingFgOriginLabels({ viewMode, filteredBatches, spkMap, warehouses }),
+    [viewMode, filteredBatches, spkMap, warehouses],
+  );
+
   return (
     <div ref={panelRef} className="scroll-mt-24 space-y-4 rounded-2xl">
       {canWrite ? (
@@ -253,9 +248,38 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
               <p className="alora-type-caption mt-0.5">
                 Scan label QR batch atau polybag dari hasil Final QC untuk mencatat stok siap jual ke rak Gudang Jadi.
               </p>
+              {pendingOriginLabels.length > 0 ? (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {pendingOriginLabels.map((orig) => (
+                    <StatusBadge key={orig.code} label={`Asal SPK: ${orig.label}`} tone="info" size="sm" />
+                  ))}
+                </div>
+              ) : null}
             </div>
           </div>
-          <StatusBadge label="Scan QR Masuk Rak" tone="navy" />
+          <div className="flex flex-wrap items-center gap-2">
+            {viewMode === 'scan_in' && actorFgWarehouses.length > 0 ? (
+              <div className="flex items-center gap-2">
+                <label htmlFor="fg-scan-in-warehouse" className="text-xs font-semibold text-[#14171A]">
+                  Simpan ke Gudang
+                </label>
+                <AloraSelect
+                  id="fg-scan-in-warehouse"
+                  aria-label="Simpan ke Gudang"
+                  value={targetWarehouseId}
+                  onChange={(e) => setTargetWarehouseId(e.target.value)}
+                  className="min-w-44 font-semibold"
+                >
+                  {actorFgWarehouses.map((wh) => (
+                    <option key={wh.id} value={wh.id}>
+                      {wh.name} ({wh.code})
+                    </option>
+                  ))}
+                </AloraSelect>
+              </div>
+            ) : null}
+            <StatusBadge label="Scan QR Masuk Rak" tone="navy" />
+          </div>
         </div>
       ) : null}
 
@@ -330,8 +354,8 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           title={`Scan Masuk Gudang Jadi: ${scanTargetBatch?.batchQr ?? ''}`}
           subtitle={
             scanTargetBatch?.trackingMode === 'batch'
-              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) ke Rak ${rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1'}`
-              : `Scan label QR polybag satuan ke Rak ${rackInput.trim() || scanTargetBatch?.rackLocation || 'FG-A1'}`
+              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) -> ${formatFgWarehouseLabel(targetWarehouseId, warehouses)} • Rak ${rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1'}`
+              : `Scan label QR polybag satuan -> ${formatFgWarehouseLabel(scanTargetBatch?.status === 'in_stock' ? scanTargetBatch.warehouseId : targetWarehouseId, warehouses)} • Rak ${rackInput.trim() || scanTargetBatch?.rackLocation || 'FG-A1'}`
           }
           mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
           successTone="scan_in"

@@ -116,9 +116,11 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
           open: true, documentTitle: 'Surat Jalan Uji R24', onClose: noop, children: React.createElement('p', null, 'Isi A4'),
         })),
       );
-      expect(iosA4Html).toContain('Buka di Safari');
-      expect(iosA4Html).toContain('Mode aplikasi layar utama iOS');
-      expect(iosA4Html).not.toMatch(/Cetak Dokumen A4|Bagikan|PDF /);
+      const iosA4Footer = extractThermalFooter(iosA4Html);
+      expect(iosA4Footer.match(/<button\b/g) ?? []).toHaveLength(2);
+      expect(iosA4Footer).toContain('Tutup');
+      expect(iosA4Footer).toContain('Bagikan untuk Cetak');
+      expect(iosA4Html).not.toMatch(/Cetak Dokumen A4|Buka di Safari|PDF /);
     });
   });
 

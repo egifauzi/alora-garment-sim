@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Printer, X } from 'lucide-react';
+import { Printer, Share2, X } from 'lucide-react';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
+import {
+  A4_SHARE_STATUS_MESSAGES,
+  buildA4PdfFileFromSpec,
+  extractA4PdfSpecFromContainer,
+  shareA4PdfWithGesture,
+  type A4PdfOrientation,
+} from '../../utils/a4PdfDocumentBuilder';
 import { formatDateWib } from '../../utils/formatters';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
 import { AloraPrintPortal, detectIosStandaloneWebApp, triggerSynchronousPrint } from './AloraPrintPortal';
@@ -17,6 +24,8 @@ export interface PrintA4ModalProps {
   documentCode?: string;
   subtitle?: string;
   signatures?: SignatureColumn[];
+  pdfOrientation?: A4PdfOrientation;
+  onBuildPdfFile?: () => File | null;
   children: React.ReactNode;
   onClose: () => void;
 }
@@ -24,12 +33,6 @@ export interface PrintA4ModalProps {
 const A4_PRINT_PAGE_CSS = `@page { size: A4 portrait; margin: 12mm; }`;
 const SILENT_PRINT_NOTICE =
   'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.';
-const IOS_STANDALONE_A4_NOTICE =
-  'Mode aplikasi layar utama iOS tidak mendukung cetak dokumen A4 langsung. Buka halaman ini di Safari untuk mencetak dokumen A4.';
-const SAFARI_COPIED_NOTICE =
-  'Alamat halaman telah disalin. Buka Safari lalu tempel alamat untuk mencetak dokumen A4.';
-const SAFARI_FALLBACK_NOTICE =
-  'Buka Safari lalu kunjungi alamat halaman ini untuk mencetak dokumen A4.';
 
 export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   open,
@@ -37,19 +40,22 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   documentCode,
   subtitle,
   signatures = [{ roleTitle: 'Dibuat Oleh' }, { roleTitle: 'Diperiksa Oleh' }, { roleTitle: 'Disetujui Oleh' }],
+  pdfOrientation = 'portrait',
+  onBuildPdfFile,
   children,
   onClose,
 }) => {
   const { companySettings } = useAloraStore();
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const [silentNoOpNotice, setSilentNoOpNotice] = useState<string | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const isIosStandalone = detectIosStandaloneWebApp();
 
   useModalDialogA11y({ open, containerRef: dialogRef, onClose });
 
   useEffect(() => {
     if (!open) return;
-    setSilentNoOpNotice(null);
+    setStatusNotice(null);
   }, [open, documentTitle, documentCode]);
 
   if (!open) return null;
@@ -58,32 +64,49 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   const printTitle = `${companySettings.companyName}-${documentTitle}`;
 
   const handlePrint = (): void => {
-    setSilentNoOpNotice(null);
+    setStatusNotice(null);
     triggerSynchronousPrint(printTitle, {
-      onSilentNoOp: () => setSilentNoOpNotice(SILENT_PRINT_NOTICE),
+      onSilentNoOp: () => setStatusNotice(SILENT_PRINT_NOTICE),
     });
   };
 
-  const handleOpenInSafari = (): void => {
-    const currentUrl = typeof window !== 'undefined' ? window.location?.href ?? '' : '';
-    try {
-      if (currentUrl && typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
-        void navigator.clipboard.writeText(currentUrl).then(
-          () => setSilentNoOpNotice(SAFARI_COPIED_NOTICE),
-          () => setSilentNoOpNotice(SAFARI_FALLBACK_NOTICE),
-        );
-        return;
-      }
-    } catch {
-      /* fallback notice below */
-    }
-    setSilentNoOpNotice(SAFARI_FALLBACK_NOTICE);
+  const buildPdfFileSync = (): File | null => {
+    const customFile = onBuildPdfFile?.();
+    if (customFile) return customFile;
+    const spec = extractA4PdfSpecFromContainer(sheetRef.current, {
+      companyName: companySettings.companyName,
+      address: companySettings.address,
+      phone: companySettings.phone,
+      documentTitle,
+      documentCode,
+      subtitle,
+      printedAtLabel: printTimestampLabel,
+      orientation: pdfOrientation,
+      signatures,
+    });
+    return buildA4PdfFileFromSpec(spec, `${companySettings.companyName}-${documentCode || documentTitle}`);
   };
 
-  const activeNotice = silentNoOpNotice ?? (isIosStandalone ? IOS_STANDALONE_A4_NOTICE : null);
+  const handleIosStandaloneShare = (): void => {
+    setStatusNotice(null);
+    const pdfFile = buildPdfFileSync();
+    if (!pdfFile) {
+      setStatusNotice(A4_SHARE_STATUS_MESSAGES.error);
+      return;
+    }
+    void shareA4PdfWithGesture(pdfFile, documentTitle).then((status) => {
+      if (status === 'shared') setStatusNotice(A4_SHARE_STATUS_MESSAGES.shared);
+      else if (status === 'downloaded') setStatusNotice(A4_SHARE_STATUS_MESSAGES.downloaded);
+      else if (status === 'error') setStatusNotice(A4_SHARE_STATUS_MESSAGES.error);
+      else setStatusNotice(null);
+    });
+  };
 
-  const printableSheet = (
-    <div className="mx-auto min-w-[640px] max-w-[210mm] rounded-xl border border-alora-border bg-white p-6 text-black shadow-2xs sm:min-w-0 sm:p-8 print:mx-0 print:min-w-0 print:max-w-none print:rounded-none print:border-none print:p-0 print:shadow-none">
+  const renderPrintableSheet = (attachRef: boolean) => (
+    <div
+      ref={attachRef ? sheetRef : undefined}
+      className="mx-auto min-w-[640px] max-w-[210mm] rounded-xl border border-alora-border bg-white p-6 text-black shadow-2xs sm:min-w-0 sm:p-8 print:mx-0 print:min-w-0 print:max-w-none print:rounded-none print:border-none print:p-0 print:shadow-none"
+    >
       <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-4">
         <AloraPrintBrandLockup
           variant="a4-header"
@@ -98,7 +121,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
           {subtitle && <div className="mt-0.5 text-xs text-[#334155] print:text-black">{subtitle}</div>}
         </div>
       </div>
-      <div className="mt-5 text-xs">{children}</div>
+      <div data-a4-pdf-body="true" className="mt-5 text-xs">{children}</div>
       {signatures.length > 0 && (
         <div
           className="mt-10 grid gap-6 pt-4 text-center text-xs"
@@ -151,12 +174,12 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             <p className="mb-2 text-center text-xs font-medium text-[#475569] sm:hidden print:hidden">
               Geser ke kanan untuk melihat lembar A4 penuh
             </p>
-            {printableSheet}
+            {renderPrintableSheet(true)}
           </div>
 
-          {activeNotice && (
+          {statusNotice && (
             <div role="status" className="border-t border-alora-info-border bg-alora-info-soft px-4 py-2.5 text-xs text-alora-info-ink sm:px-5">
-              {activeNotice}
+              {statusNotice}
             </div>
           )}
 
@@ -170,13 +193,13 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={isIosStandalone ? handleOpenInSafari : handlePrint}
+              onClick={isIosStandalone ? handleIosStandaloneShare : handlePrint}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               {isIosStandalone ? (
                 <>
-                  <ExternalLink className="h-4 w-4" />
-                  Buka di Safari
+                  <Share2 className="h-4 w-4" />
+                  Bagikan untuk Cetak
                 </>
               ) : (
                 <>
@@ -190,7 +213,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
       </div>
 
       <AloraPrintPortal open={open} pageCss={A4_PRINT_PAGE_CSS}>
-        {printableSheet}
+        {renderPrintableSheet(false)}
       </AloraPrintPortal>
     </>
   );

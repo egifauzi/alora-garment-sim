@@ -1,3 +1,4 @@
+import { reconcileAssignedAndDefaultWarehouse } from '../domain/warehouseAccessGuards';
 import type { ActionResult, UserProfile, UserRole } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
 import { createUniqueEntityId } from '../utils/idGenerator';
@@ -68,9 +69,12 @@ export function applyCreateUserAccount(
   if (cleanDefaultWhId && !state.warehouses.some((w) => w.id === cleanDefaultWhId)) {
     return { ok: false, message: 'Lokasi gudang default yang dipilih tidak ditemukan.' };
   }
-  const cleanAssignedWhIds = params.assignedWarehouseIds
-    ? Array.from(new Set(params.assignedWarehouseIds.filter((id) => state.warehouses.some((w) => w.id === id))))
-    : undefined;
+  const reconciledWh = reconcileAssignedAndDefaultWarehouse({
+    role: params.role,
+    assignedWarehouseIds: params.assignedWarehouseIds,
+    defaultWarehouseId: cleanDefaultWhId,
+    warehouses: state.warehouses,
+  });
   const cleanExtras = Array.from(
     new Set((params.extraCapabilities ?? []).filter((cap) => cap !== params.role))
   );
@@ -84,8 +88,8 @@ export function applyCreateUserAccount(
     extraCapabilities: cleanExtras,
     isActive: true,
     pinCode: cleanPin,
-    ...(cleanDefaultWhId ? { defaultWarehouseId: cleanDefaultWhId } : {}),
-    ...(cleanAssignedWhIds && cleanAssignedWhIds.length > 0 ? { assignedWarehouseIds: cleanAssignedWhIds } : {}),
+    ...(reconciledWh.defaultWarehouseId ? { defaultWarehouseId: reconciledWh.defaultWarehouseId } : {}),
+    ...(reconciledWh.assignedWarehouseIds.length > 0 ? { assignedWarehouseIds: reconciledWh.assignedWarehouseIds } : {}),
     createdAt: now,
     updatedAt: now,
   };

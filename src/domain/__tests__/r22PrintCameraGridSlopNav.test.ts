@@ -97,7 +97,8 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
         expect(src).not.toContain('TANPA UAP');
         expect(src).not.toContain('TEMPEL SETELAH UAP DINGIN');
       }
-      expect(printA4ModalSrc).not.toContain('Bagikan');
+      expect(printA4ModalSrc).toContain('Bagikan untuk Cetak');
+      expect(printA4ModalSrc).toContain('shareA4PdfWithGesture');
 
       const thermalHtml = renderToStaticMarkup(
         React.createElement(ThermalLabelModal, {
@@ -195,9 +196,10 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
         const iosA4Html = renderToStaticMarkup(
           React.createElement(AloraStoreProvider, null, React.createElement(PrintA4Modal, { open: true, documentTitle: 'Surat Jalan Uji', onClose: () => undefined, children: React.createElement('div', null, 'Isi A4') })),
         );
-        expect(iosA4Html).toContain('Buka di Safari');
-        expect(iosA4Html).toContain('Mode aplikasi layar utama iOS');
+        expect(iosA4Html).toContain('Bagikan untuk Cetak');
+        expect(iosA4Html).toContain('Tutup');
         expect(iosA4Html).not.toContain('Cetak Dokumen A4');
+        expect(iosA4Html).not.toContain('Buka di Safari');
 
         const pdfBytes = buildMonochromeRasterPdf([{ widthPx: 591, heightPx: 354, widthMm: 50, heightMm: 30, bitPackedRows: new Uint8Array(Math.ceil(591 / 8) * 354) }]);
         const pdfText = new TextDecoder('latin1').decode(pdfBytes);

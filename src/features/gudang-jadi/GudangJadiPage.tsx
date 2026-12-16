@@ -7,9 +7,9 @@ import {
 import {
   SuratJalanTransferPrintModal, WarehouseSiteFilterBar, WarehouseTransferModal,
 } from '../../components/warehouse';
-import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
+import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
-import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
+import { resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FinishedGoodsBatch, FinishedGoodsUnit, GarmentGrade, WarehouseTransferRecord } from '../../types';
@@ -18,6 +18,7 @@ import { FgCustomerReturnTab } from './FgCustomerReturnTab';
 import { FgOutboundTab } from './FgOutboundTab';
 import { FgStockScanInTab } from './FgStockScanInTab';
 import { buildBatchThermalLabel, buildUnitThermalLabel } from './fgUiHelpers';
+import { computeGudangJadiScopedSummary, resolveGudangJadiWarehouseSelection } from './gudangJadiScopeHelpers';
 
 type GudangJadiSubTab = 'stok_ready' | 'scan_masuk_uap' | 'pengiriman' | 'retur_pelanggan';
 const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>(['stok_ready', 'scan_masuk_uap', 'pengiriman', 'retur_pelanggan']);
@@ -29,7 +30,9 @@ export const GudangJadiPage: React.FC = () => {
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
-  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('ALL');
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>(() =>
+    resolveActorScopedDefaultWarehouseId(currentUser, warehouses, { allowAllWhenUnset: true, assetKind: 'fg_batch' }),
+  );
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [printTransfer, setPrintTransfer] = useState<WarehouseTransferRecord | null>(null);
   const [autoOpenScanInSeq, setAutoOpenScanInSeq] = useState(0);
@@ -44,6 +47,17 @@ export const GudangJadiPage: React.FC = () => {
   const [thermalItems, setThermalItems] = useState<ThermalLabelItem[]>([]);
   const [thermalOpen, setThermalOpen] = useState(false);
 
+  const actorScopeKey = `${currentUser?.id ?? ''}|${(currentUser?.assignedWarehouseIds ?? []).join(',')}|${currentUser?.defaultWarehouseId ?? ''}`;
+  const prevActorScopeRef = useRef(actorScopeKey);
+
+  useEffect(() => {
+    const actorChanged = prevActorScopeRef.current !== actorScopeKey;
+    prevActorScopeRef.current = actorScopeKey;
+    setSelectedWarehouseId((prev) =>
+      resolveGudangJadiWarehouseSelection({ currentSelectedId: prev, currentUser, warehouses, actorChanged }),
+    );
+  }, [actorScopeKey, currentUser, warehouses]);
+
   const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
   const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
   const showFinancials = canViewFinancials(currentUser);
@@ -53,10 +67,7 @@ export const GudangJadiPage: React.FC = () => {
 
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_jadi') return;
-    if (
-      navIntent.subTab &&
-      VALID_GUDANG_JADI_SUBTABS.has(navIntent.subTab as GudangJadiSubTab)
-    ) {
+    if (navIntent.subTab && VALID_GUDANG_JADI_SUBTABS.has(navIntent.subTab as GudangJadiSubTab)) {
       setSubTab(navIntent.subTab as GudangJadiSubTab);
     }
     if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
@@ -65,12 +76,9 @@ export const GudangJadiPage: React.FC = () => {
       setAutoOpenScanInSeq((prev) => prev + 1);
     }
     clearNavIntent();
-  }, [navIntent, canWrite, clearNavIntent]);
+  }, [navIntent, canWrite, clearNavIntent, triggerSmartJump]);
 
-  const handleNotify = useCallback((ok: boolean, text: string) => {
-    setBanner({ ok, text });
-  }, []);
-
+  const handleNotify = useCallback((ok: boolean, text: string) => setBanner({ ok, text }), []);
   const handleStartOutbound = useCallback((batchId: string) => {
     setInitialOutboundBatchId(batchId);
     setSubTab('pengiriman');
@@ -82,86 +90,45 @@ export const GudangJadiPage: React.FC = () => {
       const spk = spks.find((s) => s.id === batch.spkId);
       const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;
       const sm = spkMotifs.find((item) => item.id === batch.spkMotifId);
-      const mtf = sm
-        ? fabricMotifs.find((f) => f.id === sm.motifId)
-        : undefined;
+      const mtf = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
       return { spk, mdl, mtf };
     },
-    [spks, models, spkMotifs, fabricMotifs]
+    [spks, models, spkMotifs, fabricMotifs],
   );
 
   const handlePrintBatch = useCallback(
     (batch: FinishedGoodsBatch) => {
       const { spk, mdl, mtf } = resolveBatchMeta(batch);
-      setThermalItems([buildBatchThermalLabel(batch, spk, mdl, mtf)]);
+      setThermalItems([buildBatchThermalLabel(batch, spk, mdl, mtf, warehouses)]);
       setThermalOpen(true);
     },
-    [resolveBatchMeta]
+    [resolveBatchMeta, warehouses],
   );
 
   const handlePrintUnits = useCallback(
     (batch: FinishedGoodsBatch, units: FinishedGoodsUnit[]) => {
       const { spk, mdl, mtf } = resolveBatchMeta(batch);
-      setThermalItems(
-        units.map((u) => buildUnitThermalLabel(u, batch, spk, mdl, mtf))
-      );
+      setThermalItems(units.map((u) => buildUnitThermalLabel(u, batch, spk, mdl, mtf, warehouses)));
       setThermalOpen(true);
     },
-    [resolveBatchMeta]
+    [resolveBatchMeta, warehouses],
   );
 
   const thermalHeading = useMemo(() => {
-    if (
-      thermalItems.length > 0 &&
-      thermalItems.every((item) => resolveThermalHandling(item) === 'grade_b_direct')
-    ) {
+    if (thermalItems.length > 0 && thermalItems.every((item) => resolveThermalHandling(item) === 'grade_b_direct')) {
       return 'Cetak Label QR Barang Jadi Grade B';
     }
     return 'Cetak Label QR Barang Jadi';
   }, [thermalItems]);
 
-  const displayBuckets = useMemo(
-    () => getReconciledAssetDisplayBuckets(valuationReport),
-    [valuationReport]
+  const { warehouseFgCounts, totalFgReadyPcs, scopedOutboundLogs, scopedFgAssetRp, stats } = useMemo(
+    () => computeGudangJadiScopedSummary({
+      warehouses, fgBatches, fgUnits, outboundLogs, customerReturns, selectedWarehouseId, valuationReport,
+    }),
+    [warehouses, fgBatches, fgUnits, outboundLogs, customerReturns, selectedWarehouseId, valuationReport],
   );
 
-  const { warehouseFgCounts, totalFgReadyPcs, scopedBatches, scopedOutboundLogs } = useMemo(() => {
-    const counts: Record<string, number> = {};
-    let totalReady = 0;
-    const batchMap = new Map(fgBatches.map((b) => [b.id, b]));
-    for (const b of fgBatches) {
-      if (b.status === 'in_stock' && b.inStockPcs > 0) {
-        const whId = resolveEntityWarehouseId(b.warehouseId, warehouses);
-        counts[whId] = (counts[whId] ?? 0) + b.inStockPcs;
-        totalReady += b.inStockPcs;
-      }
-    }
-    const batches = selectedWarehouseId === 'ALL'
-      ? fgBatches
-      : fgBatches.filter((b) => resolveEntityWarehouseId(b.warehouseId, warehouses) === selectedWarehouseId || b.transitTargetWarehouseId === selectedWarehouseId);
-    const outbounds = selectedWarehouseId === 'ALL'
-      ? outboundLogs
-      : outboundLogs.filter((o) => resolveEntityWarehouseId(o.warehouseId ?? batchMap.get(o.batchId)?.warehouseId, warehouses) === selectedWarehouseId);
-    return { warehouseFgCounts: counts, totalFgReadyPcs: totalReady, scopedBatches: batches, scopedOutboundLogs: outbounds };
-  }, [fgBatches, outboundLogs, selectedWarehouseId, warehouses]);
-
-  const stats = useMemo(() => {
-    const scopedBatchIds = new Set(scopedBatches.map((b) => b.id));
-    const gradeAPcs = scopedBatches.filter((b) => b.grade === 'A' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
-    const gradeBPcs = scopedBatches.filter((b) => b.grade === 'B' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
-    const pendingBatchPcs = scopedBatches.filter((b) => b.trackingMode === 'batch' && b.status === 'pending_scan_in').reduce((s, b) => s + b.initialPcs, 0);
-    const pendingUnitPcs = fgUnits.filter((u) => u.status === 'pending_scan_in' && scopedBatchIds.has(u.batchId)).length;
-    const totalPendingScanIn = pendingBatchPcs + pendingUnitPcs;
-    const totalOutboundPcs = scopedOutboundLogs.reduce((s, o) => s + o.qtyPcs, 0);
-    const pendingReturQcCount = customerReturns.filter((r) => r.status === 'pending_qc').length;
-
-    return { gradeAPcs, gradeBPcs, totalPendingScanIn, totalOutboundPcs, pendingReturQcCount };
-  }, [scopedBatches, fgUnits, scopedOutboundLogs, customerReturns]);
-
-  const handleSelectSubTab = (nextTab: GudangJadiSubTab) => {
-    setSubTab(nextTab);
-  };
-
+  const handleSelectSubTab = (nextTab: GudangJadiSubTab) => setSubTab(nextTab);
   const jumpToFgSubTab = (nextTab: GudangJadiSubTab, grade?: GarmentGrade | 'ALL') => {
     setSubTab(nextTab);
     if (grade) setGradeJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, grade }));
@@ -173,35 +140,22 @@ export const GudangJadiPage: React.FC = () => {
     {
       id: 'scan_masuk_uap',
       label: canWrite ? 'Scan Masuk FG' : 'Antrean Masuk FG',
-      badge:
-        stats.totalPendingScanIn > 0 ? (
-          <StatusBadge
-            label={`${stats.totalPendingScanIn} Pcs`}
-            tone="warning"
-            size="sm"
-            className="alora-subtab-badge"
-          />
-        ) : undefined,
+      badge: stats.totalPendingScanIn > 0 ? (
+        <StatusBadge label={`${stats.totalPendingScanIn} Pcs`} tone="warning" size="sm" className="alora-subtab-badge" />
+      ) : undefined,
     },
     { id: 'pengiriman', label: canWrite ? 'Pengiriman' : 'Riwayat Pengiriman' },
     {
       id: 'retur_pelanggan',
       label: 'Retur Pelanggan',
-      badge:
-        stats.pendingReturQcCount > 0 ? (
-          <StatusBadge
-            label={String(stats.pendingReturQcCount)}
-            tone="warning"
-            size="sm"
-            className="alora-subtab-badge"
-          />
-        ) : undefined,
+      badge: stats.pendingReturQcCount > 0 ? (
+        <StatusBadge label={String(stats.pendingReturQcCount)} tone="warning" size="sm" className="alora-subtab-badge" />
+      ) : undefined,
     },
   ];
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* Header Banner */}
       <div className="alora-tactile-card flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light shadow-2xs">
@@ -217,10 +171,7 @@ export const GudangJadiPage: React.FC = () => {
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:self-center">
             <button
               type="button"
-              onClick={() => {
-                setSubTab('scan_masuk_uap');
-                setFocusScanInSeq((seq) => seq + 1);
-              }}
+              onClick={() => { setSubTab('scan_masuk_uap'); setFocusScanInSeq((seq) => seq + 1); }}
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
             >
               <QrCode className="h-4 w-4 shrink-0 text-alora-navy" />
@@ -229,10 +180,7 @@ export const GudangJadiPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setSubTab('pengiriman');
-                setFocusOutboundSeq((seq) => seq + 1);
-              }}
+              onClick={() => { setSubTab('pengiriman'); setFocusOutboundSeq((seq) => seq + 1); }}
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               <Truck className="h-4 w-4 shrink-0 text-alora-gold" />
@@ -249,56 +197,37 @@ export const GudangJadiPage: React.FC = () => {
         canWrite={canWrite} onOpenTransfer={() => setTransferModalOpen(true)} onPrintTransfer={setPrintTransfer} onNotify={handleNotify}
       />
 
-      {/* KPI Strip */}
       <div className="alora-stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
         <MetricCard
-          label="Siap Jual Grade A"
-          value={formatQty(stats.gradeAPcs, 'Pcs')}
-          sublabel="Lolos QC & masuk rak"
-          accent="navy"
-          icon={<PackageCheck className="h-4 w-4" />}
-          onClick={() => jumpToFgSubTab('stok_ready', 'A')}
+          label="Siap Jual Grade A" value={formatQty(stats.gradeAPcs, 'Pcs')} sublabel="Lolos QC & masuk rak"
+          accent="navy" icon={<PackageCheck className="h-4 w-4" />} onClick={() => jumpToFgSubTab('stok_ready', 'A')}
         />
         <MetricCard
-          label="Stok Grade B (Obral)"
-          value={formatQty(stats.gradeBPcs, 'Pcs')}
-          sublabel="Stok obral terpisah dari utama"
-          accent={stats.gradeBPcs > 0 ? 'gold' : 'neutral'}
-          icon={<Boxes className="h-4 w-4" />}
-          onClick={() => jumpToFgSubTab('stok_ready', 'B')}
+          label="Stok Grade B (Obral)" value={formatQty(stats.gradeBPcs, 'Pcs')} sublabel="Stok obral terpisah dari utama"
+          accent={stats.gradeBPcs > 0 ? 'gold' : 'neutral'} icon={<Boxes className="h-4 w-4" />} onClick={() => jumpToFgSubTab('stok_ready', 'B')}
         />
         <MetricCard
-          label="Menunggu Scan Masuk"
-          value={formatQty(stats.totalPendingScanIn, 'Pcs')}
-          sublabel="Dari produksi QC ke rak"
-          accent={stats.totalPendingScanIn > 0 ? 'danger' : 'emerald'}
-          icon={<Clock className="h-4 w-4" />}
-          onClick={() => jumpToFgSubTab('scan_masuk_uap')}
+          label="Menunggu Scan Masuk" value={formatQty(stats.totalPendingScanIn, 'Pcs')} sublabel="Dari produksi QC ke rak"
+          accent={stats.totalPendingScanIn > 0 ? 'danger' : 'emerald'} icon={<Clock className="h-4 w-4" />} onClick={() => jumpToFgSubTab('scan_masuk_uap')}
         />
         {showFinancials ? (
           <MetricCard
-            label="Valuasi Barang Jadi"
-            value={formatRp(displayBuckets.fgAssetRp, currentUser)}
-            sublabel="Total Grade A & Grade B"
-            accent="gold"
-            icon={<Coins className="h-4 w-4" />}
+            label="Valuasi Barang Jadi" value={formatRp(scopedFgAssetRp, currentUser)}
+            sublabel={selectedWarehouseId === 'ALL' ? 'Total Grade A & Grade B' : `Cabang ${getWarehouseNameById(selectedWarehouseId, warehouses)}`}
+            accent="gold" icon={<Coins className="h-4 w-4" />}
             onClick={() => navigateToTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset', focusSection: 'smart_subtab' })}
           />
         ) : (
           <MetricCard
-            label="Total Terkirim"
-            value={formatQty(stats.totalOutboundPcs, 'Pcs')}
+            label="Total Terkirim" value={formatQty(stats.totalOutboundPcs, 'Pcs')}
             sublabel={`${scopedOutboundLogs.length} pengiriman tercatat`}
-            accent="emerald"
-            icon={<Truck className="h-4 w-4" />}
-            onClick={() => jumpToFgSubTab('pengiriman')}
+            accent="emerald" icon={<Truck className="h-4 w-4" />} onClick={() => jumpToFgSubTab('pengiriman')}
           />
         )}
       </div>
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
-      {/* Responsive Segmented Sub-Tabs */}
       <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         <AloraSubTabBar items={subTabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Gudang Barang Jadi" />
       </div>

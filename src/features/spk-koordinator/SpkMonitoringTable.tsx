@@ -9,9 +9,11 @@ import type {
   ActionResult, ButtoningAssignment, CustomerReturn, FabricMotif, FabricRoll,
   FinishedGoodsBatch, InventoryTransaction, MasterModel, OutboundLog, PieceRateLedgerRow,
   ProductionSpk, QcInProcessLog, QcInspection, RemnantPermakTx, SewingAssignment,
-  SpkMotifItem, SpkStatus, SteamEntry, WasteLog,
+  SpkMotifItem, SpkStatus, SteamEntry, WarehouseSite, WasteLog,
 } from '../../types';
 import { formatDateWib, formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { resolveSpkWarehouseCode } from './spkCreateWarehouseHelper';
 import {
   AloraSelect,
   EmptyState,
@@ -57,8 +59,7 @@ export interface SpkMonitoringTableProps {
   pieceRateLedger?: PieceRateLedgerRow[];
   remnantPermakTxs?: RemnantPermakTx[];
   inventoryTransactions?: InventoryTransaction[];
-  wasteLogs?: WasteLog[];
-  canWriteSpk?: boolean;
+  wasteLogs?: WasteLog[]; warehouses?: readonly WarehouseSite[]; canWriteSpk?: boolean;
   onAddMotifToSpk?: (payload: AddMotifToSpkPayload) => ActionResult<SpkMotifItem>;
   onUpdateSpkMotifTargetRolls?: (
     payload: UpdateSpkMotifTargetRollsPayload
@@ -72,6 +73,7 @@ export interface SpkMonitoringTableProps {
 }
 
 export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => {
+  const warehouses = props.warehouses ?? useOptionalAloraStore()?.warehouses;
   const [searchQuery, setSearchQuery] = useState(props.initialSearch ?? '');
   const [statusFilter, setStatusFilter] = useState<'all' | SpkStatus>('all');
   const filterKey = `${searchQuery}__${statusFilter}`;
@@ -233,6 +235,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
+                            <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" />
                             <StatusBadge label={badge.label} tone={badge.tone} />
                             {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
                             {spk.titikKancing > 0 && (
@@ -365,7 +368,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
             </div>
 
             <SpkMonitoringDesktopCards
-              rows={visibleRows}
+              rows={visibleRows} warehouses={warehouses}
               expandedSpkIds={expandedSpkIds}
               onToggleSpk={handleToggleDesktopSpk}
               canWriteSpk={Boolean(props.canWriteSpk)}

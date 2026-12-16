@@ -8,7 +8,8 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
-import { getWarehouseNameById, SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { getWarehouseNameById, resolveDefaultWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { getAccessoryBranchQty } from './aksesorisWarehouseKpi';
 import type {
   InventoryCategory,
   InventoryItem,
@@ -57,6 +58,11 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
   items, warehouseFilter, warehouses, canWrite, showFinancials, currentUser,
   opnameFocus = false, onOpenModal,
 }) => {
+  const whPool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
+  const defaultWhId = resolveDefaultWarehouseId(whPool);
+  const activeWhFilter = warehouseFilter ?? 'ALL';
+  const isBranchScoped = activeWhFilter !== 'ALL';
+
   if (items.length === 0) {
     return (
       <div className="p-4 md:hidden">
@@ -71,7 +77,8 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
   return (
     <div className="divide-y divide-alora-border md:hidden">
       {items.map((item) => {
-        const isCritical = item.currentStock <= item.minStock;
+        const branchQty = getAccessoryBranchQty(item, activeWhFilter, defaultWhId);
+        const isCritical = branchQty <= item.minStock;
         const priceActionLabel = item.unitPriceRp > 0 ? 'Sesuaikan Harga' : 'Atur Harga';
         return (
           <div key={item.id} className="space-y-3 p-4">
@@ -107,8 +114,13 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
                     isCritical ? 'text-alora-danger' : 'text-alora-navy'
                   }`}
                 >
-                  {formatQty(item.currentStock, item.unit)}
+                  {formatQty(branchQty, item.unit)}
                 </div>
+                {isBranchScoped ? (
+                  <div className="text-xs text-[#334155]">
+                    Total Global: {formatQty(item.currentStock, item.unit)}
+                  </div>
+                ) : null}
               </div>
               <div>
                 <div className="text-xs text-[#334155]">Batas Minimum</div>
@@ -136,7 +148,12 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
                     ) : null}
                   </div>
                   <span className="font-bold tabular-nums text-[#14171A]">
-                    Total {formatRp(item.currentStock * item.unitPriceRp, currentUser)}
+                    Total {formatRp(branchQty * item.unitPriceRp, currentUser)}
+                    {isBranchScoped ? (
+                      <span className="ml-1 font-normal text-[#334155]">
+                        (Global {formatRp(item.currentStock * item.unitPriceRp, currentUser)})
+                      </span>
+                    ) : null}
                   </span>
                 </div>
               ) : null}

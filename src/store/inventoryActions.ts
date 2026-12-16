@@ -3,6 +3,10 @@ import {
   getSpkAccessoryReturnAllowance,
   isSpkEligibleForAccessoryMutation,
 } from '../domain/inventoryReturnAllowance';
+import {
+  resolveActorScopedDefaultWarehouseId,
+  validateActorWarehouseAccess,
+} from '../domain/warehouseAccessGuards';
 import type {
   ActionResult,
   InventoryAllocationTarget,
@@ -283,9 +287,18 @@ export function applyInventoryTransaction(
     txType: params.txType,
     qty: params.qty,
     requestedWarehouseId: params.warehouseId,
-    actorDefaultWarehouseId: actor.defaultWarehouseId,
+    actorDefaultWarehouseId: resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
+      assetKind: 'accessory',
+    }),
   });
   if (!whRes.ok || !whRes.data) return { ok: false, message: whRes.message };
+  const whAccess = validateActorWarehouseAccess(
+    actor,
+    whRes.data.targetWarehouseId,
+    state.warehouses,
+    'Mutasi stok aksesoris',
+  );
+  if (!whAccess.ok) return { ok: false, message: whAccess.message };
 
   const { newStock, txQty, targetWarehouseId, stockByWarehouse, inTransitQty } = whRes.data;
   const now = new Date().toISOString();

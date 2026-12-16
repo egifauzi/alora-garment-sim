@@ -1,3 +1,5 @@
+import { resolveEntityWarehouseId } from '../data/seedWarehouses';
+import { validateActorWarehouseAccess } from '../domain/warehouseAccessGuards';
 import { SETTLEMENT_LABELS } from '../features/gudang-kain/fabricUiHelpers';
 import type {
   ActionResult,
@@ -21,6 +23,28 @@ type MakeAuditLogFn = (
   entityId: string,
   summary: string
 ) => AuditLogEntry;
+
+function validateSuratJalanRollsWarehouseAccess(
+  state: AloraDataset,
+  actor: UserProfile,
+  sj: SuratJalanRetur,
+): ActionResult<true> {
+  const idSet = new Set(sj.rollIds);
+  const sjRolls = state.fabricRolls.filter((r) => idSet.has(r.id));
+  for (const roll of sjRolls) {
+    const rollWhId = resolveEntityWarehouseId(roll.warehouseId, state.warehouses);
+    const whAccess = validateActorWarehouseAccess(
+      actor,
+      rollWhId,
+      state.warehouses,
+      'Mengubah status Surat Jalan Retur',
+    );
+    if (!whAccess.ok) {
+      return { ok: false, message: whAccess.message };
+    }
+  }
+  return { ok: true, message: 'OK', data: true };
+}
 
 export function applyCreateSuratJalanReturAction(
   state: AloraDataset,
@@ -56,6 +80,18 @@ export function applyCreateSuratJalanReturAction(
       ok: false,
       message: 'Satu Surat Jalan Retur hanya boleh memuat roll dari supplier yang sama.',
     };
+  }
+  for (const roll of rolls) {
+    const rollWhId = resolveEntityWarehouseId(roll.warehouseId, state.warehouses);
+    const whAccess = validateActorWarehouseAccess(
+      actor,
+      rollWhId,
+      state.warehouses,
+      'Pembuatan Surat Jalan Retur',
+    );
+    if (!whAccess.ok) {
+      return { ok: false, message: whAccess.message };
+    }
   }
 
   const now = new Date().toISOString();
@@ -138,6 +174,10 @@ export function applyUpdateSuratJalanStatusAction(
             : 'Surat Jalan Retur ini sudah berstatus Selesai Retur.',
       };
     }
+    const rollsWhAccess = validateSuratJalanRollsWarehouseAccess(state, actor, sj);
+    if (!rollsWhAccess.ok) {
+      return { ok: false, message: rollsWhAccess.message };
+    }
 
     const statusLabel = formatSupplierReturnStatus('dikirim_ke_supplier');
     const nextSjs = state.suratJalanReturs.map((s) =>
@@ -177,6 +217,10 @@ export function applyUpdateSuratJalanStatusAction(
     }
     if (sj.status !== 'dikirim_ke_supplier') {
       return { ok: false, message: 'Surat Jalan Retur ini sudah berstatus Selesai Retur.' };
+    }
+    const rollsWhAccess = validateSuratJalanRollsWarehouseAccess(state, actor, sj);
+    if (!rollsWhAccess.ok) {
+      return { ok: false, message: rollsWhAccess.message };
     }
     if (!params.settlementType || params.settlementType === 'pending') {
       return {

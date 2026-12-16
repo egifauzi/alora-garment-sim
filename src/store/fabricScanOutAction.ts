@@ -1,5 +1,9 @@
-import { validateWarehouseForAsset } from '../data/seedWarehouses';
+import { resolveEntityWarehouseId, validateWarehouseForAsset } from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import {
+  resolveActorScopedDefaultWarehouseId,
+  validateActorWarehouseAccess,
+} from '../domain/warehouseAccessGuards';
 import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
 import {
   buildScanOutSummaryToast,
@@ -49,6 +53,15 @@ export function applyScanOutRollsToSpkAction(
     return { ok: false, message: spkWhCheck.message };
   }
   const spkWh = spkWhCheck.data;
+  const spkAccess = validateActorWarehouseAccess(
+    actor,
+    spkWh.id,
+    state.warehouses,
+    'Scan-Out roll ke SPK',
+  );
+  if (!spkAccess.ok) {
+    return { ok: false, message: spkAccess.message };
+  }
 
   const allowedMotifs = new Set(
     state.spkMotifs.filter((sm) => sm.spkId === spkId).map((sm) => sm.motifId)
@@ -224,19 +237,50 @@ export function applyScanInFabricRollsAction(
         message: `Roll ${invalid.qrCode} bukan roll kembalian dari meja gelar (${describeFabricRollState(invalid, state.spks, state.suratJalanReturs)})`,
       };
     }
+    const defaultRollWhId = resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
+      assetKind: 'fabric_roll',
+    });
     const targetWhByRollId = new Map<string, string>();
     for (const r of matching) {
+      const originAccess = validateActorWarehouseAccess(
+        actor,
+        r.warehouseId,
+        state.warehouses,
+        'Scan masuk kembali ke rak',
+      );
+      if (!originAccess.ok) {
+        return { ok: false, message: originAccess.message };
+      }
+      const requestedWhId = options?.warehouseId?.trim();
+      if (r.warehouseId?.trim() && requestedWhId) {
+        const originWhId = resolveEntityWarehouseId(r.warehouseId, state.warehouses);
+        if (requestedWhId !== originWhId) {
+          return {
+            ok: false,
+            message: `Roll ${r.qrCode} berasal dari gudang lain dan tidak dapat dipindahkan ke gudang berbeda saat Scan-In kembali ke rak. Gunakan Transfer Antar Gudang.`,
+          };
+        }
+      }
       const whCheck = validateWarehouseForAsset(
         state.warehouses,
         options?.warehouseId ?? r.warehouseId,
         'fabric_roll',
         {
           allowFallbackToDefault: options?.warehouseId === undefined,
-          fallbackWarehouseId: actor.defaultWarehouseId,
+          fallbackWarehouseId: defaultRollWhId,
         },
       );
       if (!whCheck.ok || !whCheck.data) {
         return { ok: false, message: whCheck.message };
+      }
+      const whAccess = validateActorWarehouseAccess(
+        actor,
+        whCheck.data.id,
+        state.warehouses,
+        'Scan masuk kembali ke rak',
+      );
+      if (!whAccess.ok) {
+        return { ok: false, message: whAccess.message };
       }
       targetWhByRollId.set(r.id, whCheck.data.id);
     }
@@ -292,6 +336,9 @@ export function applyScanInFabricRollsAction(
     };
   }
 
+  const defaultRollWhId = resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
+    assetKind: 'fabric_roll',
+  });
   const targetWhByRollId = new Map<string, string>();
   for (const r of matching) {
     const whCheck = validateWarehouseForAsset(
@@ -300,11 +347,20 @@ export function applyScanInFabricRollsAction(
       'fabric_roll',
       {
         allowFallbackToDefault: options?.warehouseId === undefined,
-        fallbackWarehouseId: actor.defaultWarehouseId,
+        fallbackWarehouseId: defaultRollWhId,
       },
     );
     if (!whCheck.ok || !whCheck.data) {
       return { ok: false, message: whCheck.message };
+    }
+    const whAccess = validateActorWarehouseAccess(
+      actor,
+      whCheck.data.id,
+      state.warehouses,
+      'Scan-In roll kain',
+    );
+    if (!whAccess.ok) {
+      return { ok: false, message: whAccess.message };
     }
     targetWhByRollId.set(r.id, whCheck.data.id);
   }

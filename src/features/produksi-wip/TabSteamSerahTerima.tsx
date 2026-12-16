@@ -14,9 +14,12 @@ import type {
   SewingAssignment,
   SpkMotifItem,
   SteamEntry,
+  WarehouseSite,
   Worker,
 } from '../../types';
 import type { UpdateRejectDispositionPayload } from '../../store/storeTypes';
+import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import {
   AloraSelect,
   AtelierChoiceCard,
@@ -50,6 +53,7 @@ export interface TabSteamSerahTerimaProps {
   steamEntries: SteamEntry[];
   fgBatches: FinishedGoodsBatch[];
   fgUnits: FinishedGoodsUnit[];
+  warehouses?: readonly WarehouseSite[];
   rejectRecords?: RejectInventoryRecord[];
   workers?: Worker[];
   sewingAssignments?: SewingAssignment[];
@@ -73,10 +77,12 @@ const SIZE_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'X
 
 export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, qcInspections,
-  steamEntries, fgBatches, fgUnits, rejectRecords = [], workers = [], initialQueueQuery,
+  steamEntries, fgBatches, fgUnits, warehouses: warehousesProp, rejectRecords = [], workers = [], initialQueueQuery,
   onRecordSteamHandover, onUpdateRejectDisposition, onPrintThermalLabels, onFeedback,
   afterServerConfirm,
 }) => {
+  const store = useOptionalAloraStore();
+  const warehouses = warehousesProp ?? store?.warehouses ?? SEED_WAREHOUSES;
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(afterServerConfirm);
   const motifSteamRows = useMemo<MotifSteamQueueRow[]>(() => {
@@ -157,7 +163,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         if (res.data) {
           onPrintThermalLabels(
             buildThermalLabelsForBatch({
-              batch: res.data.batch, units: res.data.units, spks, spkMotifs, models, fabricMotifs,
+              batch: res.data.batch, units: res.data.units, spks, spkMotifs, models, fabricMotifs, warehouses,
             }),
           );
         }
@@ -291,7 +297,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     <div className="space-y-5">
       <SteamBatchHistoryCard
         canPrintQr={canPrintQr} spks={spks} spkMotifs={spkMotifs} models={models}
-        fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} onPrintLabels={onPrintThermalLabels}
+        fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} warehouses={warehouses} onPrintLabels={onPrintThermalLabels}
       />
 
       <RejectQuarantineCard

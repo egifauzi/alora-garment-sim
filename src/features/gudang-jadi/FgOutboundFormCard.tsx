@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CheckSquare, QrCode, Truck } from 'lucide-react';
+import { CheckSquare, MapPin, QrCode, Truck } from 'lucide-react';
 import {
   AloraSelect,
   EmptyState,
@@ -10,6 +10,8 @@ import {
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
+import { SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   FabricMotif,
   FinishedGoodsBatch,
@@ -17,9 +19,11 @@ import type {
   MasterModel,
   ProductionSpk,
   SpkMotifItem,
+  WarehouseSite,
 } from '../../types';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
+import { formatFgWarehouseLabel, resolveFgWarehouseCode } from './gudangJadiScopeHelpers';
 import {
   FG_OUTBOUND_UNIT_PAGE_STEP,
   FgOutboundUnitPicker,
@@ -30,6 +34,7 @@ export { FG_OUTBOUND_UNIT_PAGE_STEP, toggleSelectedUnitQr };
 
 export interface FgOutboundFormCardProps {
   readyBatches: FinishedGoodsBatch[];
+  warehouses?: readonly WarehouseSite[];
   selectedBatchId: string;
   selectedBatch: FinishedGoodsBatch | null;
   selectedModel?: MasterModel;
@@ -59,6 +64,7 @@ const INPUT_CLS =
 
 export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
   readyBatches,
+  warehouses: warehousesProp,
   selectedBatchId,
   selectedBatch,
   selectedModel,
@@ -82,6 +88,8 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
   onOpenScanner,
   onFullRemainingClearance,
 }) => {
+  const store = useOptionalAloraStore();
+  const warehouses = warehousesProp ?? store?.warehouses ?? SEED_WAREHOUSES;
   const readyBatchOptions = useMemo<AloraSelectOption[]>(
     () =>
       readyBatches.map((b) => {
@@ -90,10 +98,11 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         const sm = spkMotifMap.get(b.spkMotifId);
         const mtf = sm ? motifMap.get(sm.motifId) : undefined;
         const sizeRef = formatCuttingSizeReference(sm?.sizeCutBreakdown);
+        const whCode = resolveFgWarehouseCode(b.warehouseId, warehouses);
         return {
           value: b.id,
-          label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}`,
-          sublabel: `${spk?.spkCode ?? b.spkId} • ${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • Ukuran ${b.sizeLabel} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}${sizeRef ? ` • Acuan Potong: ${sizeRef}` : ''}`,
+          label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId} [${whCode}]`,
+          sublabel: `${spk?.spkCode ?? b.spkId} • ${formatFgWarehouseLabel(b.warehouseId, warehouses)} • ${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • Ukuran ${b.sizeLabel} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}${sizeRef ? ` • Acuan Potong: ${sizeRef}` : ''}`,
           badge: `${b.inStockPcs} Pcs`,
           thumbnailSrc: (mtf?.photoUrl || undefined) ?? mdl?.samplePhotoUrl,
           thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
@@ -102,7 +111,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
           showThumbnail: true,
         };
       }),
-    [readyBatches, spkMap, modelMap, spkMotifMap, motifMap]
+    [readyBatches, warehouses, spkMap, modelMap, spkMotifMap, motifMap]
   );
 
   const selectedSizeRef = useMemo(
@@ -241,11 +250,17 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                       : selectedBatch.spkMotifId}{' '}
                     • Ukuran {selectedBatch.sizeLabel} • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
                   </div>
-                  {selectedSizeRef ? (
-                    <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
-                      Acuan Potong: <span className="font-semibold text-[#14171A]">{selectedSizeRef}</span>
-                    </div>
-                  ) : null}
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 font-semibold text-alora-navy">
+                      <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                      <span>{formatFgWarehouseLabel(selectedBatch.warehouseId, warehouses)}</span>
+                    </span>
+                    {selectedSizeRef ? (
+                      <span className="tabular-nums text-[#526071]">
+                        Acuan Potong: <span className="font-semibold text-[#14171A]">{selectedSizeRef}</span>
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-xs tabular-nums">

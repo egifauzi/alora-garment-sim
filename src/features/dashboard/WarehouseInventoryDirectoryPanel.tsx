@@ -1,6 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, LayoutGrid, List, Warehouse } from 'lucide-react';
 import { ListLoadMoreBar, ListSearchBar, StatusBadge, SwatchPreviewModal } from '../../components/shared';
+import {
+  canActorAccessWarehouse,
+  filterWarehousesForActor,
+  isWarehouseUnrestrictedActor,
+  resolveActorAllowedWarehouseIds,
+  resolveActorScopedDefaultWarehouseId,
+} from '../../domain/warehouseAccessGuards';
 import {
   buildWarehouseDirectoryItems, filterWarehouseDirectoryItems,
   type DirectoryCategory, type DirectoryStockStatus, type WarehouseDirectoryItem,
@@ -34,17 +41,37 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 }) => {
   const {
     fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-    fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
+    fgUnits, inventoryItems, models, spks, spkMotifs, warehouses, currentUser,
   } = useAloraStore();
+
+  const resolveScopedInitialWarehouse = useCallback((): string => {
+    if (!currentUser) return 'all';
+    const resolved = resolveActorScopedDefaultWarehouseId(currentUser, warehouses, {
+      allowAllWhenUnset: true,
+    });
+    return resolved.toUpperCase() === 'ALL' ? 'all' : resolved;
+  }, [currentUser, warehouses]);
 
   const [category, setCategory] = useState<DirectoryCategory>('all');
   const [stockStatus, setStockStatus] = useState<DirectoryStockStatus>('all');
-  const [warehouseId, setWarehouseId] = useState<string>('all');
+  const [warehouseId, setWarehouseId] = useState<string>(() => resolveScopedInitialWarehouse());
   const [query, setQuery] = useState('');
   const [viewStyle, setViewStyle] = useState<'list' | 'grid'>('list');
   const [visibleLimit, setVisibleLimit] = useState(DIRECTORY_PAGE_STEP);
   const [previewItem, setPreviewItem] = useState<WarehouseDirectoryItem | null>(null);
   const lastJumpSeqRef = useRef(0);
+  const assignedWhKey = (currentUser?.assignedWarehouseIds ?? []).join(',');
+
+  useEffect(() => {
+    setWarehouseId(resolveScopedInitialWarehouse());
+    setVisibleLimit(DIRECTORY_PAGE_STEP);
+  }, [
+    currentUser?.id,
+    currentUser?.role,
+    currentUser?.defaultWarehouseId,
+    assignedWhKey,
+    resolveScopedInitialWarehouse,
+  ]);
 
   useEffect(() => {
     if (!jumpRequest || jumpRequest.seq === lastJumpSeqRef.current) return;
@@ -52,16 +79,25 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     setQuery('');
     setCategory(jumpRequest.category);
     setStockStatus(jumpRequest.stockStatus);
-    setWarehouseId('all');
+    setWarehouseId((prev) => {
+      if (!currentUser || isWarehouseUnrestrictedActor(currentUser)) return 'all';
+      if (prev !== 'all' && canActorAccessWarehouse(currentUser, prev, warehouses)) return prev;
+      return resolveScopedInitialWarehouse();
+    });
     setVisibleLimit(DIRECTORY_PAGE_STEP);
-  }, [jumpRequest]);
+  }, [jumpRequest, currentUser, warehouses, resolveScopedInitialWarehouse]);
 
   const activeWarehouses = useMemo(
-    () => warehouses.filter((w) => w.isActive),
-    [warehouses],
+    () => (currentUser ? filterWarehousesForActor(currentUser, warehouses) : warehouses.filter((w) => w.isActive)),
+    [currentUser, warehouses],
   );
+  const allowedIds = useMemo(
+    () => (currentUser ? resolveActorAllowedWarehouseIds(currentUser, warehouses) : null),
+    [currentUser, warehouses],
+  );
+  const showAllWarehouseChip = !currentUser || isWarehouseUnrestrictedActor(currentUser) || activeWarehouses.length > 1;
 
-  const allItems = useMemo(
+  const rawDirectoryItems = useMemo(
     () =>
       buildWarehouseDirectoryItems({
         fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
@@ -72,6 +108,12 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
       fgUnits, inventoryItems, models, spks, spkMotifs, warehouses,
     ],
   );
+
+  const allItems = useMemo(() => {
+    if (allowedIds === null) return rawDirectoryItems;
+    const allowedSet = new Set(allowedIds);
+    return rawDirectoryItems.filter((item) => item.warehouseIds.some((id) => allowedSet.has(id)));
+  }, [rawDirectoryItems, allowedIds]);
 
   const isScopedLowStock = useMemo(() => {
     const canAlertKain = allowedTabs.includes('gudang_kain');
@@ -259,7 +301,10 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
         {activeWarehouses.length > 0 && (
           <div role="group" aria-label="Filter lokasi gudang" className="flex flex-wrap items-center gap-1.5">
-            {[{ id: 'all', name: 'Semua Gudang', count: allItems.length }, ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: warehouseCounts.get(wh.id) ?? 0 }))].map((wh) => {
+            {[
+              ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: allItems.length }] : []),
+              ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: warehouseCounts.get(wh.id) ?? 0 })),
+            ].map((wh) => {
               const active = warehouseId === wh.id;
               return (
                 <button

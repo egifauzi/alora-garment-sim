@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput } from '../../components/shared';
+import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, StatusBadge } from '../../components/shared';
 import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
+import { filterRollsByWarehouseScope, formatWarehouseCodeAndName } from './fabricScanSpkHelpers';
 import { KarantinaDesktopTable, SjReturDesktopTable } from './FabricReturDesktopTables';
 import { KarantinaMobileList, SjReturMobileList } from './FabricReturMobileCards';
 import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls, filterSuratJalanReturs } from './fabricUiHelpers';
@@ -13,6 +14,7 @@ import { SettleReturModal, SuratJalanReturPrintModal } from './SuratJalanReturPr
 
 interface FabricReturTabProps {
   canWrite: boolean;
+  warehouseFilter?: string;
   onNotify: (ok: boolean, text: string) => void;
   initialKarantinaSearch?: string;
   initialSjSearch?: string;
@@ -21,11 +23,11 @@ interface FabricReturTabProps {
 }
 
 export const FabricReturTab: React.FC<FabricReturTabProps> = ({
-  canWrite, onNotify, initialKarantinaSearch = '', initialSjSearch = '',
+  canWrite, warehouseFilter, onNotify, initialKarantinaSearch = '', initialSjSearch = '',
   initialSelectedRollIds = [], initialConfirmCreateOpen = false,
 }) => {
   const {
-    currentUser, fabricMotifs, fabricRolls, suratJalanReturs,
+    currentUser, warehouses, fabricMotifs, fabricRolls, suratJalanReturs,
     createSuratJalanRetur, updateSuratJalanReturStatus, afterServerConfirm,
   } = useAloraStore();
 
@@ -50,7 +52,10 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const settleMut = useConfirmedMutation(afterServerConfirm);
 
   const motifMap = useMemo(() => new Map(fabricMotifs.map((m) => [m.id, m])), [fabricMotifs]);
-  const karantinaRolls = useMemo(() => fabricRolls.filter(isRollAwaitingSjRetur), [fabricRolls]);
+  const karantinaRolls = useMemo(
+    () => filterRollsByWarehouseScope(fabricRolls.filter(isRollAwaitingSjRetur), warehouseFilter, warehouses),
+    [fabricRolls, warehouseFilter, warehouses],
+  );
   const filteredKarantinaRolls = useMemo(() => filterPendingOrKarantinaRolls(karantinaRolls, motifMap, karantinaSearch), [karantinaRolls, motifMap, karantinaSearch]);
   const visibleKarantinaRolls = useMemo(() => filteredKarantinaRolls.slice(0, karantinaLimit), [filteredKarantinaRolls, karantinaLimit]);
   const filteredSuratJalans = useMemo(() => filterSuratJalanReturs(suratJalanReturs, fabricRolls, motifMap, sjSearch), [suratJalanReturs, fabricRolls, motifMap, sjSearch]);
@@ -140,9 +145,14 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
       <div className="overflow-clip rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h3 className="alora-type-subheading">
-              Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="alora-type-subheading">
+                Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
+              </h3>
+              {warehouseFilter && warehouseFilter !== 'ALL' ? (
+                <StatusBadge label={formatWarehouseCodeAndName(warehouseFilter, warehouses)} tone="navy" size="sm" />
+              ) : null}
+            </div>
             <p className="alora-type-caption mt-0.5">
               {canWrite
                 ? 'Pilih roll dari supplier yang sama untuk menerbitkan Surat Jalan Retur.'

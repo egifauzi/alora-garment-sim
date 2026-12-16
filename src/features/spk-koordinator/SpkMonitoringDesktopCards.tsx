@@ -8,10 +8,12 @@ import type {
   ResumePausedSpkPayload,
   UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
-import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem, SpkStatus } from '../../types';
+import type { ActionResult, FabricMotif, ProductionSpk, SpkMotifItem, SpkStatus, WarehouseSite } from '../../types';
 import { formatQty, formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { EntityThumbnail, StatusBadge } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { resolveSpkWarehouseCode } from './spkCreateWarehouseHelper';
 import type { SpkAggregateRow } from './spkMetricsHelper';
 import { SpkMotifEditControls } from './SpkMotifEditControls';
 import { SpkPausedBanner } from './SpkPausedBanner';
@@ -44,6 +46,7 @@ export const spkActiveNumClass = (n: number): string =>
 
 interface SpkMonitoringDesktopCardsProps {
   rows: SpkAggregateRow[];
+  warehouses?: readonly WarehouseSite[];
   expandedSpkIds: Record<string, boolean>;
   onToggleSpk: (spkId: string) => void;
   canWriteSpk?: boolean;
@@ -74,6 +77,7 @@ const SpkDesktopColGroup: React.FC = () => (
 
 export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps> = ({
   rows,
+  warehouses: warehousesProp,
   expandedSpkIds,
   onToggleSpk,
   canWriteSpk = false,
@@ -85,7 +89,9 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
   onCancelSpk,
   onResumePausedSpk,
   onFeedback,
-}) => (
+}) => {
+  const warehouses = warehousesProp ?? useOptionalAloraStore()?.warehouses;
+  return (
   <div className="hidden overflow-x-auto bg-alora-stone/85 p-4 md:block">
     <div className="min-w-[860px] space-y-3.5">
       <div className="sticky top-0 z-10 overflow-hidden rounded-xl border border-alora-navy bg-alora-navy">
@@ -160,6 +166,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">{spk.spkCode}</span>
+                          <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" />
                           <StatusBadge label={badge.label} tone={badge.tone} />
                           {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
                           {spk.titikKancing > 0 && (
@@ -336,4 +343,5 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
       })}
     </div>
   </div>
-);
+  );
+};

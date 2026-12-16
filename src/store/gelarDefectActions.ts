@@ -1,5 +1,6 @@
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import { validateRollOrSpkActorAccess } from '../domain/warehouseAccessGuards';
 import { detectOverTargetScanOut } from '../features/gudang-kain/spkScanOutHelper';
 import type { ActionResult, FabricRoll, FabricRollHistoryEntry, ProductionSpk, UserProfile } from '../types';
 import { formatFabricRollStatus, formatRp, hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
@@ -46,11 +47,10 @@ export function applyFlagDefectiveRollWithPause(
 
   const spk = roll.spkId ? state.spks.find((s) => s.id === roll.spkId) : undefined;
   if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
-    return {
-      ok: false,
-      message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menandai roll cacat.`,
-    };
+    return { ok: false, message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menandai roll cacat.` };
   }
+  const whAccess = validateRollOrSpkActorAccess(actor, state.warehouses, { roll, spk, actionLabel: 'Penandaan roll cacat' });
+  if (!whAccess.ok) return { ok: false, message: whAccess.message };
   const now = new Date().toISOString();
   const cleanReason = params.defectReason.trim() || 'Cacat pabrik / belang';
   const removedValueRp = Math.round(params.yardReturned * roll.pricePerYardRp);
@@ -123,16 +123,15 @@ export function applySubmitGelarBatchInspection(
   payload: SubmitGelarBatchInspectionPayload
 ): ActionResult<{ next: AloraDataset; processedCount: number; paused: boolean }> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
-    return {
-      ok: false,
-      message: 'Pemeriksaan gelar kain hanya diizinkan untuk Admin Produksi.',
-    };
+    return { ok: false, message: 'Pemeriksaan gelar kain hanya diizinkan untuk Admin Produksi.' };
   }
   const spk = state.spks.find((s) => s.id === payload.spkId);
   if (!spk) return { ok: false, message: 'SPK tidak ditemukan.' };
   if (spk.status === 'completed' || spk.status === 'cancelled') {
     return { ok: false, message: `${spk.spkCode} sudah selesai atau dibatalkan.` };
   }
+  const spkAccess = validateRollOrSpkActorAccess(actor, state.warehouses, { spk, actionLabel: 'Pemeriksaan meja gelar' });
+  if (!spkAccess.ok) return { ok: false, message: spkAccess.message };
   if (payload.items.length === 0) {
     return { ok: false, message: 'Pilih minimal 1 roll kain pada meja gelar untuk diproses.' };
   }
@@ -170,11 +169,10 @@ export function applySubmitGelarBatchInspection(
       };
     }
     if (roll.yardReturned > 0) {
-      return {
-        ok: false,
-        message: `Roll ${roll.qrCode} sudah tercatat retur sebagian (${roll.yardReturned} yd).`,
-      };
+      return { ok: false, message: `Roll ${roll.qrCode} sudah tercatat retur sebagian (${roll.yardReturned} yd).` };
     }
+    const rollAccess = validateRollOrSpkActorAccess(actor, state.warehouses, { roll, actionLabel: 'Pemeriksaan meja gelar' });
+    if (!rollAccess.ok) return { ok: false, message: rollAccess.message };
     resolvedItems.push({ roll, item });
   }
 
@@ -189,6 +187,8 @@ export function applySubmitGelarBatchInspection(
     if (!targetSpk || targetSpk.status === 'completed' || targetSpk.status === 'cancelled') {
       return { ok: false, message: `SPK tujuan pengalihan untuk roll ${roll.qrCode} tidak valid atau sudah ditutup.` };
     }
+    const targetAccess = validateRollOrSpkActorAccess(actor, state.warehouses, { spk: targetSpk, actionLabel: 'Pengalihan roll ke SPK tujuan' });
+    if (!targetAccess.ok) return { ok: false, message: targetAccess.message };
     const motifAllowed = state.spkMotifs.some(
       (sm) => sm.spkId === targetSpk.id && sm.motifId === roll.motifId
     );

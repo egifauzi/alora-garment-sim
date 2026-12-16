@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Printer, QrCode } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
-import { getWarehouseNameById, resolveDefaultWarehouseId } from '../../data/seedWarehouses';
+import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
+import { filterWarehousesForActor, resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
@@ -28,7 +29,10 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
   } = useAloraStore();
 
   const activeFabricTypes = useMemo(() => fabricTypes.filter((t) => t.isActive !== false), [fabricTypes]);
-  const activeRawWarehouses = useMemo(() => warehouses.filter((w) => w.isActive && w.supportsRawFabric), [warehouses]);
+  const activeRawWarehouses = useMemo(
+    () => filterWarehousesForActor(currentUser, warehouses).filter((w) => w.isActive && w.supportsRawFabric),
+    [currentUser, warehouses],
+  );
   const showFinancials = canViewFinancials(currentUser);
 
   const [expanded, setExpanded] = useState(true);
@@ -45,7 +49,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
   const [warehouseId, setWarehouseId] = useState(() =>
     defaultWarehouseId && activeRawWarehouses.some((w) => w.id === defaultWarehouseId)
       ? defaultWarehouseId
-      : resolveDefaultWarehouseId(activeRawWarehouses),
+      : resolveActorScopedDefaultWarehouseId(currentUser, activeRawWarehouses, { allowAllWhenUnset: false, assetKind: 'fabric_roll' }),
   );
   const [rackLocation, setRackLocation] = useState('AREA-TERIMA');
   const [minStockYards, setMinStockYards] = useState(120);
@@ -79,14 +83,16 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
   useEffect(() => {
     if (defaultWarehouseId && activeRawWarehouses.some((w) => w.id === defaultWarehouseId)) {
       setWarehouseId(defaultWarehouseId);
+    } else if (activeRawWarehouses.length > 0 && !activeRawWarehouses.some((w) => w.id === warehouseId)) {
+      setWarehouseId(resolveActorScopedDefaultWarehouseId(currentUser, activeRawWarehouses, { allowAllWhenUnset: false, assetKind: 'fabric_roll' }));
     }
-  }, [defaultWarehouseId, activeRawWarehouses]);
+  }, [defaultWarehouseId, activeRawWarehouses, currentUser, warehouseId]);
 
   useEffect(() => {
-    if (activeRawWarehouses.length > 0 && !activeRawWarehouses.some((w) => w.id === warehouseId)) {
-      setWarehouseId(resolveDefaultWarehouseId(activeRawWarehouses));
+    if (!defaultWarehouseId) {
+      setWarehouseId(resolveActorScopedDefaultWarehouseId(currentUser, activeRawWarehouses, { allowAllWhenUnset: false, assetKind: 'fabric_roll' }));
     }
-  }, [activeRawWarehouses, warehouseId]);
+  }, [currentUser?.id, currentUser?.defaultWarehouseId, defaultWarehouseId, activeRawWarehouses]);
 
   useEffect(() => {
     if (activeFabricTypes.length === 0) {

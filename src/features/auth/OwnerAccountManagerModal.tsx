@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Eye, EyeOff, KeyRound, UserCog, UserPlus, X } from 'lucide-react';
 import { AloraSelect, AtelierChoiceCard, MarqueeTextInput, StatusBadge } from '../../components/shared';
 import { WEAK_DEMO_PINS } from '../../config/runtimeMode';
+import { reconcileAssignedAndDefaultWarehouse } from '../../domain/warehouseAccessGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, UserProfile, UserRole, WarehouseSite } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
+import { UserWarehouseAccessFields } from './UserWarehouseAccessFields';
 
 export type OwnerAccountModalRequest =
   | { mode: 'create' }
@@ -25,6 +27,7 @@ interface OwnerAccountManagerModalProps {
     extraCapabilities?: UserRole[];
     pinCode: string;
     defaultWarehouseId?: string;
+    assignedWarehouseIds?: string[];
   }) => ActionResult<UserProfile>;
   onUpdateIdentity: (params: { userId: string; fullName: string; identifier: string }) => ActionResult<UserProfile>;
   onResetPin: (params: { userId: string; newPinCode: string }) => ActionResult;
@@ -48,13 +51,13 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
   const extraCapsLabelId = useId();
   const storeWarehouses = useOptionalAloraStore()?.warehouses ?? [];
   const resolvedWarehouses = warehouses ?? storeWarehouses;
-  const activeWarehouses = resolvedWarehouses.filter((w) => w.isActive);
 
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [role, setRole] = useState<UserRole>('admin_gudang');
   const [extraCaps, setExtraCaps] = useState<UserRole[]>([]);
   const [defaultWarehouseId, setDefaultWarehouseId] = useState('');
+  const [assignedWarehouseIds, setAssignedWarehouseIds] = useState<string[]>([]);
   const [pinCode, setPinCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -79,6 +82,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
       setRole('admin_gudang');
       setExtraCaps([]);
       setDefaultWarehouseId('');
+      setAssignedWarehouseIds([]);
     } else if (request.mode === 'edit_identity') {
       setFullName(request.user.fullName);
       setIdentifier(request.user.username || request.user.email);
@@ -121,6 +125,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
               extraCapabilities: extraCaps.filter((c) => c !== role),
               pinCode,
               ...(defaultWarehouseId ? { defaultWarehouseId } : {}),
+              ...(assignedWarehouseIds.length > 0 ? { assignedWarehouseIds } : {}),
             })
           : currentReq.mode === 'edit_identity'
             ? onUpdateIdentity({ userId: currentReq.user.id, fullName, identifier })
@@ -243,8 +248,16 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                   id="owner-acct-role" name="role" aria-label="Jabatan Utama" value={role}
                   onChange={(e) => {
                     const nextRole = e.target.value as UserRole;
+                    const rec = reconcileAssignedAndDefaultWarehouse({
+                      role: nextRole,
+                      assignedWarehouseIds,
+                      defaultWarehouseId: defaultWarehouseId || undefined,
+                      warehouses: resolvedWarehouses,
+                    });
                     setRole(nextRole);
                     setExtraCaps((prev) => prev.filter((c) => c !== nextRole));
+                    setDefaultWarehouseId(rec.defaultWarehouseId ?? '');
+                    setAssignedWarehouseIds(rec.assignedWarehouseIds);
                   }}
                   className="w-full min-w-0 font-medium"
                 >
@@ -252,23 +265,17 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
                 </AloraSelect>
               </div>
 
-              {activeWarehouses.length > 0 && (
-                <div>
-                  <label htmlFor="owner-acct-warehouse" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
-                    Lokasi Gudang Default (Opsional)
-                  </label>
-                  <AloraSelect
-                    id="owner-acct-warehouse" name="defaultWarehouseId" aria-label="Lokasi Gudang Default"
-                    value={defaultWarehouseId} onChange={(e) => setDefaultWarehouseId(e.target.value)}
-                    className="w-full min-w-0 font-normal"
-                  >
-                    <option value="">Semua Gudang (Default)</option>
-                    {activeWarehouses.map((wh) => (
-                      <option key={wh.id} value={wh.id}>{wh.name} ({wh.code})</option>
-                    ))}
-                  </AloraSelect>
-                </div>
-              )}
+              <UserWarehouseAccessFields
+                idPrefix="owner-acct"
+                role={role}
+                warehouses={resolvedWarehouses}
+                defaultWarehouseId={defaultWarehouseId || undefined}
+                assignedWarehouseIds={assignedWarehouseIds}
+                onChange={(next) => {
+                  setDefaultWarehouseId(next.defaultWarehouseId ?? '');
+                  setAssignedWarehouseIds(next.assignedWarehouseIds);
+                }}
+              />
 
               <div>
                 <div id={extraCapsLabelId} className="mb-1.5 text-xs font-semibold text-[#14171A]">Wewenang Tambahan (Opsional)</div>

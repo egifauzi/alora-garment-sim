@@ -1,11 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, MapPin, Printer, Truck } from 'lucide-react';
+import {
+  ArrowLeftRight, Ban, CheckCircle2, History, MapPin, Printer, QrCode, Truck,
+} from 'lucide-react';
 import { getWarehouseNameById } from '../../data/seedWarehouses';
+import {
+  canActorAccessWarehouse,
+  filterWarehousesForActor,
+  isWarehouseUnrestrictedActor,
+} from '../../domain/warehouseAccessGuards';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { WarehouseSite, WarehouseTransferAssetKind, WarehouseTransferRecord } from '../../types';
-import { formatQty } from '../../utils/formatters';
-import { MarqueeTextInput, StatusBadge } from '../shared';
+import { formatQty, normalizeQrPayload } from '../../utils/formatters';
+import { ConfirmDialog, MarqueeTextInput, ScannerModal, StatusBadge } from '../shared';
+import { WarehouseTransferHistoryDrawer } from './WarehouseTransferHistoryDrawer';
 
 export interface WarehouseSiteFilterBarProps {
   assetKind: WarehouseTransferAssetKind;
@@ -20,6 +29,11 @@ export interface WarehouseSiteFilterBarProps {
   onNotify?: (ok: boolean, text: string) => void;
 }
 
+type FilterBarConfirmState =
+  | { kind: 'receive'; transfer: WarehouseTransferRecord; scannedQr?: string; targetRack?: string }
+  | { kind: 'cancel'; transfer: WarehouseTransferRecord; reason?: string }
+  | null;
+
 const siteSupportsKind = (site: WarehouseSite, kind: WarehouseTransferAssetKind): boolean =>
   kind === 'fabric_roll' ? site.supportsRawFabric : kind === 'fg_batch' ? site.supportsFinishedGoods : site.supportsAccessories;
 
@@ -28,40 +42,110 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
   unitLabel, canWrite = false, onOpenTransfer, onPrintTransfer, onNotify,
 }) => {
   const store = useOptionalAloraStore();
+  const currentUser = store?.currentUser ?? null;
   const warehouses = store?.warehouses ?? [];
   const warehouseTransfers = store?.warehouseTransfers ?? [];
   const receiveWarehouseTransfer = store?.receiveWarehouseTransfer;
-  const receiveMut = useConfirmedMutation(store?.afterServerConfirm);
+  const cancelWarehouseTransfer = store?.cancelWarehouseTransfer;
+  const mut = useConfirmedMutation(store?.afterServerConfirm);
+
   const [rackByTransferId, setRackByTransferId] = useState<Record<string, string>>({});
-  const [receivingId, setReceivingId] = useState<string | null>(null);
+  const [cancelReasonById, setCancelReasonById] = useState<Record<string, string>>({});
+  const [confirmState, setConfirmState] = useState<FilterBarConfirmState>(null);
+  const [scanTarget, setScanTarget] = useState<WarehouseTransferRecord | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const activeSites = useMemo(
     () => warehouses.filter((w) => w.isActive && siteSupportsKind(w, assetKind)),
     [warehouses, assetKind],
   );
+  const actorSites = useMemo(
+    () => (currentUser ? filterWarehousesForActor(currentUser, activeSites) : activeSites),
+    [currentUser, activeSites],
+  );
+  const accessibleTransfers = useMemo(
+    () => warehouseTransfers.filter((t) => {
+      if (t.assetKind !== assetKind) return false;
+      if (!currentUser) return true;
+      return canActorAccessWarehouse(currentUser, t.fromWarehouseId, warehouses)
+        || canActorAccessWarehouse(currentUser, t.toWarehouseId, warehouses);
+    }),
+    [warehouseTransfers, assetKind, currentUser, warehouses],
+  );
   const inTransitTransfers = useMemo(
-    () => warehouseTransfers.filter((t) => t.status === 'in_transit' && t.assetKind === assetKind),
-    [warehouseTransfers, assetKind],
+    () => accessibleTransfers.filter(
+      (t) =>
+        t.status === 'in_transit' &&
+        (selectedWarehouseId === 'ALL' ||
+          t.fromWarehouseId === selectedWarehouseId ||
+          t.toWarehouseId === selectedWarehouseId),
+    ),
+    [accessibleTransfers, selectedWarehouseId],
   );
 
-  const handleReceive = (trf: WarehouseTransferRecord) => {
-    if (!receiveWarehouseTransfer || receiveMut.isSubmitting) return;
-    const rackInput = rackByTransferId[trf.id]?.trim().toUpperCase() || undefined;
-    setReceivingId(trf.id);
-    receiveMut.runConfirmedMutation({
-      mutate: () => receiveWarehouseTransfer({ transferId: trf.id, targetRackLocation: rackInput }),
+  const handleConfirmAction = () => {
+    if (!confirmState) return;
+    const action = confirmState;
+    if (action.kind === 'receive') {
+      if (!receiveWarehouseTransfer) return;
+      mut.runConfirmedMutation({
+        mutate: () => receiveWarehouseTransfer({
+          transferId: action.transfer.id,
+          targetRackLocation: action.targetRack || undefined,
+          scannedQr: action.scannedQr || undefined,
+        }),
+        onConfirmed: (res) => {
+          setConfirmState(null);
+          setRackByTransferId((prev) => { const next = { ...prev }; delete next[action.transfer.id]; return next; });
+          onNotify?.(true, res.message);
+        },
+        onRejected: (msg) => onNotify?.(false, msg),
+      });
+      return;
+    }
+    if (!cancelWarehouseTransfer) return;
+    mut.runConfirmedMutation({
+      mutate: () => cancelWarehouseTransfer({
+        transferId: action.transfer.id,
+        reason: action.reason || undefined,
+      }),
       onConfirmed: (res) => {
-        setReceivingId(null);
-        setRackByTransferId((prev) => { const next = { ...prev }; delete next[trf.id]; return next; });
+        setConfirmState(null);
+        setCancelReasonById((prev) => { const next = { ...prev }; delete next[action.transfer.id]; return next; });
         onNotify?.(true, res.message);
       },
-      onRejected: (msg) => { setReceivingId(null); onNotify?.(false, msg); },
+      onRejected: (msg) => onNotify?.(false, msg),
     });
   };
 
-  if (activeSites.length === 0 && inTransitTransfers.length === 0) return null;
+  const validateReceiveQr = (rawQr: string) => {
+    if (!scanTarget) return { valid: false, errorMessage: 'Dokumen transfer tidak aktif.', failureKind: 'error' as const };
+    const norm = normalizeQrPayload(rawQr);
+    const matchSj = norm === normalizeQrPayload(scanTarget.sjNumber);
+    const matchItem = scanTarget.items.some(
+      (it) => norm === normalizeQrPayload(it.code) || Boolean(it.unitQrs?.some((u) => norm === normalizeQrPayload(u))),
+    );
+    if (!matchSj && !matchItem) {
+      return {
+        valid: false,
+        errorMessage: `QR ${norm} tidak cocok dengan ${scanTarget.sjNumber} maupun item kiriman.`,
+        failureKind: 'wrong_item' as const,
+      };
+    }
+    return { valid: true, label: matchSj ? `SJ ${scanTarget.sjNumber}` : `Item ${norm}` };
+  };
+
+  const keepDialogsAlive = Boolean(confirmState || scanTarget || historyOpen);
+  if (actorSites.length === 0 && accessibleTransfers.length === 0 && !keepDialogsAlive) {
+    return null;
+  }
+
   const fmtCount = (n: number): string => (unitLabel ? `${formatQty(n)} ${unitLabel}` : formatQty(n));
-  const pills = [{ id: 'ALL', label: 'Semua Gudang', count: totalCount }, ...activeSites.map((s) => ({ id: s.id, label: s.name, count: countByWarehouseId?.[s.id] }))];
+  const showAllPill = !currentUser || isWarehouseUnrestrictedActor(currentUser) || actorSites.length > 1;
+  const pills = [
+    ...(showAllPill ? [{ id: 'ALL', label: 'Semua Gudang', count: totalCount }] : []),
+    ...actorSites.map((s) => ({ id: s.id, label: s.name, count: countByWarehouseId?.[s.id] })),
+  ];
 
   return (
     <div className="space-y-3">
@@ -90,16 +174,26 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
           })}
         </div>
 
-        {canWrite && activeSites.length >= 2 && onOpenTransfer ? (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onOpenTransfer}
-            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/70 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-[#5C3A16] hover:bg-white"
+            onClick={() => setHistoryOpen(true)}
+            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold tabular-nums text-[#14171A] hover:border-alora-navy hover:bg-alora-linen"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-            <span>Transfer Antar Gudang</span>
+            <History className="h-3.5 w-3.5 shrink-0 text-alora-navy" aria-hidden="true" />
+            <span>Riwayat &amp; SJ Transfer ({accessibleTransfers.length})</span>
           </button>
-        ) : null}
+          {canWrite && activeSites.length >= 2 && onOpenTransfer ? (
+            <button
+              type="button"
+              onClick={onOpenTransfer}
+              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/70 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-[#5C3A16] hover:bg-white"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+              <span>Transfer Antar Gudang</span>
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {inTransitTransfers.length > 0 ? (
@@ -119,44 +213,92 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
               const toName = getWarehouseNameById(trf.toWarehouseId, warehouses);
               const totalItemQty = trf.items.reduce((s, it) => s + it.qty, 0);
               const primaryUnit = trf.items[0]?.unit ?? 'unit';
-              const isBusyThis = receiveMut.isSubmitting && receivingId === trf.id;
+              const canReceive = canWrite && Boolean(receiveWarehouseTransfer)
+                && (!currentUser || canActorAccessWarehouse(currentUser, trf.toWarehouseId, warehouses));
+              const canCancel = canWrite && Boolean(cancelWarehouseTransfer)
+                && (!currentUser || canActorAccessWarehouse(currentUser, trf.fromWarehouseId, warehouses));
+
               return (
-                <div key={trf.id} className="flex flex-col gap-2.5 rounded-xl border border-alora-warning-border/80 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 space-y-0.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold tracking-wide text-[#14171A] tabular-nums">{trf.sjNumber}</span>
-                      <span className="font-semibold text-alora-navy">{fromName} -&gt; {toName}</span>
-                      <StatusBadge label={`${trf.items.length} item (${formatQty(totalItemQty)} ${primaryUnit})`} tone="gold" size="sm" />
+                <div key={trf.id} className="flex flex-col gap-2.5 rounded-xl border border-alora-warning-border/80 bg-white p-3">
+                  <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="min-w-0 space-y-0.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="alora-code-mono font-bold tracking-wide text-[#14171A]">{trf.sjNumber}</span>
+                        <span className="font-semibold text-alora-navy">{fromName} -&gt; {toName}</span>
+                        <StatusBadge label={`${trf.items.length} item (${formatQty(totalItemQty)} ${primaryUnit})`} tone="gold" size="sm" />
+                      </div>
+                      {trf.notes ? <div className="text-[#334155]">Catatan: {trf.notes}</div> : null}
                     </div>
-                    {trf.notes ? <div className="text-[#334155]">Catatan: {trf.notes}</div> : null}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                    {canWrite && assetKind !== 'accessory' ? (
-                      <MarqueeTextInput
-                        id={`trf-receive-rack-${trf.id}`}
-                        name={`targetRack_${trf.id}`}
-                        type="text"
-                        autoComplete="off"
-                        aria-label={`Rak tujuan untuk ${trf.sjNumber}`}
-                        value={rackByTransferId[trf.id] ?? ''}
-                        onChange={(e) => setRackByTransferId((prev) => ({ ...prev, [trf.id]: e.target.value.toUpperCase() }))}
-                        placeholder="Rak tujuan (opsional)"
-                        wrapperClassName="w-40"
-                        className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
-                      />
-                    ) : null}
-                    {onPrintTransfer ? (
-                      <button type="button" onClick={() => onPrintTransfer(trf)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy">
-                        <Printer className="h-3.5 w-3.5 text-alora-navy" aria-hidden="true" />
-                        <span>Cetak SJ A4</span>
-                      </button>
-                    ) : null}
-                    {canWrite ? (
-                      <button type="button" disabled={receiveMut.isSubmitting} onClick={() => handleReceive(trf)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
-                        <span>{isBusyThis ? 'Memproses...' : 'Terima Kiriman'}</span>
-                      </button>
-                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                      {canReceive && assetKind !== 'accessory' ? (
+                        <MarqueeTextInput
+                          id={`trf-receive-rack-${trf.id}`}
+                          name={`targetRack_${trf.id}`}
+                          type="text"
+                          autoComplete="off"
+                          aria-label={`Rak tujuan untuk ${trf.sjNumber}`}
+                          value={rackByTransferId[trf.id] ?? ''}
+                          onChange={(e) => setRackByTransferId((prev) => ({ ...prev, [trf.id]: e.target.value.toUpperCase() }))}
+                          placeholder="Rak tujuan (opsional)"
+                          wrapperClassName="w-40"
+                          className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
+                        />
+                      ) : null}
+                      {onPrintTransfer ? (
+                        <button type="button" onClick={() => onPrintTransfer(trf)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy">
+                          <Printer className="h-3.5 w-3.5 text-alora-navy" aria-hidden="true" />
+                          <span>Cetak SJ A4</span>
+                        </button>
+                      ) : null}
+                      {canReceive ? (
+                        <>
+                          <button type="button" disabled={mut.isSubmitting} onClick={() => { primeScanAudio(); setScanTarget(trf); }} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen disabled:opacity-50">
+                            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Scan QR Terima</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={mut.isSubmitting}
+                            onClick={() => {
+                              mut.clearSubmitError();
+                              setConfirmState({ kind: 'receive', transfer: trf, targetRack: rackByTransferId[trf.id]?.trim().toUpperCase() || undefined });
+                            }}
+                            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
+                            <span>Terima Kiriman</span>
+                          </button>
+                        </>
+                      ) : null}
+                      {canCancel ? (
+                        <>
+                          <MarqueeTextInput
+                            id={`trf-cancel-reason-${trf.id}`}
+                            name={`cancelReason_${trf.id}`}
+                            type="text"
+                            autoComplete="off"
+                            aria-label={`Alasan pembatalan ${trf.sjNumber}`}
+                            value={cancelReasonById[trf.id] ?? ''}
+                            onChange={(e) => setCancelReasonById((p) => ({ ...p, [trf.id]: e.target.value }))}
+                            placeholder="Alasan batal (opsional)"
+                            wrapperClassName="w-40"
+                            className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={mut.isSubmitting}
+                            onClick={() => {
+                              mut.clearSubmitError();
+                              setConfirmState({ kind: 'cancel', transfer: trf, reason: cancelReasonById[trf.id]?.trim() || undefined });
+                            }}
+                            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:opacity-50"
+                          >
+                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Batalkan Transfer</span>
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               );
@@ -164,6 +306,77 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
           </div>
         </div>
       ) : null}
+
+      <ScannerModal
+        open={scanTarget !== null}
+        title={scanTarget ? `Scan QR Terima ${scanTarget.sjNumber}` : 'Scan QR Terima Transfer'}
+        subtitle="Scan QR Surat Jalan (SJ-TRF-...) atau salah satu QR barang kiriman."
+        mode="single"
+        successTone="scan_in"
+        validateCode={validateReceiveQr}
+        onCommitBatch={(codes) => {
+          if (!scanTarget || codes.length === 0) return;
+          const qr = codes[0];
+          playScanTone('scan_in');
+          const trf = scanTarget;
+          setScanTarget(null);
+          mut.clearSubmitError();
+          setConfirmState({
+            kind: 'receive',
+            transfer: trf,
+            scannedQr: qr,
+            targetRack: rackByTransferId[trf.id]?.trim().toUpperCase() || undefined,
+          });
+        }}
+        onClose={() => setScanTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmState !== null}
+        variant={confirmState?.kind === 'cancel' ? 'danger' : 'navy'}
+        title={
+          confirmState?.kind === 'cancel'
+            ? `Batalkan Transfer ${confirmState.transfer.sjNumber}?`
+            : `Konfirmasi Terima ${confirmState?.transfer.sjNumber ?? ''}?`
+        }
+        description={
+          confirmState?.kind === 'cancel'
+            ? 'Stok akan dikembalikan sepenuhnya ke gudang asal dan dokumen ditandai Dibatalkan.'
+            : 'Stok akan dipindahkan dari status Dalam Perjalanan menjadi stok tersedia di gudang tujuan.'
+        }
+        confirmLabel={confirmState?.kind === 'cancel' ? 'Ya, Batalkan Transfer' : 'Konfirmasi Terima'}
+        details={confirmState ? [
+          { label: 'No. SJ', value: confirmState.transfer.sjNumber },
+          {
+            label: 'Rute',
+            value: `${getWarehouseNameById(confirmState.transfer.fromWarehouseId, warehouses)} -> ${getWarehouseNameById(confirmState.transfer.toWarehouseId, warehouses)}`,
+          },
+          {
+            label: 'Barang & Jumlah',
+            value: confirmState.transfer.items.map((it) => `${it.label} (${formatQty(it.qty, it.unit)})`).join(', '),
+          },
+          ...(confirmState.kind === 'receive' && confirmState.scannedQr ? [{ label: 'QR Terverifikasi', value: confirmState.scannedQr }] : []),
+          ...(confirmState.kind === 'receive' && confirmState.targetRack ? [{ label: 'Rak Tujuan', value: confirmState.targetRack }] : []),
+          ...(confirmState.kind === 'cancel' && confirmState.reason ? [{ label: 'Alasan Batal', value: confirmState.reason }] : []),
+        ] : undefined}
+        isSubmitting={mut.isSubmitting}
+        errorMessage={mut.submitError}
+        onConfirm={handleConfirmAction}
+        onCancel={() => {
+          if (mut.isSubmitting) return;
+          mut.clearSubmitError();
+          setConfirmState(null);
+        }}
+      />
+
+      <WarehouseTransferHistoryDrawer
+        open={historyOpen}
+        assetKind={assetKind}
+        selectedWarehouseId={selectedWarehouseId}
+        onClose={() => setHistoryOpen(false)}
+        onPrintTransfer={onPrintTransfer}
+        onNotify={onNotify}
+      />
     </div>
   );
 };

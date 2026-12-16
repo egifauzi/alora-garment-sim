@@ -1,4 +1,5 @@
 import { computePieceRateGrossRp, markPayrollRangePaid } from '../domain/payrollEngine';
+import { reconcileAssignedAndDefaultWarehouse } from '../domain/warehouseAccessGuards';
 import {
   GRADE_B_REASON_LABELS,
   type ActionResult,
@@ -208,24 +209,13 @@ export function applyAdminAndPayrollHelpers(
 
   if (op.kind === 'update_user') {
     if (!actor || !hasRoleCapability(actor, 'owner')) {
-      return {
-        ok: false,
-        message: 'Pengaturan perusahaan dan wewenang pengguna hanya diizinkan untuk Owner.',
-      };
+      return { ok: false, message: 'Pengaturan perusahaan dan wewenang pengguna hanya diizinkan untuk Owner.' };
     }
     const target = state.users.find((u) => u.id === op.userId);
     if (!target) return { ok: false, message: 'Akun pengguna tidak ditemukan.' };
     const activeOwners = state.users.filter((u) => u.role === 'owner' && u.isActive);
-    if (
-      activeOwners.length <= 1 &&
-      target.role === 'owner' &&
-      target.isActive &&
-      (!op.isActive || op.role !== 'owner')
-    ) {
-      return {
-        ok: false,
-        message: 'Tidak dapat menonaktifkan atau mengubah peran satu-satunya Owner aktif.',
-      };
+    if (activeOwners.length <= 1 && target.role === 'owner' && target.isActive && (!op.isActive || op.role !== 'owner')) {
+      return { ok: false, message: 'Tidak dapat menonaktifkan atau mengubah peran satu-satunya Owner aktif.' };
     }
     const cleanExtras = Array.from(new Set(op.extraCapabilities.filter((cap) => cap !== op.role)));
     const nextDefaultWhId =
@@ -235,10 +225,12 @@ export function applyAdminAndPayrollHelpers(
     if (nextDefaultWhId && !state.warehouses.some((w) => w.id === nextDefaultWhId)) {
       return { ok: false, message: 'Lokasi gudang default yang dipilih tidak ditemukan.' };
     }
-    const nextAssignedWhIds =
-      op.assignedWarehouseIds !== undefined
-        ? Array.from(new Set(op.assignedWarehouseIds.filter((id) => state.warehouses.some((w) => w.id === id))))
-        : target.assignedWarehouseIds;
+    const whReconciled = reconcileAssignedAndDefaultWarehouse({
+      role: op.role,
+      assignedWarehouseIds: op.assignedWarehouseIds !== undefined ? op.assignedWarehouseIds : target.assignedWarehouseIds,
+      defaultWarehouseId: nextDefaultWhId,
+      warehouses: state.warehouses,
+    });
     const log = makeAuditLog(
       actor,
       'UPDATE_USER_ACCESS',
@@ -261,8 +253,10 @@ export function applyAdminAndPayrollHelpers(
                   role: op.role,
                   extraCapabilities: cleanExtras,
                   isActive: op.isActive,
-                  ...(nextDefaultWhId ? { defaultWarehouseId: nextDefaultWhId } : { defaultWarehouseId: undefined }),
-                  ...(nextAssignedWhIds !== undefined ? { assignedWarehouseIds: nextAssignedWhIds } : {}),
+                  ...(whReconciled.defaultWarehouseId ? { defaultWarehouseId: whReconciled.defaultWarehouseId } : { defaultWarehouseId: undefined }),
+                  ...(op.assignedWarehouseIds !== undefined || whReconciled.assignedWarehouseIds.length > 0
+                    ? { assignedWarehouseIds: whReconciled.assignedWarehouseIds }
+                    : {}),
                   updatedAt: now,
                 }
               : u

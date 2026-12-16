@@ -8,7 +8,10 @@ import type {
   MasterModel,
   ProductionSpk,
   SpkMotifItem,
+  WarehouseSite,
 } from '../../types';
+import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
 import {
   type BadgeTone,
@@ -45,6 +48,7 @@ export interface GradeBBatchPrintCardProps {
   fabricMotifs: FabricMotif[];
   fgBatches: FinishedGoodsBatch[];
   fgUnits?: FinishedGoodsUnit[];
+  warehouses?: readonly WarehouseSite[];
   initialQuery?: string;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
 }
@@ -57,9 +61,12 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
   fabricMotifs,
   fgBatches,
   fgUnits = [],
+  warehouses: warehousesProp,
   initialQuery = '',
   onPrintThermalLabels,
 }) => {
+  const store = useOptionalAloraStore();
+  const warehouses = warehousesProp ?? store?.warehouses ?? SEED_WAREHOUSES;
   const [listState, dispatchList] = useReducer(
     reduceProduksiListState,
     initialQuery,
@@ -125,6 +132,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
         spkMotifs,
         models,
         fabricMotifs,
+        warehouses,
       }).map(
         (item) => ({
           ...item,
@@ -223,6 +231,11 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
                       <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
+                      <StatusBadge
+                        label={warehouses.find((w) => w.id === resolveEntityWarehouseId(batch.warehouseId, warehouses))?.code ?? 'WH-BP'}
+                        tone="neutral"
+                        size="sm"
+                      />
                     </div>
                     {canPrintQr && (
                       <button
@@ -288,6 +301,11 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge label="Grade B • Obral" tone="warning" size="sm" />
                           <StatusBadge label={stMeta.label} tone={stMeta.tone} size="sm" />
+                          <StatusBadge
+                            label={warehouses.find((w) => w.id === resolveEntityWarehouseId(batch.warehouseId, warehouses))?.code ?? 'WH-BP'}
+                            tone="neutral"
+                            size="sm"
+                          />
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-right font-bold text-[#14171A]">

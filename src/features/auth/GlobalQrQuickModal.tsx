@@ -1,220 +1,114 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, QrCode, RotateCcw, X } from 'lucide-react';
-import { EntityThumbnail, getInventoryCategoryIconUri, ScannerModal, StatusBadge } from '../../components/shared';
+import { ArrowRight, CheckCircle2, MapPin, QrCode, RotateCcw, X } from 'lucide-react';
+import { ConfirmDialog, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
 import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
+import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
-import type {
-  FabricRollStatus, FgBatchStatus, FgUnitStatus, InventoryCategory, NavIntent, NavTabId,
-} from '../../types';
-import { formatQty, getEffectiveAllowedTabs, normalizeQrPayload } from '../../utils/formatters';
+import { getEffectiveAllowedTabs, normalizeQrPayload } from '../../utils/formatters';
+import { resolveGlobalQrEntity } from './globalQrLookupHelper';
 
 interface GlobalQrQuickModalProps {
   open: boolean;
   onClose: () => void;
 }
 
-interface ResolvedQrEntity {
-  code: string;
-  kindLabel: string;
-  title: string;
-  subtitle: string;
-  statusLabel: string;
-  thumbnailSrc?: string;
-  thumbnailFallbackSrc?: string;
-  thumbnailSecondarySrc?: string;
-  thumbnailSecondaryAlt?: string;
-  thumbnailFallbackCode?: string;
-  recommendedTabs: Array<{ tab: NavTabId; label: string; intent?: NavIntent }>;
-}
-
-const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
-  pending_scan_in: 'Menunggu Scan-In',
-  in_stock: 'Tersedia di Rak',
-  issued_to_cutting: 'Di Meja Cutting',
-  consumed_in_spk: 'Selesai Cutting',
-  menunggu_kembali_rak: 'Menunggu Diterima Kembali di Rak',
-  ditahan_meja_gelar: 'Ditahan di Ruang Produksi',
-  karantina_retur: 'Karantina Retur',
-  dikirim_ke_supplier: 'Dikirim ke Supplier',
-  selesai_retur: 'Selesai Retur',
-  in_transit_warehouse: 'Transit Antar Gudang',
-};
-
-const FG_STATUS_ID: Record<FgBatchStatus | FgUnitStatus, string> = {
-  pending_scan_in: 'Menunggu Scan-In',
-  in_stock: 'Siap Jual',
-  depleted: 'Habis Terkirim',
-  shipped: 'Terkirim',
-  return_pending_qc: 'Retur Menunggu QC',
-  in_transit_warehouse: 'Transit Antar Gudang',
-};
-
-const INV_CATEGORY_ID: Record<InventoryCategory, string> = {
-  aksesoris: 'Aksesoris',
-  sparepart: 'Sparepart',
-  kemasan: 'Kemasan',
-};
-
 export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, onClose }) => {
   const {
-    currentUser, companySettings, fabricRolls, fabricMotifs, fgBatches, fgUnits,
-    spks, spkMotifs, models, inventoryItems, navigateToTab,
+    currentUser, companySettings, warehouses, warehouseTransfers,
+    fabricRolls, fabricMotifs, fgBatches, fgUnits,
+    spks, spkMotifs, models, inventoryItems,
+    navigateToTab, receiveWarehouseTransfer, afterServerConfirm,
   } = useAloraStore();
 
-  const [scannedResult, setScannedResult] = useState<ResolvedQrEntity | null>(null);
+  const [lastScannedCode, setLastScannedCode] = useState<string | null>(null);
   const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
+  const [confirmReceiveOpen, setConfirmReceiveOpen] = useState(false);
+  const [receiveSuccessMsg, setReceiveSuccessMsg] = useState<string | null>(null);
   const resultDialogRef = useRef<HTMLDivElement | null>(null);
+  const receiveMut = useConfirmedMutation(afterServerConfirm);
 
   const allowedTabs = useMemo(
     () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
-    [currentUser, companySettings.enablePayrollModule]
+    [currentUser, companySettings.enablePayrollModule],
   );
 
+  const scannedResult = useMemo(() => {
+    if (!lastScannedCode) return null;
+    return resolveGlobalQrEntity({
+      rawCode: lastScannedCode,
+      currentUser,
+      warehouses,
+      warehouseTransfers,
+      fabricRolls,
+      fabricMotifs,
+      fgBatches,
+      fgUnits,
+      spks,
+      spkMotifs,
+      models,
+      inventoryItems,
+    });
+  }, [
+    lastScannedCode, currentUser, warehouses, warehouseTransfers,
+    fabricRolls, fabricMotifs, fgBatches, fgUnits, spks, spkMotifs, models, inventoryItems,
+  ]);
+
   const handleClose = useCallback(() => {
-    setScannedResult(null);
+    if (receiveMut.isSubmitting) return;
+    setLastScannedCode(null);
     setNotFoundCode(null);
+    setConfirmReceiveOpen(false);
+    setReceiveSuccessMsg(null);
+    receiveMut.clearSubmitError();
     onClose();
-  }, [onClose]);
+  }, [onClose, receiveMut]);
 
   useEffect(() => {
-    if (!open) { setScannedResult(null); setNotFoundCode(null); }
-  }, [open]);
+    if (!open) {
+      setLastScannedCode(null);
+      setNotFoundCode(null);
+      setConfirmReceiveOpen(false);
+      setReceiveSuccessMsg(null);
+      receiveMut.clearSubmitError();
+    }
+  }, [open, receiveMut.clearSubmitError]);
 
   const isResultScreen = open && Boolean(scannedResult || notFoundCode);
-  useModalDialogA11y({ open: isResultScreen, containerRef: resultDialogRef, onClose: handleClose });
+  useModalDialogA11y({
+    open: isResultScreen && !confirmReceiveOpen,
+    containerRef: resultDialogRef,
+    onClose: handleClose,
+  });
 
   if (!open) return null;
 
-  const stripPrefix = (norm: string): string => {
-    if (norm.startsWith('ROLL')) return norm.slice(4).replace(/^-+/, '');
-    if (norm.startsWith('FG')) return norm.slice(2).replace(/^-+/, '');
-    return norm;
-  };
-
   const resolveScannedCode = (rawCode: string) => {
     const clean = normalizeQrPayload(rawCode);
-    const stripped = stripPrefix(clean);
-    setNotFoundCode(null);
-
-    const matchedRoll = fabricRolls.find(
-      (r) =>
-        normalizeQrPayload(r.qrCode) === clean ||
-        normalizeQrPayload(r.qrCode) === stripped
-    );
-
-    if (matchedRoll) {
-      const motif = fabricMotifs.find((m) => m.id === matchedRoll.motifId);
-      const spk = matchedRoll.spkId
-        ? spks.find((s) => s.id === matchedRoll.spkId)
-        : undefined;
-      const originSpk =
-        !spk && matchedRoll.previousSpkIdBeforeReturn
-          ? spks.find((s) => s.id === matchedRoll.previousSpkIdBeforeReturn)
-          : undefined;
-      const fabricIntent: NavIntent =
-        matchedRoll.status === 'karantina_retur' ||
-        matchedRoll.status === 'dikirim_ke_supplier' ||
-        matchedRoll.status === 'selesai_retur'
-          ? { subTab: 'retur_supplier' }
-          : matchedRoll.status === 'pending_scan_in' || matchedRoll.status === 'menunggu_kembali_rak'
-            ? { subTab: 'scan_spk' }
-            : { subTab: 'stok_masuk' };
-      setScannedResult({
-        code: matchedRoll.qrCode,
-        kindLabel: 'Roll Kain Mentah',
-        title: motif
-          ? `${motif.motifCode} — ${motif.motifName} (${motif.colorVariant})`
-          : matchedRoll.qrCode,
-        subtitle: `Roll #${matchedRoll.rollNumber} • ${formatQty(matchedRoll.yardInitial, 'yd')} • Rak ${matchedRoll.rackLocation}${
-          spk ? ` • ${spk.spkCode}` : originSpk ? ` • Asal ${originSpk.spkCode}` : ''
-        }${matchedRoll.lastReceivingLocation ? ` • Terima ${matchedRoll.lastReceivingLocation}` : ''}${
-          matchedRoll.returnToRackReason ? ` • ${matchedRoll.returnToRackReason}` : ''
-        }`,
-        statusLabel: ROLL_STATUS_ID[matchedRoll.status],
-        thumbnailSrc: motif?.photoUrl,
-        thumbnailFallbackCode: motif?.motifCode ?? matchedRoll.qrCode,
-        recommendedTabs: [
-          { tab: 'gudang_kain', label: 'Buka Gudang Kain', intent: fabricIntent },
-          { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC' },
-        ],
-      });
+    setReceiveSuccessMsg(null);
+    receiveMut.clearSubmitError();
+    const resolved = resolveGlobalQrEntity({
+      rawCode: clean,
+      currentUser,
+      warehouses,
+      warehouseTransfers,
+      fabricRolls,
+      fabricMotifs,
+      fgBatches,
+      fgUnits,
+      spks,
+      spkMotifs,
+      models,
+      inventoryItems,
+    });
+    if (resolved) {
+      setNotFoundCode(null);
+      setLastScannedCode(clean);
       playScanTone('scan_inspect');
       return;
     }
-
-    const matchedBatch = fgBatches.find(
-      (b) =>
-        normalizeQrPayload(b.batchQr) === clean ||
-        normalizeQrPayload(b.batchQr) === stripped
-    );
-    const matchedUnit = !matchedBatch
-      ? fgUnits.find(
-          (u) =>
-            normalizeQrPayload(u.unitQr) === clean ||
-            normalizeQrPayload(u.unitQr) === stripped
-        )
-      : undefined;
-    const parentBatch = matchedUnit
-      ? fgBatches.find((b) => b.id === matchedUnit.batchId)
-      : matchedBatch;
-
-    if (parentBatch) {
-      const spk = spks.find((s) => s.id === parentBatch.spkId);
-      const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
-      const spkMotif = spkMotifs.find((sm) => sm.id === parentBatch.spkMotifId);
-      const motif = spkMotif ? fabricMotifs.find((m) => m.id === spkMotif.motifId) : undefined;
-      const rawFgStatus = matchedUnit ? matchedUnit.status : parentBatch.status;
-      const fgIntent: NavIntent =
-        rawFgStatus === 'pending_scan_in'
-          ? { subTab: 'scan_masuk_uap' }
-          : rawFgStatus === 'return_pending_qc'
-            ? { subTab: 'retur_pelanggan' }
-            : { subTab: 'stok_ready' };
-      const prodIntent: NavIntent | undefined =
-        rawFgStatus === 'return_pending_qc' ? { subTab: 'final_qc' } : undefined;
-      setScannedResult({
-        code: matchedUnit ? matchedUnit.unitQr : parentBatch.batchQr,
-        kindLabel: matchedUnit ? 'Unit Barang Jadi (Polybag)' : 'Batch Barang Jadi',
-        title: `${model?.modelName ?? 'Barang Jadi'} — Grade ${parentBatch.grade}`,
-        subtitle: `${spk?.spkCode ?? '-'} • Ukuran ${matchedUnit ? matchedUnit.sizeLabel : parentBatch.sizeLabel} • Rak ${parentBatch.rackLocation} • Stok ${parentBatch.inStockPcs} pcs`,
-        statusLabel: FG_STATUS_ID[rawFgStatus],
-        thumbnailSrc: model?.samplePhotoUrl,
-        thumbnailSecondarySrc: motif?.photoUrl,
-        thumbnailSecondaryAlt: motif?.motifName,
-        thumbnailFallbackCode: model?.modelCode ?? parentBatch.batchQr,
-        recommendedTabs: [
-          { tab: 'gudang_jadi', label: 'Buka Gudang Jadi', intent: fgIntent },
-          { tab: 'produksi_cutting_jahit', label: 'Buka Produksi & QC', intent: prodIntent },
-        ],
-      });
-      playScanTone('scan_inspect');
-      return;
-    }
-
-    const matchedInv = inventoryItems.find(
-      (item) => normalizeQrPayload(item.skuCode) === clean
-    );
-    if (matchedInv) {
-      setScannedResult({
-        code: matchedInv.skuCode,
-        kindLabel: 'Aksesoris & Sparepart',
-        title: matchedInv.name,
-        subtitle: `Stok tersedia: ${formatQty(matchedInv.currentStock, matchedInv.unit)}`,
-        statusLabel: INV_CATEGORY_ID[matchedInv.category],
-        thumbnailSrc: matchedInv.photoUrl,
-        thumbnailFallbackSrc: getInventoryCategoryIconUri(matchedInv.category),
-        thumbnailFallbackCode: matchedInv.skuCode,
-        recommendedTabs: [
-          { tab: 'aksesoris_sparepart', label: 'Buka Aksesoris', intent: { subTab: 'daftar_barang' } },
-        ],
-      });
-      playScanTone('scan_inspect');
-      return;
-    }
-
     playScanTone('invalid_qr');
-    setScannedResult(null);
+    setLastScannedCode(null);
     setNotFoundCode(clean);
   };
 
@@ -225,7 +119,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         mode="single"
         deferSingleSuccessTone
         title="Scan QR Cepat Lintas Gudang"
-        subtitle="Pindai stiker QR Roll Kain, Barang Jadi, atau kode SKU Aksesoris"
+        subtitle="Pindai stiker QR Roll Kain, Barang Jadi, Aksesoris, SPK, atau SJ Transfer"
         onCommitBatch={(codes) => {
           if (codes[0]) resolveScannedCode(codes[0]);
         }}
@@ -233,6 +127,8 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       />
     );
   }
+
+  const receiveAction = scannedResult?.transferReceiveAction;
 
   return (
     <div
@@ -245,7 +141,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         ref={resultDialogRef}
         tabIndex={-1}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
+          if (e.key === 'Escape' && !confirmReceiveOpen) {
             e.preventDefault();
             e.stopPropagation();
             handleClose();
@@ -272,10 +168,8 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           {scannedResult ? (
             <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="alora-type-overline">
-                  {scannedResult.kindLabel}
-                </span>
-                <StatusBadge label={scannedResult.statusLabel} tone="navy" />
+                <span className="alora-type-overline">{scannedResult.kindLabel}</span>
+                <StatusBadge label={scannedResult.statusLabel} tone={scannedResult.statusTone} />
               </div>
               <div className="flex items-start gap-3">
                 <EntityThumbnail
@@ -288,15 +182,41 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                   size="lg"
                 />
                 <div className="min-w-0 space-y-1">
-                  <div className="font-mono text-sm font-bold text-alora-navy">
+                  <div className="alora-code-mono text-sm font-bold text-alora-navy">
                     {scannedResult.code}
                   </div>
                   <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
                   <div className="text-xs tabular-nums text-[#334155]">{scannedResult.subtitle}</div>
+                  {scannedResult.warehouseLabel ? (
+                    <div className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-semibold text-alora-navy">
+                      <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                      <span>{scannedResult.warehouseLabel}</span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
+              {receiveSuccessMsg ? (
+                <div className="rounded-xl border border-alora-success-border bg-alora-success-soft px-3 py-2 text-xs font-semibold text-alora-success-ink">
+                  {receiveSuccessMsg}
+                </div>
+              ) : null}
+
               <div className="space-y-2 pt-2">
+                {receiveAction?.canReceive ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      receiveMut.clearSubmitError();
+                      setConfirmReceiveOpen(true);
+                    }}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-success px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Terima Kiriman ({receiveAction.sjNumber})</span>
+                  </button>
+                ) : null}
+
                 {scannedResult.recommendedTabs
                   .filter((t) => allowedTabs.includes(t.tab))
                   .map((target) => (
@@ -317,7 +237,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
             </div>
           ) : (
             <div className="rounded-xl border border-alora-danger-border bg-alora-danger-soft p-4 text-xs text-alora-danger-ink">
-              Kode QR <strong className="font-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, maupun aksesoris.
+              Kode QR <strong className="alora-code-mono">{notFoundCode}</strong> belum terdaftar pada stok kain, barang jadi, aksesoris, SPK, maupun surat jalan transfer.
             </div>
           )}
         </div>
@@ -325,7 +245,12 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         <div className="flex shrink-0 gap-2 border-t border-alora-border bg-alora-linen px-5 py-3">
           <button
             type="button"
-            onClick={() => { primeScanAudio(); setScannedResult(null); setNotFoundCode(null); }}
+            onClick={() => {
+              primeScanAudio();
+              setLastScannedCode(null);
+              setNotFoundCode(null);
+              setReceiveSuccessMsg(null);
+            }}
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -340,6 +265,44 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmReceiveOpen && Boolean(receiveAction)}
+        title="Konfirmasi Terima Transfer Antar Gudang"
+        description="Stok kiriman akan langsung masuk ke gudang tujuan sesuai Surat Jalan Transfer ini."
+        confirmLabel="Terima Kiriman"
+        details={
+          receiveAction
+            ? [
+                { label: 'No. Surat Jalan', value: receiveAction.sjNumber },
+                { label: 'Asal -> Tujuan', value: `${receiveAction.fromLabel} -> ${receiveAction.toLabel}` },
+                { label: 'Muatan', value: receiveAction.itemSummary },
+              ]
+            : []
+        }
+        isSubmitting={receiveMut.isSubmitting}
+        errorMessage={receiveMut.submitError}
+        onConfirm={() => {
+          if (!receiveAction) return;
+          receiveMut.runConfirmedMutation({
+            mutate: () =>
+              receiveWarehouseTransfer({
+                transferId: receiveAction.transferId,
+                scannedQr: receiveAction.sjNumber,
+              }),
+            onConfirmed: (res) => {
+              setConfirmReceiveOpen(false);
+              setReceiveSuccessMsg(res.message);
+            },
+            onRejected: () => undefined,
+          });
+        }}
+        onCancel={() => {
+          if (receiveMut.isSubmitting) return;
+          receiveMut.clearSubmitError();
+          setConfirmReceiveOpen(false);
+        }}
+      />
     </div>
   );
 };

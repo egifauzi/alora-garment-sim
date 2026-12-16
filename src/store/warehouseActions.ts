@@ -1,5 +1,6 @@
 import { getWarehouseNameById } from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
+import { validateTransferActorScope } from '../domain/warehouseAccessGuards';
 import type {
   ActionResult,
   UserProfile,
@@ -180,11 +181,10 @@ export function applyCreateWarehouseTransfer(
     return { ok: false, message: 'Gudang asal dan gudang tujuan tidak boleh sama.' };
   }
   if (!siteSupportsKind(toWh, params.assetKind)) {
-    return {
-      ok: false,
-      message: `Gudang tujuan ${toWh.name} tidak mendukung penyimpanan jenis aset ini.`,
-    };
+    return { ok: false, message: `Gudang tujuan ${toWh.name} tidak mendukung penyimpanan jenis aset ini.` };
   }
+  const scopeCheck = validateTransferActorScope(actor, fromWh.id, toWh.id, 'create', state.warehouses, params.mode);
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message };
 
   const now = new Date().toISOString();
   const transferId = createUniqueEntityId(
@@ -269,6 +269,8 @@ export function applyReceiveWarehouseTransfer(
           : 'Penerimaan transfer kain/barang jadi hanya diizinkan untuk Admin Gudang.',
     };
   }
+  const scopeCheck = validateTransferActorScope(actor, transfer.fromWarehouseId, transfer.toWarehouseId, 'receive', state.warehouses);
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message };
 
   const rawScan = params.scannedQr?.trim();
   if (rawScan) {
@@ -351,11 +353,10 @@ export function applyCancelWarehouseTransfer(
     };
   }
   if (transfer.status !== 'in_transit') {
-    return {
-      ok: false,
-      message: `${transfer.sjNumber} berstatus "${transfer.status}" sehingga tidak dapat dibatalkan.`,
-    };
+    return { ok: false, message: `${transfer.sjNumber} berstatus "${transfer.status}" sehingga tidak dapat dibatalkan.` };
   }
+  const scopeCheck = validateTransferActorScope(actor, transfer.fromWarehouseId, transfer.toWarehouseId, 'cancel', state.warehouses);
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message };
   const now = new Date().toISOString();
   const cancelReason = params.reason?.trim() || undefined;
   const fromWhName = getWarehouseNameById(transfer.fromWarehouseId, state.warehouses);

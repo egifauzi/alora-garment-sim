@@ -16,7 +16,9 @@ import type {
   SupplierReturnStatus,
   SupplierSettlementType,
   SuratJalanRetur,
+  WarehouseSite,
 } from '../../types';
+import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import { buildRichSpkSelectOption } from '../../domain/richSelectOptions';
 import { formatDateWib, formatQty } from '../../utils/formatters';
@@ -65,17 +67,23 @@ export function buildRollThermalLabel(
   roll: FabricRoll,
   motif: FabricMotif | undefined,
   fabricType: FabricType | undefined,
+  warehouseCodeOrSites?: string | readonly WarehouseSite[],
 ): ThermalLabelItem {
   const motifLabel = motif
     ? `${motif.motifCode} • ${motif.motifName}`
     : roll.motifId;
   const colorPart = motif?.colorVariant ? `${motif.colorVariant}` : '';
   const typeCode = fabricType?.code ?? 'KAIN';
-
+  const whCode =
+    typeof warehouseCodeOrSites === 'string'
+      ? warehouseCodeOrSites.trim()
+      : (warehouseCodeOrSites && warehouseCodeOrSites.length > 0 ? warehouseCodeOrSites : SEED_WAREHOUSES)
+          .find((w) => w.id === resolveEntityWarehouseId(roll.warehouseId, warehouseCodeOrSites ?? SEED_WAREHOUSES))
+          ?.code ?? '';
   return {
     qrCode: roll.qrCode,
     title: motifLabel,
-    subtitle: `${typeCode} ${colorPart} | ${roll.yardInitial} YD | ${roll.rackLocation}`,
+    subtitle: `${typeCode} ${colorPart} | ${roll.yardInitial} YD | ${roll.rackLocation}${whCode ? ` [${whCode}]` : ''}`,
     metaRight: padRollNum(roll.rollNumber),
     isFinishedGoods: false,
   };
