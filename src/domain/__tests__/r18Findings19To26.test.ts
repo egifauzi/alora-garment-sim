@@ -258,7 +258,7 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
 
     const jadiPageHtml = renderAsRole(seed, 'ringkas', 'admin_gudang', React.createElement(GudangJadiPage));
     expect(jadiPageHtml).toContain('grid w-full grid-cols-2 gap-2');
-    expect(jadiPageHtml).toContain('Scan Masuk Uap');
+    expect(jadiPageHtml).toContain('Scan Masuk FG');
     expect(jadiPageHtml).toContain('Form Pengiriman');
 
     const roleHome = buildRoleWorkspaceHome({

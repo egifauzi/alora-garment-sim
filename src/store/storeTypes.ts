@@ -10,6 +10,7 @@ import type {
   ResumePausedSpkPayload,
   ScanInFabricRollsOptions,
   SubmitGelarBatchInspectionPayload,
+  UpdateRejectDispositionPayload,
   UpdateSpkMotifTargetRollsPayload,
 } from './storeActionPayloads';
 import type {
@@ -47,6 +48,7 @@ import type {
   QcInProcessLog,
   QcInspection,
   RecordQcInProcessParams,
+  RejectInventoryRecord,
   RemnantPermakStock,
   RemnantPermakTx,
   SewingAssignment,
@@ -81,6 +83,7 @@ export interface AloraDataset {
   buttoningAssignments: ButtoningAssignment[];
   qcInProcessLogs: QcInProcessLog[];
   qcInspections: QcInspection[];
+  rejectRecords: RejectInventoryRecord[];
   steamEntries: SteamEntry[];
   fgBatches: FinishedGoodsBatch[];
   fgUnits: FinishedGoodsUnit[];
@@ -242,7 +245,7 @@ export interface AloraStoreContextValue extends AloraDataset {
     buyerNotes?: string;
   }) => ActionResult;
 
-  // 3. Jahit, Proses Kancing, Final QC & Tempat Uap
+  // 3. Jahit, Proses Kancing, Final QC & Label FG
   assignSewingWork: (params: {
     spkMotifId: string;
     workerId: string;
@@ -265,6 +268,7 @@ export interface AloraStoreContextValue extends AloraDataset {
   }) => ActionResult<ButtoningAssignment>;
   recordQcInProcessLog: (params: RecordQcInProcessParams) => ActionResult<QcInProcessLog>;
   recordQcInspection: (params: RecordQcInspectionPayload) => ActionResult<QcInspection>;
+  updateRejectDisposition: (params: UpdateRejectDispositionPayload) => ActionResult<RejectInventoryRecord>;
   recordSteamHandover: (params: {
     spkMotifId: string;
     steamedPcs: number;

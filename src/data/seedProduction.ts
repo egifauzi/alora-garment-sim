@@ -193,6 +193,11 @@ export const SEED_QC_INSPECTIONS: QcInspection[] = [
     gradeBReason: 'kesalahan_penjahit',
     gradeBReasonBreakdown: { cacat_kain_supplier: 1, kesalahan_penjahit: 1 },
     gradeBReasonNote: '1 pcs serat kain supplier, 1 pcs jahitan miring',
+    sizeMatrix: {
+      S: { gradeA: 9, gradeB: 1, rework: 0, reject: 0 },
+      M: { gradeA: 15, gradeB: 1, rework: 1, reject: 0 },
+      L: { gradeA: 12, gradeB: 0, rework: 1, reject: 0 },
+    },
     notes: '36 lolos A, 1 serat kain (B), 1 jahit miring (B), 2 sedang permak',
     inspectedAt: '2026-12-01T14:00:00+07:00',
   },
@@ -207,6 +212,9 @@ export const SEED_QC_INSPECTIONS: QcInspection[] = [
     permakMetersUsed: 0,
     gradeBKainPcs: 0,
     gradeBJahitPcs: 0,
+    sizeMatrix: {
+      ALL: { gradeA: 25, gradeB: 0, rework: 0, reject: 0 },
+    },
     notes: 'Lolos QC mulus resleting',
     inspectedAt: '2026-12-02T13:30:00+07:00',
   },

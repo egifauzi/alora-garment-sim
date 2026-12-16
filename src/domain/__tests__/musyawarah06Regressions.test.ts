@@ -285,7 +285,7 @@ describe('Suite B — F-QA8-NAV B1 Deep-Links & B2 Role Honesty', () => {
       targetTab: 'produksi_cutting_jahit',
       targetIntent: { subTab: 'sewing_button', focusSection: 'buttoning' },
     });
-    expect(byLabel(produksiCards, 'Proses Tempat Uap')).toMatchObject({
+    expect(byLabel(produksiCards, 'Label & Reject FG')).toMatchObject({
       targetTab: 'produksi_cutting_jahit',
       targetIntent: { subTab: 'steam_fg' },
     });
@@ -324,7 +324,7 @@ describe('Suite B — F-QA8-NAV B1 Deep-Links & B2 Role Honesty', () => {
       'Bagi Garapan Jahit',
       'Scan Masuk Gudang Jadi',
       'Catat Proses Kancing',
-      'Proses Tempat Uap',
+      'Label & Reject FG',
       'Catat Stok Masuk',
     ];
 

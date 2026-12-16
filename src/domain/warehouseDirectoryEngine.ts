@@ -197,7 +197,7 @@ export function buildWarehouseDirectoryItems(
       ? `${fgLoc.currentLocation} (${fgLoc.historyLabel})`
       : fgLoc.currentLocation;
     const rackLocations = fgLoc.historyLabel && batch.rackLocation
-      ? Array.from(new Set([fgLoc.currentLocation, pendingUnits > 0 ? 'Tempat Uap' : batch.rackLocation]))
+      ? Array.from(new Set([fgLoc.currentLocation, pendingUnits > 0 ? 'Transit QC' : batch.rackLocation]))
       : [fgLoc.currentLocation];
     const isPending = batch.status === 'pending_scan_in';
     const qtyDisplay = isPending ? batch.initialPcs : batch.inStockPcs;

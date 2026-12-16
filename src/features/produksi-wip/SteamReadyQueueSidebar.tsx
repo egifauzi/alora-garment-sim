@@ -86,14 +86,14 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-        <h2 className="alora-type-subheading">Antrean Grade A Siap Uap</h2>
+        <h2 className="alora-type-subheading">Antrean Label Hasil QC</h2>
         {canWrite && selectedSpkMotifId && onJumpToForm && (
           <button
             type="button"
             onClick={onJumpToForm}
             className="inline-flex min-h-10 items-center rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
           >
-            Ke Form Input Uap
+            Ke Form Label QC
           </button>
         )}
       </div>
@@ -102,7 +102,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
         value={listState.query}
         onChange={(query) => dispatchList({ type: 'query', query })}
         placeholder="Cari kode SPK, model, motif, atau warna..."
-        ariaLabel="Cari antrean Grade A siap uap"
+        ariaLabel="Cari antrean label hasil QC"
         shownCount={filteredRows.length}
         totalCount={rows.length}
         unitLabel="Antrean"
@@ -111,15 +111,15 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
       {rows.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            title="Belum ada antrean barang Lolos QC Grade A."
-            description="Hasil Final QC Grade A akan muncul di sini untuk proses uap dan serah terima."
+            title="Belum ada antrean label hasil QC."
+            description="Hasil Final QC baru otomatis terbit batch per ukuran. Antrean ini menampung sisa Grade A yang belum berlabel."
           />
         </div>
       ) : filteredRows.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            title="Tidak ada antrean uap yang cocok."
-            description="Ubah atau bersihkan kata kunci pencarian antrean Grade A Siap Uap."
+            title="Tidak ada antrean label yang cocok."
+            description="Ubah atau bersihkan kata kunci pencarian antrean label hasil QC."
           />
         </div>
       ) : (
@@ -145,13 +145,13 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
                         <span className="font-mono font-bold text-alora-navy">
                           {row.spk?.spkCode}
                         </span>{' '}
-                        — {row.model?.modelName}
+                        • {row.model?.modelName}
                       </div>
                       <div className="mt-0.5 text-[#334155]">
                         {row.motif?.motifName} ({row.motif?.colorVariant})
                       </div>
                       <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
-                        Lolos A: {row.passedA} • Sudah Uap: {row.steamed}
+                        Lolos A: {row.passedA} • Berlabel: {row.steamed}
                       </div>
                       {sizeRef ? (
                         <div className="mt-0.5 text-xs tabular-nums text-alora-navy">
@@ -167,7 +167,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
                         : 'bg-alora-linen text-[#334155]'
                     }`}
                   >
-                    Siap Uap: {row.available}
+                    Belum Label: {row.available}
                   </span>
                 </>
               );

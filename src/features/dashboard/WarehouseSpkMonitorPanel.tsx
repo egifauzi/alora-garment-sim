@@ -58,7 +58,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
               Monitor Kebutuhan Kain &amp; Barang Jadi per SPK
             </h2>
             <p className="alora-type-caption mt-0.5">
-              Target roll kain per motif, ketersediaan di rak gudang, serta status terima Barang Jadi Pasca Uap.
+              Target roll kain per motif, ketersediaan di rak gudang, serta status terima Barang Jadi dari QC.
             </p>
           </div>
         </div>
@@ -174,7 +174,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                       >
                         <PackageCheck className="h-3.5 w-3.5 shrink-0" />
                         <span className="tabular-nums">
-                          Terima Pasca Uap ({row.pendingFgScanInPcs} Pcs)
+                          Terima dari QC ({row.pendingFgScanInPcs} Pcs)
                         </span>
                       </button>
                     )}
@@ -234,7 +234,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                     </strong>
                   </span>
                   <span>
-                    Pasca Uap Menunggu:{' '}
+                    Menunggu Scan-In:{' '}
                     <strong
                       className={
                         row.pendingFgScanInPcs > 0 ? 'text-alora-warning-ink' : 'text-[#14171A]'

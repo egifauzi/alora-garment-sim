@@ -154,13 +154,13 @@ export function getModuleRoleHeaderMeta(
       return canWrite
         ? {
             overline: 'Lantai Produksi & Kontrol Kualitas',
-            title: 'Meja Gelar, Jahit, Final QC & Tempat Uap',
-            subtitle: 'Catat realisasi potong, bagi garapan penjahit/kancing, sortir Grade A/B, hingga serah terima Pasca Uap.',
+            title: 'Meja Gelar, Jahit, Final QC, Label & Reject FG',
+            subtitle: 'Catat realisasi potong, bagi garapan penjahit/kancing, sortir Grade A/B/Rework/Reject, hingga label FG & karantina reject.',
           }
         : {
             overline: isOwner ? 'Pengawasan Lantai Produksi' : 'Pantauan Alur WIP',
             title: 'Monitor Progres Produksi, QC & Serah Terima',
-            subtitle: 'Pantau antrean Meja Gelar, progres jahit & kancing, hasil sortir Final QC, serta batch Pasca Uap.',
+            subtitle: 'Pantau antrean Meja Gelar, progres jahit & kancing, hasil sortir Final QC, serta antrean label & reject FG.',
           };
     }
     case 'gudang_jadi': {
@@ -168,13 +168,13 @@ export function getModuleRoleHeaderMeta(
       return canWrite
         ? {
             overline: 'Gudang Barang Jadi',
-            title: 'Stok Siap Jual, Terima Pasca Uap & Pengiriman',
-            subtitle: 'Scan masuk barang jadi pasca uap (Per-Batch & Per-Pcs), pengiriman barang jadi, dan retur pelanggan.',
+            title: 'Stok Siap Jual, Terima dari QC & Pengiriman',
+            subtitle: 'Scan masuk barang jadi dari QC (Per-Batch & Per-Pcs), pengiriman barang jadi, dan retur pelanggan.',
           }
         : {
             overline: isOwner ? 'Pengawasan Gudang Barang Jadi' : 'Pantauan Stok Barang Jadi',
             title: 'Monitor Stok Siap Jual, Pengiriman & Retur',
-            subtitle: 'Pantau stok Grade A & Grade B di rak, antrean pasca uap, riwayat pengiriman, dan retur pelanggan.',
+            subtitle: 'Pantau stok Grade A & Grade B di rak, antrean masuk dari QC, riwayat pengiriman, dan retur pelanggan.',
           };
     }
     case 'aksesoris_sparepart': {

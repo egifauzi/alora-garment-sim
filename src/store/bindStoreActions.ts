@@ -1,4 +1,4 @@
-import type { UserProfile } from '../types';
+import type { ActionResult, UserProfile } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
 import { applyAdminAndPayrollHelpers } from './adminAndPayrollActions';
 import {
@@ -17,22 +17,16 @@ import {
   applyResolveCustomerReturnQc,
   applyScanInFgBatchOrUnits,
 } from './fgActions';
+import { applySubmitGelarBatchInspection } from './gelarDefectActions';
 import {
   applyAddInventoryItem,
   applyEditInventoryItem,
   applyInventoryTransaction,
   applySetInventoryItemPrice,
 } from './inventoryActions';
-import { applyRecordQcInProcessLog } from './qcInProcessActions';
 import { applyRecordQcInspection, applyRecordSteamHandover } from './qcAndSteamActions';
-import { applySubmitGelarBatchInspection } from './gelarDefectActions';
-import {
-  applyAddMotifToSpk,
-  applyCancelSpk,
-  applyRemoveMotifFromSpk,
-  applyResumePausedSpk,
-  applyUpdateSpkMotifTargetRolls,
-} from './spkMotifEditActions';
+import { applyRecordQcInProcessLog } from './qcInProcessActions';
+import { applyUpdateRejectDisposition } from './rejectDispositionActions';
 import {
   applyAssignButtoning,
   applyAssignSewingWork,
@@ -43,11 +37,18 @@ import {
   applyWasteAndPermakHelpers,
 } from './spkAndSewingActions';
 import {
+  applyAddMotifToSpk,
+  applyCancelSpk,
+  applyRemoveMotifFromSpk,
+  applyResumePausedSpk,
+  applyUpdateSpkMotifTargetRolls,
+} from './spkMotifEditActions';
+import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
+import {
   applyCreateUserAccount,
   applyResetUserPin,
   applyUpdateUserIdentity,
 } from './userManagementActions';
-import type { AloraDataset, AloraStoreContextValue } from './storeTypes';
 
 type NonBoundStoreKeys =
   | keyof AloraDataset | 'currentUser' | 'isDevSession' | 'splashReplayCount'
@@ -65,332 +66,127 @@ type BoundMethods = Omit<AloraStoreContextValue, NonBoundStoreKeys>;
 export function bindStoreActions(
   dataset: AloraDataset,
   currentUser: UserProfile | null,
-  commit: (next: AloraDataset) => void
+  commit: (next: AloraDataset) => void,
 ): BoundMethods {
+  const run = <T extends { next: AloraDataset }, R>(
+    res: ActionResult<T>,
+    pick: (data: T) => R,
+  ): ActionResult<R> => {
+    if (res.ok && res.data) {
+      commit(res.data.next);
+      return { ok: true, message: res.message, data: pick(res.data) };
+    }
+    return { ok: false, message: res.message };
+  };
+  const runNext = (res: ActionResult<{ next: AloraDataset }>): ActionResult => {
+    if (res.ok && res.data) commit(res.data.next);
+    return { ok: res.ok, message: res.message };
+  };
+  const runState = (res: ActionResult<AloraDataset>): ActionResult => {
+    if (res.ok && res.data) commit(res.data);
+    return { ok: res.ok, message: res.message };
+  };
+
   return {
     addFabricType: (code, name, description) => {
       if (!currentUser || !hasRoleCapability(currentUser, 'admin_gudang')) {
         return { ok: false, message: 'Penambahan jenis bahan hanya diizinkan untuk Admin Gudang.' };
       }
-      const res = applyAddFabricType(dataset, code, name, description, currentUser);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.fabricType };
-      }
-      return { ok: false, message: res.message };
+      return run(applyAddFabricType(dataset, code, name, description, currentUser), (d) => d.fabricType);
     },
-    deleteFabricType: (fabricTypeId) => {
-      const res = applyDeleteFabricType(dataset, currentUser, fabricTypeId);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    setFabricTypeActive: (fabricTypeId, isActive) => {
-      const res = applySetFabricTypeActive(dataset, currentUser, fabricTypeId, isActive);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    receiveFabricRolls: (payload) => {
-      const res = applyReceiveFabricRolls(dataset, currentUser, payload, {
-        enforceFinancialPriceGuard: true,
-      });
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: { motif: res.data.motif, rolls: res.data.rolls } };
-      }
-      return { ok: false, message: res.message };
-    },
-    scanInFabricRolls: (qrCodes, rackLocation, options) => {
-      const res = applyScanInFabricRolls(dataset, currentUser, qrCodes, rackLocation, options);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: { count: res.data.count } };
-      }
-      return { ok: false, message: res.message };
-    },
-    scanOutRollsToSpk: (spkId, qrCodes, options) => {
-      const res = applyScanOutRollsToSpk(dataset, currentUser, spkId, qrCodes, options);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: { count: res.data.count } };
-      }
-      return { ok: false, message: res.message };
-    },
-    createSuratJalanRetur: (params) => {
-      const res = applyCreateSuratJalanRetur(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.sj };
-      }
-      return { ok: false, message: res.message };
-    },
-    updateSuratJalanReturStatus: (params) => {
-      const res = applyUpdateSuratJalanStatus(dataset, currentUser, params);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    settleRollFinancePrice: (rollIds, pricePerYardRp) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settle_roll_price', rollIds, pricePerYardRp });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    correctConfirmedRollPrice: (params) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'correct_roll_price', ...params });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    createMultiMotifSpk: (payload) => {
-      const res = applyCreateMultiMotifSpk(dataset, currentUser, payload);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.spk };
-      }
-      return { ok: false, message: res.message };
-    },
-    addMotifToSpk: (payload) => {
-      const res = applyAddMotifToSpk(dataset, currentUser, payload);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.spkMotif };
-      }
-      return { ok: false, message: res.message };
-    },
-    updateSpkMotifTargetRolls: (payload) => {
-      const res = applyUpdateSpkMotifTargetRolls(dataset, currentUser, payload);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.spkMotif };
-      }
-      return { ok: false, message: res.message };
-    },
-    removeMotifFromSpk: (payload) => {
-      const res = applyRemoveMotifFromSpk(dataset, currentUser, payload);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    cancelSpk: (payload) => {
-      const res = applyCancelSpk(dataset, currentUser, payload);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.spk };
-      }
-      return { ok: false, message: res.message };
-    },
-    resumePausedSpk: (payload) => {
-      const res = applyResumePausedSpk(dataset, currentUser, payload);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.spk };
-      }
-      return { ok: false, message: res.message };
-    },
-    submitGelarBatchInspection: (payload) => {
-      const res = applySubmitGelarBatchInspection(dataset, currentUser, payload);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return {
-          ok: true,
-          message: res.message,
-          data: { processedCount: res.data.processedCount, paused: res.data.paused },
-        };
-      }
-      return { ok: false, message: res.message };
-    },
-    flagDefectiveRollAtCutting: (params) => {
-      const res = applyFlagDefectiveRollAtCutting(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.roll };
-      }
-      return { ok: false, message: res.message };
-    },
-    saveSpkCuttingBreakdown: (params) => {
-      const res = applySaveCuttingBreakdown(dataset, currentUser, params, { enforceRuntimeGuards: true });
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    logRemnantPermakManual: (params) => {
-      const res = applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'permak', ...params });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    logWasteMajun: (params) => {
-      const res = applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'waste_add', ...params });
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.waste };
-      }
-      return { ok: false, message: res.message };
-    },
-    markWasteSold: (params) => {
-      const res = applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'waste_sold', ...params });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    assignSewingWork: (params) => {
-      const res = applyAssignSewingWork(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.assignment };
-      }
-      return { ok: false, message: res.message };
-    },
-    transferSewingWork: (params) => {
-      const res = applyTransferSewingWork(dataset, currentUser, params);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    assignButtoningWork: (params) => {
-      const res = applyAssignButtoning(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.buttoning };
-      }
-      return { ok: false, message: res.message };
-    },
-    recordQcInProcessLog: (params) => {
-      const res = applyRecordQcInProcessLog(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.entry };
-      }
-      return { ok: false, message: res.message };
-    },
-    recordQcInspection: (params) => {
-      const res = applyRecordQcInspection(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.qc };
-      }
-      return { ok: false, message: res.message };
-    },
-    recordSteamHandover: (params) => {
-      const res = applyRecordSteamHandover(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: { batch: res.data.batch, units: res.data.units } };
-      }
-      return { ok: false, message: res.message };
-    },
-    scanInFgBatchOrUnits: (params) => {
-      const res = applyScanInFgBatchOrUnits(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: { count: res.data.count } };
-      }
-      return { ok: false, message: res.message };
-    },
-    recordFgOutbound: (params) => {
-      const res = applyRecordFgOutbound(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.outbound };
-      }
-      return { ok: false, message: res.message };
-    },
-    logCustomerReturn: (params) => {
-      const res = applyLogCustomerReturn(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.customerReturn };
-      }
-      return { ok: false, message: res.message };
-    },
-    resolveCustomerReturnQc: (params) => {
-      const res = applyResolveCustomerReturnQc(dataset, currentUser, params);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
+    deleteFabricType: (fabricTypeId) => runState(applyDeleteFabricType(dataset, currentUser, fabricTypeId)),
+    setFabricTypeActive: (fabricTypeId, isActive) =>
+      runState(applySetFabricTypeActive(dataset, currentUser, fabricTypeId, isActive)),
+    receiveFabricRolls: (payload) =>
+      run(
+        applyReceiveFabricRolls(dataset, currentUser, payload, { enforceFinancialPriceGuard: true }),
+        (d) => ({ motif: d.motif, rolls: d.rolls }),
+      ),
+    scanInFabricRolls: (qrCodes, rackLocation, options) =>
+      run(applyScanInFabricRolls(dataset, currentUser, qrCodes, rackLocation, options), (d) => ({ count: d.count })),
+    scanOutRollsToSpk: (spkId, qrCodes, options) =>
+      run(applyScanOutRollsToSpk(dataset, currentUser, spkId, qrCodes, options), (d) => ({ count: d.count })),
+    createSuratJalanRetur: (params) =>
+      run(applyCreateSuratJalanRetur(dataset, currentUser, params), (d) => d.sj),
+    updateSuratJalanReturStatus: (params) =>
+      runState(applyUpdateSuratJalanStatus(dataset, currentUser, params)),
+    settleRollFinancePrice: (rollIds, pricePerYardRp) =>
+      runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settle_roll_price', rollIds, pricePerYardRp })),
+    correctConfirmedRollPrice: (params) =>
+      runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'correct_roll_price', ...params })),
+    createMultiMotifSpk: (payload) =>
+      run(applyCreateMultiMotifSpk(dataset, currentUser, payload), (d) => d.spk),
+    addMotifToSpk: (payload) =>
+      run(applyAddMotifToSpk(dataset, currentUser, payload), (d) => d.spkMotif),
+    updateSpkMotifTargetRolls: (payload) =>
+      run(applyUpdateSpkMotifTargetRolls(dataset, currentUser, payload), (d) => d.spkMotif),
+    removeMotifFromSpk: (payload) => runState(applyRemoveMotifFromSpk(dataset, currentUser, payload)),
+    cancelSpk: (payload) => run(applyCancelSpk(dataset, currentUser, payload), (d) => d.spk),
+    resumePausedSpk: (payload) => run(applyResumePausedSpk(dataset, currentUser, payload), (d) => d.spk),
+    submitGelarBatchInspection: (payload) =>
+      run(applySubmitGelarBatchInspection(dataset, currentUser, payload), (d) => ({
+        processedCount: d.processedCount,
+        paused: d.paused,
+      })),
+    flagDefectiveRollAtCutting: (params) =>
+      run(applyFlagDefectiveRollAtCutting(dataset, currentUser, params), (d) => d.roll),
+    saveSpkCuttingBreakdown: (params) =>
+      runState(applySaveCuttingBreakdown(dataset, currentUser, params, { enforceRuntimeGuards: true })),
+    logRemnantPermakManual: (params) =>
+      runNext(applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'permak', ...params })),
+    logWasteMajun: (params) =>
+      run(applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'waste_add', ...params }), (d) => d.waste!),
+    markWasteSold: (params) =>
+      runNext(applyWasteAndPermakHelpers(dataset, currentUser, { kind: 'waste_sold', ...params })),
+    assignSewingWork: (params) =>
+      run(applyAssignSewingWork(dataset, currentUser, params), (d) => d.assignment),
+    transferSewingWork: (params) => runState(applyTransferSewingWork(dataset, currentUser, params)),
+    assignButtoningWork: (params) =>
+      run(applyAssignButtoning(dataset, currentUser, params), (d) => d.buttoning),
+    recordQcInProcessLog: (params) =>
+      run(applyRecordQcInProcessLog(dataset, currentUser, params), (d) => d.entry),
+    recordQcInspection: (params) =>
+      run(applyRecordQcInspection(dataset, currentUser, params), (d) => d.qc),
+    updateRejectDisposition: (params) =>
+      run(applyUpdateRejectDisposition(dataset, currentUser, params), (d) => d.record),
+    recordSteamHandover: (params) =>
+      run(applyRecordSteamHandover(dataset, currentUser, params), (d) => ({ batch: d.batch, units: d.units })),
+    scanInFgBatchOrUnits: (params) =>
+      run(applyScanInFgBatchOrUnits(dataset, currentUser, params), (d) => ({ count: d.count })),
+    recordFgOutbound: (params) =>
+      run(applyRecordFgOutbound(dataset, currentUser, params), (d) => d.outbound),
+    logCustomerReturn: (params) =>
+      run(applyLogCustomerReturn(dataset, currentUser, params), (d) => d.customerReturn),
+    resolveCustomerReturnQc: (params) =>
+      runState(applyResolveCustomerReturnQc(dataset, currentUser, params)),
     addInventoryItem: (params) => {
       if (!currentUser || !hasRoleCapability(currentUser, 'admin_inventory')) {
         return { ok: false, message: 'Penambahan barang inventory hanya diizinkan untuk Admin Inventory.' };
       }
-      const res = applyAddInventoryItem(dataset, params, currentUser);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.item };
-      }
-      return { ok: false, message: res.message };
+      return run(applyAddInventoryItem(dataset, params, currentUser), (d) => d.item);
     },
-    editInventoryItem: (params) => {
-      const res = applyEditInventoryItem(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.item };
-      }
-      return { ok: false, message: res.message };
-    },
-    setInventoryItemUnitPrice: (params) => {
-      const res = applySetInventoryItemPrice(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.item };
-      }
-      return { ok: false, message: res.message };
-    },
-    recordInventoryTransaction: (params) => {
-      const res = applyInventoryTransaction(dataset, currentUser, params);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    updateCompanySettings: (patch) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settings', patch });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    upsertMasterModel: (payload) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'upsert_model', payload });
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.model };
-      }
-      return { ok: false, message: res.message };
-    },
-    upsertWorker: (params) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'upsert_worker', ...params });
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.worker };
-      }
-      return { ok: false, message: res.message };
-    },
-    updateUserRoleCapabilities: (params) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'update_user', ...params });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    createUserAccount: (params) => {
-      const res = applyCreateUserAccount(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.user };
-      }
-      return { ok: false, message: res.message };
-    },
-    updateUserIdentity: (params) => {
-      const res = applyUpdateUserIdentity(dataset, currentUser, params);
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.user };
-      }
-      return { ok: false, message: res.message };
-    },
-    resetUserPin: (params) => {
-      const res = applyResetUserPin(dataset, currentUser, params);
-      if (res.ok && res.data) commit(res.data);
-      return { ok: res.ok, message: res.message };
-    },
-    adjustPieceRateLedgerRow: (params) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'adjust_ledger', ...params });
-      if (res.ok && res.data) commit(res.data.next);
-      return { ok: res.ok, message: res.message };
-    },
-    commitPayrollRun: (params) => {
-      const res = applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'commit_payroll', ...params });
-      if (res.ok && res.data) {
-        commit(res.data.next);
-        return { ok: true, message: res.message, data: res.data.payrollRun };
-      }
-      return { ok: false, message: res.message };
-    },
+    editInventoryItem: (params) =>
+      run(applyEditInventoryItem(dataset, currentUser, params), (d) => d.item),
+    setInventoryItemUnitPrice: (params) =>
+      run(applySetInventoryItemPrice(dataset, currentUser, params), (d) => d.item),
+    recordInventoryTransaction: (params) =>
+      runState(applyInventoryTransaction(dataset, currentUser, params)),
+    updateCompanySettings: (patch) =>
+      runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settings', patch })),
+    upsertMasterModel: (payload) =>
+      run(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'upsert_model', payload }), (d) => d.model!),
+    upsertWorker: (params) =>
+      run(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'upsert_worker', ...params }), (d) => d.worker!),
+    updateUserRoleCapabilities: (params) =>
+      runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'update_user', ...params })),
+    createUserAccount: (params) =>
+      run(applyCreateUserAccount(dataset, currentUser, params), (d) => d.user),
+    updateUserIdentity: (params) =>
+      run(applyUpdateUserIdentity(dataset, currentUser, params), (d) => d.user),
+    resetUserPin: (params) => runState(applyResetUserPin(dataset, currentUser, params)),
+    adjustPieceRateLedgerRow: (params) =>
+      runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'adjust_ledger', ...params })),
+    commitPayrollRun: (params) =>
+      run(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'commit_payroll', ...params }), (d) => d.payrollRun!),
   };
 }

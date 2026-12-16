@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Flame } from 'lucide-react';
+import { PackageCheck } from 'lucide-react';
 import { ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
@@ -249,25 +249,21 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
   return (
     <div ref={panelRef} className="scroll-mt-24 space-y-4 rounded-2xl">
       {canWrite ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-4 py-3 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-navy bg-white px-4 py-3 shadow-2xs">
           <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-warning-border bg-alora-warning-soft">
-              <Flame className="h-4 w-4 text-alora-warning" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-alora-border bg-alora-linen">
+              <PackageCheck className="h-4 w-4 text-alora-navy" />
             </div>
             <div className="min-w-0">
               <div className="font-display text-sm font-bold text-[#14171A]">
-                Prosedur Pasca Uap
+                Prosedur Scan Masuk Barang Jadi
               </div>
               <p className="alora-type-caption mt-0.5">
-                Tempel stiker QR pada polybag atau karung{' '}
-                <strong className="font-semibold text-[#14171A]">
-                  setelah lolos uap &amp; dingin
-                </strong>{' '}
-                agar kertas label tidak menghitam terkena panas.
+                Scan label QR batch atau polybag dari hasil Final QC untuk mencatat stok siap jual ke rak Gudang Jadi.
               </p>
             </div>
           </div>
-          <StatusBadge label="Tempel Setelah Dingin" tone="warning" />
+          <StatusBadge label="Scan QR Masuk Rak" tone="navy" />
         </div>
       ) : null}
 
@@ -361,7 +357,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         <ScannerModal
           open={Boolean(scanTargetBatch)}
           selectedLabel="Item Terpilih"
-          title={`Scan Masuk Gudang Jadi — ${scanTargetBatch?.batchQr ?? ''}`}
+          title={`Scan Masuk Gudang Jadi: ${scanTargetBatch?.batchQr ?? ''}`}
           subtitle={
             scanTargetBatch?.trackingMode === 'batch'
               ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) ke Rak ${rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1'}`

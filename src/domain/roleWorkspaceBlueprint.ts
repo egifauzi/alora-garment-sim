@@ -202,11 +202,11 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       sectionOverline: 'Alur Kerja Harian Admin Gudang',
       sectionHeading: 'Antrean Kerja Gudang Kain & Barang Jadi',
       sectionSubheading:
-        'Ikuti urutan 4 tahap gudang: terima kain ke rak, keluarkan kain sesuai SPK, terima barang jadi pasca uap, lalu pengiriman & retur.',
+        'Ikuti urutan 4 tahap gudang: terima kain ke rak, keluarkan kain sesuai SPK, terima barang jadi dari QC, lalu pengiriman & retur.',
       heroOverline: 'Admin Gudang • Logistik Kain & Barang Jadi',
       heroTitle: 'Operasional Gudang & Monitor Kebutuhan SPK',
       heroSubtitle:
-        'Pantau target roll kain tiap SPK aktif, antrean scan masuk rak, barang jadi pasca uap, hingga Surat Jalan Retur.',
+        'Pantau target roll kain tiap SPK aktif, antrean scan masuk rak, barang jadi dari QC, hingga Surat Jalan Retur.',
       heroPrimaryAction: {
         label: 'Buka Scan & Distribusi Kain',
         targetTab: 'gudang_kain',
@@ -232,13 +232,13 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           actionLabel: 'Scan Keluar ke SPK', targetTab: 'gudang_kain', targetIntent: { subTab: 'scan_spk', focusSection: 'scan_out_spk' },
         },
         {
-          id: 'gdg-scan-in-fg', stepTag: '03 • Terima Pasca Uap', title: 'Barang Jadi Menunggu Scan Masuk',
+          id: 'gdg-scan-in-fg', stepTag: '03 • Terima dari QC', title: 'Barang Jadi Menunggu Scan Masuk',
           ...resolveWorklistStatus({
             pendingCount: pendingFgPcs, hasRecords: params.fgBatches.length > 0 || params.fgUnits.length > 0,
             pendingBadge: `${pendingFgPcs} Pcs`, doneBadge: 'Tuntas', pendingTone: 'warning', pendingAccent: 'warning',
           }),
-          detail: 'Serah terima batch & polybag dingin dari Tempat Uap siap dipindai masuk rak Gudang Jadi.',
-          actionLabel: 'Scan Masuk Pasca Uap', targetTab: 'gudang_jadi', targetIntent: { subTab: 'scan_masuk_uap' },
+          detail: 'Serah terima batch & polybag hasil Final QC siap dipindai masuk rak Gudang Jadi.',
+          actionLabel: 'Scan Masuk Barang Jadi', targetTab: 'gudang_jadi', targetIntent: { subTab: 'scan_masuk_uap' },
         },
         unassignedKarantinaCount > 0
           ? {
@@ -297,18 +297,18 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           : pendingQcPcs > 0
             ? { label: 'Buka Final QC', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'final_qc' } }
             : readyForSteamPcs > 0
-              ? { label: 'Buka Uap & Serah Terima', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'steam_fg' } }
+              ? { label: 'Buka Label & Reject', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'steam_fg' } }
               : { label: 'Buka Meja Gelar & Cutting', targetTab: 'produksi_cutting_jahit' as const, targetIntent: { subTab: 'cutting' } };
 
     return {
       sectionOverline: 'Alur Kerja Lantai Produksi & QC',
       sectionHeading: 'Antrean 4 Tahap Produksi Hari Ini',
       sectionSubheading:
-        'Urutan kerja lantai produksi dari Meja Gelar & Cutting, Jahit & Kancing, Final QC, hingga Tempat Uap.',
+        'Urutan kerja lantai produksi dari Meja Gelar & Cutting, Jahit & Kancing, Final QC, hingga Label & Reject FG.',
       heroOverline: 'Admin Produksi • Lantai Produksi & QC',
-      heroTitle: 'Kendali Meja Gelar, Jahit, Sortir QC & Tempat Uap',
+      heroTitle: 'Kendali Meja Gelar, Jahit, Sortir QC, Label & Reject FG',
       heroSubtitle:
-        'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Jahit Ulang/Reject, serta serah terima Pasca Uap.',
+        'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Jahit Ulang/Reject, serta label FG & karantina reject.',
       heroPrimaryAction: prodHeroAction,
       cards: filterCards([
         {
@@ -336,10 +336,10 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           actionLabel: 'Buka Final QC', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'final_qc' },
         },
         {
-          id: 'prod-steam', stepTag: '04 • Tempat Uap & Barang Jadi', title: 'Grade A Siap Uap & Serah Terima',
+          id: 'prod-steam', stepTag: '04 • Label & Reject FG', title: 'Label Barang Jadi & Karantina Reject',
           metricBadge: `${readyForSteamPcs} Pcs`, tone: readyForSteamPcs > 0 ? 'success' : 'neutral', accent: 'emerald',
-          detail: 'Catat serah terima Pasca Uap ke Gudang Jadi dan cetak stiker QR Per-Batch atau Per-Pcs.',
-          actionLabel: 'Proses Tempat Uap', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'steam_fg' },
+          detail: 'Terbitkan label QR Per-Batch atau Per-Pcs hasil QC dan kelola karantina reject fisik.',
+          actionLabel: 'Label & Reject FG', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'steam_fg' },
         },
       ]),
     };

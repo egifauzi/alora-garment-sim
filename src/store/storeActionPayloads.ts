@@ -1,4 +1,12 @@
-import type { GelarRollDisposition, GradeBReasonBreakdown, GradeBReasonCode } from '../types';
+import type {
+  FgTrackingMode,
+  GarmentSize,
+  GelarRollDisposition,
+  GradeBReasonBreakdown,
+  GradeBReasonCode,
+  QcSizeMatrix,
+  RejectDispositionStatus,
+} from '../types';
 
 export interface ScanInFabricRollsOptions {
   entryType?: 'supplier_receipt' | 'return_from_gelar';
@@ -66,8 +74,22 @@ export interface RecordQcInspectionPayload {
   gradeBReason?: GradeBReasonCode;
   gradeBReasonBreakdown?: GradeBReasonBreakdown;
   gradeBReasonNote?: string;
+  sizeMatrix?: Partial<QcSizeMatrix>;
+  resolvesReworkBySize?: Partial<Record<GarmentSize, number>>;
+  fgTrackingMode?: FgTrackingMode;
+  fgRackLocation?: string;
+  gradeBRackLocation?: string;
+  rejectStorageLocation?: string;
+  autoCreateFgBatches?: boolean;
   idempotencyKey?: string;
   notes?: string;
+}
+
+export interface UpdateRejectDispositionPayload {
+  rejectId: string;
+  storageLocation: string;
+  dispositionStatus: RejectDispositionStatus;
+  dispositionNote?: string;
 }
 
 export interface AdjustPieceRateLedgerRowPayload {

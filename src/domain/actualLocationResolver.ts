@@ -20,6 +20,9 @@ const NON_WAREHOUSE_RACK_CODES = new Set([
   'DI MEJA CUTTING',
   'TEMPAT-UAP',
   'TEMPAT UAP',
+  'TRANSIT-QC',
+  'TRANSIT QC',
+  'KARANTINA-REJECT',
 ]);
 
 export function isStoredWarehouseRackCode(value: string | undefined): boolean {
@@ -106,7 +109,7 @@ export function resolveActualFabricRollLocation(
 
 /**
  * Single source of physical location truth for a Finished Goods batch.
- * Pre-scan-in batches sit physically at Tempat Uap even when a target FG rack is pre-assigned.
+ * Pre-scan-in batches sit physically at Transit QC even when a target FG rack is pre-assigned.
  */
 export function resolveActualFgBatchLocation(
   batch: Pick<FinishedGoodsBatch, 'status' | 'rackLocation'>,
@@ -118,20 +121,20 @@ export function resolveActualFgBatchLocation(
   switch (batch.status) {
     case 'pending_scan_in':
       return {
-        currentLocation: 'Tempat Uap',
+        currentLocation: 'Transit QC',
         historyLabel: hasTargetRack ? `Tujuan ${storedRack}` : undefined,
         isAtWarehouseRack: false,
       };
     case 'in_stock':
       return {
         currentLocation: storedRack || 'Gudang Jadi',
-        historyLabel: pendingUnitCount > 0 ? `${pendingUnitCount} Pcs di Tempat Uap` : undefined,
+        historyLabel: pendingUnitCount > 0 ? `${pendingUnitCount} Pcs di Transit QC` : undefined,
         isAtWarehouseRack: pendingUnitCount <= 0,
       };
     case 'depleted':
       if (pendingUnitCount > 0) {
         return {
-          currentLocation: 'Tempat Uap',
+          currentLocation: 'Transit QC',
           historyLabel: `${pendingUnitCount} Pcs menunggu scan masuk${hasTargetRack ? ` • Tujuan ${storedRack}` : ''}`,
           isAtWarehouseRack: false,
         };

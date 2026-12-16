@@ -57,6 +57,7 @@ export function createRichDemoAloraState(): AloraDataset {
       buttoningAssignments: RICH_BUTTONING_ASSIGNMENTS,
       qcInProcessLogs: RICH_QC_INPROCESS_LOGS,
       qcInspections: RICH_QC_INSPECTIONS,
+      rejectRecords: [],
       steamEntries: RICH_STEAM_ENTRIES,
       fgBatches: RICH_FG_BATCHES,
       fgUnits: RICH_FG_UNITS,

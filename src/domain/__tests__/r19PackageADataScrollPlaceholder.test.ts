@@ -150,11 +150,11 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
     expect(resolveActualFabricRollLocation({ status: 'dikirim_ke_supplier', rackLocation: 'KARANTINA-RETUR' }))
       .toEqual({ currentLocation: 'Dikirim ke Supplier', historyLabel: undefined, isAtWarehouseRack: false });
     expect(resolveActualFgBatchLocation({ status: 'pending_scan_in', rackLocation: 'FG-GRADE-B' }))
-      .toEqual({ currentLocation: 'Tempat Uap', historyLabel: 'Tujuan FG-GRADE-B', isAtWarehouseRack: false });
+      .toEqual({ currentLocation: 'Transit QC', historyLabel: 'Tujuan FG-GRADE-B', isAtWarehouseRack: false });
     expect(resolveActualFgBatchLocation({ status: 'in_stock', rackLocation: 'FG-A1' }))
       .toEqual({ currentLocation: 'FG-A1', historyLabel: undefined, isAtWarehouseRack: true });
     expect(resolveActualFgBatchLocation({ status: 'in_stock', rackLocation: 'FG-C1' }, 12))
-      .toEqual({ currentLocation: 'FG-C1', historyLabel: '12 Pcs di Tempat Uap', isAtWarehouseRack: false });
+      .toEqual({ currentLocation: 'FG-C1', historyLabel: '12 Pcs di Transit QC', isAtWarehouseRack: false });
 
     const kaya = createRichDemoAloraState();
     const cuttingRoll = kaya.fabricRolls.find((r) => r.status === 'issued_to_cutting')!;
@@ -205,10 +205,10 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
         onPrintLabels: () => undefined,
       }),
     );
-    expect(fgDesktopHtml).toContain('Tempat Uap');
+    expect(fgDesktopHtml).toContain('Transit QC');
     expect(fgDesktopHtml).toContain(`Tujuan ${pendingBatch.rackLocation}`);
-    expect(fgMobileHtml).toContain('Tempat Uap');
-    expect(steamHtml).toContain('Tempat Uap');
+    expect(fgMobileHtml).toContain('Transit QC');
+    expect(steamHtml).toContain('Transit QC');
 
     const dirItems = buildWarehouseDirectoryItems({
       fabricTypes: kaya.fabricTypes, fabricMotifs: kaya.fabricMotifs, fabricRolls: kaya.fabricRolls,
@@ -220,7 +220,7 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
     });
     expect(matchedByCuttingQr.length).toBe(1);
     expect(matchedByCuttingQr[0].rackSummary).toContain('Di Meja Cutting');
-    expect(dirItems.find((i) => i.code === pendingBatch.batchQr)?.rackSummary).toContain('Tempat Uap');
+    expect(dirItems.find((i) => i.code === pendingBatch.batchQr)?.rackSummary).toContain('Transit QC');
     expect(dirItems.some((i) => i.qtyLabel.includes('Rp') || i.subtitle.includes('Rp'))).toBe(false);
 
     const ringkas = createInitialAloraState();

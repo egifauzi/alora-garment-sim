@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, PackageCheck } from 'lucide-react';
+import { PackageCheck, QrCode } from 'lucide-react';
 import type {
   ActionResult,
   FabricMotif,
@@ -10,9 +10,13 @@ import type {
   MasterModel,
   ProductionSpk,
   QcInspection,
+  RejectInventoryRecord,
+  SewingAssignment,
   SpkMotifItem,
   SteamEntry,
+  Worker,
 } from '../../types';
+import type { UpdateRejectDispositionPayload } from '../../store/storeTypes';
 import {
   AloraSelect,
   AtelierChoiceCard,
@@ -24,6 +28,7 @@ import {
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { RejectQuarantineCard } from './RejectQuarantineCard';
 import {
   buildThermalLabelsForBatch,
   SteamBatchHistoryCard,
@@ -45,6 +50,9 @@ export interface TabSteamSerahTerimaProps {
   steamEntries: SteamEntry[];
   fgBatches: FinishedGoodsBatch[];
   fgUnits: FinishedGoodsUnit[];
+  rejectRecords?: RejectInventoryRecord[];
+  workers?: Worker[];
+  sewingAssignments?: SewingAssignment[];
   initialQueueQuery?: string;
   onRecordSteamHandover: (params: {
     spkMotifId: string;
@@ -53,6 +61,9 @@ export interface TabSteamSerahTerimaProps {
     sizeLabel?: GarmentSize | 'MIX';
     rackLocation?: string;
   }) => ActionResult<{ batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }>;
+  onUpdateRejectDisposition?: (
+    params: UpdateRejectDispositionPayload,
+  ) => ActionResult<RejectInventoryRecord>;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
   afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
@@ -62,7 +73,8 @@ const SIZE_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'X
 
 export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, qcInspections,
-  steamEntries, fgBatches, fgUnits, initialQueueQuery, onRecordSteamHandover, onPrintThermalLabels, onFeedback,
+  steamEntries, fgBatches, fgUnits, rejectRecords = [], workers = [], initialQueueQuery,
+  onRecordSteamHandover, onUpdateRejectDisposition, onPrintThermalLabels, onFeedback,
   afterServerConfirm,
 }) => {
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
@@ -73,31 +85,18 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
       const model = spk ? models.find((m) => m.id === spk.modelId) : undefined;
       const motif = fabricMotifs.find((f) => f.id === sm.motifId);
       const secondaryItems = model
-        ? buildSpkMotifSwatchStack({
-            spkId: sm.spkId,
-            spkMotifs,
-            fabricMotifs,
-            activeSpkMotifId: sm.id,
-          })
+        ? buildSpkMotifSwatchStack({ spkId: sm.spkId, spkMotifs, fabricMotifs, activeSpkMotifId: sm.id })
         : undefined;
-      const passedA = qcInspections
-        .filter((q) => q.spkMotifId === sm.id)
-        .reduce((s, q) => s + q.passedGradeAPcs, 0);
-      const steamed = steamEntries
-        .filter((st) => st.spkMotifId === sm.id)
-        .reduce((s, st) => s + st.steamedGradeAPcs, 0);
+      const passedA = qcInspections.filter((q) => q.spkMotifId === sm.id).reduce((s, q) => s + q.passedGradeAPcs, 0);
+      const steamed = steamEntries.filter((st) => st.spkMotifId === sm.id).reduce((s, st) => s + st.steamedGradeAPcs, 0);
       const available = Math.max(0, passedA - steamed);
       return { spkMotif: sm, spk, model, motif, secondaryItems, passedA, steamed, available };
     });
   }, [spkMotifs, spks, models, fabricMotifs, qcInspections, steamEntries]);
 
   const sortedSteamRows = useMemo(() => sortSteamQueueRows(motifSteamRows), [motifSteamRows]);
-
   const [selectedSpkMotifId, setSelectedSpkMotifId] = useState<string>(
-    () =>
-      sortedSteamRows.find((r) => r.available > 0)?.spkMotif.id ??
-      sortedSteamRows[0]?.spkMotif.id ??
-      '',
+    () => sortedSteamRows.find((r) => r.available > 0)?.spkMotif.id ?? sortedSteamRows[0]?.spkMotif.id ?? '',
   );
   const [steamedPcs, setSteamedPcs] = useState<number>(0);
   const [trackingMode, setTrackingMode] = useState<FgTrackingMode>('batch');
@@ -110,7 +109,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   useFormRevealAndFocus({
     targetRef: steamFormRef,
     revealSeq: steamFormRevealSeq,
-    firstFieldSelector: 'input[aria-label="Jumlah Selesai Uap (Pcs)"]',
+    firstFieldSelector: 'input[aria-label="Jumlah Label Batch (Pcs)"]',
   });
 
   const selectedRow = useMemo(
@@ -124,11 +123,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
 
   useEffect(() => {
     if (!sortedSteamRows.some((r) => r.spkMotif.id === selectedSpkMotifId)) {
-      setSelectedSpkMotifId(
-        sortedSteamRows.find((r) => r.available > 0)?.spkMotif.id ??
-          sortedSteamRows[0]?.spkMotif.id ??
-          '',
-      );
+      setSelectedSpkMotifId(sortedSteamRows.find((r) => r.available > 0)?.spkMotif.id ?? sortedSteamRows[0]?.spkMotif.id ?? '');
     }
   }, [sortedSteamRows, selectedSpkMotifId]);
 
@@ -156,20 +151,14 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         setConfirmOpen(false);
         onFeedback({ ok: true, text: res.message });
         if (res.data) {
-          const labelItems = buildThermalLabelsForBatch({
-            batch: res.data.batch,
-            units: res.data.units,
-            spks,
-            spkMotifs,
-            models,
-            fabricMotifs,
-          });
-          onPrintThermalLabels(labelItems);
+          onPrintThermalLabels(
+            buildThermalLabelsForBatch({
+              batch: res.data.batch, units: res.data.units, spks, spkMotifs, models, fabricMotifs,
+            }),
+          );
         }
       },
-      onRejected: (msg) => {
-        onFeedback({ ok: false, text: msg });
-      },
+      onRejected: (msg) => onFeedback({ ok: false, text: msg }),
     });
   };
 
@@ -188,15 +177,15 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
           onJumpToForm={() => setSteamFormRevealSeq((s) => s + 1)}
         />
 
-        {canWrite && (
+        {canWrite ? (
           <div id="alora-steam-form" ref={steamFormRef} className="scroll-mt-28 rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
               <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4 text-alora-navy" />
-                <h2 className="alora-type-subheading">Serah Terima Gudang Jadi</h2>
+                <QrCode className="h-4 w-4 text-alora-navy" aria-hidden="true" />
+                <h2 className="alora-type-subheading">Terbitkan Label Hasil QC</h2>
               </div>
               <span className="rounded-full bg-alora-navy px-3 py-0.5 text-xs font-bold tabular-nums text-white">
-                Siap Uap: {selectedRow?.available ?? 0} Pcs
+                Belum Label: {selectedRow?.available ?? 0} Pcs
               </span>
             </div>
 
@@ -206,7 +195,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                 const cap = selectedRow?.available ?? 0;
                 if (!canWrite || isSubmitting || steamedPcs <= 0 || steamedPcs > cap) {
                   if (!isSubmitting && (steamedPcs <= 0 || steamedPcs > cap)) {
-                    onFeedback({ ok: false, text: `Jumlah serah terima wajib 1 s/d ${cap} Pcs.` });
+                    onFeedback({ ok: false, text: `Jumlah label hasil QC wajib 1 s/d ${cap} Pcs.` });
                   }
                   return;
                 }
@@ -215,13 +204,17 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               }}
               className="space-y-4 p-4 sm:p-5"
             >
+              <p className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2 text-xs text-[#334155]">
+                Proses uap fisik fleksibel di lantai tanpa input sistem. Batch dari Final QC baru otomatis terbit per ukuran &amp; grade.
+              </p>
+
               {selectedRow && selectedSizeRef ? (
-                <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs tabular-nums text-[#334155]">
+                <div className="rounded-xl border border-alora-border bg-alora-linen/60 px-3.5 py-2.5 text-xs tabular-nums text-[#334155]">
                   <div className="font-semibold text-[#14171A]">
                     <span className="text-alora-navy">{selectedRow.spk?.spkCode}</span> • {selectedRow.motif?.motifName ?? selectedRow.spkMotif.motifId}
                   </div>
                   <div className="mt-0.5">
-                    Acuan Potong: <strong className="text-alora-navy">{selectedSizeRef}</strong> (Siap Uap: {selectedRow.available} Pcs)
+                    Acuan Potong: <strong className="text-alora-navy">{selectedSizeRef}</strong> (Belum Label: {selectedRow.available} Pcs)
                   </div>
                 </div>
               ) : null}
@@ -229,9 +222,9 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label htmlFor="steam-pcs" className="text-xs font-semibold text-[#14171A]">
-                    Jumlah Selesai Uap (Pcs)
+                    Jumlah Label Batch (Pcs)
                   </label>
-                  {canWrite && (selectedRow?.available ?? 0) > 0 && (
+                  {(selectedRow?.available ?? 0) > 0 ? (
                     <button
                       type="button"
                       onClick={() => setSteamedPcs(selectedRow?.available ?? 0)}
@@ -239,19 +232,13 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                     >
                       Isi Maks ({selectedRow?.available})
                     </button>
-                  )}
+                  ) : null}
                 </div>
                 <NumericInput
-                  id="steam-pcs"
-                  name="steamedPcs"
-                  value={steamedPcs}
-                  onChange={setSteamedPcs}
-                  min={1}
-                  max={Math.max(1, selectedRow?.available ?? 1)}
-                  showStepper
+                  id="steam-pcs" name="steamedPcs" value={steamedPcs} onChange={setSteamedPcs}
+                  min={1} max={Math.max(1, selectedRow?.available ?? 1)} showStepper
                   disabled={!canWrite || (selectedRow?.available ?? 0) <= 0}
-                  ariaLabel="Jumlah Selesai Uap (Pcs)"
-                  inputClassName="rounded-xl font-bold text-[#14171A]"
+                  ariaLabel="Jumlah Label Batch (Pcs)" inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
               </div>
 
@@ -260,82 +247,40 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
                   Pelacakan QR Gudang Jadi
                 </div>
                 <div role="radiogroup" aria-labelledby="steam-tracking-mode-group" className="alora-choice-group grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <AtelierChoiceCard
-                    mode="radio"
-                    selected={trackingMode === 'batch'}
-                    onSelect={() => setTrackingMode('batch')}
-                    label="Per-Batch (Karung / PO)"
-                    subtitle="1 QR Master Batch"
-                    className="min-h-14"
-                  />
-                  <AtelierChoiceCard
-                    mode="radio"
-                    selected={trackingMode === 'per_pcs'}
-                    onSelect={() => setTrackingMode('per_pcs')}
-                    label="Per-Pcs (Polybag)"
-                    subtitle="QR unik tiap pcs"
-                    className="min-h-14"
-                  />
+                  <AtelierChoiceCard mode="radio" selected={trackingMode === 'batch'} onSelect={() => setTrackingMode('batch')} label="Per-Batch (Karung / PO)" subtitle="1 QR Master Batch" className="min-h-14" />
+                  <AtelierChoiceCard mode="radio" selected={trackingMode === 'per_pcs'} onSelect={() => setTrackingMode('per_pcs')} label="Per-Pcs (Polybag)" subtitle="QR unik tiap pcs" className="min-h-14" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="steam-size-label" className="mb-1 block text-xs font-semibold text-[#14171A]">Ukuran</label>
-                  <AloraSelect
-                    id="steam-size-label"
-                    aria-label="Ukuran Barang Jadi"
-                    value={sizeLabel}
-                    onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')}
-                    disabled={!canWrite}
-                    className="min-w-0 w-full font-semibold"
-                  >
+                  <AloraSelect id="steam-size-label" aria-label="Ukuran Barang Jadi" value={sizeLabel} onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')} disabled={!canWrite} className="min-w-0 w-full font-semibold">
                     {SIZE_LABELS.map((sz) => (
-                      <option key={sz} value={sz}>
-                        {sz === 'MIX' ? 'MIX (Campur)' : `Size ${sz}`}
-                      </option>
+                      <option key={sz} value={sz}>{sz === 'MIX' ? 'MIX (Campur)' : `Size ${sz}`}</option>
                     ))}
                   </AloraSelect>
                 </div>
                 <div>
-                  <label htmlFor="steam-rack-location" className="mb-1 block text-xs font-semibold text-[#14171A]">
-                    Rak Tujuan
-                  </label>
+                  <label htmlFor="steam-rack-location" className="mb-1 block text-xs font-semibold text-[#14171A]">Rak Tujuan</label>
                   <input
-                    id="steam-rack-location"
-                    name="steamRackLocation"
-                    type="text"
-                    autoComplete="off"
-                    disabled={!canWrite}
-                    value={rackLocation}
-                    onChange={(e) => setRackLocation(e.target.value.toUpperCase())}
-                    placeholder="FG-A1"
+                    id="steam-rack-location" name="steamRackLocation" type="text" autoComplete="off" disabled={!canWrite}
+                    value={rackLocation} onChange={(e) => setRackLocation(e.target.value.toUpperCase())} placeholder="FG-A1"
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60"
                   />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs font-medium text-alora-warning-ink">
-                Tempel stiker QR pada polybag/karung <strong>setelah baju dingin dari uap</strong>.
-              </div>
-
-              {canWrite && (
-                <button
-                  type="submit"
-                  disabled={
-                    isSubmitting ||
-                    (selectedRow?.available ?? 0) <= 0 ||
-                    steamedPcs <= 0 ||
-                    steamedPcs > (selectedRow?.available ?? 0)
-                  }
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <PackageCheck className="h-4 w-4" /> Serah Terima ke Gudang Jadi
-                </button>
-              )}
+              <button
+                type="submit"
+                disabled={isSubmitting || (selectedRow?.available ?? 0) <= 0 || steamedPcs <= 0 || steamedPcs > (selectedRow?.available ?? 0)}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <PackageCheck className="h-4 w-4" aria-hidden="true" /> Terbitkan Label &amp; Antrean FG
+              </button>
             </form>
           </div>
-        )}
+        ) : null}
       </div>
 
       <SteamBatchHistoryCard
@@ -343,34 +288,30 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         fabricMotifs={fabricMotifs} fgBatches={fgBatches} fgUnits={fgUnits} onPrintLabels={onPrintThermalLabels}
       />
 
-      {canWrite && (
+      <RejectQuarantineCard
+        canWrite={canWrite} rejectRecords={rejectRecords} spks={spks} spkMotifs={spkMotifs}
+        models={models} fabricMotifs={fabricMotifs} workers={workers}
+        onUpdateRejectDisposition={onUpdateRejectDisposition} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm}
+      />
+
+      {canWrite ? (
         <ConfirmDialog
           open={confirmOpen}
-          title="Serah Terima ke Gudang Jadi?"
+          title="Terbitkan Label Hasil QC?"
           description="Membuat antrean Scan-In Gudang Barang Jadi beserta label QR Direct Thermal."
           details={[
-            {
-              label: 'SPK / Motif',
-              value: `${selectedRow?.spk?.spkCode ?? '-'} — ${selectedRow?.motif?.motifName ?? '-'}`,
-            },
-            { label: 'Jumlah Uap', value: `${steamedPcs} Pcs` },
-            {
-              label: 'Pelacakan QR',
-              value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung',
-            },
+            { label: 'SPK / Motif', value: `${selectedRow?.spk?.spkCode ?? '-'} • ${selectedRow?.motif?.motifName ?? '-'}` },
+            { label: 'Jumlah Label', value: `${steamedPcs} Pcs` },
+            { label: 'Pelacakan QR', value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung' },
             { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'FG-A1'}` },
             ...(selectedSizeRef ? [{ label: 'Acuan Potong', value: selectedSizeRef }] : []),
           ]}
           isSubmitting={isSubmitting}
           errorMessage={submitError}
           onConfirm={handleConfirmSteam}
-          onCancel={() => {
-            if (isSubmitting) return;
-            clearSubmitError();
-            setConfirmOpen(false);
-          }}
+          onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmOpen(false); }}
         />
-      )}
+      ) : null}
     </div>
   );
 };

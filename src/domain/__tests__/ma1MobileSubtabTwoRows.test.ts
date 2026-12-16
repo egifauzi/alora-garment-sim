@@ -162,17 +162,17 @@ function renderModuleWithSession(
 const MODULE_CASES: readonly ModuleCase[] = [
   {
     name: 'ProduksiWipPage (owner)', role: 'owner', element: () => React.createElement(ProduksiWipPage),
-    expectedTabCount: 4, expectedLabels: ['Meja Gelar & Cutting', 'Jahit & Kancing', 'Final QC', 'Uap & Serah Terima'],
+    expectedTabCount: 4, expectedLabels: ['Meja Gelar & Cutting', 'Jahit & Kancing', 'Final QC', 'Label FG & Reject'],
     expectedPeekTabLabel: 'Final QC', expectedBadgesRingkas: ['45', '42', '26'], expectedBadgesKaya: ['7', '40', '131', '45'],
   },
   {
     name: 'GudangJadiPage (owner)', role: 'owner', element: () => React.createElement(GudangJadiPage),
-    expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Antrean Pasca Uap', 'Riwayat Pengiriman', 'Retur Pelanggan'],
+    expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Antrean Masuk FG', 'Riwayat Pengiriman', 'Retur Pelanggan'],
     expectedPeekTabLabel: 'Riwayat Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
   },
   {
     name: 'GudangJadiPage (admin_gudang)', role: 'admin_gudang', element: () => React.createElement(GudangJadiPage),
-    expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Scan Masuk (Uap)', 'Pengiriman', 'Retur Pelanggan'],
+    expectedTabCount: 4, expectedLabels: ['Stok Siap Jual', 'Scan Masuk FG', 'Pengiriman', 'Retur Pelanggan'],
     expectedPeekTabLabel: 'Pengiriman', expectedBadgesRingkas: [], expectedBadgesKaya: ['18 Pcs'],
   },
   {

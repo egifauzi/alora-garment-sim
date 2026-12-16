@@ -110,6 +110,47 @@ export const GRADE_B_REASON_LABELS: Record<GradeBReasonCode, string> = {
   rework: 'Rework',
 };
 
+export interface QcSizeCell {
+  gradeA: number;
+  gradeB: number;
+  rework: number;
+  reject: number;
+}
+
+export type QcSizeMatrix = Record<GarmentSize, QcSizeCell>;
+
+export type RejectDispositionStatus =
+  | 'di_karantina'
+  | 'diambil_penjahit'
+  | 'dialihkan_majun_bs'
+  | 'dimusnahkan';
+
+export const REJECT_DISPOSITION_LABELS: Record<RejectDispositionStatus, string> = {
+  di_karantina: 'Di Karantina Reject',
+  diambil_penjahit: 'Diambil Penjahit',
+  dialihkan_majun_bs: 'Dialihkan ke Majun / BS',
+  dimusnahkan: 'Dimusnahkan',
+};
+
+export interface RejectInventoryRecord {
+  id: string;
+  rejectCode: string;
+  qcInspectionId: string;
+  spkId: string;
+  spkMotifId: string;
+  sewingAssignmentId: string;
+  workerId: string;
+  qtyPcs: number;
+  sizeBreakdown?: Partial<Record<GarmentSize, number>>;
+  storageLocation: string;
+  dispositionStatus: RejectDispositionStatus;
+  reasonNote?: string;
+  dispositionNote?: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
 export interface QcInspection {
   id: string;
   spkId: string;
@@ -128,6 +169,12 @@ export interface QcInspection {
   gradeBReason?: GradeBReasonCode;
   gradeBReasonBreakdown?: GradeBReasonBreakdown;
   gradeBReasonNote?: string;
+  sizeMatrix?: Partial<QcSizeMatrix>;
+  resolvesReworkPcs?: number;
+  resolvesReworkBySize?: Partial<Record<GarmentSize, number>>;
+  fgTrackingMode?: 'batch' | 'per_pcs';
+  generatedBatchIds?: string[];
+  generatedRejectId?: string;
   idempotencyKey?: string;
   notes?: string;
   inspectedAt: string;

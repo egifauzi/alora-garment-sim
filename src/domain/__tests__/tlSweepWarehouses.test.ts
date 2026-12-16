@@ -305,7 +305,7 @@ describe('Wave 2 — Family A/B/C Pattern Sweep in Warehouses (gudang-kain, guda
     const fgOutHtml = renderWithStoreUser(
       fallbackDataset, gudang, React.createElement(FgOutboundTab, { canWrite: true, onNotify: () => undefined }),
     );
-    expect(fgScanHtml).toContain('Tempel Setelah Dingin');
+    expect(fgScanHtml).toContain('Prosedur Scan Masuk Barang Jadi');
     expect(fgOutHtml).toContain(model.samplePhotoUrl);
   });
 

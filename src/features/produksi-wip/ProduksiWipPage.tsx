@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleDot, Flame, Scissors, ShieldCheck, Shirt } from 'lucide-react';
+import { CircleDot, PackageCheck, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import {
   getRemainingButtoningQuota,
   getRemainingSewingQuota,
@@ -45,11 +45,11 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     currentUser, spks, spkMotifs, models, workers, fabricMotifs, fabricRolls,
     remnantPermakStocks, wasteLogs, sewingAssignments, buttoningAssignments,
     qcInProcessLogs, qcInspections, pieceRateLedger, steamEntries, fgBatches, fgUnits,
-    customerReturns, navIntent, clearNavIntent, flagDefectiveRollAtCutting,
+    rejectRecords, customerReturns, navIntent, clearNavIntent, flagDefectiveRollAtCutting,
     submitGelarBatchInspection, saveSpkCuttingBreakdown, logRemnantPermakManual,
     logWasteMajun, markWasteSold, upsertWorker, assignSewingWork, transferSewingWork,
     assignButtoningWork, recordQcInProcessLog, recordQcInspection,
-    resolveCustomerReturnQc, recordSteamHandover, afterServerConfirm,
+    resolveCustomerReturnQc, recordSteamHandover, updateRejectDisposition, afterServerConfirm,
   } = useAloraStore();
 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
@@ -166,6 +166,14 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       qcInspections,
       steamEntries
     );
+    const pendingScanFgPcs =
+      fgBatches
+        .filter((b) => b.trackingMode === 'batch' && b.status === 'pending_scan_in')
+        .reduce((sum, b) => sum + b.initialPcs, 0) +
+      fgUnits.filter((u) => u.status === 'pending_scan_in').length;
+    const openQuarantineRejects = rejectRecords.filter(
+      (r) => r.dispositionStatus === 'di_karantina'
+    ).length;
 
     return {
       rollsAtCutting,
@@ -173,8 +181,10 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
       readyForButtoningPcs,
       pendingQcPcs,
       readyForSteamPcs,
+      pendingScanFgPcs,
+      openQuarantineRejects,
     };
-  }, [fabricRolls, spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, steamEntries]);
+  }, [fabricRolls, spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInspections, pieceRateLedger, steamEntries, fgBatches, fgUnits, rejectRecords]);
 
   const steamOrderedMotifs = useMemo(() => {
     if (!selectedWorkflowSpkMotifId) return spkMotifs;
@@ -225,9 +235,9 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
     },
     {
       id: 'steam_fg',
-      label: 'Uap & Serah Terima',
-      badge: renderCountBadge(floorMetrics.readyForSteamPcs, subTab === 'steam_fg'),
-      icon: <Flame className="h-4 w-4" />,
+      label: 'Label FG & Reject',
+      badge: renderCountBadge(floorMetrics.readyForSteamPcs + floorMetrics.openQuarantineRejects, subTab === 'steam_fg'),
+      icon: <PackageCheck className="h-4 w-4" />,
     },
   ];
 
@@ -248,7 +258,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
         />
         <MetricCard label="Belum Diperiksa QC" value={formatQty(floorMetrics.pendingQcPcs, 'Pcs')} sublabel="WIP penjahit / kancing" accent="gold" icon={<ShieldCheck className="h-4 w-4" />} className="lg:col-span-2" onClick={() => jumpToFloorSubTab('final_qc')}
         />
-        <MetricCard label="Siap Uap" value={formatQty(floorMetrics.readyForSteamPcs, 'Pcs')} sublabel="Lolos QC Grade A" accent="emerald" icon={<Flame className="h-4 w-4" />} className="lg:col-span-3" onClick={() => jumpToFloorSubTab('steam_fg')}
+        <MetricCard label="Label & Transit FG" value={formatQty(floorMetrics.readyForSteamPcs + floorMetrics.pendingScanFgPcs, 'Pcs')} sublabel="Siap cetak label / scan masuk" accent="emerald" icon={<PackageCheck className="h-4 w-4" />} className="lg:col-span-3" onClick={() => jumpToFloorSubTab('steam_fg')}
         />
         <MetricCard label="Antrean Kancing" value={formatQty(floorMetrics.readyForButtoningPcs, 'Pcs')} sublabel="Siap proses kancing" accent={floorMetrics.readyForButtoningPcs > 0 ? 'gold' : 'neutral'} icon={<CircleDot className="h-4 w-4" />} className="col-span-2 lg:col-span-3" onClick={() => { setSubTab('sewing_button'); setFocusButtoningSeq((seq) => seq + 1); }}
         />
@@ -293,9 +303,10 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             models={models} fabricMotifs={fabricMotifs} workers={workers}
             sewingAssignments={sewingAssignments} buttoningAssignments={buttoningAssignments}
             qcInspections={qcInspections} pieceRateLedger={pieceRateLedger}
-            remnantPermakStocks={remnantPermakStocks} customerReturns={customerReturns} fgBatches={fgBatches}
+            remnantPermakStocks={remnantPermakStocks} customerReturns={customerReturns} fgBatches={fgBatches} fgUnits={fgUnits}
             selectedSpkMotifId={selectedWorkflowSpkMotifId} onSelectSpkMotifId={handleSelectWorkflowMotif}
-            onProceedToSteam={handleProceedToSteam} onRecordQcInspection={recordQcInspection}
+            onProceedToSteam={handleProceedToSteam} onProceedToLabelTab={handleProceedToSteam}
+            onRecordQcInspection={recordQcInspection}
             onResolveCustomerReturnQc={resolveCustomerReturnQc} onPrintThermalLabels={setThermalLabelItems}
             onFeedback={setFeedback} afterServerConfirm={afterServerConfirm}
           />
@@ -307,7 +318,9 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
             canWrite={canWriteFloor} canPrintQr={canPrintFloorQr} spks={spks} spkMotifs={steamOrderedMotifs}
             models={models} fabricMotifs={fabricMotifs} qcInspections={qcInspections}
             steamEntries={steamEntries} fgBatches={fgBatches} fgUnits={fgUnits}
-            onRecordSteamHandover={recordSteamHandover} onPrintThermalLabels={setThermalLabelItems}
+            rejectRecords={rejectRecords} workers={workers} sewingAssignments={sewingAssignments}
+            onRecordSteamHandover={recordSteamHandover} onUpdateRejectDisposition={updateRejectDisposition}
+            onPrintThermalLabels={setThermalLabelItems}
             onFeedback={setFeedback} afterServerConfirm={afterServerConfirm}
           />
         )}

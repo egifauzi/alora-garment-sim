@@ -131,7 +131,7 @@ describe('Batch 2 — Security, Session, Financial Privacy & Zero-Leak Ledger Ha
     const afterPartialShip = state.fgBatches.find((b) => b.id === batch.id)!;
     expect(afterPartialShip.status).toBe('pending_scan_in');
     expect(resolveFgBatchDisplayStatus(afterPartialShip, 1).label).toBe('Menunggu Scan Masuk');
-    expect(resolveActualFgBatchLocation({ status: 'depleted', rackLocation: 'FG-A9' }, 1).currentLocation).toBe('Tempat Uap');
+    expect(resolveActualFgBatchLocation({ status: 'depleted', rackLocation: 'FG-A9' }, 1).currentLocation).toBe('Transit QC');
 
     const steamHtml = renderToStaticMarkup(React.createElement(SteamBatchHistoryCard, {
       spks: state.spks, spkMotifs: state.spkMotifs, models: state.models, fabricMotifs: state.fabricMotifs,

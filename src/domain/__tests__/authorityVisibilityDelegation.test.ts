@@ -147,13 +147,13 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
     expect(floor.qcSidebarHtml).toContain('Pilih Garapan Penjahit');
     expect(floor.qcSidebarHtml).toContain('lg:col-span-5');
     expect(floor.qcSidebarHtml).toContain('<button');
-    expect(floor.qcTabHtml).toContain('Sortir Grade A / B &amp; Permak');
+    expect(floor.qcTabHtml).toContain('Sortir Grade A / B, Rework &amp; Reject');
     expect(floor.qcTabHtml).toContain('Simpan Hasil QC');
     expect(floor.qcTabHtml).toContain('<form');
-    expect(floor.steamHtml).toContain('Serah Terima Gudang Jadi');
+    expect(floor.steamHtml).toContain('Terbitkan Label Hasil QC');
     expect(floor.steamHtml).toContain('Per-Batch (Karung / PO)');
     expect(floor.steamHtml).toContain('Per-Pcs (Polybag)');
-    expect(floor.steamHtml).toContain('Serah Terima ke Gudang Jadi');
+    expect(floor.steamHtml).toContain('Terbitkan Label &amp; Antrean FG');
 
     const canWriteGudang = hasRoleCapability(gudang, 'admin_gudang');
     expect(canWriteGudang).toBe(true);
@@ -284,8 +284,8 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
       expect(grantedFloor.btnPanelHtml).toContain('id="alora-buttoning-panel"');
       expect(grantedFloor.matrixHtml).toContain('+ Sisa Permak (m)');
       expect(grantedFloor.matrixHtml).toContain('<input');
-      expect(grantedFloor.qcTabHtml).toContain('Sortir Grade A / B &amp; Permak');
-      expect(grantedFloor.steamHtml).toContain('Serah Terima Gudang Jadi');
+      expect(grantedFloor.qcTabHtml).toContain('Sortir Grade A / B, Rework &amp; Reject');
+      expect(grantedFloor.steamHtml).toContain('Terbitkan Label Hasil QC');
 
       state = applyAdminAndPayrollHelpers(state, owner, {
         kind: 'update_user', userId: target.id, role: target.role, extraCapabilities: [], isActive: true,

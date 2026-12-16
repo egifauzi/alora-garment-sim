@@ -282,13 +282,13 @@ describe('Visibilitas Berbasis Wewenang — Unauthorized Roles See Zero Dummy/Di
         })
       );
 
-      expect(steamHtml).not.toContain('>Serah Terima Gudang Jadi</h2>');
-      expect(steamHtml).not.toContain('Serah Terima ke Gudang Jadi');
+      expect(steamHtml).not.toContain('>Terbitkan Label Hasil QC</h2>');
+      expect(steamHtml).not.toContain('Terbitkan Label &amp; Antrean FG');
       expect(steamHtml).not.toContain('Per-Batch (Karung / PO)');
       expect(steamHtml).not.toContain('Per-Pcs (Polybag)');
       expect(steamHtml).not.toContain('<form');
       expect(steamHtml.replace(/<input type="search"[^>]*>/g, '')).not.toContain('<input');
-      expect(steamHtml).toContain('Antrean Grade A Siap Uap');
+      expect(steamHtml).toContain('Antrean Label Hasil QC');
       expect(steamHtml).toContain('lg:col-span-12');
 
       const historySplitIdx = steamHtml.indexOf('Batch Serah Terima Gudang Jadi');

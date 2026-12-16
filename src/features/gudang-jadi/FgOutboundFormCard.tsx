@@ -138,7 +138,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         <div className="p-4">
           <EmptyState
             title="Belum ada stok barang jadi siap jual di rak."
-            description="Lakukan Scan Masuk (Uap) terlebih dahulu agar batch tersedia untuk pengiriman."
+            description="Lakukan Scan Masuk FG terlebih dahulu agar batch tersedia untuk pengiriman."
           />
         </div>
       ) : (

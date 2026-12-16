@@ -19,7 +19,11 @@ export function hydrateAloraDatasetObject(raw: unknown): AloraDataset {
   if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
     return syncSpkStatuses(createInitialAloraState());
   }
-  return syncSpkStatuses({ ...createInitialAloraState(), ...parsed });
+  return syncSpkStatuses({
+    ...createInitialAloraState(),
+    ...parsed,
+    rejectRecords: Array.isArray(parsed.rejectRecords) ? parsed.rejectRecords : [],
+  });
 }
 
 export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {

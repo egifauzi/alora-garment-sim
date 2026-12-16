@@ -349,9 +349,9 @@ describe('Wave 2 Pattern Sweep — spk-koordinator & produksi-wip (Family A + B 
       }),
     );
     expect(steamHtml).not.toContain('order-first');
-    expect(steamHtml).toContain('Ke Form Input Uap');
+    expect(steamHtml).toContain('Ke Form Label QC');
     expect(steamHtml).toContain('id="alora-steam-form"');
-    expect(steamHtml.indexOf('Siap Uap: 12')).toBeLessThan(steamHtml.indexOf('Siap Uap: 0'));
-    expect(steamHtml.indexOf('Antrean Grade A Siap Uap')).toBeLessThan(steamHtml.indexOf('id="alora-steam-form"'));
+    expect(steamHtml.indexOf('Belum Label: 12')).toBeLessThan(steamHtml.indexOf('Belum Label: 0'));
+    expect(steamHtml.indexOf('Antrean Label Hasil QC')).toBeLessThan(steamHtml.indexOf('id="alora-steam-form"'));
   });
 });

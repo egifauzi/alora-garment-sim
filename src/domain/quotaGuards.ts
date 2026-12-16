@@ -140,7 +140,7 @@ export function validateButtoningQuota(params: {
 
 export function getUninspectedAssignmentPcs(
   assignment: SewingAssignment,
-  qcInspections: QcInspection[]
+  qcInspections: readonly QcInspection[]
 ): number {
   const netAssigned = Math.max(
     0,
@@ -172,6 +172,7 @@ export function validateQcInspectionInput(params: {
   gradeBKainPcs: number;
   gradeBJahitPcs: number;
   rejectTailorPcs?: number;
+  isPerSizeMode?: boolean;
 }): ActionResult {
   const {
     passedGradeAPcs,
@@ -192,6 +193,7 @@ export function validateQcInspectionInput(params: {
       gradeBJahitPcs,
       rejectTailorPcs,
     ].some((v) => !Number.isInteger(v) || v < 0) ||
+    !Number.isFinite(permakMetersUsed) ||
     permakMetersUsed < 0
   ) {
     return { ok: false, message: 'Angka input QC tidak boleh negatif.' };
@@ -244,8 +246,8 @@ export function validateQcInspectionInput(params: {
     }
   }
 
-  // Check quantitative Cadangan Permak meter balance for Rework Ganti Panel
-  if (reworkPanelPcs > 0 && permakMetersUsed <= 0) {
+  // Check quantitative Cadangan Permak meter balance for Rework Ganti Panel (legacy flat mode only)
+  if (!params.isPerSizeMode && reworkPanelPcs > 0 && permakMetersUsed <= 0) {
     return {
       ok: false,
       message: 'Rework ganti panel wajib mengisi pemakaian meter Cadangan Permak (> 0 m). Jika kain habis, masukkan ke Grade B.',

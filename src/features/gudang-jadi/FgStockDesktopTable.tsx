@@ -94,12 +94,12 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                 <EmptyState
                   title={
                     viewMode === 'scan_in'
-                      ? 'Seluruh pakaian selesai uap sudah di-scan masuk rak.'
+                      ? 'Seluruh batch hasil Sortir QC sudah di-scan masuk rak.'
                       : 'Tidak ada batch barang jadi sesuai filter.'
                   }
                   description={
                     viewMode === 'scan_in'
-                      ? 'Batch baru dari serah terima Tempat Uap akan muncul di antrean ini.'
+                      ? 'Batch baru dari Sortir QC akan muncul di antrean ini.'
                       : 'Ubah kata kunci pencarian, filter grade, atau skema pelacakan QR.'
                   }
                 />

@@ -1,32 +1,58 @@
 import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import {
-  buildQcGradeBSewingRows,
-  resolveQcGradeBBuckets,
-  splitButtoningGradeBSliceByReasons,
-  type GradeBBucketCursor,
+  buildQcGradeBSewingRows, GRADE_B_ALL_REASONS, resolveQcGradeBBuckets,
+  splitButtoningGradeBSliceByReasons, type GradeBBucketCursor,
 } from '../domain/qcGradeBHelper';
+import {
+  aggregateQcSizeMatrix, GARMENT_SIZE_ORDER, getActiveSpkMotifSizes,
+  normalizeSizeCounts, validateQcSizeMatrix, type QcSizeMatrixSummary,
+} from '../domain/qcSizeAndReworkEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import {
   GRADE_B_REASON_LABELS,
   type ActionResult, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit,
-  type GarmentSize, type PieceRateLedgerRow, type QcInspection,
+  type GarmentSize, type PieceRateLedgerRow, type QcInspection, type QcSizeMatrix,
   type RemnantPermakStock, type SteamEntry, type UserProfile,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
-import {
-  allocateNextFgBatchQr,
-  allocateNextFgUnitQrs,
-  createUniqueEntityId,
-} from '../utils/idGenerator';
+import { allocateNextFgBatchQr, allocateNextFgUnitQrs, createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
+import { createRejectInventoryRecord } from './rejectDispositionActions';
 import type { AloraDataset, RecordQcInspectionPayload } from './storeTypes';
+
+function allocateFgBatchAndUnits(
+  existingBatches: readonly FinishedGoodsBatch[],
+  existingUnits: readonly FinishedGoodsUnit[],
+  p: {
+    spkId: string; spkMotifId: string; grade: 'A' | 'B'; trackingMode: FgTrackingMode;
+    sizeLabel: GarmentSize | 'MIX'; rackLocation: string; qtyPcs: number; nowIso: string;
+  },
+): { batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] } {
+  const { seq, batchQr } = allocateNextFgBatchQr(existingBatches);
+  const id = createUniqueEntityId(p.grade === 'B' ? 'fgb-B' : 'fgb', new Set(existingBatches.map((b) => b.id)));
+  const batch: FinishedGoodsBatch = {
+    id, batchQr, spkId: p.spkId, spkMotifId: p.spkMotifId, grade: p.grade,
+    trackingMode: p.trackingMode, sizeLabel: p.sizeLabel, rackLocation: p.rackLocation,
+    initialPcs: p.qtyPcs, inStockPcs: 0, shippedPcs: 0, status: 'pending_scan_in', createdAt: p.nowIso,
+  };
+  const units: FinishedGoodsUnit[] = [];
+  if (p.trackingMode === 'per_pcs') {
+    const usedIds = new Set(existingUnits.map((u) => u.id));
+    for (const unitQr of allocateNextFgUnitQrs(existingUnits, seq, p.qtyPcs)) {
+      const unitId = createUniqueEntityId('fgu', usedIds);
+      usedIds.add(unitId);
+      units.push({ id: unitId, unitQr, batchId: batch.id, sizeLabel: p.sizeLabel, status: 'pending_scan_in' });
+    }
+  }
+  return { batch, units };
+}
 
 export function applyRecordQcInspection(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: RecordQcInspectionPayload
+  params: RecordQcInspectionPayload,
 ): ActionResult<{ next: AloraDataset; qc: QcInspection }> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
     return { ok: false, message: 'Pemeriksaan Final QC hanya diizinkan untuk Admin Produksi.' };
@@ -43,33 +69,64 @@ export function applyRecordQcInspection(
   const model = spk ? state.models.find((m) => m.id === spk.modelId) : undefined;
   if (!sm || !spk || !model) return { ok: false, message: 'Data SPK/Model tidak ditemukan.' };
 
-  const resolvedGradeB = resolveQcGradeBBuckets({
-    gradeBKainPcs: params.gradeBKainPcs,
-    gradeBJahitPcs: params.gradeBJahitPcs,
-    gradeBReason: params.gradeBReason,
-    gradeBReasonBreakdown: params.gradeBReasonBreakdown,
+  const isPerSize = Boolean(params.sizeMatrix || params.autoCreateFgBatches);
+  let matrixAgg: QcSizeMatrixSummary | undefined;
+  let cleanSizeMatrix: Partial<QcSizeMatrix> | undefined;
+  if (params.sizeMatrix) {
+    const matrixCheck = validateQcSizeMatrix(params.sizeMatrix);
+    if (!matrixCheck.ok) return { ok: false, message: matrixCheck.message };
+    matrixAgg = aggregateQcSizeMatrix(params.sizeMatrix);
+    cleanSizeMatrix = {};
+    for (const sz of GARMENT_SIZE_ORDER) {
+      const c = params.sizeMatrix[sz];
+      if (c && (c.gradeA > 0 || c.gradeB > 0 || c.rework > 0 || c.reject > 0)) {
+        cleanSizeMatrix[sz] = { gradeA: c.gradeA, gradeB: c.gradeB, rework: c.rework, reject: c.reject };
+      }
+    }
+  }
+
+  const resolvedReworkInput = normalizeSizeCounts(params.resolvesReworkBySize);
+  if (!resolvedReworkInput.ok) return { ok: false, message: resolvedReworkInput.message };
+
+  let resolvedGradeB = resolveQcGradeBBuckets({
+    gradeBKainPcs: params.gradeBKainPcs, gradeBJahitPcs: params.gradeBJahitPcs,
+    gradeBReason: params.gradeBReason, gradeBReasonBreakdown: params.gradeBReasonBreakdown,
   });
-  if (!resolvedGradeB.ok) {
-    return { ok: false, message: resolvedGradeB.errorMessage ?? 'Rincian Grade B tidak valid.' };
+  if (!resolvedGradeB.ok) return { ok: false, message: resolvedGradeB.errorMessage ?? 'Rincian Grade B tidak valid.' };
+  if (matrixAgg) {
+    const hasExplicitBreakdown = Boolean(
+      params.gradeBReasonBreakdown && GRADE_B_ALL_REASONS.some((c) => params.gradeBReasonBreakdown?.[c] !== undefined),
+    );
+    if (matrixAgg.totalGradeB > 0 && !hasExplicitBreakdown && params.gradeBKainPcs === 0 && params.gradeBJahitPcs === 0) {
+      resolvedGradeB = resolveQcGradeBBuckets({
+        gradeBKainPcs: matrixAgg.totalGradeB, gradeBJahitPcs: 0, gradeBReason: 'cacat_kain_supplier',
+      });
+    } else if (resolvedGradeB.totalGradeB !== matrixAgg.totalGradeB) {
+      return {
+        ok: false,
+        message: `Total rincian alasan Grade B (${resolvedGradeB.totalGradeB} Pcs) harus sama dengan total Grade B matriks ukuran (${matrixAgg.totalGradeB} Pcs).`,
+      };
+    }
   }
   const { gradeBKainPcs, gradeBJahitPcs, totalGradeB, buckets: gradeBBuckets } = resolvedGradeB;
 
+  const effectivePermakMeters = Number.isFinite(params.permakMetersUsed) ? params.permakMetersUsed : 0;
+  const effectivePassedA = matrixAgg ? matrixAgg.totalGradeA : params.passedGradeAPcs;
+  const effectiveReject = matrixAgg ? matrixAgg.totalReject : (params.rejectTailorPcs ?? 0);
+  const effectiveReworkPanel = matrixAgg ? (effectivePermakMeters > 0 ? matrixAgg.totalRework : 0) : params.reworkPanelPcs;
+  const effectiveReworkSeam = matrixAgg ? (effectivePermakMeters > 0 ? 0 : matrixAgg.totalRework) : params.reworkSeamPcs;
+
   const check = validateQcInspectionInput({
-    assignment: sa,
-    motifId: sm.motifId,
-    titikKancing: spk.titikKancing,
-    buttoningAssignments: state.buttoningAssignments,
-    qcInspections: state.qcInspections,
-    pieceRateLedger: state.pieceRateLedger,
-    remnantStocks: state.remnantPermakStocks,
-    ...params,
-    gradeBKainPcs,
-    gradeBJahitPcs,
+    assignment: sa, motifId: sm.motifId, titikKancing: spk.titikKancing,
+    buttoningAssignments: state.buttoningAssignments, qcInspections: state.qcInspections,
+    pieceRateLedger: state.pieceRateLedger, remnantStocks: state.remnantPermakStocks,
+    passedGradeAPcs: effectivePassedA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel,
+    permakMetersUsed: effectivePermakMeters, gradeBKainPcs, gradeBJahitPcs,
+    rejectTailorPcs: effectiveReject, isPerSizeMode: isPerSize,
   });
   if (!check.ok) return { ok: false, message: check.message };
 
   const preferredBtnId = params.buttoningAssignmentId?.trim() || undefined;
-  const rejectPcs = params.rejectTailorPcs ?? 0;
   const cleanRejectNote = params.rejectReasonNote?.trim() || undefined;
   const cleanGradeBNote = params.gradeBReasonNote?.trim() || undefined;
   const resolvedGradeBReason = totalGradeB > 0 ? resolvedGradeB.primaryReason : undefined;
@@ -78,199 +135,171 @@ export function applyRecordQcInspection(
   const now = new Date(nowMs).toISOString();
   const qcId = createUniqueEntityId('qc', new Set(state.qcInspections.map((q) => q.id)));
   const salt = qcId.slice(-9);
+  const trackingMode: FgTrackingMode = params.fgTrackingMode ?? 'batch';
+
+  const nextFgBatches = [...state.fgBatches];
+  const nextFgUnits = [...state.fgUnits];
+  let nextSteamEntries = state.steamEntries;
+  const generatedBatchIds: string[] = [];
+
+  if (isPerSize) {
+    const activeSizes = getActiveSpkMotifSizes(sm);
+    const fallbackSize: GarmentSize = activeSizes.length === 1 ? activeSizes[0] : 'ALL';
+    const gradeSpecs: ReadonlyArray<{ grade: 'A' | 'B'; bySize: Partial<Record<GarmentSize, number>>; rack: string }> = [
+      { grade: 'A', bySize: matrixAgg?.gradeABySize ?? (effectivePassedA > 0 ? { [fallbackSize]: effectivePassedA } : {}), rack: params.fgRackLocation?.trim().toUpperCase() || 'FG-A1' },
+      { grade: 'B', bySize: matrixAgg?.gradeBBySize ?? (totalGradeB > 0 ? { [fallbackSize]: totalGradeB } : {}), rack: params.gradeBRackLocation?.trim().toUpperCase() || 'FG-GRADE-B' },
+    ];
+    for (const sz of GARMENT_SIZE_ORDER) {
+      for (const spec of gradeSpecs) {
+        const qty = spec.bySize[sz] ?? 0;
+        if (qty <= 0) continue;
+        const created = allocateFgBatchAndUnits(nextFgBatches, nextFgUnits, {
+          spkId: spk.id, spkMotifId: sm.id, grade: spec.grade, trackingMode,
+          sizeLabel: sz, rackLocation: spec.rack, qtyPcs: qty, nowIso: now,
+        });
+        nextFgBatches.push(created.batch);
+        if (created.units.length > 0) nextFgUnits.push(...created.units);
+        generatedBatchIds.push(created.batch.id);
+      }
+    }
+    if (effectivePassedA > 0) {
+      nextSteamEntries = [...nextSteamEntries, {
+        id: createUniqueEntityId('stm', new Set(nextSteamEntries.map((s) => s.id))),
+        spkId: spk.id, spkMotifId: sm.id, steamedGradeAPcs: effectivePassedA, handedToFg: true, steamedAt: now,
+      }];
+    }
+  } else if (totalGradeB > 0) {
+    nextFgBatches.push(allocateFgBatchAndUnits(nextFgBatches, nextFgUnits, {
+      spkId: spk.id, spkMotifId: sm.id, grade: 'B', trackingMode: 'batch',
+      sizeLabel: 'MIX', rackLocation: 'FG-GRADE-B', qtyPcs: totalGradeB, nowIso: now,
+    }).batch);
+  }
+
+  let nextRejectRecords = state.rejectRecords;
+  let generatedRejectId: string | undefined;
+  if (effectiveReject > 0) {
+    const rejectRecord = createRejectInventoryRecord({
+      existingRecords: nextRejectRecords, qcInspectionId: qcId, spkId: spk.id, spkMotifId: sm.id,
+      sewingAssignmentId: sa.id, workerId: sa.workerId, qtyPcs: effectiveReject,
+      sizeBreakdown: matrixAgg?.rejectBySize, storageLocation: params.rejectStorageLocation,
+      reasonNote: cleanRejectNote, nowIso: now, updatedBy: actor.fullName,
+    });
+    generatedRejectId = rejectRecord.id;
+    nextRejectRecords = [...nextRejectRecords, rejectRecord];
+  }
+
   const qc: QcInspection = {
-    id: qcId,
-    spkId: spk.id,
-    spkMotifId: sm.id,
-    sewingAssignmentId: sa.id,
-    buttoningAssignmentId: preferredBtnId,
-    passedGradeAPcs: params.passedGradeAPcs,
-    reworkSeamPcs: params.reworkSeamPcs,
-    reworkPanelPcs: params.reworkPanelPcs,
-    permakMetersUsed: params.permakMetersUsed,
-    gradeBKainPcs,
-    gradeBJahitPcs,
-    ...(rejectPcs > 0 ? { rejectTailorPcs: rejectPcs } : {}),
-    ...(rejectPcs > 0 && cleanRejectNote ? { rejectReasonNote: cleanRejectNote } : {}),
+    id: qcId, spkId: spk.id, spkMotifId: sm.id, sewingAssignmentId: sa.id, buttoningAssignmentId: preferredBtnId,
+    passedGradeAPcs: effectivePassedA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel,
+    permakMetersUsed: effectivePermakMeters, gradeBKainPcs, gradeBJahitPcs,
+    ...(effectiveReject > 0 ? { rejectTailorPcs: effectiveReject } : {}),
+    ...(effectiveReject > 0 && cleanRejectNote ? { rejectReasonNote: cleanRejectNote } : {}),
     ...(resolvedGradeBReason ? { gradeBReason: resolvedGradeBReason } : {}),
     ...(resolvedGradeB.normalizedBreakdown ? { gradeBReasonBreakdown: resolvedGradeB.normalizedBreakdown } : {}),
     ...(resolvedGradeBReason && cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
+    ...(cleanSizeMatrix ? { sizeMatrix: cleanSizeMatrix } : {}),
+    ...(resolvedReworkInput.total > 0 ? { resolvesReworkPcs: resolvedReworkInput.total, resolvesReworkBySize: resolvedReworkInput.bySize } : {}),
+    ...(isPerSize ? { fgTrackingMode: trackingMode } : {}),
+    ...(generatedBatchIds.length > 0 ? { generatedBatchIds } : {}),
+    ...(generatedRejectId ? { generatedRejectId } : {}),
     ...(cleanKey ? { idempotencyKey: cleanKey } : {}),
-    notes: params.notes,
-    inspectedAt: now,
+    notes: params.notes, inspectedAt: now,
   };
 
   let nextRemnants: RemnantPermakStock[] = state.remnantPermakStocks;
   let nextRemnantTxs = state.remnantPermakTxs;
-  if (params.permakMetersUsed > 0) {
+  if (effectivePermakMeters > 0) {
     nextRemnants = nextRemnants.map((r) =>
-      r.motifId === sm.motifId
-        ? { ...r, balanceMeters: Math.max(0, r.balanceMeters - params.permakMetersUsed), updatedAt: now }
-        : r
+      r.motifId === sm.motifId ? { ...r, balanceMeters: Math.max(0, r.balanceMeters - effectivePermakMeters), updatedAt: now } : r,
     );
-    nextRemnantTxs = [
-      {
-        id: createUniqueEntityId('rmtx', new Set(nextRemnantTxs.map((t) => t.id))),
-        motifId: sm.motifId,
-        spkId: spk.id,
-        txType: 'used_in_qc_rework',
-        meters: params.permakMetersUsed,
-        notes: `Permak panel ${params.reworkPanelPcs} Pcs`,
-        createdAt: now,
-      },
-      ...nextRemnantTxs,
-    ];
+    nextRemnantTxs = [{
+      id: createUniqueEntityId('rmtx', new Set(nextRemnantTxs.map((t) => t.id))),
+      motifId: sm.motifId, spkId: spk.id, txType: 'used_in_qc_rework', meters: effectivePermakMeters,
+      notes: effectiveReworkPanel > 0 ? `Permak panel ${effectiveReworkPanel} Pcs` : `Pemakaian permak QC ${effectivePermakMeters} m`,
+      createdAt: now,
+    }, ...nextRemnantTxs];
   }
 
   const newLedgerRows: PieceRateLedgerRow[] = [];
   const tailor = state.workers.find((w) => w.id === sa.workerId);
-  const sewRate =
-    tailor?.workerType === 'cmt_maklon' && model.cmtRateRp > 0
-      ? model.cmtRateRp
-      : model.sewingRateRp;
+  const sewRate = tailor?.workerType === 'cmt_maklon' && model.cmtRateRp > 0 ? model.cmtRateRp : model.sewingRateRp;
 
-  if (params.passedGradeAPcs > 0) {
+  if (effectivePassedA > 0) {
     newLedgerRows.push({
       id: createUniqueEntityId('prl-sewA'), qcInspectionId: qc.id, spkId: spk.id, spkMotifId: sm.id,
       modelId: model.id, workerId: sa.workerId, roleCategory: 'sewing', gradeAttributed: 'A',
-      qtyPcs: params.passedGradeAPcs, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
+      qtyPcs: effectivePassedA, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
       grossPayRp: computePieceRateGrossRp({
-        roleCategory: 'sewing', qtyPcs: params.passedGradeAPcs, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
+        roleCategory: 'sewing', qtyPcs: effectivePassedA, titikKancing: spk.titikKancing, unitRateRp: sewRate, adjustmentRp: 0,
       }),
       status: 'unpaid', earnedAt: now,
     });
   }
-
   if (gradeBBuckets.length > 0) {
-    newLedgerRows.push(
-      ...buildQcGradeBSewingRows({
-        buckets: gradeBBuckets,
-        qcId: qc.id,
-        spkId: spk.id,
-        spkMotifId: sm.id,
-        modelId: model.id,
-        workerId: sa.workerId,
-        titikKancing: spk.titikKancing,
-        sewRate,
-        cleanGradeBNote,
-        settings: state.companySettings,
-        timestampMs: nowMs,
-        salt,
-        nowIso: now,
-      })
-    );
+    newLedgerRows.push(...buildQcGradeBSewingRows({
+      buckets: gradeBBuckets, qcId: qc.id, spkId: spk.id, spkMotifId: sm.id, modelId: model.id,
+      workerId: sa.workerId, titikKancing: spk.titikKancing, sewRate, cleanGradeBNote,
+      settings: state.companySettings, timestampMs: nowMs, salt, nowIso: now,
+    }));
   }
 
   if (spk.titikKancing > 0) {
     const btnSlices = allocateButtoningQcSlices({
-      buttoningAssignments: state.buttoningAssignments,
-      pieceRateLedger: state.pieceRateLedger,
-      qcInspections: state.qcInspections,
-      spkMotifId: sm.id,
-      preferredButtoningAssignmentId: preferredBtnId,
-      passedGradeAPcs: params.passedGradeAPcs,
-      gradeBTotalPcs: totalGradeB,
+      buttoningAssignments: state.buttoningAssignments, pieceRateLedger: state.pieceRateLedger,
+      qcInspections: state.qcInspections, spkMotifId: sm.id, preferredButtoningAssignmentId: preferredBtnId,
+      passedGradeAPcs: effectivePassedA, gradeBTotalPcs: totalGradeB,
     });
     const btnPct = state.companySettings.gradeBButtonReductionPct ?? 10;
     const btnCursor: GradeBBucketCursor = { bucketIdx: 0, usedInBucketPcs: 0 };
     btnSlices.forEach((slice) => {
       if (slice.qtyPcs <= 0) return;
       const ba = slice.assignment;
-      const subParts =
-        slice.grade === 'B'
-          ? splitButtoningGradeBSliceByReasons(slice.qtyPcs, gradeBBuckets, btnCursor)
-          : [{ reason: undefined, qtyPcs: slice.qtyPcs }];
+      const subParts = slice.grade === 'B'
+        ? splitButtoningGradeBSliceByReasons(slice.qtyPcs, gradeBBuckets, btnCursor)
+        : [{ reason: undefined, qtyPcs: slice.qtyPcs }];
       subParts.forEach((part) => {
-        const pushBtnRow = (
-          workerId: string,
-          roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang',
-          unitRateRp: number,
-          tag: string
-        ) => {
-          const isGradeB = slice.grade === 'B';
+        const pushBtn = (wId: string, roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang', unitRateRp: number, tag: string) => {
+          const isB = slice.grade === 'B';
           const btnReason = part.reason ?? 'cacat_kain_supplier';
-          const baseBtn = part.qtyPcs * spk.titikKancing * unitRateRp;
-          const btnAdj = isGradeB ? -Math.round((baseBtn * btnPct) / 100) : 0;
+          const adj = isB ? -Math.round((part.qtyPcs * spk.titikKancing * unitRateRp * btnPct) / 100) : 0;
           newLedgerRows.push({
             id: createUniqueEntityId(`prl-${tag}-${slice.grade}`),
             qcInspectionId: qc.id, buttoningAssignmentId: ba.id, spkId: spk.id, spkMotifId: sm.id,
-            modelId: model.id, workerId, roleCategory, gradeAttributed: slice.grade,
-            qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: btnAdj,
-            ...(isGradeB
-              ? {
-                  adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${GRADE_B_REASON_LABELS[btnReason]})`,
-                  gradeBReason: btnReason,
-                  ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
-                  needsTailorFaultAdjustment: false,
-                }
-              : {}),
-            grossPayRp: computePieceRateGrossRp({
-              roleCategory, qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: btnAdj,
-            }),
+            modelId: model.id, workerId: wId, roleCategory, gradeAttributed: slice.grade,
+            qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: adj,
+            ...(isB ? {
+              adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${GRADE_B_REASON_LABELS[btnReason]})`,
+              gradeBReason: btnReason, ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}), needsTailorFaultAdjustment: false,
+            } : {}),
+            grossPayRp: computePieceRateGrossRp({ roleCategory, qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: adj }),
             status: 'unpaid', earnedAt: now,
           });
         };
         if (ba.mode === 'combined' || ba.lubangWorkerId === ba.pasangWorkerId) {
-          pushBtnRow(ba.lubangWorkerId, 'button_combined', model.lubangRatePerTitikRp + model.pasangRatePerTitikRp, 'btnC');
+          pushBtn(ba.lubangWorkerId, 'button_combined', model.lubangRatePerTitikRp + model.pasangRatePerTitikRp, 'btnC');
         } else {
-          pushBtnRow(ba.lubangWorkerId, 'button_lubang', model.lubangRatePerTitikRp, 'btnL');
-          pushBtnRow(ba.pasangWorkerId, 'button_pasang', model.pasangRatePerTitikRp, 'btnP');
+          pushBtn(ba.lubangWorkerId, 'button_lubang', model.lubangRatePerTitikRp, 'btnL');
+          pushBtn(ba.pasangWorkerId, 'button_pasang', model.pasangRatePerTitikRp, 'btnP');
         }
       });
     });
   }
 
-  let nextFgBatches = state.fgBatches;
-  if (totalGradeB > 0) {
-    const batchAlloc = allocateNextFgBatchQr(nextFgBatches);
-    nextFgBatches = [
-      ...nextFgBatches,
-      {
-        id: createUniqueEntityId('fgb-B', new Set(nextFgBatches.map((b) => b.id))),
-        batchQr: batchAlloc.batchQr,
-        spkId: spk.id,
-        spkMotifId: sm.id,
-        grade: 'B',
-        trackingMode: 'batch',
-        sizeLabel: 'MIX',
-        rackLocation: 'FG-GRADE-B',
-        initialPcs: totalGradeB,
-        inStockPcs: 0,
-        shippedPcs: 0,
-        status: 'pending_scan_in',
-        createdAt: now,
-      },
-    ];
-  }
-
-  const rejectAuditTail =
-    rejectPcs > 0
-      ? `, Reject ${rejectPcs} Pcs (Tanggung Jawab Penjahit — pengingat potongan Finance)`
-      : '';
-  const log = makeAuditLog(
-    actor,
-    'QC_INSPECTION',
-    'qc_inspections',
-    qc.id,
-    `QC ${spk.spkCode}: Lolos A=${params.passedGradeAPcs}, B=${totalGradeB}${rejectAuditTail}`
-  );
+  const rejectTail = effectiveReject > 0 ? `, Reject ${effectiveReject} Pcs (Tanggung Jawab Penjahit — pengingat potongan Finance)` : '';
+  const log = makeAuditLog(actor, 'QC_INSPECTION', 'qc_inspections', qc.id, `QC ${spk.spkCode}: Lolos A=${effectivePassedA}, B=${totalGradeB}${rejectTail}`);
   return {
     ok: true,
-    message: 'Hasil pemeriksaan Final QC berhasil disimpan.',
+    message: isPerSize && generatedBatchIds.length > 0
+      ? `Hasil pemeriksaan Final QC berhasil disimpan (${generatedBatchIds.length} batch label FG diterbitkan).`
+      : 'Hasil pemeriksaan Final QC berhasil disimpan.',
     data: {
       qc,
-      next: syncSpkStatuses(
-        {
-          ...state,
-          qcInspections: [...state.qcInspections, qc],
-          remnantPermakStocks: nextRemnants,
-          remnantPermakTxs: nextRemnantTxs,
-          pieceRateLedger: [...state.pieceRateLedger, ...newLedgerRows],
-          fgBatches: nextFgBatches,
-          auditLogs: [log, ...state.auditLogs],
-        },
-        now
-      ),
+      next: syncSpkStatuses({
+        ...state, qcInspections: [...state.qcInspections, qc], rejectRecords: nextRejectRecords,
+        steamEntries: nextSteamEntries, remnantPermakStocks: nextRemnants, remnantPermakTxs: nextRemnantTxs,
+        pieceRateLedger: [...state.pieceRateLedger, ...newLedgerRows], fgBatches: nextFgBatches,
+        fgUnits: nextFgUnits, auditLogs: [log, ...state.auditLogs],
+      }, now),
     },
   };
 }
@@ -278,88 +307,39 @@ export function applyRecordQcInspection(
 export function applyRecordSteamHandover(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: {
-    spkMotifId: string;
-    steamedPcs: number;
-    trackingMode: FgTrackingMode;
-    sizeLabel?: GarmentSize | 'MIX';
-    rackLocation?: string;
-  }
+  params: { spkMotifId: string; steamedPcs: number; trackingMode: FgTrackingMode; sizeLabel?: GarmentSize | 'MIX'; rackLocation?: string },
 ): ActionResult<{ next: AloraDataset; batch: FinishedGoodsBatch; units: FinishedGoodsUnit[] }> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
-    return { ok: false, message: 'Serah terima uap hanya diizinkan untuk Admin Produksi.' };
+    return { ok: false, message: 'Penerbitan label FG hanya diizinkan untuk Admin Produksi.' };
   }
   const sm = state.spkMotifs.find((m) => m.id === params.spkMotifId);
   if (!sm) return { ok: false, message: 'Motif SPK tidak ditemukan.' };
   const check = validateSteamInput({
-    spkMotifId: sm.id,
-    qcInspections: state.qcInspections,
-    steamEntries: state.steamEntries,
-    steamedPcs: params.steamedPcs,
+    spkMotifId: sm.id, qcInspections: state.qcInspections, steamEntries: state.steamEntries, steamedPcs: params.steamedPcs,
   });
   if (!check.ok) return { ok: false, message: check.message };
 
   const now = new Date().toISOString();
   const steam: SteamEntry = {
     id: createUniqueEntityId('stm', new Set(state.steamEntries.map((s) => s.id))),
-    spkId: sm.spkId,
-    spkMotifId: sm.id,
-    steamedGradeAPcs: params.steamedPcs,
-    handedToFg: true,
-    steamedAt: now,
+    spkId: sm.spkId, spkMotifId: sm.id, steamedGradeAPcs: params.steamedPcs, handedToFg: true, steamedAt: now,
   };
+  const { batch, units } = allocateFgBatchAndUnits(state.fgBatches, state.fgUnits, {
+    spkId: sm.spkId, spkMotifId: sm.id, grade: 'A', trackingMode: params.trackingMode,
+    sizeLabel: params.sizeLabel ?? 'MIX', rackLocation: params.rackLocation?.trim() || 'FG-A1',
+    qtyPcs: params.steamedPcs, nowIso: now,
+  });
 
-  const batchAlloc = allocateNextFgBatchQr(state.fgBatches);
-  const batch: FinishedGoodsBatch = {
-    id: createUniqueEntityId('fgb', new Set(state.fgBatches.map((b) => b.id))),
-    batchQr: batchAlloc.batchQr,
-    spkId: sm.spkId,
-    spkMotifId: sm.id,
-    grade: 'A',
-    trackingMode: params.trackingMode,
-    sizeLabel: params.sizeLabel ?? 'MIX',
-    rackLocation: params.rackLocation?.trim() || 'FG-A1',
-    initialPcs: params.steamedPcs,
-    inStockPcs: 0,
-    shippedPcs: 0,
-    status: 'pending_scan_in',
-    createdAt: now,
-  };
-
-  const units: FinishedGoodsUnit[] = [];
-  if (params.trackingMode === 'per_pcs') {
-    const unitQrs = allocateNextFgUnitQrs(state.fgUnits, batchAlloc.seq, params.steamedPcs);
-    const usedUnitIds = new Set(state.fgUnits.map((u) => u.id));
-    for (let i = 0; i < unitQrs.length; i++) {
-      const unitId = createUniqueEntityId('fgu', usedUnitIds);
-      usedUnitIds.add(unitId);
-      units.push({
-        id: unitId,
-        unitQr: unitQrs[i],
-        batchId: batch.id,
-        sizeLabel: params.sizeLabel ?? 'MIX',
-        status: 'pending_scan_in',
-      });
-    }
-  }
-
-  const log = makeAuditLog(actor, 'STEAM_TO_FG', 'finished_goods_batches', batch.id, `Tempat Uap -> Gudang Jadi ${params.steamedPcs} Pcs (${batch.batchQr})`);
+  const log = makeAuditLog(actor, 'STEAM_TO_FG', 'finished_goods_batches', batch.id, `Serah terima QC -> Gudang Jadi ${params.steamedPcs} Pcs (${batch.batchQr})`);
   return {
     ok: true,
-    message: `${params.steamedPcs} Pcs selesai Uap & siap Scan-In (${batch.batchQr}). Tempel stiker QR setelah uap dingin.`,
+    message: `${params.steamedPcs} Pcs siap Scan-In Gudang Jadi (${batch.batchQr}).`,
     data: {
-      batch,
-      units,
-      next: syncSpkStatuses(
-        {
-          ...state,
-          steamEntries: [...state.steamEntries, steam],
-          fgBatches: [...state.fgBatches, batch],
-          fgUnits: [...state.fgUnits, ...units],
-          auditLogs: [log, ...state.auditLogs],
-        },
-        now
-      ),
+      batch, units,
+      next: syncSpkStatuses({
+        ...state, steamEntries: [...state.steamEntries, steam], fgBatches: [...state.fgBatches, batch],
+        fgUnits: [...state.fgUnits, ...units], auditLogs: [log, ...state.auditLogs],
+      }, now),
     },
   };
 }

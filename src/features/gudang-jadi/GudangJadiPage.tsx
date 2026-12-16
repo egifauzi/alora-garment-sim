@@ -129,10 +129,7 @@ export const GudangJadiPage: React.FC = () => {
       thermalItems.length > 0 &&
       thermalItems.every((item) => resolveThermalHandling(item) === 'grade_b_direct')
     ) {
-      return 'Cetak Label QR Barang Jadi Grade B (Tanpa Uap)';
-    }
-    if (thermalItems.some((item) => resolveThermalHandling(item) === 'steam_cooldown')) {
-      return 'Cetak Label QR Barang Jadi (Tempel Setelah Uap Dingin)';
+      return 'Cetak Label QR Barang Jadi Grade B';
     }
     return 'Cetak Label QR Barang Jadi';
   }, [thermalItems]);
@@ -184,7 +181,7 @@ export const GudangJadiPage: React.FC = () => {
     { id: 'stok_ready', label: 'Stok Siap Jual' },
     {
       id: 'scan_masuk_uap',
-      label: canWrite ? 'Scan Masuk (Uap)' : 'Antrean Pasca Uap',
+      label: canWrite ? 'Scan Masuk FG' : 'Antrean Masuk FG',
       badge:
         stats.totalPendingScanIn > 0 ? (
           <StatusBadge
@@ -231,8 +228,8 @@ export const GudangJadiPage: React.FC = () => {
               className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
             >
               <QrCode className="h-4 w-4 shrink-0 text-alora-navy" />
-              <span className="sm:hidden">Scan Masuk Uap</span>
-              <span className="hidden sm:inline">Ke Scan Masuk (Uap)</span>
+              <span className="sm:hidden">Scan Masuk FG</span>
+              <span className="hidden sm:inline">Ke Scan Masuk FG</span>
             </button>
             <button
               type="button"
@@ -255,7 +252,7 @@ export const GudangJadiPage: React.FC = () => {
         <MetricCard
           label="Siap Jual Grade A"
           value={formatQty(stats.gradeAPcs, 'Pcs')}
-          sublabel="Selesai uap & masuk rak"
+          sublabel="Lolos QC & masuk rak"
           accent="navy"
           icon={<PackageCheck className="h-4 w-4" />}
           onClick={() => jumpToFgSubTab('stok_ready', 'A')}
@@ -271,7 +268,7 @@ export const GudangJadiPage: React.FC = () => {
         <MetricCard
           label="Menunggu Scan Masuk"
           value={formatQty(stats.totalPendingScanIn, 'Pcs')}
-          sublabel="Dari bagian uap ke rak"
+          sublabel="Dari produksi QC ke rak"
           accent={stats.totalPendingScanIn > 0 ? 'danger' : 'emerald'}
           icon={<Clock className="h-4 w-4" />}
           onClick={() => jumpToFgSubTab('scan_masuk_uap')}

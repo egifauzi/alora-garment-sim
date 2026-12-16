@@ -218,10 +218,9 @@ describe('M1 — Repo-Wide Chromium DevTools Form Field Accessibility & Priority
     );
     expect(auditRenderedFormHtml(qcHtml)).toEqual(CLEAN_AUDIT);
     for (const expectedId of [
-      'final-qc-grade-a', 'final-qc-rework-seam', 'final-qc-rework-panel', 'final-qc-permak-meters',
-      'final-qc-gradeb-cacat-kain', 'final-qc-gradeb-habis-bahan', 'final-qc-gradeb-rework',
-      'final-qc-gradeb-kesalahan-penjahit', 'final-qc-gradeb-note', 'final-qc-reject-pcs',
-      'final-qc-reject-note', 'final-qc-notes',
+      'final-qc-grade-a', 'final-qc-size-s-grade-b', 'final-qc-size-s-rework', 'final-qc-size-s-reject',
+      'final-qc-size-m-grade-a', 'final-qc-size-l-grade-a', 'final-qc-size-xl-grade-a',
+      'final-qc-notes',
     ]) {
       expect(qcHtml).toContain(`id="${expectedId}"`);
       expect(qcHtml).toContain(`for="${expectedId}"`);

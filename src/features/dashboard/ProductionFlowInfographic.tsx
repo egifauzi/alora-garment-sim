@@ -1,7 +1,8 @@
-import React from 'react';
-import { Layers, PackageCheck, Scissors, ShieldCheck, Shirt } from 'lucide-react';
+import React, { useState } from 'react';
+import { BookOpen, Layers, PackageCheck, Scissors, ShieldCheck, Shirt } from 'lucide-react';
 import type { NavIntent, NavTabId } from '../../types';
 import { formatQty } from '../../utils/formatters';
+import { WholeSystemFlowModal } from './WholeSystemFlowModal';
 
 export interface ProductionFlowInfographicProps {
   readyRollCount: number;
@@ -54,6 +55,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   allowedTabs,
   onNavigateTab,
 }) => {
+  const [flowGuideOpen, setFlowGuideOpen] = useState(false);
   const rollNotes: string[] = [`${formatQty(readyYards, 'yd')} siap`];
   if (pendingScanRolls > 0) rollNotes.push(`${pendingScanRolls} antre scan`);
   if (pendingReturnRackRolls > 0) rollNotes.push(`${pendingReturnRackRolls} tunggu rak`);
@@ -67,13 +69,13 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
     {
       id: 'stg-qc-uap',
       stepNum: '04',
-      label: 'Final QC & Uap',
+      label: 'Final QC & Label FG',
       value: transitPcs,
       suffix: ' Pcs',
       sublabel:
         rejectPcs > 0
-          ? `Lolos QC & transit uap • ${rejectPcs} reject`
-          : 'Lolos QC & transit uap',
+          ? `Sortir QC & transit FG • ${rejectPcs} reject`
+          : 'Sortir QC, label & transit FG',
       targetTab: 'produksi_cutting_jahit',
       targetIntent: { subTab: 'final_qc' },
       icon: ShieldCheck,
@@ -90,6 +92,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
         : 'Ringkasan alur fisik lintas divisi';
 
   return (
+    <>
     <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div>
@@ -101,9 +104,19 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
           </h2>
         </div>
 
-        <span className="alora-type-caption">
-          {headerHint}
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="alora-type-caption">
+            {headerHint}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFlowGuideOpen(true)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy/20 bg-alora-navy px-3 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-alora-navy-light"
+          >
+            <BookOpen className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+            <span>Panduan Alur Lengkap</span>
+          </button>
+        </div>
       </div>
 
       <div className="p-4 sm:p-5">
@@ -181,5 +194,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
         </div>
       </div>
     </section>
+    <WholeSystemFlowModal open={flowGuideOpen} onClose={() => setFlowGuideOpen(false)} />
+    </>
   );
 };
