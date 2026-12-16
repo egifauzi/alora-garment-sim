@@ -10,10 +10,17 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import {
+  getWarehouseNameById,
+  normalizeInventoryStockByWarehouse,
+  resolveDefaultWarehouseId,
+  SEED_WAREHOUSES,
+} from '../../data/seedWarehouses';
+import {
   getSpkAccessoryReturnAllowance,
   isSpkEligibleForAccessoryMutation,
   type SpkAccessoryReturnAllowance,
 } from '../../domain/inventoryReturnAllowance';
+import { computeMovingWeightedAvgPriceRp } from '../../store/inventoryWarehouseHelper';
 import type {
   FabricMotif,
   InventoryAllocationTarget,
@@ -23,9 +30,12 @@ import type {
   MasterModel,
   ProductionSpk,
   SpkMotifItem,
-  UserProfile,
+  WarehouseSite,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
+import { AccessoryWarehouseStockChips } from './AccessoryWarehouseStrip';
+
+export { InventorySetPriceFields } from './InventorySetPriceFields';
 
 const INPUT_CLS =
   'min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none';
@@ -50,30 +60,35 @@ interface InventoryTxFormFieldsProps {
   onChangeNotes: (v: string) => void;
   opnameDelta: number;
   showFinancials?: boolean;
+  warehouses?: readonly WarehouseSite[];
+  warehouseId?: string;
+  onChangeWarehouseId?: (v: string) => void;
 }
 
 export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
-  txType,
-  item,
-  activeSpks,
-  inventoryTransactions,
-  modelMap,
-  spkMotifs,
-  fabricMotifs,
-  qty,
-  onChangeQty,
-  inUnitPriceInput,
-  onChangeInUnitPriceInput,
-  allocationTarget,
-  onChangeAllocationTarget,
-  spkId,
-  onChangeSpkId,
-  notes,
-  onChangeNotes,
-  opnameDelta,
-  showFinancials = true,
+  txType, item, activeSpks, inventoryTransactions, modelMap, spkMotifs, fabricMotifs,
+  qty, onChangeQty, inUnitPriceInput, onChangeInUnitPriceInput,
+  allocationTarget, onChangeAllocationTarget, spkId, onChangeSpkId,
+  notes, onChangeNotes, opnameDelta, showFinancials = true,
+  warehouses, warehouseId, onChangeWarehouseId,
 }) => {
   const allocationLabelId = useId();
+  const whPool = useMemo(
+    () => (warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES),
+    [warehouses],
+  );
+  const activeAccWarehouses = useMemo(
+    () => whPool.filter((w) => w.isActive && w.supportsAccessories),
+    [whPool],
+  );
+  const defaultWhId = useMemo(() => resolveDefaultWarehouseId(whPool), [whPool]);
+  const stockMap = useMemo(
+    () => normalizeInventoryStockByWarehouse(item, defaultWhId),
+    [item, defaultWhId],
+  );
+  const resolvedWhId = warehouseId || defaultWhId;
+  const availableAtWh = stockMap[resolvedWhId] ?? 0;
+  const resolvedWhName = getWarehouseNameById(resolvedWhId, whPool);
   const motifMap = useMemo(
     () => new Map((fabricMotifs ?? []).map((m) => [m.id, m])),
     [fabricMotifs]
@@ -134,14 +149,23 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
 
   const qtyMax =
     txType === 'out'
-      ? item.currentStock
+      ? (warehouseId ? availableAtWh : item.currentStock)
       : txType === 'return_from_spk' && selectedAllowance
       ? selectedAllowance.netIssuedQty
       : undefined;
 
+  const parsedIncomingPrice =
+    txType === 'in' && inUnitPriceInput.trim() !== '' && Number.isFinite(Number(inUnitPriceInput))
+      ? Math.max(0, Number(inUnitPriceInput))
+      : 0;
+  const projectedWeightedAvgRp =
+    txType === 'in' && showFinancials && item.currentStock > 0 && item.unitPriceRp > 0 && parsedIncomingPrice > 0
+      ? computeMovingWeightedAvgPriceRp(item, Math.max(1, qty), parsedIncomingPrice)
+      : null;
+
   return (
     <>
-      <div className="flex items-center gap-3 rounded-xl border border-alora-border bg-alora-linen px-4 py-3">
+      <div className="flex items-start gap-3 rounded-xl border border-alora-border bg-alora-linen px-4 py-3">
         <EntityThumbnail
           src={item.photoUrl}
           fallbackSrc={getInventoryCategoryIconUri(item.category)}
@@ -154,12 +178,38 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-[#334155]">
             <span className="font-mono">{item.skuCode}</span>
             <span>
-              Stok Sistem:{' '}
+              Stok Total:{' '}
               <strong className="text-[#14171A]">{formatQty(item.currentStock, item.unit)}</strong>
             </span>
           </div>
+          <AccessoryWarehouseStockChips item={item} warehouses={whPool} highlightWarehouseId={warehouseId} compact />
         </div>
       </div>
+
+      {onChangeWarehouseId && activeAccWarehouses.length > 0 ? (
+        <div>
+          <label htmlFor="inv-tx-warehouse" className="mb-1.5 block font-semibold text-[#14171A]">
+            Lokasi Gudang
+          </label>
+          <AloraSelect
+            id="inv-tx-warehouse"
+            value={resolvedWhId}
+            onChange={(e) => onChangeWarehouseId(e.target.value)}
+            aria-label="Pilih Lokasi Gudang"
+            className="w-full min-w-0 font-medium"
+          >
+            {activeAccWarehouses.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} ({w.code}) • Tersedia: {formatQty(stockMap[w.id] ?? 0, item.unit)}
+              </option>
+            ))}
+          </AloraSelect>
+          <p className="mt-1 text-xs tabular-nums text-alora-muted">
+            Stok sistem di <strong className="text-[#14171A]">{resolvedWhName}</strong>:{' '}
+            <strong className="text-alora-navy">{formatQty(availableAtWh, item.unit)}</strong>
+          </p>
+        </div>
+      ) : null}
 
       {txType === 'out' ? (
         <div>
@@ -275,6 +325,30 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
         ) : null}
       </div>
 
+      {txType === 'in' && showFinancials && item.currentStock > 0 && item.unitPriceRp > 0 ? (
+        <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-semibold text-[#14171A]">
+              Harga Rata-Rata Tertimbang (Weighted Average)
+            </span>
+            <StatusBadge label="Otomatis" tone="info" size="sm" />
+          </div>
+          {projectedWeightedAvgRp !== null && parsedIncomingPrice !== item.unitPriceRp ? (
+            <p className="mt-1 text-alora-muted">
+              Harga aktif <strong className="text-[#14171A]">{formatRp(item.unitPriceRp)}</strong> + beli baru{' '}
+              <strong className="text-[#14171A]">{formatRp(parsedIncomingPrice)}</strong> ({formatQty(Math.max(1, qty), item.unit)})
+              {' -> '}estimasi harga rata-rata:{' '}
+              <strong className="text-alora-navy">{formatRp(projectedWeightedAvgRp)} / {item.unit}</strong>.
+            </p>
+          ) : (
+            <p className="mt-1 text-alora-muted">
+              Harga satuan aktif saat ini <strong className="text-[#14171A]">{formatRp(item.unitPriceRp)} / {item.unit}</strong>.
+              Jika harga beli masuk berbeda, sistem otomatis menyesuaikan Harga Rata-Rata Tertimbang.
+            </p>
+          )}
+        </div>
+      ) : null}
+
       <div>
         <label htmlFor="inv-tx-notes" className="mb-1.5 block font-semibold text-[#14171A]">
           Catatan Mutasi
@@ -293,85 +367,3 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
     </>
   );
 };
-
-interface InventorySetPriceFieldsProps {
-  item: InventoryItem;
-  currentUser: UserProfile | null;
-  unitPriceInput: string;
-  onChangeUnitPriceInput: (v: string) => void;
-  reason: string;
-  onChangeReason: (v: string) => void;
-}
-
-export const InventorySetPriceFields: React.FC<InventorySetPriceFieldsProps> = ({
-  item,
-  currentUser,
-  unitPriceInput,
-  onChangeUnitPriceInput,
-  reason,
-  onChangeReason,
-}) => (
-  <div className="space-y-4">
-    <div className="flex items-center gap-3 rounded-xl border border-alora-border bg-alora-linen px-4 py-3">
-      <EntityThumbnail
-        src={item.photoUrl}
-        fallbackSrc={getInventoryCategoryIconUri(item.category)}
-        alt={item.name}
-        fallbackCode={item.skuCode}
-        size="md"
-      />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-display text-sm font-bold text-[#14171A]">{item.name}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs tabular-nums text-[#334155]">
-          <StatusBadge label={item.skuCode} tone="neutral" size="sm" mono />
-          <span>•</span>
-          <span>Stok: {formatQty(item.currentStock, item.unit)}</span>
-          <span>•</span>
-          <span>Saat ini: {formatRp(item.unitPriceRp, currentUser)}/{item.unit}</span>
-          {item.unitPriceRp <= 0 ? (
-            <StatusBadge label="Menunggu Harga" tone="warning" size="sm" />
-          ) : null}
-        </div>
-      </div>
-    </div>
-
-    <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs text-[#334155]">
-      Harga satuan baru memperbarui nilai persediaan gudang dan melengkapi mutasi SPK barang ini yang belum memiliki harga.
-    </div>
-
-    <div>
-      <label htmlFor="inv-set-price-rp" className="mb-1.5 block font-semibold text-[#14171A]">
-        Harga Satuan Baru (Rp / {item.unit})
-      </label>
-      <NumericInput
-        id="inv-set-price-rp"
-        name="setUnitPriceRp"
-        allowEmpty
-        min={1}
-        formatThousands
-        ariaLabel={`Harga satuan baru per ${item.unit} Rp`}
-        value={unitPriceInput === '' ? null : Number(unitPriceInput)}
-        onChange={(next) => onChangeUnitPriceInput(String(next))}
-        onChangeNullable={(next) => onChangeUnitPriceInput(next === null ? '' : String(next))}
-        placeholder="Masukkan harga satuan (Rp)"
-        inputClassName="rounded-xl bg-white text-xs font-semibold text-[#14171A]"
-      />
-    </div>
-
-    <div>
-      <label htmlFor="inv-set-price-reason" className="mb-1.5 block font-semibold text-[#14171A]">
-        Catatan Harga (Opsional)
-      </label>
-      <MarqueeTextInput
-        id="inv-set-price-reason"
-        name="priceReason"
-        type="text"
-        autoComplete="off"
-        value={reason}
-        onChange={(e) => onChangeReason(e.target.value)}
-        placeholder="Contoh: Harga nota supplier terbaru / konfirmasi pembelian awal..."
-        className={INPUT_CLS}
-      />
-    </div>
-  </div>
-);

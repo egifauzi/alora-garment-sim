@@ -1,26 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowDownUp, ClipboardList, Coins, Package, Plus } from 'lucide-react';
 import {
-  AloraSelect,
-  type AloraSelectOption,
-  AloraSubTabBar,
-  type AloraSubTabItem,
-  EntityThumbnail,
-  FeedbackBanner,
-  getInventoryCategoryIconUri,
-  MetricCard,
-  StatusBadge,
+  AloraSelect, type AloraSelectOption, AloraSubTabBar, type AloraSubTabItem,
+  EntityThumbnail, FeedbackBanner, getInventoryCategoryIconUri, MetricCard, StatusBadge,
 } from '../../components/shared';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { InventoryCategory } from '../../types';
-import {
-  canViewFinancials,
-  formatQty,
-  formatRp,
-  hasRoleCapability,
-} from '../../utils/formatters';
+import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
+import { AccessoryWarehouseFilterBar, IncomingAccessoryTransfersBanner } from './AccessoryWarehouseStrip';
+import { AccessoryWarehouseTransferModal } from './AccessoryWarehouseTransferModal';
 import { InventoryActionModal, type InventoryModalMode } from './InventoryActionModal';
 import { InventoryMasterTableCard } from './InventoryMasterTableCard';
 import { StorageQuotaStatusBar } from './InventorySamplePhotoField';
@@ -28,11 +18,7 @@ import { InventoryTxLogTable } from './InventoryTxLogTable';
 
 type AksesorisSubTab = 'daftar_barang' | 'mutasi' | 'opname';
 
-const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>([
-  'daftar_barang',
-  'mutasi',
-  'opname',
-]);
+const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>(['daftar_barang', 'mutasi', 'opname']);
 
 export interface AksesorisPageProps {
   initialSubTab?: AksesorisSubTab;
@@ -41,15 +27,9 @@ export interface AksesorisPageProps {
 
 export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, initialSearch }) => {
   const {
-    currentUser,
-    navIntent,
-    clearNavIntent,
-    navigateToTab,
-    inventoryItems,
-    inventoryTransactions,
-    valuationReport,
-    storageQuota,
-    storageQuotaExceeded,
+    currentUser, navIntent, clearNavIntent, navigateToTab, inventoryItems, inventoryTransactions,
+    warehouses, warehouseTransfers, receiveWarehouseTransfer, afterServerConfirm,
+    valuationReport, storageQuota, storageQuotaExceeded,
   } = useAloraStore();
 
   const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
@@ -58,9 +38,11 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState(initialSearch ?? '');
   const [catFilter, setCatFilter] = useState<InventoryCategory | 'ALL'>('ALL');
+  const [warehouseFilter, setWarehouseFilter] = useState<string>('ALL');
   const [criticalOnly, setCriticalOnly] = useState(false);
   const [quickItemId, setQuickItemId] = useState(inventoryItems[0]?.id ?? '');
   const [modal, setModal] = useState<InventoryModalMode | null>(null);
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
 
   const canWrite = hasRoleCapability(currentUser, 'admin_inventory');
@@ -136,15 +118,7 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
     {
       id: 'daftar_barang',
       label: 'Daftar Barang',
-      badge:
-        criticalCount > 0 ? (
-          <StatusBadge
-            label={`${criticalCount} Menipis`}
-            tone="danger"
-            size="sm"
-            className="alora-subtab-badge"
-          />
-        ) : undefined,
+      badge: criticalCount > 0 ? <StatusBadge label={`${criticalCount} Menipis`} tone="danger" size="sm" className="alora-subtab-badge" /> : undefined,
     },
     { id: 'mutasi', label: canWrite ? 'Mutasi Masuk/Keluar' : 'Riwayat Mutasi' },
     { id: 'opname', label: canWrite ? 'Stock Opname' : 'Riwayat Opname' },
@@ -222,11 +196,29 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
 
       <FeedbackBanner feedback={banner} onDismiss={() => setBanner(null)} />
 
+      <IncomingAccessoryTransfersBanner
+        transfers={warehouseTransfers}
+        warehouses={warehouses}
+        selectedWarehouseId={warehouseFilter}
+        canWrite={canWrite}
+        onReceiveTransfer={receiveWarehouseTransfer}
+        afterServerConfirm={afterServerConfirm}
+        onNotify={(ok, text) => setBanner({ ok, text })}
+      />
+
       <div ref={subTabNavRef} className="scroll-mt-28 alora-sticky-jump-anchor">
         <AloraSubTabBar items={subTabItems} activeId={subTab} onSelect={handleSelectSubTab} ariaLabel="Sub-menu Aksesoris dan Sparepart" />
       </div>
 
       <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor space-y-5">
+        <AccessoryWarehouseFilterBar
+          warehouses={warehouses}
+          inventoryItems={inventoryItems}
+          selectedWarehouseId={warehouseFilter}
+          onSelectWarehouse={setWarehouseFilter}
+          canWrite={canWrite}
+          onOpenTransfer={() => setTransferModalOpen(true)}
+        />
         {subTab === 'mutasi' && canWrite ? (
           <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
             <div className="mb-3 flex items-center gap-2">
@@ -267,32 +259,22 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
-                  type="button"
-                  disabled={!selectedQuickItem}
-                  onClick={() =>
-                    selectedQuickItem && setModal({ kind: 'tx', txType: 'in', item: selectedQuickItem })
-                  }
+                  type="button" disabled={!selectedQuickItem}
+                  onClick={() => selectedQuickItem && setModal({ kind: 'tx', txType: 'in', item: selectedQuickItem })}
                   className="min-h-11 sm:min-h-10 rounded-xl border border-alora-success-border bg-alora-success-soft px-4 py-2 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   + Stok Masuk
                 </button>
                 <button
-                  type="button"
-                  disabled={!selectedQuickItem}
-                  onClick={() =>
-                    selectedQuickItem && setModal({ kind: 'tx', txType: 'out', item: selectedQuickItem })
-                  }
+                  type="button" disabled={!selectedQuickItem}
+                  onClick={() => selectedQuickItem && setModal({ kind: 'tx', txType: 'out', item: selectedQuickItem })}
                   className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   - Keluar Produksi
                 </button>
                 <button
-                  type="button"
-                  disabled={!selectedQuickItem}
-                  onClick={() =>
-                    selectedQuickItem &&
-                    setModal({ kind: 'tx', txType: 'return_from_spk', item: selectedQuickItem })
-                  }
+                  type="button" disabled={!selectedQuickItem}
+                  onClick={() => selectedQuickItem && setModal({ kind: 'tx', txType: 'return_from_spk', item: selectedQuickItem })}
                   className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Retur dari SPK
@@ -310,6 +292,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
             onChangeSearch={setSearch}
             catFilter={catFilter}
             onChangeCatFilter={setCatFilter}
+            warehouseFilter={warehouseFilter}
+            warehouses={warehouses}
             criticalOnly={criticalOnly}
             onChangeCriticalOnly={setCriticalOnly}
             criticalCount={criticalCount}
@@ -322,7 +306,10 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
         ) : null}
 
         {subTab !== 'daftar_barang' ? (
-          <InventoryTxLogTable onlyOpname={subTab === 'opname'} />
+          <InventoryTxLogTable
+            onlyOpname={subTab === 'opname'}
+            warehouseFilter={warehouseFilter}
+          />
         ) : null}
       </div>
 
@@ -333,10 +320,20 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
       {(canWrite || showFinancials) && (
         <InventoryActionModal
           modal={modal}
+          defaultWarehouseId={warehouseFilter !== 'ALL' ? warehouseFilter : undefined}
           onNotify={(ok, text) => setBanner({ ok, text })}
           onClose={() => setModal(null)}
         />
       )}
+
+      {canWrite ? (
+        <AccessoryWarehouseTransferModal
+          open={transferModalOpen}
+          initialFromWarehouseId={warehouseFilter !== 'ALL' ? warehouseFilter : undefined}
+          onNotify={(ok, text) => setBanner({ ok, text })}
+          onClose={() => setTransferModalOpen(false)}
+        />
+      ) : null}
     </div>
   );
 };

@@ -8,6 +8,7 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import type { BadgeTone } from '../../components/shared';
+import { getWarehouseNameById, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import type {
   InventoryCategory,
   InventoryItem,
@@ -15,8 +16,10 @@ import type {
   InventoryTxType,
   ProductionSpk,
   UserProfile,
+  WarehouseSite,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
+import { AccessoryWarehouseStockChips } from './AccessoryWarehouseStrip';
 import type { InventoryModalMode } from './InventoryActionModal';
 
 export const CATEGORY_LABELS: Record<InventoryCategory, string> = {
@@ -41,6 +44,8 @@ export function resolveOpnameDeltaBadge(qty: number, unit?: InventoryItem['unit'
 
 interface InventoryItemsMobileCardsProps {
   items: InventoryItem[];
+  warehouseFilter?: string;
+  warehouses?: readonly WarehouseSite[];
   canWrite: boolean;
   showFinancials: boolean;
   currentUser: UserProfile | null;
@@ -48,15 +53,9 @@ interface InventoryItemsMobileCardsProps {
   onOpenModal: (mode: InventoryModalMode) => void;
 }
 
-export const InventoryItemsMobileCards: React.FC<
-  InventoryItemsMobileCardsProps
-> = ({
-  items,
-  canWrite,
-  showFinancials,
-  currentUser,
-  opnameFocus = false,
-  onOpenModal,
+export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps> = ({
+  items, warehouseFilter, warehouses, canWrite, showFinancials, currentUser,
+  opnameFocus = false, onOpenModal,
 }) => {
   if (items.length === 0) {
     return (
@@ -73,6 +72,7 @@ export const InventoryItemsMobileCards: React.FC<
     <div className="divide-y divide-alora-border md:hidden">
       {items.map((item) => {
         const isCritical = item.currentStock <= item.minStock;
+        const priceActionLabel = item.unitPriceRp > 0 ? 'Sesuaikan Harga' : 'Atur Harga';
         return (
           <div key={item.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
@@ -115,6 +115,15 @@ export const InventoryItemsMobileCards: React.FC<
                 <div className="text-sm font-semibold tabular-nums text-[#334155]">
                   {formatQty(item.minStock, item.unit)}
                 </div>
+              </div>
+              <div className="col-span-2 border-t border-alora-border pt-1.5">
+                <div className="text-xs text-[#334155]">Sebaran Stok Gudang</div>
+                <AccessoryWarehouseStockChips
+                  item={item}
+                  warehouses={warehouses}
+                  highlightWarehouseId={warehouseFilter}
+                  compact
+                />
               </div>
               {showFinancials ? (
                 <div className="col-span-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-alora-border pt-1.5 text-xs tabular-nums">
@@ -160,7 +169,7 @@ export const InventoryItemsMobileCards: React.FC<
                       className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-gold/50 bg-alora-gold-muted px-3 py-2 text-xs font-semibold text-alora-gold-ink"
                     >
                       <Coins className="h-3.5 w-3.5" />
-                      <span>Atur Harga</span>
+                      <span>{priceActionLabel}</span>
                     </button>
                   ) : null}
                 </div>
@@ -205,7 +214,7 @@ export const InventoryItemsMobileCards: React.FC<
                         className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-gold/50 bg-alora-gold-muted px-3 py-2 text-xs font-semibold text-alora-gold-ink"
                       >
                         <Coins className="h-3.5 w-3.5" />
-                        <span>Atur Harga</span>
+                        <span>{priceActionLabel}</span>
                       </button>
                     ) : null}
                   </div>
@@ -218,7 +227,7 @@ export const InventoryItemsMobileCards: React.FC<
                 className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-gold/50 bg-alora-gold-muted px-3 py-2 text-xs font-semibold text-alora-gold-ink"
               >
                 <Coins className="h-3.5 w-3.5" />
-                <span>Atur Harga</span>
+                <span>{priceActionLabel}</span>
               </button>
             ) : null}
           </div>
@@ -232,6 +241,7 @@ interface InventoryTxMobileCardsProps {
   transactions: InventoryTransaction[];
   itemMap: Map<string, InventoryItem>;
   spkMap: Map<string, ProductionSpk>;
+  warehouses?: readonly WarehouseSite[];
   showFinancials: boolean;
   currentUser: UserProfile | null;
   onlyOpname?: boolean;
@@ -240,15 +250,10 @@ interface InventoryTxMobileCardsProps {
 }
 
 export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
-  transactions,
-  itemMap,
-  spkMap,
-  showFinancials,
-  currentUser,
-  onlyOpname = false,
-  canWrite = false,
-  hasAnyTransactions = false,
+  transactions, itemMap, spkMap, warehouses, showFinancials, currentUser,
+  onlyOpname = false, canWrite = false, hasAnyTransactions = false,
 }) => {
+  const whPool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
   if (transactions.length === 0) {
     return (
       <div className="p-4 md:hidden">
@@ -285,13 +290,17 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
         const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
         const badge = onlyOpname ? resolveOpnameDeltaBadge(tx.qty, item?.unit) : TX_BADGE[tx.txType];
         const signedPrefix =
-          tx.txType === 'in' || tx.txType === 'return_from_spk'
+          tx.txType === 'transfer'
+            ? ''
+            : tx.txType === 'in' || tx.txType === 'return_from_spk'
             ? '+'
             : tx.txType === 'out'
             ? '-'
             : tx.qty > 0
             ? '+'
             : '';
+        const fromWhName = getWarehouseNameById(tx.warehouseId, whPool);
+        const toWhName = tx.toWarehouseId ? getWarehouseNameById(tx.toWarehouseId, whPool) : undefined;
 
         return (
           <div key={tx.id} className="space-y-2 p-4">
@@ -317,7 +326,9 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
               </div>
               <span
                 className={`text-sm font-bold tabular-nums ${
-                  tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
+                  tx.txType === 'transfer'
+                    ? 'text-alora-navy'
+                    : tx.txType === 'out' || (tx.txType === 'opname' && tx.qty < 0)
                     ? 'text-alora-danger'
                     : 'text-alora-success-ink'
                 }`}
@@ -330,16 +341,19 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
             <LogTimestampGrid iso={tx.createdAt} />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <StatusBadge label={badge.label} tone={badge.tone} />
-                {tx.allocationTarget === 'spk' ? (
-                  <StatusBadge
-                    label={spk?.spkCode ?? tx.spkId ?? 'SPK'}
-                    tone="navy"
-                    mono
-                  />
+                {tx.txType === 'transfer' ? (
+                  <StatusBadge label={`Dari ${fromWhName} -> ${toWhName ?? fromWhName}`} tone="gold" size="sm" />
                 ) : (
-                  <span className="text-xs text-[#334155]">Umum Lantai</span>
+                  <>
+                    <StatusBadge label={fromWhName} tone="neutral" size="sm" />
+                    {tx.allocationTarget === 'spk' ? (
+                      <StatusBadge label={spk?.spkCode ?? tx.spkId ?? 'SPK'} tone="navy" mono />
+                    ) : (
+                      <span className="text-xs text-[#334155]">Umum Lantai</span>
+                    )}
+                  </>
                 )}
               </div>
               {showFinancials ? (

@@ -1,10 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Edit3, X } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, UserProfile } from '../../types';
-import { formatRp } from '../../utils/formatters';
+import { formatQty, formatRp } from '../../utils/formatters';
 
 export interface RollPriceCorrectionTarget {
   label: string;
@@ -14,6 +15,8 @@ export interface RollPriceCorrectionTarget {
   currentPriceRp: number;
   photoUrl?: string;
   motifCode?: string;
+  locationSummary?: string;
+  totalYards?: number;
 }
 
 interface RollPriceCorrectionModalProps {
@@ -27,9 +30,11 @@ interface RollPriceCorrectionModalProps {
 export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> = ({
   target, currentUser, onCorrect, onFeedback, onClose,
 }) => {
+  const optionalStore = useOptionalAloraStore();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation();
+  const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
+    useConfirmedMutation(optionalStore?.afterServerConfirm);
   const [newPriceRp, setNewPriceRp] = useState<number | null>(null);
   const [reason, setReason] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -96,7 +101,8 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
   const confirmDetails = [
     { label: 'Motif Kain', value: target.label },
     { label: 'Supplier & Tgl Masuk', value: `${target.supplierName} • ${target.arrivalDateLabel}` },
-    { label: 'Jumlah Roll', value: `${target.rollIds.length} Roll` },
+    { label: 'Jumlah Roll', value: `${target.rollIds.length} Roll${target.totalYards ? ` (${formatQty(target.totalYards, 'yd')})` : ''}` },
+    ...(target.locationSummary ? [{ label: 'Sebaran Roll', value: target.locationSummary }] : []),
     { label: 'Harga Lama', value: `${formatRp(target.currentPriceRp, currentUser)} / yd` },
     { label: 'Harga Baru', value: `${formatRp(newPriceRp ?? 0, currentUser)} / yd` },
     ...(reason.trim() ? [{ label: 'Alasan Koreksi', value: reason.trim() }] : []),
@@ -161,7 +167,13 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
                   <div className="font-semibold text-[#14171A]">{target.label}</div>
                   <div className="mt-1 text-xs tabular-nums text-[#334155]">
                     Supplier: {target.supplierName} • Tgl Masuk: {target.arrivalDateLabel} • {target.rollIds.length} roll
+                    {target.totalYards ? ` (${formatQty(target.totalYards, 'yd')})` : ''}
                   </div>
+                  {target.locationSummary ? (
+                    <div className="mt-1.5 inline-flex rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-medium tabular-nums text-[#14171A]">
+                      {target.locationSummary}
+                    </div>
+                  ) : null}
                 </div>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-alora-border pt-2">
@@ -169,6 +181,18 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
                 <span className="font-bold tabular-nums text-alora-navy">
                   {formatRp(target.currentPriceRp, currentUser)}
                 </span>
+              </div>
+              {target.totalYards && newPriceRp && newPriceRp > 0 ? (
+                <div className="mt-1.5 flex items-center justify-between border-t border-alora-border pt-1.5 tabular-nums">
+                  <span className="text-alora-muted">Valuasi Lot</span>
+                  <span className="font-semibold text-[#14171A]">
+                    {formatRp(target.totalYards * target.currentPriceRp, currentUser)} -&gt; {formatRp(target.totalYards * newPriceRp, currentUser)}
+                  </span>
+                </div>
+              ) : null}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-alora-border pt-2 text-xs text-alora-muted">
+                <span>Memperbarui seluruh roll lintas gudang &amp; HPP SPK serentak.</span>
+                <StatusBadge label="Selisih Rp 0" tone="success" size="sm" />
               </div>
             </div>
 
