@@ -100,7 +100,9 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
     const supplierReturnRolls = motifRolls.filter((r) => r.status === 'dikirim_ke_supplier');
     const consumedRolls = motifRolls.filter((r) => r.status === 'consumed_in_spk');
 
-    const totalYards = activeRolls.reduce((sum, r) => sum + r.yardInitial, 0);
+    const rackYards = activeRolls.reduce((sum, r) => sum + r.yardInitial, 0);
+    const inTransitYards = inTransitRolls.reduce((sum, r) => sum + r.yardInitial, 0);
+    const totalYards = rackYards + inTransitYards;
     const permakMeters = permakByMotif.get(motif.id) ?? 0;
     const isLowStock = totalYards < motif.minStockYards;
 
@@ -121,8 +123,10 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
       activeRolls, inTransitRolls, trackedRolls: [...cuttingRolls, ...floorHoldRolls, ...quarantineRolls],
       extraZones, baseRackSummary, warehouses,
     });
-    const qtyParts = [`${activeRolls.length} Roll (${formatQty(totalYards, 'yd')})`];
-    if (inTransitRolls.length > 0) qtyParts.push(`Transit ${inTransitRolls.length} Roll`);
+    const qtyParts = [`${activeRolls.length} Roll (${formatQty(rackYards, 'yd')})`];
+    if (inTransitRolls.length > 0) {
+      qtyParts.push(`Transit ${inTransitRolls.length} Roll (${formatQty(inTransitYards, 'yd')})`);
+    }
     if (cuttingRolls.length > 0) qtyParts.push(`Cutting ${cuttingRolls.length} Roll`);
     if (floorHoldRolls.length > 0) qtyParts.push(`Produksi ${floorHoldRolls.length} Roll`);
     if (quarantineRolls.length > 0) qtyParts.push(`Karantina ${quarantineRolls.length} Roll`);

@@ -1,4 +1,4 @@
-import { resolveEntityWarehouseId } from '../data/seedWarehouses';
+import { validateWarehouseForAsset } from '../data/seedWarehouses';
 import { resolveRepeatOrderMotif } from '../domain/quotaGuards';
 import type {
   ActionResult,
@@ -182,7 +182,13 @@ export function applyReceiveFabricRolls(
   }
   if (!payload.motifName.trim()) return { ok: false, message: 'Nama motif wajib diisi.' };
 
+  if (!Number.isFinite(payload.rollCount) || !Number.isFinite(payload.yardPerRoll)) {
+    return { ok: false, message: 'Jumlah roll dan yard per roll wajib berupa angka valid.' };
+  }
   const hasCustomYards = Array.isArray(payload.rollYards) && payload.rollYards.length > 0;
+  if (!hasCustomYards && (!Number.isInteger(payload.rollCount) || payload.rollCount <= 0 || payload.yardPerRoll <= 0)) {
+    return { ok: false, message: 'Jumlah roll dan yard per roll harus > 0.' };
+  }
   const yardList = hasCustomYards
     ? payload.rollYards!
     : Array.from({ length: payload.rollCount }, () => payload.yardPerRoll);
@@ -190,6 +196,36 @@ export function applyReceiveFabricRolls(
   if (yardList.length <= 0 || yardList.some((y) => !Number.isFinite(y) || y <= 0)) {
     return { ok: false, message: 'Jumlah roll dan yard per roll harus > 0.' };
   }
+  if (payload.minStockYards !== undefined && (!Number.isFinite(payload.minStockYards) || payload.minStockYards < 0)) {
+    return { ok: false, message: 'Minimum stok motif wajib berupa angka valid >= 0.' };
+  }
+  const mustDeferToFinance =
+    payload.priceStatus === 'pending_finance' ||
+    (Boolean(options?.enforceFinancialPriceGuard) && !canViewFinancials(actor));
+  if (
+    !Number.isFinite(payload.pricePerYardRp) ||
+    (mustDeferToFinance ? payload.pricePerYardRp < 0 : payload.pricePerYardRp <= 0)
+  ) {
+    return {
+      ok: false,
+      message: mustDeferToFinance
+        ? 'Harga per yard wajib berupa angka valid >= 0.'
+        : 'Harga per yard wajib berupa angka valid > 0 Rp.',
+    };
+  }
+  const whCheck = validateWarehouseForAsset(
+    state.warehouses,
+    payload.warehouseId,
+    'fabric_roll',
+    {
+      allowFallbackToDefault: payload.warehouseId === undefined,
+      fallbackWarehouseId: actor.defaultWarehouseId,
+    },
+  );
+  if (!whCheck.ok || !whCheck.data) {
+    return { ok: false, message: whCheck.message };
+  }
+  const targetWarehouseId = whCheck.data.id;
 
   const res = resolveRepeatOrderMotif({
     motifName: payload.motifName,
@@ -231,13 +267,6 @@ export function applyReceiveFabricRolls(
 
   const allocatedQrs = allocateNextRollQrs(state.fabricRolls, yardList.length);
   const usedRollIds = new Set(state.fabricRolls.map((r) => r.id));
-  const targetWarehouseId = resolveEntityWarehouseId(
-    payload.warehouseId ?? actor.defaultWarehouseId,
-    state.warehouses,
-  );
-  const mustDeferToFinance =
-    payload.priceStatus === 'pending_finance' ||
-    (Boolean(options?.enforceFinancialPriceGuard) && !canViewFinancials(actor));
   const newRolls: FabricRoll[] = yardList.map((yardVal, i) => {
     const rackLoc = payload.rackLocation.trim() || 'RAK-A1';
     const rollId = createUniqueEntityId('roll', usedRollIds);

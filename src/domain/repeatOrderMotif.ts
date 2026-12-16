@@ -7,7 +7,7 @@ function pad2(num: number): string {
 /**
  * Repeat-Order Motif Rule (Pak Salas & Pak Amin):
  * - Matches active motifs by (fabricTypeId?, motifName, colorVariant?).
- * - Active warehouse stock (in_stock + pending_scan_in) === 0 -> force NEW motif code & R01..Rn.
+ * - Active warehouse stock (in_stock + pending_scan_in + in_transit_warehouse) === 0 -> force NEW motif code & R01..Rn.
  * - Active warehouse stock > 0 -> continue existing motif code & MAX(rollNumber)+1..Rn
  *   UNLESS forceNewLot ("Pisahkan Kode Lot Baru / Beda Celupan") is checked.
  */
@@ -42,7 +42,10 @@ export function resolveRepeatOrderMotif(params: {
     : [];
   const activeStockRolls = latestMotif
     ? motifRolls.filter(
-        (r) => r.status === 'in_stock' || r.status === 'pending_scan_in'
+        (r) =>
+          r.status === 'in_stock' ||
+          r.status === 'pending_scan_in' ||
+          r.status === 'in_transit_warehouse'
       )
     : [];
   const activeRollCount = activeStockRolls.length;

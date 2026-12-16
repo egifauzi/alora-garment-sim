@@ -26,7 +26,8 @@ export type FabricRollHistoryAction =
   | 'gelar_hold'
   | 'scan_in_from_gelar'
   | 'transfer_out_warehouse'
-  | 'transfer_receive_warehouse';
+  | 'transfer_receive_warehouse'
+  | 'transfer_cancel_warehouse';
 
 export interface FabricRollHistoryEntry {
   at: string;

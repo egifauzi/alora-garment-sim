@@ -1,4 +1,3 @@
-import { resolveEntityWarehouseId } from '../data/seedWarehouses';
 import { validateButtoningQuota, validateSewingAssignment, validateSewingTransfer } from '../domain/quotaGuards';
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
@@ -9,6 +8,10 @@ import type {
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
 import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
+import {
+  sanitizeCuttingBreakdownInput,
+  validateSpkCreateInputs,
+} from './cuttingInputGuards';
 import { makeAuditLog } from './fabricActions';
 import { applyFlagDefectiveRollWithPause } from './gelarDefectActions';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
@@ -21,30 +24,11 @@ export function applyCreateMultiMotifSpk(
   if (!actor || !hasRoleCapability(actor, 'koordinator_produksi')) {
     return { ok: false, message: 'Pembuatan SPK hanya diizinkan untuk Koordinator Produksi.' };
   }
-  const model = state.models.find((m) => m.id === payload.modelId);
-  if (!model) return { ok: false, message: 'Master model tidak ditemukan.' };
-  if (payload.motifs.length === 0) return { ok: false, message: 'Pilih minimal 1 motif kain untuk SPK.' };
-
-  const seenMotifIds = new Set<string>();
-  for (const entry of payload.motifs) {
-    if (seenMotifIds.has(entry.motifId)) {
-      return { ok: false, message: 'Motif kain tidak boleh duplikat dalam satu SPK yang sama.' };
-    }
-    seenMotifIds.add(entry.motifId);
-    const motif = state.fabricMotifs.find((fm) => fm.id === entry.motifId);
-    if (!motif) return { ok: false, message: 'Motif kain tidak ditemukan di katalog.' };
-    if (motif.isActive === false) {
-      return { ok: false, message: `Motif ${motif.motifCode} berstatus nonaktif dan tidak dapat dipilih untuk SPK.` };
-    }
+  const validated = validateSpkCreateInputs(state, actor.defaultWarehouseId, payload);
+  if (!validated.ok || !validated.data) {
+    return { ok: false, message: validated.message };
   }
-
-  const rawTitik =
-    model.closureType === 'button'
-      ? (payload.titikKancing !== undefined ? payload.titikKancing : model.titikKancing)
-      : 0;
-  if (model.closureType === 'button' && (!Number.isFinite(rawTitik) || Math.floor(rawTitik) < 1)) {
-    return { ok: false, message: 'Model berkancing wajib memiliki minimal 1 titik kancing pada SPK.' };
-  }
+  const { model, motifs, warehouseId, titikKancing } = validated.data;
 
   const now = new Date().toISOString();
   const { code: spkCode } = allocateNextSequentialCode(
@@ -56,9 +40,9 @@ export function applyCreateMultiMotifSpk(
     id: createUniqueEntityId('spk', new Set(state.spks.map((s) => s.id))),
     spkCode,
     modelId: model.id,
-    titikKancing: model.closureType === 'button' ? Math.floor(rawTitik) : 0,
+    titikKancing,
     status: 'planned',
-    warehouseId: resolveEntityWarehouseId(payload.warehouseId ?? actor.defaultWarehouseId, state.warehouses),
+    warehouseId,
     notes: payload.notes,
     createdBy: actor?.fullName ?? 'Koordinator Produksi',
     createdAt: now,
@@ -66,14 +50,14 @@ export function applyCreateMultiMotifSpk(
   };
 
   const usedSpkmIds = new Set(state.spkMotifs.map((m) => m.id));
-  const newSpkMotifs: SpkMotifItem[] = payload.motifs.map((m) => {
+  const newSpkMotifs: SpkMotifItem[] = motifs.map((m) => {
     const spkmId = createUniqueEntityId('spkm', usedSpkmIds);
     usedSpkmIds.add(spkmId);
     return {
       id: spkmId,
       spkId: spk.id,
       motifId: m.motifId,
-      targetRolls: Math.max(1, m.targetRolls),
+      targetRolls: m.targetRolls,
       sizeCutBreakdown: { ALL: 0, S: 0, M: 0, L: 0, XL: 0 },
       totalCutPcs: 0,
     };
@@ -120,7 +104,11 @@ export function applySaveCuttingBreakdown(
   if (spk.status === 'ditunda_kain_cacat' && usableRollsForMotif === 0) {
     return { ok: false, message: `${spk.spkCode} sedang Ditunda (Kain Cacat) tanpa roll aktif pada motif ini. Lanjutkan SPK atau scan-out roll pengganti sebelum mencatat potong.` };
   }
-  const totalCut = Object.values(params.sizeCutBreakdown).reduce((s, v) => s + Math.max(0, Math.floor(v)), 0);
+  const sanitized = sanitizeCuttingBreakdownInput(params);
+  if (!sanitized.ok || !sanitized.data) {
+    return { ok: false, message: sanitized.message };
+  }
+  const { sanitizedBreakdown, totalCut, permakMeters } = sanitized.data;
   if (options?.enforceRuntimeGuards === true && totalCut > 0 && usableRollsForMotif === 0) {
     return { ok: false, message: `Belum ada roll kain aktif di meja gelar untuk motif ini pada ${spk.spkCode}. Scan-out roll terlebih dahulu.` };
   }
@@ -135,7 +123,7 @@ export function applySaveCuttingBreakdown(
   const now = new Date().toISOString();
   const nextSpkMotifs = state.spkMotifs.map((item) =>
     item.id === sm.id
-      ? { ...item, sizeCutBreakdown: params.sizeCutBreakdown, totalCutPcs: totalCut, cuttingCompletedAt: totalCut > 0 ? now : item.cuttingCompletedAt }
+      ? { ...item, sizeCutBreakdown: sanitizedBreakdown, totalCutPcs: totalCut, cuttingCompletedAt: totalCut > 0 ? now : item.cuttingCompletedAt }
       : item
   );
   const nextRolls = state.fabricRolls.map((r) =>
@@ -146,12 +134,12 @@ export function applySaveCuttingBreakdown(
 
   let nextRemnantStocks: RemnantPermakStock[] = state.remnantPermakStocks;
   let nextRemnantTxs: RemnantPermakTx[] = state.remnantPermakTxs;
-  if (params.permakMetersAdded && params.permakMetersAdded > 0) {
+  if (permakMeters > 0) {
     const existing = nextRemnantStocks.find((rs) => rs.motifId === sm.motifId);
     nextRemnantStocks = existing
-      ? nextRemnantStocks.map((rs) => (rs.motifId === sm.motifId ? { ...rs, balanceMeters: rs.balanceMeters + params.permakMetersAdded!, updatedAt: now } : rs))
-      : [...nextRemnantStocks, { motifId: sm.motifId, balanceMeters: params.permakMetersAdded, updatedAt: now }];
-    nextRemnantTxs = [{ id: createUniqueEntityId('rmtx', new Set(nextRemnantTxs.map((t) => t.id))), motifId: sm.motifId, spkId: sm.spkId, txType: 'in_from_cutting', meters: params.permakMetersAdded, notes: 'Sisa cutting ke permak', createdAt: now }, ...nextRemnantTxs];
+      ? nextRemnantStocks.map((rs) => (rs.motifId === sm.motifId ? { ...rs, balanceMeters: rs.balanceMeters + permakMeters, updatedAt: now } : rs))
+      : [...nextRemnantStocks, { motifId: sm.motifId, balanceMeters: permakMeters, updatedAt: now }];
+    nextRemnantTxs = [{ id: createUniqueEntityId('rmtx', new Set(nextRemnantTxs.map((t) => t.id))), motifId: sm.motifId, spkId: sm.spkId, txType: 'in_from_cutting', meters: permakMeters, notes: 'Sisa cutting ke permak', createdAt: now }, ...nextRemnantTxs];
   }
 
   const log = makeAuditLog(actor, 'SAVE_CUTTING', 'spk_motifs', sm.id, `Simpan potong ${totalCut} Pcs`);

@@ -1,4 +1,4 @@
-import { resolveDefaultWarehouseId } from '../data/seedWarehouses';
+import { cleanDecimalQty, resolveDefaultWarehouseId } from '../data/seedWarehouses';
 import {
   getSpkAccessoryReturnAllowance,
   isSpkEligibleForAccessoryMutation,
@@ -15,6 +15,7 @@ import type {
 import { canViewFinancials, formatRp, hasRoleCapability } from '../utils/formatters';
 import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
+import { applySetInventoryItemPrice } from './inventoryValuationHelper';
 import {
   computeMinStockAlerts,
   computeMovingWeightedAvgPriceRp,
@@ -22,7 +23,7 @@ import {
 } from './inventoryWarehouseHelper';
 import type { AloraDataset } from './storeTypes';
 
-export { computeMinStockAlerts };
+export { applySetInventoryItemPrice, computeMinStockAlerts };
 
 export function applyAddInventoryItem(
   state: AloraDataset,
@@ -145,6 +146,17 @@ export function applyEditInventoryItem(
         ? undefined
         : params.photoUrl.trim();
   const canEditPrice = canViewFinancials(actor);
+  if (
+    canEditPrice &&
+    existing.unitPriceRp > 0 &&
+    params.unitPriceRp !== undefined &&
+    (!Number.isFinite(params.unitPriceRp) || params.unitPriceRp <= 0)
+  ) {
+    return {
+      ok: false,
+      message: 'Harga satuan barang yang sudah bernilai tidak boleh diubah menjadi Rp 0.',
+    };
+  }
   const resolvedUnitPriceRp =
     canEditPrice && params.unitPriceRp !== undefined && Number.isFinite(params.unitPriceRp)
       ? Math.max(0, params.unitPriceRp)
@@ -164,81 +176,32 @@ export function applyEditInventoryItem(
   if (!resolvedPhoto) delete updated.photoUrl;
 
   const nextItems = state.inventoryItems.map((i) => (i.id === existing.id ? updated : i));
-  const log = makeAuditLog(
+  const editLog = makeAuditLog(
     actor,
     'EDIT_INVENTORY_ITEM',
     'inventory_items',
     updated.id,
     `Perbarui master ${updated.skuCode} — ${updated.name}`,
   );
+  const priceChanged =
+    canEditPrice && resolvedUnitPriceRp > 0 && resolvedUnitPriceRp !== existing.unitPriceRp;
+  const priceLog = priceChanged
+    ? makeAuditLog(
+        actor,
+        'ADJUST_INVENTORY_ITEM_PRICE',
+        'inventory_items',
+        updated.id,
+        `Penyesuaian harga satuan ${updated.skuCode} (${updated.name}): ${formatRp(existing.unitPriceRp)} -> ${formatRp(resolvedUnitPriceRp)}/${updated.unit}`,
+      )
+    : null;
+  const nextAuditLogs = priceLog ? [priceLog, editLog, ...state.auditLogs] : [editLog, ...state.auditLogs];
 
   return {
     ok: true,
     message: `Master barang ${updated.name} berhasil diperbarui.`,
     data: {
       item: updated,
-      next: { ...state, inventoryItems: nextItems, auditLogs: [log, ...state.auditLogs] },
-    },
-  };
-}
-
-export function applySetInventoryItemPrice(
-  state: AloraDataset,
-  actor: UserProfile | null,
-  params: { itemId: string; unitPriceRp: number; reason?: string; applyToPendingOnly?: boolean },
-): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
-  if (!actor || !canViewFinancials(actor)) {
-    return {
-      ok: false,
-      message: 'Penetapan harga satuan aksesoris hanya diizinkan untuk Owner atau Admin Finance.',
-    };
-  }
-  const existing = state.inventoryItems.find((i) => i.id === params.itemId);
-  if (!existing) return { ok: false, message: 'Item inventory tidak ditemukan.' };
-  if (!Number.isFinite(params.unitPriceRp) || Math.round(params.unitPriceRp) <= 0) {
-    return { ok: false, message: 'Harga satuan barang harus lebih dari Rp 0.' };
-  }
-
-  const prevPrice = existing.unitPriceRp;
-  const nextPrice = Math.round(params.unitPriceRp);
-  const now = new Date().toISOString();
-  const updated: InventoryItem = { ...existing, unitPriceRp: nextPrice, updatedAt: now };
-  const nextItems = state.inventoryItems.map((i) => (i.id === existing.id ? updated : i));
-
-  // Default true: backfill only pending Rp 0 transactions while preserving historical SPK costs -> Rp 0 drift.
-  // When false: prospective catalog update only (leaves all existing transactions untouched -> Rp 0 drift).
-  const backfillPending = params.applyToPendingOnly ?? true;
-  const nextTransactions = backfillPending
-    ? state.inventoryTransactions.map((tx) =>
-        tx.itemId === existing.id && tx.unitPriceRp === 0 ? { ...tx, unitPriceRp: nextPrice } : tx,
-      )
-    : state.inventoryTransactions;
-
-  const trimmedReason = params.reason?.trim() ?? '';
-  const isAdjustment = prevPrice > 0;
-  const log = makeAuditLog(
-    actor,
-    isAdjustment ? 'ADJUST_INVENTORY_ITEM_PRICE' : 'SET_INVENTORY_ITEM_PRICE',
-    'inventory_items',
-    updated.id,
-    isAdjustment
-      ? `Penyesuaian harga satuan ${updated.skuCode} (${updated.name}): ${formatRp(prevPrice)} -> ${formatRp(nextPrice)}/${updated.unit} (biaya SPK historis tetap terjaga)${trimmedReason ? ` — ${trimmedReason}` : ''}`
-      : `Harga satuan ${updated.skuCode} (${updated.name}) ditetapkan ${formatRp(nextPrice)}/${updated.unit}${trimmedReason ? ` (${trimmedReason})` : ''}`,
-  );
-
-  return {
-    ok: true,
-    message: isAdjustment
-      ? `Harga satuan ${updated.name} disesuaikan dari ${formatRp(prevPrice)} menjadi ${formatRp(nextPrice)}/${updated.unit}.`
-      : `Harga satuan ${updated.name} berhasil ditetapkan ${formatRp(nextPrice)}/${updated.unit}.`,
-    data: {
-      item: updated,
-      next: {
-        ...state,
-        inventoryItems: nextItems,
-        inventoryTransactions: nextTransactions,
-        auditLogs: [log, ...state.auditLogs],
-      },
+      next: { ...state, inventoryItems: nextItems, auditLogs: nextAuditLogs },
     },
   };
 }
@@ -300,15 +263,16 @@ export function applyInventoryTransaction(
           message: `Barang ${item.name} belum memiliki pemakaian aktif pada ${targetSpk.spkCode}.`,
         };
       }
-      if (params.qty > allowance.netIssuedQty) {
+      const reqQty = cleanDecimalQty(params.qty);
+      if (reqQty > allowance.netIssuedQty + 1e-9) {
         return {
           ok: false,
           message: `Jumlah retur melebihi sisa pemakaian pada ${targetSpk.spkCode} (maksimal ${allowance.netIssuedQty} ${item.unit}).`,
         };
       }
       returnUnitPrice =
-        params.qty === allowance.netIssuedQty
-          ? allowance.netIssuedCostRp / params.qty
+        Math.abs(reqQty - allowance.netIssuedQty) <= 1e-9
+          ? allowance.netIssuedCostRp / reqQty
           : allowance.returnUnitCostRp;
     }
   }
@@ -340,8 +304,12 @@ export function applyInventoryTransaction(
       : incomingPrice ?? item.unitPriceRp;
   const nextItemPrice =
     params.txType === 'in'
-      ? computeMovingWeightedAvgPriceRp(item, params.qty, incomingPrice)
-      : item.unitPriceRp;
+      ? computeMovingWeightedAvgPriceRp(item, txQty, incomingPrice)
+      : params.txType === 'return_from_spk' && returnUnitPrice !== undefined
+        ? computeMovingWeightedAvgPriceRp(item, txQty, returnUnitPrice, {
+            allowZeroIncomingPrice: true,
+          })
+        : item.unitPriceRp;
 
   const tx: InventoryTransaction = {
     id: createUniqueEntityId('itx', new Set(state.inventoryTransactions.map((t) => t.id))),

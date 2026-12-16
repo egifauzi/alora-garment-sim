@@ -1,8 +1,9 @@
 import {
+  cleanDecimalQty,
   getWarehouseNameById,
   normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
-  resolveEntityWarehouseId,
+  validateWarehouseForAsset,
 } from '../data/seedWarehouses';
 import type {
   ActionResult,
@@ -66,16 +67,29 @@ export function computeMovingWeightedAvgPriceRp(
   item: Pick<InventoryItem, 'currentStock' | 'unitPriceRp'>,
   incomingQty: number,
   incomingPriceRp: number | undefined,
+  options?: { allowZeroIncomingPrice?: boolean },
 ): number {
-  if (incomingPriceRp === undefined || !Number.isFinite(incomingPriceRp) || incomingPriceRp <= 0) {
+  const allowZero = options?.allowZeroIncomingPrice === true;
+  if (incomingPriceRp === undefined || !Number.isFinite(incomingPriceRp)) {
+    return item.unitPriceRp;
+  }
+  if (allowZero) {
+    if (incomingPriceRp < 0) return item.unitPriceRp;
+    if (item.currentStock <= 0) return incomingPriceRp;
+    if (incomingPriceRp === item.unitPriceRp) return item.unitPriceRp;
+    const totalQty = item.currentStock + incomingQty;
+    if (totalQty > 0) {
+      return (item.currentStock * item.unitPriceRp + incomingQty * incomingPriceRp) / totalQty;
+    }
+    return incomingPriceRp;
+  }
+  if (incomingPriceRp <= 0) {
     return item.unitPriceRp;
   }
   if (item.currentStock > 0 && item.unitPriceRp > 0 && incomingPriceRp !== item.unitPriceRp) {
     const totalQty = item.currentStock + incomingQty;
     if (totalQty > 0) {
-      return Math.round(
-        (item.currentStock * item.unitPriceRp + incomingQty * incomingPriceRp) / totalQty,
-      );
+      return (item.currentStock * item.unitPriceRp + incomingQty * incomingPriceRp) / totalQty;
     }
   }
   return incomingPriceRp;
@@ -100,67 +114,74 @@ export function resolveInventoryWarehouseMutation(params: {
   const { item, warehouses, txType, qty } = params;
   const defaultWhId = resolveDefaultWarehouseId(warehouses);
   const explicitWh = params.requestedWarehouseId?.trim();
-  const targetWhId = resolveEntityWarehouseId(
-    explicitWh || params.actorDefaultWarehouseId,
+  const whCheck = validateWarehouseForAsset(
     warehouses,
+    explicitWh || params.actorDefaultWarehouseId,
+    'accessory',
+    explicitWh
+      ? { allowFallbackToDefault: false }
+      : { allowFallbackToDefault: true, fallbackWarehouseId: defaultWhId },
   );
+  if (!whCheck.ok || !whCheck.data) {
+    return { ok: false, message: whCheck.message };
+  }
+  const targetWhId = whCheck.data.id;
+  const cleanQty = cleanDecimalQty(qty);
+  const currentStock = cleanDecimalQty(Math.max(0, item.currentStock));
   const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
-  const inTransit = Math.min(Math.max(0, item.currentStock), Math.max(0, item.inTransitQty ?? 0));
-  const availableTotal = Math.max(0, item.currentStock - inTransit);
+  const inTransit = cleanDecimalQty(
+    Math.min(currentStock, Math.max(0, item.inTransitQty ?? 0)),
+  );
 
   if (txType === 'in' || txType === 'return_from_spk') {
-    return {
-      ok: true,
-      message: 'OK',
-      data: {
-        newStock: item.currentStock + qty,
-        txQty: qty,
-        targetWarehouseId: targetWhId,
-        stockByWarehouse: { ...stockMap, [targetWhId]: (stockMap[targetWhId] ?? 0) + qty },
+    const newStock = cleanDecimalQty(currentStock + cleanQty);
+    const nextAtWh = cleanDecimalQty((stockMap[targetWhId] ?? 0) + cleanQty);
+    const cleaned = normalizeInventoryStockByWarehouse(
+      {
+        currentStock: newStock,
+        stockByWarehouse: { ...stockMap, [targetWhId]: nextAtWh },
         inTransitQty: inTransit,
       },
-    };
-  }
-
-  if (txType === 'out') {
-    const nextMap: Record<string, number> = { ...stockMap };
-    if (explicitWh) {
-      const availAtWh = nextMap[targetWhId] ?? 0;
-      if (qty > availAtWh) {
-        return {
-          ok: false,
-          message: `Stok ${item.name} di ${getWarehouseNameById(targetWhId, warehouses)} tidak mencukupi (tersedia ${availAtWh} ${item.unit}).`,
-        };
-      }
-      nextMap[targetWhId] = Math.max(0, availAtWh - qty);
-    } else {
-      if (qty > availableTotal) {
-        return {
-          ok: false,
-          message: `Stok ${item.name} tidak mencukupi (tersedia ${availableTotal} ${item.unit}).`,
-        };
-      }
-      let remaining = qty;
-      const order = Array.from(new Set([targetWhId, defaultWhId, ...Object.keys(nextMap)]));
-      for (const whId of order) {
-        if (remaining <= 1e-9) break;
-        const avail = nextMap[whId] ?? 0;
-        if (avail <= 0) continue;
-        const take = Math.min(avail, remaining);
-        nextMap[whId] = Math.max(0, avail - take);
-        remaining -= take;
-      }
-    }
-    const cleaned = normalizeInventoryStockByWarehouse(
-      { currentStock: item.currentStock - qty, stockByWarehouse: nextMap, inTransitQty: inTransit },
       defaultWhId,
     );
     return {
       ok: true,
       message: 'OK',
       data: {
-        newStock: item.currentStock - qty,
-        txQty: qty,
+        newStock,
+        txQty: cleanQty,
+        targetWarehouseId: targetWhId,
+        stockByWarehouse: cleaned,
+        inTransitQty: inTransit,
+      },
+    };
+  }
+
+  if (txType === 'out') {
+    const availAtWh = cleanDecimalQty(stockMap[targetWhId] ?? 0);
+    if (cleanQty > availAtWh + 1e-9) {
+      return {
+        ok: false,
+        message: `Stok ${item.name} di ${getWarehouseNameById(targetWhId, warehouses)} tidak mencukupi (tersedia ${availAtWh} ${item.unit}).`,
+      };
+    }
+    const deducted = cleanDecimalQty(Math.min(availAtWh, cleanQty));
+    const nextAtWh = cleanDecimalQty(Math.max(0, availAtWh - deducted));
+    const newStock = cleanDecimalQty(Math.max(inTransit, currentStock - deducted));
+    const cleaned = normalizeInventoryStockByWarehouse(
+      {
+        currentStock: newStock,
+        stockByWarehouse: { ...stockMap, [targetWhId]: nextAtWh },
+        inTransitQty: inTransit,
+      },
+      defaultWhId,
+    );
+    return {
+      ok: true,
+      message: 'OK',
+      data: {
+        newStock,
+        txQty: deducted,
         targetWarehouseId: targetWhId,
         stockByWarehouse: cleaned,
         inTransitQty: inTransit,
@@ -170,13 +191,13 @@ export function resolveInventoryWarehouseMutation(params: {
 
   // Opname
   if (explicitWh) {
-    const prevAtWh = stockMap[targetWhId] ?? 0;
-    const delta = qty - prevAtWh;
-    const newStock = Math.max(inTransit, item.currentStock + delta);
+    const prevAtWh = cleanDecimalQty(stockMap[targetWhId] ?? 0);
+    const delta = cleanDecimalQty(cleanQty - prevAtWh);
+    const newStock = cleanDecimalQty(Math.max(inTransit, currentStock + delta));
     const cleaned = normalizeInventoryStockByWarehouse(
       {
         currentStock: newStock,
-        stockByWarehouse: { ...stockMap, [targetWhId]: qty },
+        stockByWarehouse: { ...stockMap, [targetWhId]: cleanQty },
         inTransitQty: inTransit,
       },
       defaultWhId,
@@ -194,22 +215,22 @@ export function resolveInventoryWarehouseMutation(params: {
     };
   }
 
-  if (qty < inTransit) {
+  if (cleanQty < inTransit) {
     return {
       ok: false,
-      message: `Stok fisik hasil opname (${qty}) tidak boleh lebih kecil dari stok dalam perjalanan antar gudang (${inTransit} ${item.unit}).`,
+      message: `Stok fisik hasil opname (${cleanQty}) tidak boleh lebih kecil dari stok dalam perjalanan antar gudang (${inTransit} ${item.unit}).`,
     };
   }
   const cleaned = normalizeInventoryStockByWarehouse(
-    { currentStock: qty, stockByWarehouse: stockMap, inTransitQty: inTransit },
+    { currentStock: cleanQty, stockByWarehouse: stockMap, inTransitQty: inTransit },
     targetWhId,
   );
   return {
     ok: true,
     message: 'OK',
     data: {
-      newStock: qty,
-      txQty: qty - item.currentStock,
+      newStock: cleanQty,
+      txQty: cleanDecimalQty(cleanQty - currentStock),
       targetWarehouseId: targetWhId,
       stockByWarehouse: cleaned,
       inTransitQty: inTransit,

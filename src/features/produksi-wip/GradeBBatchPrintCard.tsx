@@ -4,6 +4,7 @@ import type {
   FabricMotif,
   FgBatchStatus,
   FinishedGoodsBatch,
+  FinishedGoodsUnit,
   MasterModel,
   ProductionSpk,
   SpkMotifItem,
@@ -43,6 +44,7 @@ export interface GradeBBatchPrintCardProps {
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
   fgBatches: FinishedGoodsBatch[];
+  fgUnits?: FinishedGoodsUnit[];
   initialQuery?: string;
   onPrintThermalLabels: (items: ThermalLabelItem[]) => void;
 }
@@ -54,6 +56,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
   models,
   fabricMotifs,
   fgBatches,
+  fgUnits = [],
   initialQuery = '',
   onPrintThermalLabels,
 }) => {
@@ -115,7 +118,14 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
 
   const handlePrint = (batch: FinishedGoodsBatch) =>
     onPrintThermalLabels(
-      buildThermalLabelsForBatch({ batch, units: [], spks, spkMotifs, models, fabricMotifs }).map(
+      buildThermalLabelsForBatch({
+        batch,
+        units: fgUnits.filter((u) => u.batchId === batch.id),
+        spks,
+        spkMotifs,
+        models,
+        fabricMotifs,
+      }).map(
         (item) => ({
           ...item,
           isFinishedGoods: false,

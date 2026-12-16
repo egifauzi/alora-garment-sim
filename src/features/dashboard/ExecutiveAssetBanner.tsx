@@ -39,7 +39,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
   const otherValuedRolls = Math.max(0, totalValuedRolls - p.readyRollCount);
   const fabricSubtext =
     otherValuedRolls > 0
-      ? `${p.readyRollCount} siap rak • ${otherValuedRolls} masuk/gelar (${formatQty(totalValuedYards, 'yd')})`
+      ? `${p.readyRollCount} siap rak • ${otherValuedRolls} masuk/gelar/transit (${formatQty(totalValuedYards, 'yd')})`
       : `${p.readyRollCount} roll siap (${formatQty(p.readyYards, 'yd')})`;
   const rejectPcs = p.rejectPcs ?? 0;
   const wipSubtext =

@@ -44,7 +44,7 @@ export function buildPendingFinanceGroups(
   for (const r of fabricRolls) {
     if (r.priceStatus !== 'pending_finance') continue;
     const m = motifMap.get(r.motifId);
-    const key = `${r.motifId}__${r.supplierName}__${toWibDateKey(r.receivedAt)}`;
+    const key = `${r.motifId}__${r.supplierName}__${toWibDateKey(r.receivedAt)}__${r.receivedAt}`;
     const existing = grouped.get(key);
     if (existing) existing.rolls.push(r);
     else {

@@ -1,4 +1,5 @@
 import {
+  cleanDecimalQty,
   normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
   resolveEntityWarehouseId,
@@ -73,7 +74,13 @@ export function buildFgBatchTransferMutation(
         };
       }
       selectedUnitQrs = unique;
-    } else if (inStockUnits.length >= qty) {
+    } else {
+      if (inStockUnits.length < qty) {
+        return {
+          ok: false,
+          message: `Unit polybag tersedia di batch ${batch.batchQr} hanya ${inStockUnits.length} Pcs (diminta ${qty} Pcs).`,
+        };
+      }
       selectedUnitQrs = inStockUnits.slice(0, qty).map((u) => u.unitQr);
     }
   }
@@ -196,7 +203,7 @@ export function applyReceiveTransferAssetMutation(params: {
   targetRack: string | undefined;
   toWhName: string;
   now: string;
-}): Pick<AloraDataset, 'fabricRolls' | 'fgBatches' | 'inventoryItems'> {
+}): ActionResult<Pick<AloraDataset, 'fabricRolls' | 'fgBatches' | 'inventoryItems'>> {
   const { state, actor, transfer, targetRack, toWhName, now } = params;
   const itemByRefId = new Map(transfer.items.map((it) => [it.refId, it]));
 
@@ -225,7 +232,11 @@ export function applyReceiveTransferAssetMutation(params: {
       delete updated.transitTransferId;
       return updated;
     });
-    return { fabricRolls, fgBatches: state.fgBatches, inventoryItems: state.inventoryItems };
+    return {
+      ok: true,
+      message: 'OK',
+      data: { fabricRolls, fgBatches: state.fgBatches, inventoryItems: state.inventoryItems },
+    };
   }
 
   if (transfer.assetKind === 'fg_batch') {
@@ -243,7 +254,25 @@ export function applyReceiveTransferAssetMutation(params: {
       delete updated.transitTransferId;
       return updated;
     });
-    return { fabricRolls: state.fabricRolls, fgBatches, inventoryItems: state.inventoryItems };
+    return {
+      ok: true,
+      message: 'OK',
+      data: { fabricRolls: state.fabricRolls, fgBatches, inventoryItems: state.inventoryItems },
+    };
+  }
+
+  for (const itemMeta of transfer.items) {
+    const item = state.inventoryItems.find((i) => i.id === itemMeta.refId);
+    if (!item) {
+      return { ok: false, message: `Item aksesoris ${itemMeta.code} tidak ditemukan.` };
+    }
+    const currentTransit = cleanDecimalQty(item.inTransitQty ?? 0);
+    if (currentTransit + 1e-9 < itemMeta.qty) {
+      return {
+        ok: false,
+        message: `Stok transit ${item.name} (${currentTransit}) lebih kecil dari jumlah dokumen (${itemMeta.qty}).`,
+      };
+    }
   }
 
   const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
@@ -251,16 +280,100 @@ export function applyReceiveTransferAssetMutation(params: {
     const itemMeta = itemByRefId.get(item.id);
     if (!itemMeta) return item;
     const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
-    const nextInTransit = Math.max(0, (item.inTransitQty ?? 0) - itemMeta.qty);
+    const nextInTransit = cleanDecimalQty(Math.max(0, (item.inTransitQty ?? 0) - itemMeta.qty));
+    const nextAtTarget = cleanDecimalQty((stockMap[transfer.toWarehouseId] ?? 0) + itemMeta.qty);
     return {
       ...item,
       stockByWarehouse: {
         ...stockMap,
-        [transfer.toWarehouseId]: (stockMap[transfer.toWarehouseId] ?? 0) + itemMeta.qty,
+        [transfer.toWarehouseId]: nextAtTarget,
       },
       inTransitQty: nextInTransit,
       updatedAt: now,
     };
   });
-  return { fabricRolls: state.fabricRolls, fgBatches: state.fgBatches, inventoryItems };
+  return {
+    ok: true,
+    message: 'OK',
+    data: { fabricRolls: state.fabricRolls, fgBatches: state.fgBatches, inventoryItems },
+  };
+}
+
+export function applyCancelFgTransferMutation(params: {
+  state: AloraDataset;
+  transfer: WarehouseTransferRecord;
+}): ActionResult<Pick<AloraDataset, 'fgBatches' | 'fgUnits'>> {
+  const { state, transfer } = params;
+  let fgBatches = [...state.fgBatches];
+  let fgUnits = [...state.fgUnits];
+
+  for (const item of transfer.items) {
+    if (!item.childBatchId) {
+      const batch = fgBatches.find((b) => b.id === item.refId);
+      if (!batch || batch.status !== 'in_transit_warehouse') {
+        return { ok: false, message: `Batch ${item.code} tidak lagi berstatus transit antar gudang.` };
+      }
+      if (batch.transitTransferId && batch.transitTransferId !== transfer.id) {
+        return { ok: false, message: `Batch ${item.code} terikat pada dokumen transfer lain.` };
+      }
+      fgBatches = fgBatches.map((b) => {
+        if (b.id !== batch.id) return b;
+        const updated: FinishedGoodsBatch = {
+          ...b,
+          status: 'in_stock',
+          warehouseId: transfer.fromWarehouseId,
+        };
+        delete updated.transitTargetWarehouseId;
+        delete updated.transitTransferId;
+        return updated;
+      });
+      continue;
+    }
+
+    const childBatch = fgBatches.find((b) => b.id === item.childBatchId);
+    if (!childBatch || childBatch.status !== 'in_transit_warehouse') {
+      return {
+        ok: false,
+        message: `Batch pecahan ${item.code} tidak lagi berstatus transit antar gudang.`,
+      };
+    }
+    if (childBatch.transitTransferId && childBatch.transitTransferId !== transfer.id) {
+      return { ok: false, message: `Batch pecahan ${item.code} terikat pada dokumen transfer lain.` };
+    }
+    const parentBatch = childBatch.parentBatchId
+      ? fgBatches.find((b) => b.id === childBatch.parentBatchId)
+      : undefined;
+
+    if (parentBatch && parentBatch.status !== 'in_transit_warehouse') {
+      fgBatches = fgBatches
+        .filter((b) => b.id !== childBatch.id)
+        .map((b) =>
+          b.id === parentBatch.id
+            ? {
+                ...b,
+                initialPcs: b.initialPcs + childBatch.inStockPcs,
+                inStockPcs: b.inStockPcs + childBatch.inStockPcs,
+                status: 'in_stock',
+              }
+            : b,
+        );
+      fgUnits = fgUnits.map((u) =>
+        u.batchId === childBatch.id ? { ...u, batchId: parentBatch.id } : u,
+      );
+    } else {
+      fgBatches = fgBatches.map((b) => {
+        if (b.id !== childBatch.id) return b;
+        const updated: FinishedGoodsBatch = {
+          ...b,
+          status: 'in_stock',
+          warehouseId: transfer.fromWarehouseId,
+        };
+        delete updated.transitTargetWarehouseId;
+        delete updated.transitTransferId;
+        return updated;
+      });
+    }
+  }
+
+  return { ok: true, message: 'OK', data: { fgBatches, fgUnits } };
 }

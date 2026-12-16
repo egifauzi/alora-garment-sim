@@ -108,29 +108,29 @@ export function computeWarehouseAssetBreakdown(
   const motifValMap = new Map(report.motifBreakdowns.map((mb) => [mb.spkMotifId, mb]));
   const inStockByMotifGrade = new Map<string, number>();
   for (const b of dataset.fgBatches) {
-    if (b.status !== 'in_stock' || b.inStockPcs <= 0) continue;
+    if ((b.status !== 'in_stock' && b.status !== 'in_transit_warehouse') || !(b.inStockPcs > 0)) continue;
     const k = `${b.spkMotifId}::${b.grade}`;
     inStockByMotifGrade.set(k, (inStockByMotifGrade.get(k) ?? 0) + b.inStockPcs);
   }
 
   for (const batch of dataset.fgBatches) {
-    if (batch.inStockPcs <= 0) continue;
+    if (!(batch.inStockPcs > 0)) continue;
+    if (batch.status !== 'in_stock' && batch.status !== 'in_transit_warehouse') continue;
     const mv = motifValMap.get(batch.spkMotifId);
-    if (batch.status === 'in_transit_warehouse') {
-      const unitHpp = mv ? (batch.grade === 'A' ? mv.unitHppGradeAExact : mv.unitHppGradeBExact) : 0;
-      inTransit.fgBatchCount += 1;
-      inTransit.fgPcs += batch.inStockPcs;
-      inTransit.fgRp += batch.inStockPcs * unitHpp;
-      continue;
-    }
-    if (batch.status !== 'in_stock') continue;
     const denom = inStockByMotifGrade.get(`${batch.spkMotifId}::${batch.grade}`) ?? 0;
     const totalRp = mv ? (batch.grade === 'A' ? mv.fgReadyGradeARp : mv.fgReadyGradeBRp) : 0;
+    const batchRp = denom > 0 ? (totalRp * batch.inStockPcs) / denom : 0;
+    if (batch.status === 'in_transit_warehouse') {
+      inTransit.fgBatchCount += 1;
+      inTransit.fgPcs += batch.inStockPcs;
+      inTransit.fgRp += batchRp;
+      continue;
+    }
     const row = ensureSite(resolveEntityWarehouseId(batch.warehouseId, warehouses));
     row.fgReadyPcs += batch.inStockPcs;
     if (batch.grade === 'A') row.fgReadyGradeAPcs += batch.inStockPcs;
     else row.fgReadyGradeBPcs += batch.inStockPcs;
-    row.fgReadyRp += denom > 0 ? (totalRp * batch.inStockPcs) / denom : 0;
+    row.fgReadyRp += batchRp;
   }
 
   for (const item of dataset.inventoryItems) {
@@ -156,7 +156,7 @@ export function computeWarehouseAssetBreakdown(
   inTransit.totalInTransitRp = inTransit.rawFabricRp + inTransit.fgRp + inTransit.accessoryRp;
 
   const totalRawFabricRp = sites.reduce((s, r) => s + r.rawFabricRp, 0) + inTransit.rawFabricRp;
-  const totalFgReadyRp = sites.reduce((s, r) => s + r.fgReadyRp, 0);
+  const totalFgReadyRp = sites.reduce((s, r) => s + r.fgReadyRp, 0) + inTransit.fgRp;
   const totalAccessoriesRp = sites.reduce((s, r) => s + r.accessoryRp, 0) + inTransit.accessoryRp;
   const totalWarehouseAndTransitAssetsRp =
     sites.reduce((s, r) => s + r.totalWarehouseAssetRp, 0) + inTransit.totalInTransitRp;

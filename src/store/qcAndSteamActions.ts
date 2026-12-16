@@ -1,4 +1,4 @@
-import { resolveEntityWarehouseId } from '../data/seedWarehouses';
+import { validateWarehouseForAsset } from '../data/seedWarehouses';
 import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import {
@@ -7,7 +7,7 @@ import {
 } from '../domain/qcGradeBHelper';
 import {
   aggregateQcSizeMatrix, GARMENT_SIZE_ORDER, getActiveSpkMotifSizes,
-  normalizeSizeCounts, validateQcSizeMatrix, type QcSizeMatrixSummary,
+  normalizeSizeCounts, validateQcSizeMatrix, validateReworkResolution, type QcSizeMatrixSummary,
 } from '../domain/qcSizeAndReworkEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
@@ -70,6 +70,25 @@ export function applyRecordQcInspection(
   const spk = state.spks.find((s) => s.id === sa.spkId);
   const model = spk ? state.models.find((m) => m.id === spk.modelId) : undefined;
   if (!sm || !spk || !model) return { ok: false, message: 'Data SPK/Model tidak ditemukan.' };
+  if (spk.status === 'completed' || spk.status === 'cancelled') {
+    return {
+      ok: false,
+      message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat mencatat Final QC.`,
+    };
+  }
+  const fgWhCheck = validateWarehouseForAsset(
+    state.warehouses,
+    spk.warehouseId ?? actor.defaultWarehouseId,
+    'fg_batch',
+    {
+      allowFallbackToDefault: spk.warehouseId === undefined,
+      fallbackWarehouseId: actor.defaultWarehouseId,
+    },
+  );
+  if (!fgWhCheck.ok || !fgWhCheck.data) {
+    return { ok: false, message: fgWhCheck.message };
+  }
+  const fgWarehouseId = fgWhCheck.data.id;
 
   const isPerSize = Boolean(params.sizeMatrix || params.autoCreateFgBatches);
   let matrixAgg: QcSizeMatrixSummary | undefined;
@@ -127,6 +146,14 @@ export function applyRecordQcInspection(
     rejectTailorPcs: effectiveReject, isPerSizeMode: isPerSize,
   });
   if (!check.ok) return { ok: false, message: check.message };
+  const reworkResCheck = validateReworkResolution({
+    assignment: sa,
+    qcInspections: state.qcInspections,
+    resolvedTotal: resolvedReworkInput.total,
+    resolvedBySize: resolvedReworkInput.bySize,
+    finalizedTotal: effectivePassedA + totalGradeB + effectiveReject,
+  });
+  if (!reworkResCheck.ok) return { ok: false, message: reworkResCheck.message };
 
   const preferredBtnId = params.buttoningAssignmentId?.trim() || undefined;
   const cleanRejectNote = params.rejectReasonNote?.trim() || undefined;
@@ -157,7 +184,7 @@ export function applyRecordQcInspection(
         if (qty <= 0) continue;
         const created = allocateFgBatchAndUnits(nextFgBatches, nextFgUnits, {
           spkId: spk.id, spkMotifId: sm.id, grade: spec.grade, trackingMode,
-          sizeLabel: sz, rackLocation: spec.rack, qtyPcs: qty, nowIso: now,
+          sizeLabel: sz, rackLocation: spec.rack, warehouseId: fgWarehouseId, qtyPcs: qty, nowIso: now,
         });
         nextFgBatches.push(created.batch);
         if (created.units.length > 0) nextFgUnits.push(...created.units);
@@ -173,7 +200,7 @@ export function applyRecordQcInspection(
   } else if (totalGradeB > 0) {
     nextFgBatches.push(allocateFgBatchAndUnits(nextFgBatches, nextFgUnits, {
       spkId: spk.id, spkMotifId: sm.id, grade: 'B', trackingMode: 'batch',
-      sizeLabel: 'MIX', rackLocation: 'FG-GRADE-B', qtyPcs: totalGradeB, nowIso: now,
+      sizeLabel: 'MIX', rackLocation: 'FG-GRADE-B', warehouseId: fgWarehouseId, qtyPcs: totalGradeB, nowIso: now,
     }).batch);
   }
 
@@ -316,6 +343,26 @@ export function applyRecordSteamHandover(
   }
   const sm = state.spkMotifs.find((m) => m.id === params.spkMotifId);
   if (!sm) return { ok: false, message: 'Motif SPK tidak ditemukan.' };
+  const spk = state.spks.find((s) => s.id === sm.spkId);
+  if (!spk) return { ok: false, message: 'Data SPK tidak ditemukan.' };
+  if (spk.status === 'completed' || spk.status === 'cancelled') {
+    return {
+      ok: false,
+      message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menerbitkan label FG.`,
+    };
+  }
+  const whCheck = validateWarehouseForAsset(
+    state.warehouses,
+    params.warehouseId,
+    'fg_batch',
+    {
+      allowFallbackToDefault: params.warehouseId === undefined,
+      fallbackWarehouseId: actor.defaultWarehouseId ?? spk.warehouseId,
+    },
+  );
+  if (!whCheck.ok || !whCheck.data) {
+    return { ok: false, message: whCheck.message };
+  }
   const check = validateSteamInput({
     spkMotifId: sm.id, qcInspections: state.qcInspections, steamEntries: state.steamEntries, steamedPcs: params.steamedPcs,
   });
@@ -329,7 +376,7 @@ export function applyRecordSteamHandover(
   const { batch, units } = allocateFgBatchAndUnits(state.fgBatches, state.fgUnits, {
     spkId: sm.spkId, spkMotifId: sm.id, grade: 'A', trackingMode: params.trackingMode,
     sizeLabel: params.sizeLabel ?? 'MIX', rackLocation: params.rackLocation?.trim() || 'FG-A1',
-    warehouseId: resolveEntityWarehouseId(params.warehouseId ?? actor.defaultWarehouseId, state.warehouses),
+    warehouseId: whCheck.data.id,
     qtyPcs: params.steamedPcs, nowIso: now,
   });
 

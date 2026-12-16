@@ -111,6 +111,11 @@ export type SimulationPreset = SimulationPresetId | null;
 export type { RecordQcInProcessParams };
 export * from './storeActionPayloads';
 
+export interface CancelWarehouseTransferPayload {
+  transferId: string;
+  reason?: string;
+}
+
 export interface AloraStoreContextValue extends AloraDataset {
   currentUser: UserProfile | null;
   isDevSession: boolean;
@@ -316,6 +321,9 @@ export interface AloraStoreContextValue extends AloraDataset {
   ) => ActionResult<WarehouseTransferRecord>;
   receiveWarehouseTransfer: (
     params: ReceiveWarehouseTransferPayload
+  ) => ActionResult<WarehouseTransferRecord>;
+  cancelWarehouseTransfer: (
+    params: CancelWarehouseTransferPayload
   ) => ActionResult<WarehouseTransferRecord>;
 
   // 6. Owner, Finance & Toggleable Payroll Borongan

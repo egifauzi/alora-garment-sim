@@ -128,6 +128,123 @@ export interface OpenReworkQueueItem {
   latestNotes?: string;
 }
 
+function computeAssignmentOpenRework(
+  sa: SewingAssignment,
+  qcInspections: readonly QcInspection[],
+): {
+  saQcs: QcInspection[];
+  openReworkPcs: number;
+  openReworkBySize: Partial<Record<GarmentSize, number>>;
+} {
+  const saQcs = qcInspections.filter((q) => q.sewingAssignmentId === sa.id);
+  if (saQcs.length === 0) {
+    return { saQcs, openReworkPcs: 0, openReworkBySize: {} };
+  }
+  const recordedRework = saQcs.reduce(
+    (sum, q) => sum + Math.max(0, q.reworkSeamPcs) + Math.max(0, q.reworkPanelPcs),
+    0,
+  );
+  const resolvedRework = saQcs.reduce((sum, q) => sum + Math.max(0, q.resolvesReworkPcs ?? 0), 0);
+  const uninspectedCap = getUninspectedAssignmentPcs(sa, qcInspections);
+  const openReworkPcs = Math.min(uninspectedCap, Math.max(0, recordedRework - resolvedRework));
+  if (openReworkPcs <= 0) {
+    return { saQcs, openReworkPcs: 0, openReworkBySize: {} };
+  }
+
+  const openReworkBySize: Partial<Record<GarmentSize, number>> = {};
+  let budget = openReworkPcs;
+  for (const sz of GARMENT_SIZE_ORDER) {
+    if (budget <= 0) break;
+    const recordedSz = saQcs.reduce((s, q) => s + posInt(q.sizeMatrix?.[sz]?.rework), 0);
+    const resolvedSz = saQcs.reduce((s, q) => s + posInt(q.resolvesReworkBySize?.[sz]), 0);
+    const take = Math.min(Math.max(0, recordedSz - resolvedSz), budget);
+    if (take > 0) {
+      openReworkBySize[sz] = take;
+      budget -= take;
+    }
+  }
+  return { saQcs, openReworkPcs, openReworkBySize };
+}
+
+export function validateReworkResolution(params: {
+  assignment: SewingAssignment;
+  qcInspections: readonly QcInspection[];
+  resolvedTotal: number;
+  resolvedBySize: Partial<Record<GarmentSize, number>>;
+  finalizedTotal: number;
+}): ActionResult {
+  if (
+    !Number.isFinite(params.resolvedTotal) ||
+    !Number.isInteger(params.resolvedTotal) ||
+    params.resolvedTotal < 0
+  ) {
+    return {
+      ok: false,
+      message: 'Total penyelesaian rework wajib berupa bilangan bulat >= 0.',
+    };
+  }
+  if (!Number.isFinite(params.finalizedTotal) || params.finalizedTotal < 0) {
+    return {
+      ok: false,
+      message: 'Total hasil akhir Grade A/B/Reject wajib berupa angka valid >= 0.',
+    };
+  }
+  for (const val of Object.values(params.resolvedBySize)) {
+    if (val === undefined) continue;
+    if (!Number.isFinite(val) || !Number.isInteger(val) || val < 0) {
+      return {
+        ok: false,
+        message: 'Jumlah penyelesaian rework per ukuran wajib berupa bilangan bulat >= 0.',
+      };
+    }
+  }
+  const resolvedBySizeSum = GARMENT_SIZE_ORDER.reduce(
+    (sum, sz) => sum + (params.resolvedBySize[sz] ?? 0),
+    0,
+  );
+  if (resolvedBySizeSum > params.resolvedTotal) {
+    return {
+      ok: false,
+      message: `Total rincian penyelesaian rework per ukuran (${resolvedBySizeSum} Pcs) melebihi total penyelesaian rework (${params.resolvedTotal} Pcs).`,
+    };
+  }
+  if (params.resolvedTotal === 0) {
+    return { ok: true, message: 'Tidak ada penyelesaian rework.' };
+  }
+  const { openReworkPcs, openReworkBySize } = computeAssignmentOpenRework(
+    params.assignment,
+    params.qcInspections,
+  );
+  if (openReworkPcs <= 0 || params.resolvedTotal > openReworkPcs) {
+    return {
+      ok: false,
+      message: `Penyelesaian rework (${params.resolvedTotal} Pcs) melebihi sisa antrean rework terbuka (${openReworkPcs} Pcs).`,
+    };
+  }
+  if (params.resolvedTotal > params.finalizedTotal) {
+    return {
+      ok: false,
+      message: `Penyelesaian rework (${params.resolvedTotal} Pcs) melebihi total hasil akhir Grade A/B/Reject (${params.finalizedTotal} Pcs).`,
+    };
+  }
+  const typedOpenTotal = GARMENT_SIZE_ORDER.reduce(
+    (sum, sz) => sum + (openReworkBySize[sz] ?? 0),
+    0,
+  );
+  const untypedOpenSlack = Math.max(0, openReworkPcs - typedOpenTotal);
+  const overflowOverPerSize = GARMENT_SIZE_ORDER.reduce(
+    (sum, sz) => sum + Math.max(0, (params.resolvedBySize[sz] ?? 0) - (openReworkBySize[sz] ?? 0)),
+    0,
+  );
+  if (overflowOverPerSize > untypedOpenSlack) {
+    return {
+      ok: false,
+      message: 'Rincian ukuran penyelesaian rework melebihi sisa antrean rework terbuka per ukuran.',
+    };
+  }
+  return { ok: true, message: 'Penyelesaian rework valid.' };
+}
+
 export function computeOpenReworkQueue(params: {
   sewingAssignments: readonly SewingAssignment[];
   qcInspections: readonly QcInspection[];
@@ -135,30 +252,11 @@ export function computeOpenReworkQueue(params: {
   const items: OpenReworkQueueItem[] = [];
 
   for (const sa of params.sewingAssignments) {
-    const saQcs = params.qcInspections.filter((q) => q.sewingAssignmentId === sa.id);
-    if (saQcs.length === 0) continue;
-
-    const recordedRework = saQcs.reduce(
-      (sum, q) => sum + Math.max(0, q.reworkSeamPcs) + Math.max(0, q.reworkPanelPcs),
-      0,
+    const { saQcs, openReworkPcs, openReworkBySize } = computeAssignmentOpenRework(
+      sa,
+      params.qcInspections,
     );
-    const resolvedRework = saQcs.reduce((sum, q) => sum + Math.max(0, q.resolvesReworkPcs ?? 0), 0);
-    const uninspectedCap = getUninspectedAssignmentPcs(sa, params.qcInspections);
-    const openReworkPcs = Math.min(uninspectedCap, Math.max(0, recordedRework - resolvedRework));
     if (openReworkPcs <= 0) continue;
-
-    const openReworkBySize: Partial<Record<GarmentSize, number>> = {};
-    let budget = openReworkPcs;
-    for (const sz of GARMENT_SIZE_ORDER) {
-      if (budget <= 0) break;
-      const recordedSz = saQcs.reduce((s, q) => s + posInt(q.sizeMatrix?.[sz]?.rework), 0);
-      const resolvedSz = saQcs.reduce((s, q) => s + posInt(q.resolvesReworkBySize?.[sz]), 0);
-      const take = Math.min(Math.max(0, recordedSz - resolvedSz), budget);
-      if (take > 0) {
-        openReworkBySize[sz] = take;
-        budget -= take;
-      }
-    }
 
     const reworkQcs = saQcs.filter((q) => q.reworkSeamPcs + q.reworkPanelPcs > 0);
     const latestSource = (reworkQcs.length > 0 ? reworkQcs : saQcs).reduce((latest, cur) =>

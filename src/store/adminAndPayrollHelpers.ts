@@ -1,5 +1,5 @@
 import { recalculateUnpaidLedgerForModel } from '../domain/payrollEngine';
-import type { ActionResult, MasterModel, UserProfile } from '../types';
+import type { ActionResult, FabricRoll, MasterModel, UserProfile } from '../types';
 import {
   ROLE_PERMISSIONS,
   formatRp,
@@ -25,6 +25,29 @@ export function canActorManagePayroll(actor: UserProfile | null): boolean {
   );
 }
 
+function syncDefectiveRollHistoryValue(
+  history: FabricRoll['rollHistory'],
+  nextPricePerYardRp: number,
+): FabricRoll['rollHistory'] {
+  if (!history || history.length === 0) return history;
+  let changed = false;
+  const updated = history.map((entry) => {
+    if (
+      entry.action === 'gelar_defective' &&
+      typeof entry.yardRemoved === 'number' &&
+      Number.isFinite(entry.yardRemoved)
+    ) {
+      changed = true;
+      return {
+        ...entry,
+        removedValueRp: Math.round(entry.yardRemoved * nextPricePerYardRp),
+      };
+    }
+    return entry;
+  });
+  return changed ? updated : history;
+}
+
 export function applySettleRollPriceOp(
   state: AloraDataset,
   actor: UserProfile | null,
@@ -46,12 +69,32 @@ export function applySettleRollPriceOp(
   }
   const idSet = new Set(rollIds);
   const targetRolls = state.fabricRolls.filter((r) => idSet.has(r.id));
-  if (targetRolls.length === 0) {
-    return { ok: false, message: 'Roll kain yang dipilih tidak ditemukan.' };
+  if (targetRolls.length !== idSet.size) {
+    return {
+      ok: false,
+      message:
+        targetRolls.length === 0
+          ? 'Roll kain yang dipilih tidak ditemukan.'
+          : 'Sebagian roll kain yang dipilih tidak ditemukan.',
+    };
+  }
+  const nonPending = targetRolls.find((r) => r.priceStatus !== 'pending_finance');
+  if (nonPending) {
+    return {
+      ok: false,
+      message: `Roll ${nonPending.qrCode} sudah berstatus terkonfirmasi dan tidak dapat diselesaikan melalui konfirmasi faktur.`,
+    };
   }
   const nextRolls = state.fabricRolls.map((r) =>
     idSet.has(r.id)
-      ? { ...r, pricePerYardRp: nextPrice, priceStatus: 'confirmed' as const }
+      ? {
+          ...r,
+          pricePerYardRp: nextPrice,
+          priceStatus: 'confirmed' as const,
+          ...(r.rollHistory
+            ? { rollHistory: syncDefectiveRollHistoryValue(r.rollHistory, nextPrice) }
+            : {}),
+        }
       : r
   );
   const log = makeAuditLog(
@@ -96,8 +139,14 @@ export function applyCorrectRollPriceOp(
   }
   const idSet = new Set(rollIds);
   const targetRolls = state.fabricRolls.filter((r) => idSet.has(r.id));
-  if (targetRolls.length === 0) {
-    return { ok: false, message: 'Roll kain yang dipilih tidak ditemukan.' };
+  if (targetRolls.length !== idSet.size) {
+    return {
+      ok: false,
+      message:
+        targetRolls.length === 0
+          ? 'Roll kain yang dipilih tidak ditemukan.'
+          : 'Sebagian roll kain yang dipilih tidak ditemukan.',
+    };
   }
   const trimmedReason = reason?.trim();
   const buildCorrectionNote = (oldPrice: number): string =>
@@ -110,6 +159,9 @@ export function applyCorrectRollPriceOp(
           pricePerYardRp: nextPrice,
           priceStatus: 'confirmed' as const,
           priceCorrectionNote: buildCorrectionNote(r.pricePerYardRp),
+          ...(r.rollHistory
+            ? { rollHistory: syncDefectiveRollHistoryValue(r.rollHistory, nextPrice) }
+            : {}),
         }
       : r
   );

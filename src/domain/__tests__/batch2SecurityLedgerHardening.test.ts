@@ -92,9 +92,15 @@ describe('Batch 2 — Security, Session, Financial Privacy & Zero-Leak Ledger Ha
     state = applyInventoryTransaction(state, invAdmin, { itemId: item.id, txType: 'out', allocationTarget: 'spk', spkId: activeSpk.id, qty: 10 }).data!;
     expect(applyInventoryTransaction(state, invAdmin, { itemId: item.id, txType: 'return_from_spk', spkId: activeSpk.id, qty: 31 }).ok).toBe(false);
 
+    const beforeReturnItem = state.inventoryItems.find((i) => i.id === item.id)!;
+    const beforeAccInStockRp = evalValuation(state).report.accessoriesInStockRp;
     state = applyInventoryTransaction(state, invAdmin, { itemId: item.id, txType: 'return_from_spk', spkId: activeSpk.id, qty: 10 }).data!;
     expect(state.inventoryTransactions[0].unitPriceRp).toBeCloseTo(250, 6);
-    expect(state.inventoryItems.find((i) => i.id === item.id)!.unitPriceRp).toBe(450);
+    const expectedMwaAfterPartial =
+      (beforeReturnItem.currentStock * beforeReturnItem.unitPriceRp + 10 * 250) /
+      (beforeReturnItem.currentStock + 10);
+    expect(state.inventoryItems.find((i) => i.id === item.id)!.unitPriceRp).toBeCloseTo(expectedMwaAfterPartial, 6);
+    expect(evalValuation(state).report.accessoriesInStockRp - beforeAccInStockRp).toBeCloseTo(2500, 6);
 
     state = applyInventoryTransaction(state, invAdmin, { itemId: item.id, txType: 'return_from_spk', spkId: activeSpk.id, qty: 20 }).data!;
     const afterAll = getSpkAccessoryReturnAllowance(state.inventoryTransactions, activeSpk.id, item.id);

@@ -16,29 +16,35 @@ export function isSpkEligibleForAccessoryMutation(
   return Boolean(spk && spk.status !== 'completed' && spk.status !== 'cancelled');
 }
 
+const clampDecimalQty = (v: number): number =>
+  !Number.isFinite(v) || Math.abs(v) <= 1e-9 ? 0 : Math.round(v * 1e6) / 1e6;
+
 export function getSpkAccessoryReturnAllowance(
   inventoryTransactions: readonly InventoryTransaction[],
   spkId: string,
   itemId: string
 ): SpkAccessoryReturnAllowance {
-  let issuedQty = 0;
-  let returnedQty = 0;
+  let rawIssuedQty = 0;
+  let rawReturnedQty = 0;
   let issuedCostRp = 0;
   let returnedCostRp = 0;
 
   for (const tx of inventoryTransactions) {
     if (tx.spkId !== spkId || tx.itemId !== itemId) continue;
     if (tx.txType === 'out' && tx.allocationTarget === 'spk') {
-      issuedQty += tx.qty;
+      rawIssuedQty += tx.qty;
       issuedCostRp += tx.qty * tx.unitPriceRp;
     } else if (tx.txType === 'return_from_spk') {
-      returnedQty += tx.qty;
+      rawReturnedQty += tx.qty;
       returnedCostRp += tx.qty * tx.unitPriceRp;
     }
   }
 
-  const netIssuedQty = Math.max(0, issuedQty - returnedQty);
-  const netIssuedCostRp = Math.max(0, issuedCostRp - returnedCostRp);
+  const issuedQty = clampDecimalQty(rawIssuedQty);
+  const returnedQty = clampDecimalQty(rawReturnedQty);
+  const netIssuedQty = clampDecimalQty(Math.max(0, issuedQty - returnedQty));
+  const rawNetCostRp = issuedCostRp - returnedCostRp;
+  const netIssuedCostRp = Math.abs(rawNetCostRp) <= 1e-6 ? 0 : Math.max(0, rawNetCostRp);
   const returnUnitCostRp = netIssuedQty > 0 ? netIssuedCostRp / netIssuedQty : 0;
 
   return {

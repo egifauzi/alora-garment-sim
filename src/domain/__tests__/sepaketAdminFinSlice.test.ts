@@ -116,10 +116,26 @@ describe('Sepaket Wave 2 Slice — Admin/Owner Guards, Aksesoris, SPK, Finance &
     expect(updateUserOk.data?.next.auditLogs[0]?.actionCode).toBe('UPDATE_USER_ACCESS');
     expect(updateUserOk.data?.next.auditLogs[0]?.actorName).toBe(owner.fullName);
 
-    const settleOk = applyAdminAndPayrollHelpers(seed, finance, {
+    const settleConfirmedBlocked = applyAdminAndPayrollHelpers(seed, finance, {
+      kind: 'settle_roll_price', rollIds: ['roll-005'], pricePerYardRp: 24_500,
+    });
+    expect(settleConfirmedBlocked.ok).toBe(false);
+
+    const pendingSeed = {
+      ...seed,
+      fabricRolls: seed.fabricRolls.map((r) =>
+        r.id === 'roll-005' ? { ...r, priceStatus: 'pending_finance' as const, pricePerYardRp: 0 } : r
+      ),
+    };
+    const settleOk = applyAdminAndPayrollHelpers(pendingSeed, finance, {
       kind: 'settle_roll_price', rollIds: ['roll-005'], pricePerYardRp: 24_500,
     });
     expect(settleOk.ok).toBe(true);
+
+    const correctOk = applyAdminAndPayrollHelpers(seed, finance, {
+      kind: 'correct_roll_price', rollIds: ['roll-005'], newPricePerYardRp: 24_500, reason: 'Koreksi faktur',
+    });
+    expect(correctOk.ok).toBe(true);
   });
 
   it('2. B1 Thumbnails: renders 24x24 selected thumbnails across AksesorisPage, InventoryTxFormFields, CreateSpkFormCard & SpkMotifRowsEditor', () => {

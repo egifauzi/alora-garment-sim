@@ -88,7 +88,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
           itemId: item.id,
           unitPriceRp,
           reason: reason || (isUpdate ? 'Penyesuaian harga satuan lintas gudang dari Laporan Valuasi' : 'Konfirmasi harga satuan barang baru'),
-          applyToPendingOnly: !isUpdate,
+          applyToPendingOnly: true,
         }),
       onConfirmed: (res) => {
         setPriceDrafts((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
@@ -257,7 +257,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
         title={pendingConfirm?.isUpdate ? 'Sesuaikan Harga Satuan Lintas Gudang?' : 'Simpan Harga Satuan Barang?'}
         description={
           pendingConfirm?.isUpdate
-            ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang sambil menjaga biaya historis SPK tetap Selisih Rp 0.'
+            ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang, melengkapi mutasi Rp 0 yang tertunda, dan menjaga biaya historis SPK tetap Selisih Rp 0.'
             : 'Harga satuan baru akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga.'
         }
         confirmLabel={pendingConfirm?.isUpdate ? 'Terapkan Penyesuaian' : 'Simpan Harga'}

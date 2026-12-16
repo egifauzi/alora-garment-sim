@@ -48,4 +48,7 @@ export interface WarehouseTransferRecord {
   createdAt: string;
   receivedBy?: string;
   receivedAt?: string;
+  cancelledBy?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
 }

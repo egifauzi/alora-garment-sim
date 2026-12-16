@@ -40,13 +40,19 @@ export function applyFlagDefectiveRollWithPause(
       message: `Roll ${qr} tidak berada di meja gelar/SPK (status: ${formatFabricRollStatus(roll.status)}).`,
     };
   }
-  if (params.yardReturned <= 0 || params.yardReturned > roll.yardInitial) {
+  if (!Number.isFinite(params.yardReturned) || params.yardReturned <= 0 || params.yardReturned > roll.yardInitial) {
     return { ok: false, message: `Yard retur harus antara 0.1 s/d ${roll.yardInitial} yard.` };
   }
 
+  const spk = roll.spkId ? state.spks.find((s) => s.id === roll.spkId) : undefined;
+  if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
+    return {
+      ok: false,
+      message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menandai roll cacat.`,
+    };
+  }
   const now = new Date().toISOString();
   const cleanReason = params.defectReason.trim() || 'Cacat pabrik / belang';
-  const spk = roll.spkId ? state.spks.find((s) => s.id === roll.spkId) : undefined;
   const removedValueRp = Math.round(params.yardReturned * roll.pricePerYardRp);
   const updatedRoll: FabricRoll = {
     ...roll,
@@ -238,7 +244,7 @@ export function applySubmitGelarBatchInspection(
 
     if (item.disposition === 'defective_return_supplier') {
       const yardRet = item.yardReturned !== undefined ? item.yardReturned : roll.yardInitial;
-      if (yardRet <= 0 || yardRet > roll.yardInitial) {
+      if (!Number.isFinite(yardRet) || yardRet <= 0 || yardRet > roll.yardInitial) {
         return { ok: false, message: `Yard retur roll ${roll.qrCode} harus antara 0.1 s/d ${roll.yardInitial} yard.` };
       }
       const defReason = reasonText || 'Cacat kain ditemukan saat gelar';

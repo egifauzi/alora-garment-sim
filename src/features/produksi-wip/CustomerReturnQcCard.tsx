@@ -223,21 +223,23 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                       )}
                       {canWrite && cr.status === 'pending_qc' && (
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
-                            className="min-h-11 sm:min-h-10 rounded-xl bg-alora-success px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-55"
-                          >
-                            Grade A
-                          </button>
+                          {cr.originalGrade !== 'B' && (
+                            <button
+                              type="button"
+                              disabled={isSubmitting}
+                              onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
+                              className="min-h-11 sm:min-h-10 rounded-xl bg-alora-success px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-55"
+                            >
+                              Grade A
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={isSubmitting}
                             onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'B' }); }}
                             className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger disabled:cursor-not-allowed disabled:opacity-55"
                           >
-                            Grade B
+                            {cr.originalGrade === 'B' ? 'Tetap Grade B' : 'Grade B'}
                           </button>
                         </div>
                       )}
@@ -324,21 +326,23 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                           <td className="px-4 py-2.5 text-right">
                             {cr.status === 'pending_qc' ? (
                               <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={isSubmitting}
-                                  onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
-                                  className="min-h-10 rounded-lg bg-alora-success px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-success-hover disabled:cursor-not-allowed disabled:opacity-55"
-                                >
-                                  Layak Grade A
-                                </button>
+                                {cr.originalGrade !== 'B' && (
+                                  <button
+                                    type="button"
+                                    disabled={isSubmitting}
+                                    onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
+                                    className="min-h-10 rounded-lg bg-alora-success px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-success-hover disabled:cursor-not-allowed disabled:opacity-55"
+                                  >
+                                    Layak Grade A
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   disabled={isSubmitting}
                                   onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'B' }); }}
                                   className="min-h-10 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:cursor-not-allowed disabled:opacity-55"
                                 >
-                                  Turun Grade B
+                                  {cr.originalGrade === 'B' ? 'Tetap Grade B' : 'Turun Grade B'}
                                 </button>
                               </div>
                             ) : (

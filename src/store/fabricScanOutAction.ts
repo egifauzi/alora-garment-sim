@@ -1,4 +1,4 @@
-import { resolveEntityWarehouseId } from '../data/seedWarehouses';
+import { validateWarehouseForAsset } from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
 import {
@@ -39,6 +39,17 @@ export function applyScanOutRollsToSpkAction(
       message: `${spk.spkCode} sudah ${spk.status === 'cancelled' ? 'dibatalkan' : 'selesai'} sehingga tidak dapat menerima Scan-Out roll kain.`,
     };
   }
+  const spkWhCheck = validateWarehouseForAsset(
+    state.warehouses,
+    spk.warehouseId,
+    'production_floor',
+    { allowFallbackToDefault: spk.warehouseId === undefined },
+  );
+  if (!spkWhCheck.ok || !spkWhCheck.data) {
+    return { ok: false, message: spkWhCheck.message };
+  }
+  const spkWh = spkWhCheck.data;
+
   const allowedMotifs = new Set(
     state.spkMotifs.filter((sm) => sm.spkId === spkId).map((sm) => sm.motifId)
   );
@@ -61,6 +72,16 @@ export function applyScanOutRollsToSpkAction(
     }
     if (!allowedMotifs.has(r.motifId)) {
       return { ok: false, message: `Motif roll ${r.qrCode} di luar daftar motif ${spk.spkCode}.` };
+    }
+    const rollWhCheck = validateWarehouseForAsset(state.warehouses, r.warehouseId, 'fabric_roll');
+    if (!rollWhCheck.ok || !rollWhCheck.data) {
+      return { ok: false, message: rollWhCheck.message };
+    }
+    if (rollWhCheck.data.id !== spkWh.id) {
+      return {
+        ok: false,
+        message: `Roll ${r.qrCode} berada di gudang ${rollWhCheck.data.name} dan tidak cocok dengan lokasi produksi ${spk.spkCode} (${spkWh.name}). Lakukan transfer antar gudang terlebih dahulu.`,
+      };
     }
   }
 
@@ -203,6 +224,22 @@ export function applyScanInFabricRollsAction(
         message: `Roll ${invalid.qrCode} bukan roll kembalian dari meja gelar (${describeFabricRollState(invalid, state.spks, state.suratJalanReturs)})`,
       };
     }
+    const targetWhByRollId = new Map<string, string>();
+    for (const r of matching) {
+      const whCheck = validateWarehouseForAsset(
+        state.warehouses,
+        options?.warehouseId ?? r.warehouseId,
+        'fabric_roll',
+        {
+          allowFallbackToDefault: options?.warehouseId === undefined,
+          fallbackWarehouseId: actor.defaultWarehouseId,
+        },
+      );
+      if (!whCheck.ok || !whCheck.data) {
+        return { ok: false, message: whCheck.message };
+      }
+      targetWhByRollId.set(r.id, whCheck.data.id);
+    }
     const recvLoc = options?.receivingLocation?.trim() || 'Ruang Produksi';
     const nextRolls = state.fabricRolls.map((r) => {
       if (!qrSet.has(r.qrCode)) return r;
@@ -214,10 +251,7 @@ export function applyScanInFabricRollsAction(
         status: 'in_stock' as const,
         spkId: undefined,
         rackLocation: rackLocation?.trim() || r.rackLocation,
-        warehouseId: resolveEntityWarehouseId(
-          options?.warehouseId ?? r.warehouseId ?? actor.defaultWarehouseId,
-          state.warehouses,
-        ),
+        warehouseId: targetWhByRollId.get(r.id) ?? r.warehouseId,
         lastReceivingLocation: recvLoc,
         scannedInAt: now,
         rollHistory: [
@@ -258,6 +292,23 @@ export function applyScanInFabricRollsAction(
     };
   }
 
+  const targetWhByRollId = new Map<string, string>();
+  for (const r of matching) {
+    const whCheck = validateWarehouseForAsset(
+      state.warehouses,
+      options?.warehouseId ?? r.warehouseId,
+      'fabric_roll',
+      {
+        allowFallbackToDefault: options?.warehouseId === undefined,
+        fallbackWarehouseId: actor.defaultWarehouseId,
+      },
+    );
+    if (!whCheck.ok || !whCheck.data) {
+      return { ok: false, message: whCheck.message };
+    }
+    targetWhByRollId.set(r.id, whCheck.data.id);
+  }
+
   const recvLoc = options?.receivingLocation?.trim();
   const nextRolls = state.fabricRolls.map((r) => {
     if (!qrSet.has(r.qrCode)) return r;
@@ -266,10 +317,7 @@ export function applyScanInFabricRollsAction(
       ...r,
       status: 'in_stock' as const,
       rackLocation: nextRack,
-      warehouseId: resolveEntityWarehouseId(
-        options?.warehouseId ?? r.warehouseId ?? actor.defaultWarehouseId,
-        state.warehouses,
-      ),
+      warehouseId: targetWhByRollId.get(r.id) ?? r.warehouseId,
       ...(recvLoc ? { lastReceivingLocation: recvLoc } : {}),
       scannedInAt: now,
       rollHistory: [

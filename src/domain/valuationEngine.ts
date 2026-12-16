@@ -5,6 +5,12 @@ import type {
   SuratJalanRetur, WasteLog,
 } from '../types';
 import { toWibDateKey } from '../utils/formatters';
+import {
+  finiteNonNegative,
+  finiteNumber,
+  prorateExact,
+  reconcileRoundedBuckets,
+} from './valuationNumericGuards';
 
 export interface ValuationLedgerInput {
   models: MasterModel[];
@@ -22,24 +28,6 @@ export interface ValuationLedgerInput {
   pieceRateLedger: PieceRateLedgerRow[];
   wasteLogs: WasteLog[];
   periodFilter?: { fromDate?: string; toDate?: string };
-}
-
-function prorateExact(totalRp: number, weights: number[]): number[] {
-  if (weights.length === 0) return [];
-  const sumW = weights.reduce((acc, w) => acc + Math.max(0, w), 0);
-  const shares: number[] = [];
-  let running = 0;
-  for (let i = 0; i < weights.length; i++) {
-    if (i === weights.length - 1) {
-      shares.push(totalRp - running);
-    } else {
-      const part =
-        sumW > 0 ? (totalRp * Math.max(0, weights[i])) / sumW : totalRp / weights.length;
-      shares.push(part);
-      running += part;
-    }
-  }
-  return shares;
 }
 
 function withinPeriod(isoOrDate: string, filter?: { fromDate?: string; toDate?: string }): boolean {
@@ -64,24 +52,24 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     st === 'in_transit_warehouse';
   const rawFabricInStockRp = input.rolls
     .filter((r) => isRawStockRoll(r.status))
-    .reduce((sum, r) => sum + r.yardInitial * r.pricePerYardRp, 0);
+    .reduce((sum, r) => sum + finiteNonNegative(r.yardInitial) * finiteNonNegative(r.pricePerYardRp), 0);
 
   const accessoriesInStockRp = input.inventoryItems.reduce(
-    (sum, item) => sum + item.currentStock * item.unitPriceRp,
+    (sum, item) => sum + finiteNonNegative(item.currentStock) * finiteNonNegative(item.unitPriceRp),
     0
   );
 
   const unallocatedFloorSuppliesRp = input.inventoryTransactions
     .filter((tx) => tx.txType === 'out' && tx.allocationTarget === 'umum')
-    .reduce((sum, tx) => sum + tx.qty * tx.unitPriceRp, 0);
+    .reduce((sum, tx) => sum + finiteNonNegative(tx.qty) * finiteNonNegative(tx.unitPriceRp), 0);
 
   const wasteMajunSoldRevenueRp = input.wasteLogs
     .filter((w) => w.status === 'sold' && withinPeriod(w.soldDate ?? w.createdAt, input.periodFilter))
-    .reduce((sum, w) => sum + w.soldAmountRp, 0);
+    .reduce((sum, w) => sum + finiteNonNegative(w.soldAmountRp), 0);
 
   const supplierRefundReceivedRp = (input.suratJalanReturs ?? [])
     .filter((sj) => sj.status === 'selesai_retur' && sj.settlementType === 'refund' && withinPeriod(sj.settledAt ?? sj.createdAt, input.periodFilter))
-    .reduce((sum, sj) => sum + Math.max(0, sj.settlementAmountRp), 0);
+    .reduce((sum, sj) => sum + finiteNonNegative(sj.settlementAmountRp), 0);
 
   let grossFabricIssuedToSpkRp = 0;
   let netAllocatedSpkAccessoriesRp = 0;
@@ -101,16 +89,19 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     const spkAccNetRp = input.inventoryTransactions
       .filter((tx) => tx.allocationTarget === 'spk' && tx.spkId === spk.id)
       .reduce((sum, tx) => {
-        if (tx.txType === 'out') return sum + tx.qty * tx.unitPriceRp;
-        if (tx.txType === 'return_from_spk') return sum - tx.qty * tx.unitPriceRp;
+        const lineRp = finiteNonNegative(tx.qty) * finiteNonNegative(tx.unitPriceRp);
+        if (tx.txType === 'out') return sum + lineRp;
+        if (tx.txType === 'return_from_spk') return sum - lineRp;
         return sum;
       }, 0);
     netAllocatedSpkAccessoriesRp += spkAccNetRp;
 
     if (motifsInSpk.length === 0) {
       for (const r of spkRolls) {
-        const gross = r.yardInitial * r.pricePerYardRp;
-        const retRp = Math.min(Math.max(0, r.yardReturned), r.yardInitial) * r.pricePerYardRp;
+        const yInit = finiteNonNegative(r.yardInitial);
+        const price = finiteNonNegative(r.pricePerYardRp);
+        const gross = yInit * price;
+        const retRp = Math.min(finiteNonNegative(r.yardReturned), yInit) * price;
         grossFabricIssuedToSpkRp += gross;
         removedDefectiveFabricRp += retRp;
         preQcWipRp += gross - retRp;
@@ -130,13 +121,15 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       let retRp = 0;
       let netYards = 0;
       for (const r of rollsBySpkMotif.get(sm.id) ?? []) {
-        const rGross = r.yardInitial * r.pricePerYardRp;
-        const rRetYards = Math.min(Math.max(0, r.yardReturned), r.yardInitial);
+        const yInit = finiteNonNegative(r.yardInitial);
+        const price = finiteNonNegative(r.pricePerYardRp);
+        const rGross = yInit * price;
+        const rRetYards = Math.min(finiteNonNegative(r.yardReturned), yInit);
         grossRp += rGross;
-        retRp += rRetYards * r.pricePerYardRp;
-        netYards += r.yardInitial - rRetYards;
+        retRp += rRetYards * price;
+        netYards += yInit - rRetYards;
       }
-      return { sm, grossRp, retRp, netFabricRp: grossRp - retRp, netYards, cutPcs: Math.max(0, sm.totalCutPcs) };
+      return { sm, grossRp, retRp, netFabricRp: grossRp - retRp, netYards, cutPcs: finiteNonNegative(sm.totalCutPcs) };
     });
 
     const allCut = motifStats.every((st) => st.cutPcs > 0);
@@ -153,17 +146,17 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       removedDefectiveFabricRp += retRp;
 
       const qcs = input.qcInspections.filter((q) => q.spkMotifId === sm.id);
-      const rawQa = qcs.reduce((s, q) => s + Math.max(0, q.passedGradeAPcs), 0);
-      const rawQb = qcs.reduce((s, q) => s + Math.max(0, q.gradeBKainPcs) + Math.max(0, q.gradeBJahitPcs), 0);
-      const rawQr = qcs.reduce((s, q) => s + Math.max(0, q.rejectTailorPcs ?? 0), 0);
+      const rawQa = qcs.reduce((s, q) => s + finiteNonNegative(q.passedGradeAPcs), 0);
+      const rawQb = qcs.reduce((s, q) => s + finiteNonNegative(q.gradeBKainPcs) + finiteNonNegative(q.gradeBJahitPcs), 0);
+      const rawQr = qcs.reduce((s, q) => s + finiteNonNegative(q.rejectTailorPcs), 0);
       const qa0 = Math.min(rawQa, cutPcs);
       const qb0 = Math.min(rawQb, Math.max(0, cutPcs - qa0));
       const qr0 = Math.min(rawQr, Math.max(0, cutPcs - qa0 - qb0));
       const preQcPcs = Math.max(0, cutPcs - qa0 - qb0 - qr0);
 
       const ledgerRows = input.pieceRateLedger.filter((lr) => lr.spkId === spk.id && lr.spkMotifId === sm.id);
-      const laborARp = ledgerRows.filter((lr) => lr.gradeAttributed === 'A').reduce((s, lr) => s + lr.grossPayRp, 0);
-      const laborBRp = ledgerRows.filter((lr) => lr.gradeAttributed === 'B').reduce((s, lr) => s + lr.grossPayRp, 0);
+      const laborARp = ledgerRows.filter((lr) => lr.gradeAttributed === 'A').reduce((s, lr) => s + finiteNonNegative(lr.grossPayRp), 0);
+      const laborBRp = ledgerRows.filter((lr) => lr.gradeAttributed === 'B').reduce((s, lr) => s + finiteNonNegative(lr.grossPayRp), 0);
       totalEarnedPieceRateLaborRp += laborARp + laborBRp;
 
       const matARp = cutPcs > 0 ? (materialPoolRp * qa0) / cutPcs : 0;
@@ -174,11 +167,11 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       const poolB0 = matBRp + laborBRp;
 
       const mRets = input.customerReturns.filter((cr) => cr.spkMotifId === sm.id);
-      const retPendA = mRets.filter((c) => c.status === 'pending_qc' && c.originalGrade === 'A').reduce((s, c) => s + c.qtyPcs, 0);
-      const retPendB = mRets.filter((c) => c.status === 'pending_qc' && c.originalGrade === 'B').reduce((s, c) => s + c.qtyPcs, 0);
-      const retSameA = mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'A' && (c.finalGrade ?? 'A') === 'A').reduce((s, c) => s + c.qtyPcs, 0);
-      const retSameB = mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'B' && (c.finalGrade ?? 'B') === 'B').reduce((s, c) => s + c.qtyPcs, 0);
-      const downAToB = Math.min(qa0, mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'A' && c.finalGrade === 'B').reduce((s, c) => s + c.qtyPcs, 0));
+      const retPendA = mRets.filter((c) => c.status === 'pending_qc' && c.originalGrade === 'A').reduce((s, c) => s + finiteNonNegative(c.qtyPcs), 0);
+      const retPendB = mRets.filter((c) => c.status === 'pending_qc' && c.originalGrade === 'B').reduce((s, c) => s + finiteNonNegative(c.qtyPcs), 0);
+      const retSameA = mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'A' && (c.finalGrade ?? 'A') === 'A').reduce((s, c) => s + finiteNonNegative(c.qtyPcs), 0);
+      const retSameB = mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'B' && (c.finalGrade ?? 'B') === 'B').reduce((s, c) => s + finiteNonNegative(c.qtyPcs), 0);
+      const downAToB = Math.min(qa0, mRets.filter((c) => c.status === 'restocked' && c.originalGrade === 'A' && c.finalGrade === 'B').reduce((s, c) => s + finiteNonNegative(c.qtyPcs), 0));
 
       const xferCost = qa0 > 0 ? (poolA0 * downAToB) / qa0 : 0;
       const qaFinal = qa0 - downAToB;
@@ -186,13 +179,17 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       const poolA = poolA0 - xferCost;
       const poolB = poolB0 + xferCost;
 
-      const outA = input.outboundLogs.filter((o) => o.spkMotifId === sm.id && o.grade === 'A').reduce((s, o) => s + o.qtyPcs, 0);
-      const outB = input.outboundLogs.filter((o) => o.spkMotifId === sm.id && o.grade === 'B').reduce((s, o) => s + o.qtyPcs, 0);
+      const outA = input.outboundLogs.filter((o) => o.spkMotifId === sm.id && o.grade === 'A').reduce((s, o) => s + finiteNonNegative(o.qtyPcs), 0);
+      const outB = input.outboundLogs.filter((o) => o.spkMotifId === sm.id && o.grade === 'B').reduce((s, o) => s + finiteNonNegative(o.qtyPcs), 0);
       const netShipA = Math.min(qaFinal, Math.max(0, outA - retPendA - retSameA - downAToB));
       const netShipB = Math.min(qbFinal, Math.max(0, outB - retPendB - retSameB));
 
-      const bStockA = input.fgBatches.filter((b) => b.spkMotifId === sm.id && b.grade === 'A' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
-      const bStockB = input.fgBatches.filter((b) => b.spkMotifId === sm.id && b.grade === 'B' && b.status === 'in_stock').reduce((s, b) => s + b.inStockPcs, 0);
+      const bStockA = input.fgBatches
+        .filter((b) => b.spkMotifId === sm.id && b.grade === 'A' && (b.status === 'in_stock' || b.status === 'in_transit_warehouse'))
+        .reduce((s, b) => s + finiteNonNegative(b.inStockPcs), 0);
+      const bStockB = input.fgBatches
+        .filter((b) => b.spkMotifId === sm.id && b.grade === 'B' && (b.status === 'in_stock' || b.status === 'in_transit_warehouse'))
+        .reduce((s, b) => s + finiteNonNegative(b.inStockPcs), 0);
       const readyA = Math.min(Math.max(0, qaFinal - netShipA), bStockA);
       const readyB = Math.min(Math.max(0, qbFinal - netShipB), bStockB);
 
@@ -235,22 +232,27 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
 
   for (const lr of input.pieceRateLedger) {
     if (validSpkIds.has(lr.spkId) && !input.spkMotifs.some((sm) => sm.id === lr.spkMotifId && sm.spkId === lr.spkId)) {
-      totalEarnedPieceRateLaborRp += lr.grossPayRp;
-      postQcTransitAndReturnRp += lr.grossPayRp;
+      const pay = finiteNonNegative(lr.grossPayRp);
+      totalEarnedPieceRateLaborRp += pay;
+      postQcTransitAndReturnRp += pay;
     }
   }
 
   const removedDefectiveRollEvents: DefectiveRollRemovalEvent[] = input.rolls
-    .filter((r) => r.yardReturned > 0 || r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur')
+    .filter((r) => finiteNonNegative(r.yardReturned) > 0 || r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur')
     .map((r) => {
-      const yardRemoved = r.yardReturned > 0 ? Math.min(r.yardReturned, r.yardInitial) : Math.max(0, r.yardInitial - Math.min(Math.max(0, r.yardUsedInSpk), r.yardInitial));
+      const yInit = finiteNonNegative(r.yardInitial);
+      const yRet = finiteNonNegative(r.yardReturned);
+      const yUsed = finiteNonNegative(r.yardUsedInSpk);
+      const price = finiteNonNegative(r.pricePerYardRp);
+      const yardRemoved = yRet > 0 ? Math.min(yRet, yInit) : Math.max(0, yInit - Math.min(yUsed, yInit));
       const spkObj = r.spkId ? spkMap.get(r.spkId) : undefined;
       return {
         rollId: r.id, qrCode: r.qrCode, motifId: r.motifId,
         motifName: motifMap.get(r.motifId)?.motifName ?? r.motifId, supplierName: r.supplierName,
         ...(r.spkId ? { spkId: r.spkId } : {}), ...(spkObj ? { spkCode: spkObj.spkCode } : {}),
-        yardInitial: r.yardInitial, yardRemoved, pricePerYardRp: r.pricePerYardRp,
-        removedValueRp: yardRemoved * r.pricePerYardRp, reason: r.defectReason || 'Cacat kain',
+        yardInitial: yInit, yardRemoved, pricePerYardRp: price,
+        removedValueRp: yardRemoved * price, reason: r.defectReason || 'Cacat kain',
         status: r.status, removedAt: r.returnedAt ?? r.receivedAt,
       };
     });
@@ -265,10 +267,10 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
   for (const ob of input.outboundLogs) {
     if (!withinPeriod(ob.shippedAt, input.periodFilter)) continue;
     const mId = spkToModel.get(ob.spkId);
-    if (mId) shippedByModel.set(mId, (shippedByModel.get(mId) ?? 0) + ob.qtyPcs);
+    if (mId) shippedByModel.set(mId, (shippedByModel.get(mId) ?? 0) + finiteNonNegative(ob.qtyPcs));
   }
 
-  const rawConservationDriftRp = totalSpkInputsExactRp - totalSpkAccountedExactRp;
+  const rawConservationDriftRp = finiteNumber(totalSpkInputsExactRp - totalSpkAccountedExactRp, 0);
 
   return {
     rawFabricInStockRp,
@@ -293,8 +295,8 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
     conservationDriftExactRp: Math.abs(rawConservationDriftRp) < 1e-6 ? 0 : rawConservationDriftRp,
     unallocatedFloorSuppliesRp,
     wasteMajunSoldRevenueRp,
-    unpaidPayrollLiabilityRp: input.pieceRateLedger.filter((r) => r.status === 'unpaid').reduce((s, r) => s + r.grossPayRp, 0),
-    paidPayrollDisbursedRp: input.pieceRateLedger.filter((r) => r.status === 'paid').reduce((s, r) => s + r.grossPayRp, 0),
+    unpaidPayrollLiabilityRp: input.pieceRateLedger.filter((r) => r.status === 'unpaid').reduce((s, r) => s + finiteNonNegative(r.grossPayRp), 0),
+    paidPayrollDisbursedRp: input.pieceRateLedger.filter((r) => r.status === 'paid').reduce((s, r) => s + finiteNonNegative(r.grossPayRp), 0),
     motifBreakdowns,
     bestSellerModels: Array.from(shippedByModel.entries())
       .map(([modelId, shippedPcs]) => ({
@@ -302,7 +304,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
         modelCode: modelMap.get(modelId)?.modelCode ?? modelId,
         modelName: modelMap.get(modelId)?.modelName ?? 'Model',
         shippedPcs,
-        estimatedRevenueRp: shippedPcs * (modelMap.get(modelId)?.sellingPriceEstimateRp ?? 0),
+        estimatedRevenueRp: shippedPcs * finiteNonNegative(modelMap.get(modelId)?.sellingPriceEstimateRp),
       }))
       .sort((a, b) => b.shippedPcs - a.shippedPcs),
   };
@@ -328,20 +330,6 @@ export interface ReconciledAssetDisplayBuckets {
   wipAssetRp: number;
   fgAssetRp: number;
   totalFactoryAssetRp: number;
-}
-
-function reconcileRoundedBuckets(exactValues: number[], exactTotal: number): number[] {
-  const rounded = exactValues.map((v) => Math.round(v));
-  const targetTotal = Math.round(exactTotal);
-  const diff = targetTotal - rounded.reduce((s, v) => s + v, 0);
-  if (diff !== 0 && rounded.length > 0) {
-    let maxIdx = 0;
-    for (let i = 1; i < rounded.length; i++) {
-      if (Math.abs(exactValues[i]) > Math.abs(exactValues[maxIdx])) maxIdx = i;
-    }
-    rounded[maxIdx] += diff;
-  }
-  return rounded;
 }
 
 export function getReconciledAssetDisplayBuckets(

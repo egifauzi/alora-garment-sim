@@ -1,3 +1,4 @@
+import { assertZeroConservationDrift } from '../services/demoLedgerSync';
 import type { ActionResult, UserProfile } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
 import { applyAdminAndPayrollHelpers } from './adminAndPayrollActions';
@@ -50,6 +51,7 @@ import {
   applyUpdateUserIdentity,
 } from './userManagementActions';
 import {
+  applyCancelWarehouseTransfer,
   applyCreateWarehouseTransfer,
   applyReceiveWarehouseTransfer,
   applyUpsertWarehouseSite,
@@ -73,23 +75,41 @@ export function bindStoreActions(
   currentUser: UserProfile | null,
   commit: (next: AloraDataset) => void,
 ): BoundMethods {
+  const checkConservation = (next: AloraDataset): string | null => {
+    const check = assertZeroConservationDrift(next);
+    return check.ok
+      ? null
+      : 'Perubahan dibatalkan otomatis karena melanggar konsistensi neraca (selisih bukan Rp 0).';
+  };
   const run = <T extends { next: AloraDataset }, R>(
     res: ActionResult<T>,
     pick: (data: T) => R,
   ): ActionResult<R> => {
     if (res.ok && res.data) {
+      const driftMsg = checkConservation(res.data.next);
+      if (driftMsg) return { ok: false, message: driftMsg };
       commit(res.data.next);
       return { ok: true, message: res.message, data: pick(res.data) };
     }
     return { ok: false, message: res.message };
   };
   const runNext = (res: ActionResult<{ next: AloraDataset }>): ActionResult => {
-    if (res.ok && res.data) commit(res.data.next);
-    return { ok: res.ok, message: res.message };
+    if (res.ok && res.data) {
+      const driftMsg = checkConservation(res.data.next);
+      if (driftMsg) return { ok: false, message: driftMsg };
+      commit(res.data.next);
+      return { ok: true, message: res.message };
+    }
+    return { ok: false, message: res.message };
   };
   const runState = (res: ActionResult<AloraDataset>): ActionResult => {
-    if (res.ok && res.data) commit(res.data);
-    return { ok: res.ok, message: res.message };
+    if (res.ok && res.data) {
+      const driftMsg = checkConservation(res.data);
+      if (driftMsg) return { ok: false, message: driftMsg };
+      commit(res.data);
+      return { ok: true, message: res.message };
+    }
+    return { ok: false, message: res.message };
   };
 
   return {
@@ -182,6 +202,8 @@ export function bindStoreActions(
       run(applyCreateWarehouseTransfer(dataset, currentUser, params), (d) => d.transfer),
     receiveWarehouseTransfer: (params) =>
       run(applyReceiveWarehouseTransfer(dataset, currentUser, params), (d) => d.transfer),
+    cancelWarehouseTransfer: (params) =>
+      run(applyCancelWarehouseTransfer(dataset, currentUser, params), (d) => d.transfer),
     updateCompanySettings: (patch) =>
       runNext(applyAdminAndPayrollHelpers(dataset, currentUser, { kind: 'settings', patch })),
     upsertMasterModel: (payload) =>

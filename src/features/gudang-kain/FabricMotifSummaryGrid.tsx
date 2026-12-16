@@ -32,6 +32,7 @@ const ACTIVE_OUTSIDE_RACK_STATUSES = new Set<FabricRollStatus>([
   'ditahan_meja_gelar',
   'karantina_retur',
   'dikirim_ke_supplier',
+  'in_transit_warehouse',
 ]);
 
 function collectMotifLocations(motifId: string, allRolls: readonly FabricRoll[]): string[] {

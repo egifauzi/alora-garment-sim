@@ -151,7 +151,7 @@ describe('R25 Wave 1 — Multi-Warehouse Core Domain, Price Adjustment & Go-Live
       assetKind: 'fabric_roll', mode: 'two_step', targetRackLocation: 'SMB-R1', rollIds: [inStockRoll.id],
     });
     expect(rollXfer.ok).toBe(true);
-    expect(rollXfer.data!.transfer.sjNumber).toMatch(/^SJ-TRF-\d{8}-\d{3}$/);
+    expect(rollXfer.data!.transfer.sjNumber).toMatch(/^SJ-TRF-\d{6}-\d{3}$/);
     state = rollXfer.data!.next;
 
     const transitRoll = state.fabricRolls.find((r) => r.id === inStockRoll.id)!;

@@ -1,6 +1,10 @@
 import { IS_DEV_PANEL_ENABLED } from '../config/runtimeMode';
 import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
-import { SEED_WAREHOUSES } from '../data/seedWarehouses';
+import {
+  normalizeInventoryStockByWarehouse,
+  resolveDefaultWarehouseId,
+  SEED_WAREHOUSES,
+} from '../data/seedWarehouses';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type { AloraDataset, SimulationPreset, SimulationPresetId } from './storeTypes';
 
@@ -15,21 +19,49 @@ export interface DatasetSwapState {
   datasetEpoch: number;
 }
 
+export function stampLegacyWarehouseAssignments(dataset: AloraDataset): AloraDataset {
+  const defaultWhId = resolveDefaultWarehouseId(dataset.warehouses);
+  return {
+    ...dataset,
+    fabricRolls: dataset.fabricRolls.map((r) =>
+      r.warehouseId?.trim() ? r : { ...r, warehouseId: defaultWhId },
+    ),
+    fgBatches: dataset.fgBatches.map((b) =>
+      b.warehouseId?.trim() ? b : { ...b, warehouseId: defaultWhId },
+    ),
+    outboundLogs: dataset.outboundLogs.map((o) =>
+      o.warehouseId?.trim() ? o : { ...o, warehouseId: defaultWhId },
+    ),
+    spks: dataset.spks.map((s) =>
+      s.warehouseId?.trim() ? s : { ...s, warehouseId: defaultWhId },
+    ),
+    inventoryItems: dataset.inventoryItems.map((item) => ({
+      ...item,
+      stockByWarehouse: normalizeInventoryStockByWarehouse(item, defaultWhId),
+    })),
+    inventoryTransactions: dataset.inventoryTransactions.map((tx) =>
+      tx.warehouseId?.trim() ? tx : { ...tx, warehouseId: defaultWhId },
+    ),
+  };
+}
+
 export function hydrateAloraDatasetObject(raw: unknown): AloraDataset {
   const parsed = raw as Partial<AloraDataset> | null | undefined;
   if (!parsed || typeof parsed !== 'object' || !parsed.users || !parsed.models || !parsed.fabricRolls) {
     return syncSpkStatuses(createInitialAloraState());
   }
-  return syncSpkStatuses({
-    ...createInitialAloraState(),
-    ...parsed,
-    warehouses:
-      Array.isArray(parsed.warehouses) && parsed.warehouses.length > 0
-        ? parsed.warehouses
-        : structuredClone(SEED_WAREHOUSES),
-    warehouseTransfers: Array.isArray(parsed.warehouseTransfers) ? parsed.warehouseTransfers : [],
-    rejectRecords: Array.isArray(parsed.rejectRecords) ? parsed.rejectRecords : [],
-  });
+  return syncSpkStatuses(
+    stampLegacyWarehouseAssignments({
+      ...createInitialAloraState(),
+      ...parsed,
+      warehouses:
+        Array.isArray(parsed.warehouses) && parsed.warehouses.length > 0
+          ? parsed.warehouses
+          : structuredClone(SEED_WAREHOUSES),
+      warehouseTransfers: Array.isArray(parsed.warehouseTransfers) ? parsed.warehouseTransfers : [],
+      rejectRecords: Array.isArray(parsed.rejectRecords) ? parsed.rejectRecords : [],
+    }),
+  );
 }
 
 export function hydrateAloraState(rawJson: string | null | undefined): AloraDataset {

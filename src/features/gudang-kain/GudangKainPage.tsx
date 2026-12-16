@@ -19,7 +19,7 @@ import { buildRollThermalLabel } from './fabricUiHelpers';
 
 type GudangKainSubTab = 'stok_masuk' | 'scan_spk' | 'retur_supplier';
 const VALID_SUBTABS = new Set<GudangKainSubTab>(['stok_masuk', 'scan_spk', 'retur_supplier']);
-const ACTIVE_WH_ROLL = new Set<FabricRollStatus>(['in_stock', 'pending_scan_in', 'menunggu_kembali_rak', 'ditahan_meja_gelar']);
+const ACTIVE_WH_ROLL = new Set<FabricRollStatus>(['in_stock', 'pending_scan_in', 'menunggu_kembali_rak', 'ditahan_meja_gelar', 'in_transit_warehouse']);
 
 export const GudangKainPage: React.FC = () => {
   const {

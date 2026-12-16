@@ -10,17 +10,22 @@ import type {
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
+import { stampLegacyWarehouseAssignments } from './storeHydration';
 import type {
   AloraDataset,
+  CancelWarehouseTransferPayload,
   CreateWarehouseTransferPayload,
   ReceiveWarehouseTransferPayload,
   UpsertWarehouseSitePayload,
 } from './storeTypes';
 import {
+  applyCancelFgTransferMutation,
   applyReceiveTransferAssetMutation,
   buildFgBatchTransferMutation,
 } from './warehouseFgTransferHelper';
 import {
+  applyCancelAccessoryTransferMutation,
+  applyCancelRollTransferMutation,
   buildAccessoryTransferMutation,
   buildFabricRollTransferMutation,
   countWarehouseActiveAssets,
@@ -123,9 +128,11 @@ export function applyUpsertWarehouseSite(
     updatedAt: now,
   };
 
+  const stampedState =
+    site.isDefault && !existing?.isDefault ? stampLegacyWarehouseAssignments(state) : state;
   const baseList = existing
-    ? state.warehouses.map((w) => (w.id === site.id ? site : w))
-    : [...state.warehouses, site];
+    ? stampedState.warehouses.map((w) => (w.id === site.id ? site : w))
+    : [...stampedState.warehouses, site];
   const nextWarehouses = site.isDefault
     ? baseList.map((w) => ({ ...w, isDefault: w.id === site.id }))
     : baseList;
@@ -140,7 +147,10 @@ export function applyUpsertWarehouseSite(
   return {
     ok: true,
     message: `Lokasi gudang ${site.name} (${site.code}) berhasil disimpan.`,
-    data: { site, next: { ...state, warehouses: nextWarehouses, auditLogs: [log, ...state.auditLogs] } },
+    data: {
+      site,
+      next: { ...stampedState, warehouses: nextWarehouses, auditLogs: [log, ...stampedState.auditLogs] },
+    },
   };
 }
 
@@ -284,9 +294,13 @@ export function applyReceiveWarehouseTransfer(
   const now = new Date().toISOString();
   const targetRack = params.targetRackLocation?.trim().toUpperCase() || undefined;
   const toWhName = getWarehouseNameById(transfer.toWarehouseId, state.warehouses);
-  const assets = applyReceiveTransferAssetMutation({
+  const assetsRes = applyReceiveTransferAssetMutation({
     state, actor: actor!, transfer, targetRack, toWhName, now,
   });
+  if (!assetsRes.ok || !assetsRes.data) {
+    return { ok: false, message: assetsRes.message };
+  }
+  const assets = assetsRes.data;
 
   const receivedTransfer: WarehouseTransferRecord = {
     ...transfer,
@@ -317,5 +331,63 @@ export function applyReceiveWarehouseTransfer(
     ok: true,
     message: `${transfer.sjNumber} berhasil diterima di gudang ${toWhName}.`,
     data: { transfer: receivedTransfer, next: nextState },
+  };
+}
+
+export function applyCancelWarehouseTransfer(
+  state: AloraDataset,
+  actor: UserProfile | null,
+  params: CancelWarehouseTransferPayload,
+): ActionResult<{ next: AloraDataset; transfer: WarehouseTransferRecord }> {
+  const transfer = state.warehouseTransfers.find((t) => t.id === params.transferId);
+  if (!transfer) return { ok: false, message: 'Dokumen transfer antar gudang tidak ditemukan.' };
+  if (!hasTransferRoleForKind(actor, transfer.assetKind)) {
+    return {
+      ok: false,
+      message:
+        transfer.assetKind === 'accessory'
+          ? 'Pembatalan transfer aksesoris hanya diizinkan untuk Admin Inventory.'
+          : 'Pembatalan transfer kain/barang jadi hanya diizinkan untuk Admin Gudang.',
+    };
+  }
+  if (transfer.status !== 'in_transit') {
+    return {
+      ok: false,
+      message: `${transfer.sjNumber} berstatus "${transfer.status}" sehingga tidak dapat dibatalkan.`,
+    };
+  }
+  const now = new Date().toISOString();
+  const cancelReason = params.reason?.trim() || undefined;
+  const fromWhName = getWarehouseNameById(transfer.fromWarehouseId, state.warehouses);
+  const assetRes: ActionResult<Partial<Pick<AloraDataset, 'fabricRolls' | 'fgBatches' | 'fgUnits' | 'inventoryItems'>>> =
+    transfer.assetKind === 'fabric_roll'
+      ? applyCancelRollTransferMutation({ state, actor: actor!, transfer, fromWhName, cancelReason, now })
+      : transfer.assetKind === 'fg_batch'
+        ? applyCancelFgTransferMutation({ state, transfer })
+        : applyCancelAccessoryTransferMutation({ state, transfer, now });
+  if (!assetRes.ok || !assetRes.data) return { ok: false, message: assetRes.message };
+  const cancelledTransfer: WarehouseTransferRecord = {
+    ...transfer, status: 'cancelled', cancelledBy: actor!.fullName, cancelledAt: now,
+    ...(cancelReason ? { cancelReason } : {}),
+  };
+  const nextTransfers = state.warehouseTransfers.map((t) => (t.id === transfer.id ? cancelledTransfer : t));
+  const log = makeAuditLog(
+    actor,
+    'WAREHOUSE_TRANSFER_CANCEL',
+    'warehouse_transfers',
+    transfer.id,
+    `Batal ${transfer.sjNumber} (kembali ke ${fromWhName})${cancelReason ? ` — ${cancelReason}` : ''}`,
+  );
+  let nextState: AloraDataset = {
+    ...state,
+    ...assetRes.data,
+    warehouseTransfers: nextTransfers,
+    auditLogs: [log, ...state.auditLogs],
+  };
+  if (transfer.assetKind === 'fg_batch') nextState = syncSpkStatuses(nextState, now);
+  return {
+    ok: true,
+    message: `${transfer.sjNumber} berhasil dibatalkan; stok dikembalikan ke ${fromWhName}.`,
+    data: { transfer: cancelledTransfer, next: nextState },
   };
 }

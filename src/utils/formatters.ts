@@ -286,7 +286,7 @@ export function normalizeQrPayload(raw: string): string {
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9-]/g, '')
-    .slice(0, 18);
+    .slice(0, 24);
 }
 
 const SUPPLIER_RETURN_STATUS_LABELS: Record<SupplierReturnStatus, string> = {

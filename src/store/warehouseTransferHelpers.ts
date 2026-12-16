@@ -1,4 +1,5 @@
 import {
+  cleanDecimalQty,
   normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
   resolveEntityWarehouseId,
@@ -69,7 +70,7 @@ export function generateTransferSjNumber(
   existingTransfers: readonly WarehouseTransferRecord[],
   nowIso: string,
 ): string {
-  const dateCompact = toWibDateKey(nowIso).replace(/-/g, '');
+  const dateCompact = toWibDateKey(nowIso).replace(/-/g, '').slice(2);
   const prefix = `SJ-TRF-${dateCompact}-`;
   const todayCount = existingTransfers.filter((t) =>
     t.sjNumber.toUpperCase().startsWith(prefix),
@@ -182,15 +183,16 @@ export function buildAccessoryTransferMutation(
   }
   const item = state.inventoryItems.find((i) => i.id === params.inventoryItemId);
   if (!item) return { ok: false, message: 'Item inventory tidak ditemukan.' };
-  const qty = params.accessoryQty ?? 0;
-  if (!Number.isFinite(qty) || qty <= 0) {
+  const rawQty = params.accessoryQty ?? 0;
+  const qty = cleanDecimalQty(rawQty);
+  if (!Number.isFinite(rawQty) || qty <= 0) {
     return { ok: false, message: 'Jumlah transfer aksesoris harus lebih dari 0.' };
   }
 
   const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
   const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
-  const availableAtFrom = stockMap[fromWh.id] ?? 0;
-  if (qty > availableAtFrom) {
+  const availableAtFrom = cleanDecimalQty(stockMap[fromWh.id] ?? 0);
+  if (qty > availableAtFrom + 1e-9) {
     return {
       ok: false,
       message: `Stok ${item.name} di ${fromWh.name} tidak mencukupi (tersedia ${availableAtFrom} ${item.unit}).`,
@@ -198,15 +200,15 @@ export function buildAccessoryTransferMutation(
   }
 
   const nextStockMap: Record<string, number> = { ...stockMap };
-  const remainingFrom = Math.max(0, availableAtFrom - qty);
+  const remainingFrom = cleanDecimalQty(Math.max(0, availableAtFrom - qty));
   if (remainingFrom > 0) nextStockMap[fromWh.id] = remainingFrom;
   else delete nextStockMap[fromWh.id];
 
-  let nextInTransit = Math.max(0, item.inTransitQty ?? 0);
+  let nextInTransit = cleanDecimalQty(Math.max(0, item.inTransitQty ?? 0));
   if (params.mode === 'instant') {
-    nextStockMap[toWh.id] = (nextStockMap[toWh.id] ?? 0) + qty;
+    nextStockMap[toWh.id] = cleanDecimalQty((nextStockMap[toWh.id] ?? 0) + qty);
   } else {
-    nextInTransit += qty;
+    nextInTransit = cleanDecimalQty(nextInTransit + qty);
   }
 
   const nextItems: InventoryItem[] = state.inventoryItems.map((i) =>
@@ -236,4 +238,94 @@ export function buildAccessoryTransferMutation(
       inventoryTransactions: [tx, ...state.inventoryTransactions],
     },
   };
+}
+
+export function applyCancelRollTransferMutation(params: {
+  state: AloraDataset;
+  actor: UserProfile;
+  transfer: WarehouseTransferRecord;
+  fromWhName: string;
+  cancelReason: string | undefined;
+  now: string;
+}): ActionResult<Pick<AloraDataset, 'fabricRolls'>> {
+  const { state, actor, transfer, fromWhName, cancelReason, now } = params;
+  const itemByRefId = new Map(transfer.items.map((it) => [it.refId, it]));
+  for (const item of transfer.items) {
+    const roll = state.fabricRolls.find((r) => r.id === item.refId);
+    if (!roll || roll.status !== 'in_transit_warehouse') {
+      return {
+        ok: false,
+        message: `Roll kain ${item.code} tidak lagi berstatus transit antar gudang.`,
+      };
+    }
+    if (roll.transitTransferId && roll.transitTransferId !== transfer.id) {
+      return {
+        ok: false,
+        message: `Roll kain ${item.code} terikat pada dokumen transfer lain.`,
+      };
+    }
+  }
+  const fabricRolls: FabricRoll[] = state.fabricRolls.map((roll) => {
+    const matched = roll.transitTransferId === transfer.id || itemByRefId.has(roll.id);
+    if (!matched || roll.status !== 'in_transit_warehouse') return roll;
+    const updated: FabricRoll = {
+      ...roll,
+      status: 'in_stock',
+      warehouseId: transfer.fromWarehouseId,
+      rollHistory: [
+        ...(roll.rollHistory ?? []),
+        {
+          at: now,
+          actorName: actor.fullName,
+          action: 'transfer_cancel_warehouse',
+          receivingLocation: `${fromWhName} (${roll.rackLocation})`,
+          reason: cancelReason,
+        },
+      ],
+    };
+    delete updated.transitTargetWarehouseId;
+    delete updated.transitTransferId;
+    return updated;
+  });
+  return { ok: true, message: 'OK', data: { fabricRolls } };
+}
+
+export function applyCancelAccessoryTransferMutation(params: {
+  state: AloraDataset;
+  transfer: WarehouseTransferRecord;
+  now: string;
+}): ActionResult<Pick<AloraDataset, 'inventoryItems'>> {
+  const { state, transfer, now } = params;
+  const itemByRefId = new Map(transfer.items.map((it) => [it.refId, it]));
+  for (const itemMeta of transfer.items) {
+    const item = state.inventoryItems.find((i) => i.id === itemMeta.refId);
+    if (!item) {
+      return { ok: false, message: `Item aksesoris ${itemMeta.code} tidak ditemukan.` };
+    }
+    const currentTransit = cleanDecimalQty(item.inTransitQty ?? 0);
+    if (currentTransit + 1e-9 < itemMeta.qty) {
+      return {
+        ok: false,
+        message: `Stok transit ${item.name} (${currentTransit}) tidak mencukupi untuk pembatalan (${itemMeta.qty}).`,
+      };
+    }
+  }
+  const defaultWhId = resolveDefaultWarehouseId(state.warehouses);
+  const inventoryItems: InventoryItem[] = state.inventoryItems.map((item) => {
+    const itemMeta = itemByRefId.get(item.id);
+    if (!itemMeta) return item;
+    const stockMap = normalizeInventoryStockByWarehouse(item, defaultWhId);
+    const nextInTransit = cleanDecimalQty(Math.max(0, (item.inTransitQty ?? 0) - itemMeta.qty));
+    const nextAtFrom = cleanDecimalQty((stockMap[transfer.fromWarehouseId] ?? 0) + itemMeta.qty);
+    return {
+      ...item,
+      stockByWarehouse: {
+        ...stockMap,
+        [transfer.fromWarehouseId]: nextAtFrom,
+      },
+      inTransitQty: nextInTransit,
+      updatedAt: now,
+    };
+  });
+  return { ok: true, message: 'OK', data: { inventoryItems } };
 }

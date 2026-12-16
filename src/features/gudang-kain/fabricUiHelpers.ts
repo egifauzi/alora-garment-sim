@@ -88,7 +88,7 @@ export function getActiveMotifYards(
   const active = rolls.filter(
     (r) =>
       r.motifId === motifId &&
-      (r.status === 'in_stock' || r.status === 'pending_scan_in'),
+      (r.status === 'in_stock' || r.status === 'pending_scan_in' || r.status === 'in_transit_warehouse'),
   );
   return {
     rollCount: active.length,

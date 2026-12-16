@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
 import { SEED_USERS } from '../data/seedMasterAndFabric';
+import { hasNonFiniteLedgerInput } from '../domain/valuationNumericGuards';
 import { getCachedFactoryValuation } from '../store/valuationMemoCache';
 import { INACTIVE_SESSION_LOGOUT_MESSAGE } from '../store/authSessionHelpers';
 import { hydrateAloraDatasetObject, PRESET_STORAGE_KEY, STORAGE_KEY } from '../store/storeHydration';
@@ -103,6 +104,7 @@ export function createSupabaseDemoLedgerTransport(client: SupabaseClient | null 
 }
 
 export function assertZeroConservationDrift(dataset: AloraDataset): { ok: true } | { ok: false; driftRp: number } {
+  if (hasNonFiniteLedgerInput(dataset)) return { ok: false, driftRp: Number.NaN };
   const report = getCachedFactoryValuation(dataset);
   return Number.isFinite(report.conservationDriftExactRp) && Math.abs(report.conservationDriftExactRp) <= 0.01
     ? { ok: true } : { ok: false, driftRp: report.conservationDriftExactRp };
@@ -272,7 +274,7 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
   const requestReset = async (targetPreset: DemoLedgerPresetTarget, resetKey: string, actorName: string): Promise<CloudResetActionResult> => {
     const nextDataset = targetPreset === 'ringkas' ? createInitialAloraState()
       : targetPreset === 'kaya' ? createRichDemoAloraState()
-      : createBlankAloraState(confirmedDataset.companySettings, SEED_USERS);
+      : createBlankAloraState(confirmedDataset.companySettings, SEED_USERS, confirmedDataset.warehouses);
     if (!assertZeroConservationDrift(nextDataset).ok) {
       return { ok: false, code: 'CONSERVATION_DRIFT', message: 'Dataset tujuan gagal verifikasi neraca Rp 0. Reset dibatalkan.' };
     }

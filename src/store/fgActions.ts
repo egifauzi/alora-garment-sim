@@ -1,4 +1,4 @@
-import { resolveEntityWarehouseId } from '../data/seedWarehouses';
+import { resolveEntityWarehouseId, validateWarehouseForAsset } from '../data/seedWarehouses';
 import { validateFgOutbound } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import type {
@@ -9,7 +9,8 @@ import type {
   UserProfile,
 } from '../types';
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
-import { allocateNextFgBatchQr, createUniqueEntityId } from '../utils/idGenerator';
+import { createUniqueEntityId } from '../utils/idGenerator';
+import { resolveCustomerReturnRestockMutation } from './customerReturnGuards';
 import { makeAuditLog } from './fabricActions';
 import type { AloraDataset } from './storeTypes';
 
@@ -33,10 +34,19 @@ export function applyScanInFgBatchOrUnits(
     if (normalized.length > 0 && !normalized.includes(batch.batchQr)) {
       return { ok: false, message: `QR tidak cocok dengan kode Master Batch (${batch.batchQr}).` };
     }
-    const resolvedWhId = resolveEntityWarehouseId(
-      params.warehouseId ?? batch.warehouseId ?? actor.defaultWarehouseId,
+    const whCheck = validateWarehouseForAsset(
       state.warehouses,
+      params.warehouseId ?? batch.warehouseId,
+      'fg_batch',
+      {
+        allowFallbackToDefault: params.warehouseId === undefined,
+        fallbackWarehouseId: actor.defaultWarehouseId,
+      },
     );
+    if (!whCheck.ok || !whCheck.data) {
+      return { ok: false, message: whCheck.message };
+    }
+    const resolvedWhId = whCheck.data.id;
     const nextBatches = state.fgBatches.map((b) =>
       b.id === batch.id
         ? { ...b, status: 'in_stock' as const, inStockPcs: b.initialPcs, rackLocation: params.rackLocation?.trim() || b.rackLocation, warehouseId: resolvedWhId, scannedInAt: now }
@@ -66,14 +76,33 @@ export function applyScanInFgBatchOrUnits(
     return { ok: false, message: 'Terdeteksi QR polybag yang sudah pernah Scan-In.' };
   }
 
+  if (batch.status === 'in_stock' && params.warehouseId?.trim()) {
+    const currentBatchWhId = resolveEntityWarehouseId(batch.warehouseId, state.warehouses);
+    if (params.warehouseId.trim() !== currentBatchWhId) {
+      return {
+        ok: false,
+        message: `Batch ${batch.batchQr} sudah memiliki unit di gudang lain. Gunakan Transfer Antar Gudang untuk memindahkan stok.`,
+      };
+    }
+  }
+  const whCheck = validateWarehouseForAsset(
+    state.warehouses,
+    params.warehouseId ?? batch.warehouseId,
+    'fg_batch',
+    {
+      allowFallbackToDefault: params.warehouseId === undefined,
+      fallbackWarehouseId: actor.defaultWarehouseId,
+    },
+  );
+  if (!whCheck.ok || !whCheck.data) {
+    return { ok: false, message: whCheck.message };
+  }
+  const resolvedWhId = whCheck.data.id;
+
   const nextUnits = state.fgUnits.map((u) =>
     u.batchId === batch.id && qrSet.has(u.unitQr) ? { ...u, status: 'in_stock' as const, scannedInAt: now } : u
   );
   const inStockCount = nextUnits.filter((u) => u.batchId === batch.id && u.status === 'in_stock').length;
-  const resolvedWhId = resolveEntityWarehouseId(
-    params.warehouseId ?? batch.warehouseId ?? actor.defaultWarehouseId,
-    state.warehouses,
-  );
   const nextBatches = state.fgBatches.map((b) =>
     b.id === batch.id
       ? { ...b, status: 'in_stock' as const, inStockPcs: inStockCount, rackLocation: params.rackLocation?.trim() || b.rackLocation, warehouseId: resolvedWhId, scannedInAt: b.scannedInAt ?? now }
@@ -169,21 +198,6 @@ export function applyRecordFgOutbound(
   };
 }
 
-function selectShippedUnitIdsForReturn(
-  state: AloraDataset,
-  cr: CustomerReturn
-): Set<string> {
-  const preferredQrs = new Set(
-    cr.outboundId
-      ? (state.outboundLogs.find((o) => o.id === cr.outboundId)?.unitQrs ?? [])
-      : []
-  );
-  const shippedCandidates = state.fgUnits
-    .filter((u) => u.batchId === cr.batchId && u.status === 'shipped')
-    .sort((a, b) => (preferredQrs.has(b.unitQr) ? 1 : 0) - (preferredQrs.has(a.unitQr) ? 1 : 0));
-  return new Set(shippedCandidates.slice(0, cr.qtyPcs).map((u) => u.id));
-}
-
 export function applyLogCustomerReturn(
   state: AloraDataset,
   actor: UserProfile | null,
@@ -261,83 +275,16 @@ export function applyResolveCustomerReturnQc(
     return { ok: false, message: 'Data retur belum selesai QC tidak ditemukan.' };
   }
   const now = new Date().toISOString();
-  const sourceBatch = state.fgBatches.find((b) => b.id === cr.batchId);
-  let nextBatches = state.fgBatches;
-  let nextUnits = state.fgUnits;
-
-  if (cr.originalGrade === params.finalGrade) {
-    nextBatches = nextBatches.map((b) =>
-      b.id === cr.batchId
-        ? { ...b, inStockPcs: b.inStockPcs + cr.qtyPcs, shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs), status: 'in_stock' as const }
-        : b
-    );
-    if (sourceBatch?.trackingMode === 'per_pcs') {
-      const restoreIds = selectShippedUnitIdsForReturn(state, cr);
-      nextUnits = state.fgUnits.map((u) =>
-        restoreIds.has(u.id) ? { ...u, status: 'in_stock' as const, shippedAt: undefined } : u
-      );
-    }
-  } else {
-    const hasPendingUnits =
-      sourceBatch?.trackingMode === 'per_pcs' &&
-      state.fgUnits.some((u) => u.batchId === cr.batchId && u.status === 'pending_scan_in');
-    nextBatches = nextBatches.map((b) =>
-      b.id === cr.batchId
-        ? {
-            ...b,
-            shippedPcs: Math.max(0, b.shippedPcs - cr.qtyPcs),
-            status:
-              b.inStockPcs === 0
-                ? hasPendingUnits
-                  ? ('pending_scan_in' as const)
-                  : ('depleted' as const)
-                : b.status,
-          }
-        : b
-    );
-    const existingB = nextBatches.find(
-      (b) => b.spkMotifId === cr.spkMotifId && b.grade === params.finalGrade && b.status === 'in_stock'
-    );
-    let targetBatchId: string;
-    if (existingB) {
-      targetBatchId = existingB.id;
-      nextBatches = nextBatches.map((b) =>
-        b.id === existingB.id
-          ? { ...b, initialPcs: b.initialPcs + cr.qtyPcs, inStockPcs: b.inStockPcs + cr.qtyPcs, status: 'in_stock' as const }
-          : b
-      );
-    } else {
-      const { batchQr } = allocateNextFgBatchQr(nextBatches);
-      targetBatchId = createUniqueEntityId('fgb-ret', new Set(nextBatches.map((b) => b.id)));
-      nextBatches = [
-        ...nextBatches,
-        {
-          id: targetBatchId,
-          batchQr,
-          spkId: cr.spkId,
-          spkMotifId: cr.spkMotifId,
-          grade: params.finalGrade,
-          trackingMode: 'batch',
-          sizeLabel: 'MIX',
-          rackLocation: 'FG-GRADE-B',
-          initialPcs: cr.qtyPcs,
-          inStockPcs: cr.qtyPcs,
-          shippedPcs: 0,
-          status: 'in_stock',
-          createdAt: now,
-          scannedInAt: now,
-        },
-      ];
-    }
-    if (sourceBatch?.trackingMode === 'per_pcs') {
-      const movedIds = selectShippedUnitIdsForReturn(state, cr);
-      nextUnits = state.fgUnits.map((u) =>
-        movedIds.has(u.id)
-          ? { ...u, batchId: targetBatchId, status: 'in_stock' as const, shippedAt: undefined }
-          : u
-      );
-    }
+  const restockRes = resolveCustomerReturnRestockMutation({
+    state,
+    cr,
+    finalGrade: params.finalGrade,
+    now,
+  });
+  if (!restockRes.ok || !restockRes.data) {
+    return { ok: false, message: restockRes.message };
   }
+  const { nextBatches, nextUnits } = restockRes.data;
 
   const nextReturns = state.customerReturns.map((r) =>
     r.id === cr.id ? { ...r, status: 'restocked' as const, finalGrade: params.finalGrade, resolvedAt: now } : r

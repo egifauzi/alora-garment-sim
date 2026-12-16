@@ -4,7 +4,7 @@ import { buildPayrollRangeSummary } from '../domain/payrollEngine';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
 import { runModuleTransition, type TransitionMode } from '../features/auth/moduleTransition';
 import { useAuditLogSyncController, type AuditRpcTransport } from '../services/auditLogSync';
-import { createSupabaseDemoLedgerTransport, useDemoLedgerSyncController } from '../services/demoLedgerSync';
+import { assertZeroConservationDrift, createSupabaseDemoLedgerTransport, useDemoLedgerSyncController } from '../services/demoLedgerSync';
 import type {
   CloudLedgerNotice, CloudMutationOutcome, CloudResetActionResult, DemoLedgerPresetTarget,
   DemoLedgerStatus, DemoLedgerTransport,
@@ -225,6 +225,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
         });
         return;
       }
+      if (!assertZeroConservationDrift(next).ok) return;
       lastCommitPromiseRef.current = null;
       datasetRef.current = next;
       setDataset(next);

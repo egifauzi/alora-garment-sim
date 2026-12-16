@@ -40,7 +40,8 @@ export const DashboardPage: React.FC = () => {
         r.status === 'in_stock' ||
         r.status === 'pending_scan_in' ||
         r.status === 'menunggu_kembali_rak' ||
-        r.status === 'ditahan_meja_gelar'
+        r.status === 'ditahan_meja_gelar' ||
+        r.status === 'in_transit_warehouse'
     );
     const quarantineRolls = fabricRolls.filter(isRollAwaitingSjRetur);
     const activeSpkCount = spks.filter(
@@ -63,7 +64,9 @@ export const DashboardPage: React.FC = () => {
       totalRejectPcs += mb.rejectTailorPcs ?? 0;
     }
 
-    const readyBatches = fgBatches.filter((b) => b.status === 'in_stock');
+    const readyBatches = fgBatches.filter(
+      (b) => b.status === 'in_stock' || b.status === 'in_transit_warehouse'
+    );
     const fgGradeA = readyBatches.filter((b) => b.grade === 'A').reduce((s, b) => s + b.inStockPcs, 0);
     const fgGradeB = readyBatches.filter((b) => b.grade === 'B').reduce((s, b) => s + b.inStockPcs, 0);
 
