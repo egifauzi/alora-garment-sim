@@ -6,15 +6,20 @@ import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
 import { formatDateWib, hasRoleCapability } from '../../utils/formatters';
+import { GoLiveSecurityGateCard } from './GoLiveSecurityGateCard';
 import { UserRoleAccessTable } from './UserRoleAccessTable';
+import { WarehouseMasterSettingsCard } from './WarehouseMasterSettingsCard';
 
 export const PengaturanPage: React.FC = () => {
   const {
     currentUser,
     users,
+    warehouses,
     companySettings,
+    isCloudLedgerActive,
     navigateToTab,
     updateCompanySettings,
+    upsertWarehouseSite,
     updateUserRoleCapabilities,
     createUserAccount,
     updateUserIdentity,
@@ -270,7 +275,7 @@ export const PengaturanPage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <ToggleLeft className="h-4 w-4 text-slate-200" />
+                        <ToggleLeft className="h-4 w-4 text-alora-linen" />
                         <span>Mati</span>
                       </>
                     )}
@@ -286,12 +291,33 @@ export const PengaturanPage: React.FC = () => {
         </section>
       </div>
 
-      {/* 3. Manajemen Akun & Wewenang */}
+      {/* 3. Master Lokasi Gudang Dinamis */}
+      <WarehouseMasterSettingsCard
+        warehouses={warehouses}
+        onUpsertWarehouse={upsertWarehouseSite}
+        afterServerConfirm={afterServerConfirm}
+        onFeedback={setFeedback}
+      />
+
+      {/* 4. Gerbang Keamanan Go-Live & Proteksi Data */}
+      <GoLiveSecurityGateCard
+        users={users}
+        companySettings={companySettings}
+        isCloudLedgerActive={isCloudLedgerActive}
+        onUpdateCompanySettings={updateCompanySettings}
+        afterServerConfirm={afterServerConfirm}
+        onJumpToUsers={() => setUserAccountsRevealSeq((prev) => prev + 1)}
+        onFeedback={setFeedback}
+      />
+
+      {/* 5. Manajemen Akun & Wewenang */}
       <UserRoleAccessTable
         sectionRef={userAccountsRef}
         users={users}
+        warehouses={warehouses}
         currentUser={currentUser}
         companySettings={companySettings}
+        afterServerConfirm={afterServerConfirm}
         onUpdateUser={updateUserRoleCapabilities}
         onCreateUser={createUserAccount}
         onUpdateIdentity={updateUserIdentity}
