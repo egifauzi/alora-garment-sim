@@ -163,7 +163,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelectWarehouse(pill.id)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold tabular-nums ${active ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-linen'}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold tabular-nums ${active ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-linen'}`}
               >
                 <span>{pill.label}</span>
                 {pill.count !== undefined ? (
@@ -178,7 +178,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold tabular-nums text-[#14171A] hover:border-alora-navy hover:bg-alora-linen"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold tabular-nums text-[#14171A] hover:border-alora-navy hover:bg-alora-linen"
           >
             <History className="h-3.5 w-3.5 shrink-0 text-alora-navy" aria-hidden="true" />
             <span>Riwayat &amp; SJ Transfer ({accessibleTransfers.length})</span>
@@ -187,7 +187,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
             <button
               type="button"
               onClick={onOpenTransfer}
-              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/70 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-[#5C3A16] hover:bg-white"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/70 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-[#5C3A16] hover:bg-white"
             >
               <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
               <span>Transfer Antar Gudang</span>
@@ -224,7 +224,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
                     <div className="min-w-0 space-y-0.5 text-xs">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="alora-code-mono font-bold tracking-wide text-[#14171A]">{trf.sjNumber}</span>
-                        <span className="font-semibold text-alora-navy">{fromName} -&gt; {toName}</span>
+                        <span className="font-semibold text-alora-navy">{fromName} → {toName}</span>
                         <StatusBadge label={`${trf.items.length} item (${formatQty(totalItemQty)} ${primaryUnit})`} tone="gold" size="sm" />
                       </div>
                       {trf.notes ? <div className="text-[#334155]">Catatan: {trf.notes}</div> : null}
@@ -240,19 +240,19 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
                           value={rackByTransferId[trf.id] ?? ''}
                           onChange={(e) => setRackByTransferId((prev) => ({ ...prev, [trf.id]: e.target.value.toUpperCase() }))}
                           placeholder="Rak tujuan (opsional)"
-                          wrapperClassName="w-40"
-                          className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
+                          wrapperClassName="w-full sm:w-44"
+                          className="min-h-11 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none"
                         />
                       ) : null}
                       {onPrintTransfer ? (
-                        <button type="button" onClick={() => onPrintTransfer(trf)} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy">
+                        <button type="button" onClick={() => onPrintTransfer(trf)} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy">
                           <Printer className="h-3.5 w-3.5 text-alora-navy" aria-hidden="true" />
                           <span>Cetak SJ A4</span>
                         </button>
                       ) : null}
                       {canReceive ? (
                         <>
-                          <button type="button" disabled={mut.isSubmitting} onClick={() => { primeScanAudio(); setScanTarget(trf); }} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen disabled:opacity-50">
+                          <button type="button" disabled={mut.isSubmitting} onClick={() => { primeScanAudio(); setScanTarget(trf); }} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen disabled:opacity-50">
                             <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Scan QR Terima</span>
                           </button>
@@ -263,7 +263,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
                               mut.clearSubmitError();
                               setConfirmState({ kind: 'receive', transfer: trf, targetRack: rackByTransferId[trf.id]?.trim().toUpperCase() || undefined });
                             }}
-                            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
                             <span>Terima Kiriman</span>
@@ -281,8 +281,8 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
                             value={cancelReasonById[trf.id] ?? ''}
                             onChange={(e) => setCancelReasonById((p) => ({ ...p, [trf.id]: e.target.value }))}
                             placeholder="Alasan batal (opsional)"
-                            wrapperClassName="w-40"
-                            className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
+                            wrapperClassName="w-full sm:w-44"
+                            className="min-h-11 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
                           />
                           <button
                             type="button"
@@ -291,7 +291,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
                               mut.clearSubmitError();
                               setConfirmState({ kind: 'cancel', transfer: trf, reason: cancelReasonById[trf.id]?.trim() || undefined });
                             }}
-                            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:opacity-50"
+                            className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:opacity-50"
                           >
                             <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Batalkan Transfer</span>
@@ -349,7 +349,7 @@ export const WarehouseSiteFilterBar: React.FC<WarehouseSiteFilterBarProps> = ({
           { label: 'No. SJ', value: confirmState.transfer.sjNumber },
           {
             label: 'Rute',
-            value: `${getWarehouseNameById(confirmState.transfer.fromWarehouseId, warehouses)} -> ${getWarehouseNameById(confirmState.transfer.toWarehouseId, warehouses)}`,
+            value: `${getWarehouseNameById(confirmState.transfer.fromWarehouseId, warehouses)} → ${getWarehouseNameById(confirmState.transfer.toWarehouseId, warehouses)}`,
           },
           {
             label: 'Barang & Jumlah',

@@ -67,13 +67,13 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                 <Terminal className="h-4 w-4 text-alora-gold-light" />
                 <div>
                   <div className="text-xs font-bold tracking-wide text-alora-linen">Panel Kendali DEV</div>
-                  <div className="text-xs text-slate-300">Aktif: {roleLabel}</div>
+                  <div className="text-xs text-[#E6DEC8]">Aktif: {roleLabel}</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#E6DEC8] hover:bg-white/10 hover:text-white"
                 aria-label="Tutup Panel DEV"
               >
                 <X className="h-4 w-4" />
@@ -97,7 +97,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                       <span>Muat Ulang Server</span>
                     </button>
                   </div>
-                  <div className="mt-1 text-xs tabular-nums text-slate-300">
+                  <div className="mt-1 text-xs tabular-nums text-[#E6DEC8]">
                     Versi #{cloudVersion} • Reset #{cloudResetEpoch} • {datasetLabel}
                   </div>
                 </div>
@@ -108,7 +108,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                   <Users className="h-3.5 w-3.5" />
                   <span>Pindah Peran Cepat</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="alora-odd-last-full-all grid grid-cols-2 gap-1.5">
                   {DEV_ROLES.map((role) => {
                     const isCurrent = currentUser?.role === role;
                     return (
@@ -119,7 +119,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                         className={`min-h-10 rounded-xl border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
                           isCurrent
                             ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
-                            : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                            : 'border-white/15 bg-alora-navy-light text-[#E6DEC8] hover:border-alora-gold/50 hover:text-white'
                         }`}
                       >
                         {ROLE_PERMISSIONS[role].shortBadge}
@@ -141,12 +141,12 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                     className={`inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                       simulationPreset === 'ringkas'
                         ? 'border-alora-gold bg-alora-navy-light text-alora-linen'
-                        : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                        : 'border-white/15 bg-alora-navy-light text-[#E6DEC8] hover:border-alora-gold/50 hover:text-white'
                     }`}
                   >
                     <span>Dataset Ringkas (Baseline)</span>
                     <span className="flex items-center gap-1.5">
-                      <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-slate-200">Sedang</span>
+                      <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-[#E6DEC8]">Sedang</span>
                       {simulationPreset === 'ringkas' && (
                         <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">Aktif</span>
                       )}
@@ -159,12 +159,12 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                     className={`inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                       simulationPreset === 'kaya'
                         ? 'border-alora-gold bg-alora-navy-light text-alora-linen'
-                        : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                        : 'border-white/15 bg-alora-navy-light text-[#E6DEC8] hover:border-alora-gold/50 hover:text-white'
                     }`}
                   >
                     <span>Dataset Demo Kaya</span>
                     <span className="flex items-center gap-1.5">
-                      <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-slate-200">Besar</span>
+                      <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-[#E6DEC8]">Besar</span>
                       {simulationPreset === 'kaya' && (
                         <span className="rounded-full bg-alora-gold/25 px-2 py-0.5 text-xs text-alora-gold-light">Aktif</span>
                       )}
@@ -197,7 +197,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Efek Transisi Splash</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="alora-odd-last-full-all grid grid-cols-2 gap-1.5">
                     {SPLASH_TRANSITION_OPTIONS.map((option) => {
                       const isSelected = activeSplashEffect === option.id;
                       return (
@@ -211,7 +211,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                           className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold leading-tight transition-colors ${
                             isSelected
                               ? 'border-alora-gold bg-alora-gold text-alora-navy-dark'
-                              : 'border-white/15 bg-alora-navy-light text-slate-200 hover:border-alora-gold/50 hover:text-white'
+                              : 'border-white/15 bg-alora-navy-light text-[#E6DEC8] hover:border-alora-gold/50 hover:text-white'
                           }`}
                         >
                           <span className="line-clamp-2">

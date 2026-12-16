@@ -191,7 +191,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
       ) : (
         <>
           <div
-            className="max-h-[65vh] overflow-y-auto md:overflow-x-auto"
+            className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto"
             tabIndex={0}
             role="region"
             aria-label={canPrintQr ? 'Daftar batch Grade B siap cetak QR' : 'Daftar batch Grade B'}

@@ -7,7 +7,7 @@ import {
   type AtelierLottieTone,
 } from './atelierMicroLottieData';
 
-export type AtelierLottieTrigger = 'mount' | 'hover' | 'click' | 'hover_and_click';
+export type AtelierLottieTrigger = 'mount' | 'hover' | 'click' | 'hover_and_click' | 'external' | 'none';
 
 export interface AtelierMicroLottieProps {
   kind: AtelierLottieKind;
@@ -86,16 +86,30 @@ function settleHandle(handle: LottieHandle | null): void {
   else { handle.seek(ATELIER_LOTTIE_SETTLED_FRAME); handle.pause(); }
 }
 
+function playFromStart(handle: LottieHandle | null): boolean {
+  if (!handle) return false;
+  if (handle.animationItem) {
+    handle.animationItem.goToAndPlay(0, true);
+    return true;
+  }
+  handle.seek(0);
+  handle.play();
+  return true;
+}
+
 export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
   kind, size = 24, triggerOn = 'hover_and_click', triggerSeq = 0, tone = 'navy', className = '', ariaHidden = true,
 }) => {
   const [mounted, setMounted] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [playNonce, setPlayNonce] = useState(0);
+  const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const rootRef = useRef<HTMLSpanElement | null>(null);
   const lottieRef = useRef<LottieHandle | null>(null);
   const lastSeqRef = useRef(triggerSeq);
+  const pendingPlayRef = useRef(false);
+  const revealedRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -107,14 +121,50 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
+  useEffect(() => {
+    setIsReady(false);
+    setFailed(false);
+    setIsPlaying(false);
+    pendingPlayRef.current = false;
+    revealedRef.current = false;
+  }, [kind, tone]);
+
   const triggerOnce = useCallback(() => {
     if (reducedMotion || failed) return;
     setIsPlaying(true);
-    setPlayNonce((n) => n + 1);
-  }, [reducedMotion, failed]);
+    if (isReady && playFromStart(lottieRef.current)) {
+      pendingPlayRef.current = false;
+    } else {
+      pendingPlayRef.current = true;
+    }
+  }, [reducedMotion, failed, isReady]);
 
   useEffect(() => {
-    if (mounted && !reducedMotion && !failed && triggerOn === 'mount') triggerOnce();
+    if (!mounted || reducedMotion || failed) return;
+    if (triggerOn === 'mount') {
+      revealedRef.current = true;
+      triggerOnce();
+      return;
+    }
+    if (triggerOn === 'none' || revealedRef.current) return;
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      revealedRef.current = true;
+      triggerOnce();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting || entry.intersectionRatio >= 0.25)) {
+          revealedRef.current = true;
+          observer.disconnect();
+          triggerOnce();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [mounted, reducedMotion, failed, triggerOn, triggerOnce]);
 
   useEffect(() => {
@@ -124,21 +174,38 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
   }, [triggerSeq, mounted, reducedMotion, failed, triggerOnce]);
 
   const animationData = useMemo(() => getAtelierMicroLottieJson(kind, tone), [kind, tone]);
-  const finishPlayback = useCallback(() => { settleHandle(lottieRef.current); setIsPlaying(false); }, []);
+  const finishPlayback = useCallback(() => {
+    pendingPlayRef.current = false;
+    settleHandle(lottieRef.current);
+    setIsPlaying(false);
+  }, []);
   const subscriptions = useMemo(() => ({
-    ready: () => { if (reducedMotion) finishPlayback(); },
+    ready: () => {
+      setIsReady(true);
+      if (reducedMotion) {
+        finishPlayback();
+        return;
+      }
+      if (pendingPlayRef.current) {
+        pendingPlayRef.current = false;
+        playFromStart(lottieRef.current);
+      }
+    },
     frame: ({ currentFrame }: { currentFrame: number }) => { if (currentFrame >= ATELIER_LOTTIE_SETTLED_FRAME) finishPlayback(); },
     complete: () => finishPlayback(),
-    error: () => { setFailed(true); setIsPlaying(false); },
+    error: () => { pendingPlayRef.current = false; setFailed(true); setIsPlaying(false); },
   }), [reducedMotion, finishPlayback]);
 
   const fallbackSvg = <AtelierMicroFallbackSvg kind={kind} tone={tone} size={size} />;
   const allowHover = triggerOn === 'hover' || triggerOn === 'hover_and_click';
   const allowClick = triggerOn === 'click' || triggerOn === 'hover_and_click';
-  const showAnimated = mounted && !reducedMotion && !failed && isPlaying && playNonce > 0;
+  const canRenderAnimated = mounted && !reducedMotion && !failed;
+  const showAnimated = canRenderAnimated && isPlaying;
+  const showLottieLayer = isReady && showAnimated;
 
   return (
     <span
+      ref={rootRef}
       data-atelier-lottie={kind}
       data-atelier-lottie-playing={showAnimated ? 'true' : 'false'}
       aria-hidden={ariaHidden}
@@ -147,14 +214,23 @@ export const AtelierMicroLottie: React.FC<AtelierMicroLottieProps> = ({
       style={{ width: size, height: size }}
       className={`relative inline-flex shrink-0 items-center justify-center ${className}`.trim()}
     >
-      {showAnimated && (
-        <span className="absolute inset-0">
+      {canRenderAnimated && (
+        <span className={`pointer-events-none absolute inset-0 ${showLottieLayer ? 'opacity-100' : 'opacity-0'}`}>
           <MicroLottieErrorBoundary fallback={fallbackSvg}>
-            <LottieLight key={`${kind}-${tone}-${playNonce}`} lottieRef={lottieRef} src={animationData} loop={false} autoplay segment={LOTTIE_SEGMENT} subscriptions={subscriptions} className="h-full w-full" />
+            <LottieLight
+              key={`${kind}-${tone}`}
+              lottieRef={lottieRef}
+              src={animationData}
+              loop={false}
+              autoplay={false}
+              segment={LOTTIE_SEGMENT}
+              subscriptions={subscriptions}
+              className="h-full w-full"
+            />
           </MicroLottieErrorBoundary>
         </span>
       )}
-      <span className={showAnimated ? 'opacity-0' : 'opacity-100'}>{fallbackSvg}</span>
+      <span className={showLottieLayer ? 'opacity-0' : 'opacity-100'}>{fallbackSvg}</span>
     </span>
   );
 };

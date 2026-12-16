@@ -142,7 +142,7 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
   }
 
   return (
-    <div className="max-h-[65vh] overflow-y-auto">
+    <div className="md:max-h-[65vh] md:overflow-y-auto">
       <div className="divide-y divide-alora-border md:hidden">
         {items.map((item) => {
           const canJump = allowedTabs.includes(item.targetTab);

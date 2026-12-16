@@ -252,12 +252,12 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
     const seed = createInitialAloraState();
     const gudang = seed.users.find((u) => u.role === 'admin_gudang')!;
     const kainPageHtml = renderAsRole(seed, 'ringkas', 'admin_gudang', React.createElement(GudangKainPage));
-    expect(kainPageHtml).toContain('grid w-full grid-cols-2 gap-2');
+    expect(kainPageHtml).toContain('grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2');
     expect(kainPageHtml).toContain('Scan Keluar SPK');
     expect(kainPageHtml).toContain('Panel Scan Roll');
 
     const jadiPageHtml = renderAsRole(seed, 'ringkas', 'admin_gudang', React.createElement(GudangJadiPage));
-    expect(jadiPageHtml).toContain('grid w-full grid-cols-2 gap-2');
+    expect(jadiPageHtml).toContain('grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2');
     expect(jadiPageHtml).toContain('Scan Masuk FG');
     expect(jadiPageHtml).toContain('Form Pengiriman');
 
@@ -278,7 +278,7 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
         onNavigateTab: () => undefined,
       }),
     );
-    expect(heroHtml).toContain('grid w-full grid-cols-2 gap-2');
+    expect(heroHtml).toContain('grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2');
     expect(heroHtml).toContain('Monitor SPK (2)');
   });
 

@@ -92,8 +92,8 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
           tabIndex={-1}
           className="alora-modal-enter flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-alora-gold/25 bg-alora-navy px-4 py-3.5 text-white sm:px-6">
-            <div className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-alora-gold/25 bg-alora-navy px-4 py-3 text-white sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-3.5">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-alora-gold-light">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
                 <span>Panduan Operasional Alora Garment</span>
@@ -102,7 +102,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                 Alur Sistem Lengkap: Supplier hingga Marketplace
               </h2>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
               <button
                 type="button"
                 data-testid="flow-guide-download-pdf-btn"

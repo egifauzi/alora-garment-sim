@@ -263,7 +263,8 @@ describe('Wave 2 Pattern Sweep — dashboard, finance-hpp, payroll-borongan & au
     const finance = seed.users.find((u) => u.role === 'admin_finance')!;
 
     const payrollClosedHtml = renderWithStoreUser(seed, finance, React.createElement(PayrollBoronganPage));
-    expect(payrollClosedHtml).toContain('+ Pekerja Baru');
+    expect(payrollClosedHtml).toContain('Pekerja Baru');
+    expect(payrollClosedHtml).not.toContain('+ Pekerja Baru');
     expect(payrollClosedHtml).toContain('aria-expanded="false"');
     expect(payrollClosedHtml).toContain('aria-controls="alora-quick-add-worker"');
 

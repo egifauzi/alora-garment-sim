@@ -108,7 +108,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       <div className="font-semibold text-[#14171A]">{u.fullName}</div>
       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#334155]">
         {u.username && (
-          <span className="rounded-md border border-alora-border-strong bg-alora-linen px-1.5 py-0.5 font-semibold text-alora-navy">
+          <span className="alora-code-mono rounded-md border border-alora-border-strong bg-alora-linen px-1.5 py-0.5 font-semibold text-alora-navy">
             @{u.username}
           </span>
         )}
@@ -238,7 +238,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
           <StatusBadge label={`${users.length} Akun`} tone="neutral" />
           <button id="alora-add-staff-btn" type="button" onClick={() => setModalRequest({ mode: 'create' })}
             className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-            <UserPlus className="h-3.5 w-3.5 text-alora-gold-light" /><span>+ Tambah Akun Staf</span>
+            <UserPlus className="h-3.5 w-3.5 text-alora-gold-light" /><span>Tambah Akun Staf</span>
           </button>
         </div>
       </div>

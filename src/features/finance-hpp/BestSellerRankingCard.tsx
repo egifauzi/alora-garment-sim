@@ -103,7 +103,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
             </div>
           ) : (
             <>
-              <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+              <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
                 <div className="divide-y divide-alora-border md:hidden">
                   {visibleRows.map(({ row, rank }) => (
                     <div key={row.key} className="space-y-2 p-4 text-xs">

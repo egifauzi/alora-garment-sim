@@ -124,7 +124,7 @@ export const PengaturanPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="alora-tactile-surface flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <span className="alora-type-overline">Pengaturan Pabrik &amp; Akses Staf</span>
           <h1 className="alora-type-heading mt-0.5">Identitas Perusahaan, Modul &amp; Hak Akses</h1>

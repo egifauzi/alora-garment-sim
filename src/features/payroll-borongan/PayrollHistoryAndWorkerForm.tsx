@@ -268,7 +268,7 @@ export const PayrollRunsHistoryTable: React.FC<PayrollRunsHistoryTableProps> = (
             </div>
           ) : (
             <>
-              <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+              <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
                 <div className="divide-y divide-alora-border md:hidden">
                   {visibleRuns.map((run) => (
                     <div key={run.id} className="space-y-2.5 p-4 text-xs">

@@ -47,7 +47,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
       ref={sectionRef}
       tabIndex={-1}
       data-testid="warehouse-spk-monitor"
-      className="scroll-mt-36 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs focus:outline-none"
+      className="alora-tactile-surface scroll-mt-36 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs focus:outline-none"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">

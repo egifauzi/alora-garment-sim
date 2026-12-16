@@ -163,7 +163,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="min-w-0">
                 <div className="font-semibold">Memori perangkat penuh</div>
                 <p className="mt-0.5 leading-relaxed">
-                  Perubahan terbaru belum tersimpan secara lokal di browser ini. Hapus sebagian foto atau cadangkan data terlebih dahulu.
+                  Perubahan terbaru belum tersimpan secara lokal di perangkat ini. Hapus sebagian foto atau cadangkan data terlebih dahulu.
                 </p>
               </div>
             </div>
@@ -171,7 +171,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               type="button"
               onClick={dismissStorageQuotaAlert}
               aria-label="Tutup peringatan memori perangkat penuh"
-              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Tutup</span>
@@ -194,7 +194,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => navigateToTab(moduleLoadErrorTab)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light"
               >
                 <RotateCcw className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
                 <span>Coba Muat Ulang Modul</span>
@@ -202,7 +202,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => { if (typeof window !== 'undefined') window.location.reload(); }}
-                className="min-h-9 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                className="min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
               >
                 Muat Ulang Halaman
               </button>
@@ -210,7 +210,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 type="button"
                 onClick={dismissModuleLoadError}
                 aria-label="Tutup peringatan gagal memuat modul"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-alora-warning-border bg-white text-alora-warning-ink hover:bg-alora-warning-badge"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-alora-warning-border bg-white text-alora-warning-ink hover:bg-alora-warning-badge"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

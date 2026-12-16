@@ -171,7 +171,7 @@ const PayrollWorkerSection: React.FC<PayrollWorkerSectionProps> = ({
             </div>
           ) : (
             <>
-              <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+              <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
                 <div className="divide-y divide-alora-border">
                   {visibleGroups.map((worker) => {
                     const hasActiveDraft = Boolean(draft && worker.rows.some((r) => r.id === draft.rowId));

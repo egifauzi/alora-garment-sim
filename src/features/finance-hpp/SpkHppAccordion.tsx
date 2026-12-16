@@ -154,7 +154,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
             </div>
           ) : (
             <>
-              <div className="max-h-[65vh] overflow-y-auto">
+              <div className="md:max-h-[65vh] md:overflow-y-auto">
                 <div className="space-y-3.5 bg-alora-stone/85 p-3.5 sm:p-4">
                   {visibleSpks.map((spk) => {
                     const isOpen = Boolean(expandedSpkIds[spk.id]);

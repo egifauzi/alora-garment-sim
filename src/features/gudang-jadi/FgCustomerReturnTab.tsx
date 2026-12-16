@@ -191,7 +191,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
           unitLabel="Retur"
         />
 
-        <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+        <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
           {visibleReturns.length === 0 ? (
             <div className="p-4 md:hidden">
               <EmptyState title={emptyTitle} description={emptyDesc} />
@@ -328,7 +328,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                           {formatQty(cr.qtyPcs, 'Pcs')}
                         </td>
                         <td className="py-3 px-4 text-[#14171A]">
-                          Grade {cr.originalGrade} -&gt;{' '}
+                          Grade {cr.originalGrade} →{' '}
                           {cr.finalGrade ? `Grade ${cr.finalGrade}` : 'Cek QC'}
                         </td>
                         <td className="py-3 px-4 text-[#334155]">{cr.reason}</td>

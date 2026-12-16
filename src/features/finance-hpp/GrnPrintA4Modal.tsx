@@ -181,7 +181,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
 
         <table className="w-full border-collapse border border-black text-xs">
           <thead>
-            <tr className="border-b border-black bg-slate-100">
+            <tr className="border-b border-black bg-alora-linen">
               <th className="border-r border-black px-2.5 py-1.5 text-left">Pos Persediaan</th>
               <th className="border-r border-black px-2.5 py-1.5 text-left">Rincian Fisik</th>
               <th className="px-2.5 py-1.5 text-right">Nilai (Rp)</th>
@@ -189,7 +189,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
           </thead>
           <tbody>
             {assetRows.map((r) => (
-              <tr key={r.bucket} className="border-b border-slate-300">
+              <tr key={r.bucket} className="border-b border-alora-border">
                 <td className="border-r border-black px-2.5 py-1.5 font-medium">{r.bucket}</td>
                 <td className="border-r border-black px-2.5 py-1.5 text-xs tabular-nums">
                   {r.physicalNote}
@@ -214,11 +214,11 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
             <span className="tabular-nums">Total: {formatRp(report.removedDefectiveRollsRp)}</span>
           </div>
           {report.removedDefectiveRollEvents.length === 0 ? (
-            <div className="mt-1 text-slate-600">Tidak ada pengeluaran kain cacat pada periode ini.</div>
+            <div className="mt-1 text-alora-muted">Tidak ada pengeluaran kain cacat pada periode ini.</div>
           ) : (
             <table className="mt-2 w-full border-collapse border border-black text-xs tabular-nums">
               <thead>
-                <tr className="border-b border-black bg-slate-100 text-left">
+                <tr className="border-b border-black bg-alora-linen text-left">
                   <th className="border-r border-black px-2 py-1">QR Roll</th>
                   <th className="border-r border-black px-2 py-1">Motif &amp; Supplier</th>
                   <th className="border-r border-black px-2 py-1">SPK</th>
@@ -229,7 +229,7 @@ export const GrnPrintA4Modal: React.FC<GrnPrintA4ModalProps> = ({
               </thead>
               <tbody>
                 {report.removedDefectiveRollEvents.map((ev) => (
-                  <tr key={ev.rollId} className="border-b border-slate-300">
+                  <tr key={ev.rollId} className="border-b border-alora-border">
                     <td className="border-r border-black px-2 py-1 font-semibold">{ev.qrCode}</td>
                     <td className="border-r border-black px-2 py-1">
                       {ev.motifName} ({ev.supplierName})

@@ -191,7 +191,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
           title={marquee.isOverflowing && draft.length === 0 ? placeholder : undefined}
           onFocus={handleFocus} onChange={handleChange} onBlur={handleBlur} onKeyDown={handleKeyDown}
           onWheel={(e) => { if (document.activeElement === e.currentTarget) e.currentTarget.blur(); }}
-          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName} ${marquee.inputMarqueeClass}`.trim()}
+          className={`w-full min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-2 text-sm tabular-nums text-alora-navy focus:border-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-alora-passive ${alignCls} ${unitSuffix ? 'pr-12' : ''} ${inputClassName} ${marquee.inputMarqueeClass}`.trim()}
         />
         <OverflowMarqueePlaceholder
           text={placeholder}
@@ -200,7 +200,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
           textSize={marqueeTextSize}
         />
         {unitSuffix && (
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-alora-passive">
             {unitSuffix}
           </span>
         )}

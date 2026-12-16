@@ -151,7 +151,7 @@ export const InventoryMasterTableCard: React.FC<
         }
       />
 
-      <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+      <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
         <InventoryItemsMobileCards
           items={visibleItems}
           warehouseFilter={warehouseFilter}

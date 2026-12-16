@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Edit3, X } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -186,13 +186,12 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
                 <div className="mt-1.5 flex items-center justify-between border-t border-alora-border pt-1.5 tabular-nums">
                   <span className="text-alora-muted">Valuasi Lot</span>
                   <span className="font-semibold text-[#14171A]">
-                    {formatRp(target.totalYards * target.currentPriceRp, currentUser)} -&gt; {formatRp(target.totalYards * newPriceRp, currentUser)}
+                    {formatRp(target.totalYards * target.currentPriceRp, currentUser)} → {formatRp(target.totalYards * newPriceRp, currentUser)}
                   </span>
                 </div>
               ) : null}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-alora-border pt-2 text-xs text-alora-muted">
                 <span>Memperbarui seluruh roll lintas gudang &amp; HPP SPK serentak.</span>
-                <StatusBadge label="Selisih Rp 0" tone="success" size="sm" />
               </div>
             </div>
 

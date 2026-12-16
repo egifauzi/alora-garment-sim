@@ -205,7 +205,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeChannelNote('')}
-                    className="-my-2 inline-flex min-h-8 items-center rounded-lg px-2 py-0.5 text-xs font-semibold text-alora-muted transition-colors hover:bg-alora-linen hover:text-alora-navy"
+                    className="-my-2 inline-flex min-h-11 items-center rounded-lg px-2 py-0.5 text-xs font-semibold text-alora-muted transition-colors hover:bg-alora-linen hover:text-alora-navy"
                   >
                     Bersihkan
                   </button>

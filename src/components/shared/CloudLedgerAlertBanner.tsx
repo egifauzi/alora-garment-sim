@@ -26,18 +26,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
   const [copied, setCopied] = useState(false);
 
   if (cloudStatus === 'booting' && !cloudNotice) {
-    return (
-      <section
-        role="status"
-        aria-live="polite"
-        data-testid="cloud-ledger-booting-banner"
-        className="no-print relative mb-3 flex items-center gap-2.5 overflow-hidden rounded-2xl border border-alora-info-border bg-alora-info-soft px-4 py-3 text-xs font-medium text-alora-info-ink shadow-2xs print:hidden"
-      >
-        <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-alora-info" aria-hidden="true" />
-        <span>Menghubungkan ke server data pabrik...</span>
-        <span aria-hidden="true" className="alora-skeleton pointer-events-none absolute inset-x-0 bottom-0 h-1 opacity-75" />
-      </section>
-    );
+    return null;
   }
 
   const effectiveNotice: CloudLedgerNotice | null =

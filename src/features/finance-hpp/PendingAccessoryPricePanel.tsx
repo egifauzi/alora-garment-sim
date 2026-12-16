@@ -133,7 +133,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
                 </span>
                 {parsedDraft > 0 && isUpdate ? (
                   <span className="text-xs font-semibold tabular-nums text-alora-navy">
-                    Nilai: {formatRp(item.currentStock * item.unitPriceRp, currentUser)} -&gt; {formatRp(item.currentStock * parsedDraft, currentUser)}
+                    Nilai: {formatRp(item.currentStock * item.unitPriceRp, currentUser)} → {formatRp(item.currentStock * parsedDraft, currentUser)}
                   </span>
                 ) : null}
               </div>
@@ -179,7 +179,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
 
   return (
     <>
-      <section id="alora-pending-acc-price" ref={sectionRef} className="scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <section id="alora-pending-acc-price" ref={sectionRef} className="alora-tactile-surface scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2.5">
             <Coins className="h-4 w-4 text-alora-navy" />
@@ -205,7 +205,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
             />
           </div>
         ) : (
-          <div className="max-h-[65vh] overflow-y-auto px-4 sm:px-5">
+          <div className="md:max-h-[65vh] md:overflow-y-auto px-4 sm:px-5">
             <div className="divide-y divide-alora-border">{pendingItems.map((item, idx) => renderRow(item, idx, false))}</div>
           </div>
         )}
@@ -237,7 +237,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
                   </div>
                 ) : (
                   <>
-                    <div className="max-h-[65vh] overflow-y-auto px-4 py-1 sm:px-5">
+                    <div className="md:max-h-[65vh] md:overflow-y-auto px-4 py-1 sm:px-5">
                       <div className="divide-y divide-alora-border">{visiblePriced.map((item, idx) => renderRow(item, idx, true))}</div>
                     </div>
                     <ListLoadMoreBar
@@ -257,7 +257,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
         title={pendingConfirm?.isUpdate ? 'Sesuaikan Harga Satuan Lintas Gudang?' : 'Simpan Harga Satuan Barang?'}
         description={
           pendingConfirm?.isUpdate
-            ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang, melengkapi mutasi Rp 0 yang tertunda, dan menjaga biaya historis SPK tetap Selisih Rp 0.'
+            ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang, melengkapi mutasi tertunda, dan menjaga biaya historis SPK tetap akurat.'
             : 'Harga satuan baru akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga.'
         }
         confirmLabel={pendingConfirm?.isUpdate ? 'Terapkan Penyesuaian' : 'Simpan Harga'}
@@ -267,7 +267,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
           { label: 'Harga Baru', value: `${formatRp(pendingConfirm.unitPriceRp, currentUser)} / ${pendingConfirm.item.unit}` },
           {
             label: 'Nilai Stok',
-            value: `${formatRp(pendingConfirm.item.currentStock * pendingConfirm.item.unitPriceRp, currentUser)} -> ${formatRp(pendingConfirm.item.currentStock * pendingConfirm.unitPriceRp, currentUser)}`,
+            value: `${formatRp(pendingConfirm.item.currentStock * pendingConfirm.item.unitPriceRp, currentUser)} → ${formatRp(pendingConfirm.item.currentStock * pendingConfirm.unitPriceRp, currentUser)}`,
           },
           ...(pendingConfirm.reason ? [{ label: 'Alasan', value: pendingConfirm.reason }] : []),
         ] : undefined}

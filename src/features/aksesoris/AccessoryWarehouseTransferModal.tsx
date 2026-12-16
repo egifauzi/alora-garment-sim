@@ -228,15 +228,15 @@ export const AccessoryWarehouseTransferModal: React.FC<AccessoryWarehouseTransfe
         title="Konfirmasi Transfer Aksesoris?"
         description={
           mode === 'two_step'
-            ? `Stok akan dipindahkan ke status Transit Antar Gudang dari ${fromName} menuju ${toName} dengan Selisih Rp 0.`
-            : `Stok akan langsung berpindah dari ${fromName} ke ${toName} tanpa tahap transit dengan Selisih Rp 0.`
+            ? `Stok akan dipindahkan ke status Transit Antar Gudang dari ${fromName} menuju ${toName}.`
+            : `Stok akan langsung berpindah dari ${fromName} ke ${toName} tanpa tahap transit.`
         }
         confirmLabel={mode === 'two_step' ? 'Terbitkan Transfer' : 'Pindahkan Sekarang'}
         details={selectedItem ? [
           { label: 'Barang', value: `${selectedItem.skuCode} • ${selectedItem.name}` },
-          { label: 'Rute', value: `${fromName} -> ${toName}` },
+          { label: 'Rute', value: `${fromName} → ${toName}` },
           { label: 'Jumlah', value: formatQty(qty, selectedItem.unit) },
-          { label: 'Metode', value: mode === 'two_step' ? '2-Tahap (Transit -> Terima Kiriman)' : 'Pindah Langsung' },
+          { label: 'Metode', value: mode === 'two_step' ? '2-Tahap (Transit → Terima Kiriman)' : 'Pindah Langsung' },
           ...(notes.trim() ? [{ label: 'Catatan', value: notes.trim() }] : []),
         ] : undefined}
         isSubmitting={isSubmitting} errorMessage={submitError} onConfirm={handleConfirmExecute}

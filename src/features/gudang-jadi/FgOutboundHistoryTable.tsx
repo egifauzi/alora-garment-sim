@@ -118,7 +118,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
         unitLabel="Kiriman"
       />
 
-      <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+      <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
         {visibleLogs.length === 0 ? (
           <div className="p-4 md:hidden">
             <EmptyState title={emptyTitle} description={emptyDescription} />

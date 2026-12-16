@@ -54,7 +54,7 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   const renderSummary = (summary: string) => redactFinancialAuditSummary(summary, showFinancials);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+    <section className="alora-tactile-surface overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Activity className="h-4 w-4 shrink-0 text-alora-navy" />
@@ -76,13 +76,13 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-2">
+          <div className="alora-odd-last-full-lg grid grid-cols-1 lg:grid-cols-2">
             {recentLogs.map((log) => {
               const syncStatus = resolveSyncStatus(log.id, queueStatusMap, unsyncedStatusById);
               return (
                 <div
                   key={log.id}
-                  className="min-w-0 space-y-2 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r"
+                  className="min-w-0 space-y-2 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r lg:last:border-r-0"
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span className="truncate text-xs font-semibold text-[#14171A]">{log.actorName}</span>

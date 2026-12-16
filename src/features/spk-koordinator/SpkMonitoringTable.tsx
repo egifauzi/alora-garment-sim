@@ -182,7 +182,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto">
             {/* Mobile Card List (< md) — Recessed Warm Stone tray with independent SPK cards */}
             <div className="space-y-3.5 bg-alora-stone/85 p-3.5 md:hidden">
               {visibleRows.map(({ spk, model, motifs, totals }, rowIdx) => {

@@ -279,7 +279,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
 
               <div>
                 <div id={extraCapsLabelId} className="mb-1.5 text-xs font-semibold text-[#14171A]">Wewenang Tambahan (Opsional)</div>
-                <div role="group" aria-labelledby={extraCapsLabelId} className="alora-choice-group grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <div role="group" aria-labelledby={extraCapsLabelId} className="alora-choice-group alora-odd-last-full-all grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {EXTRA_CAPABILITY_OPTIONS.filter((opt) => opt.role !== role).map((opt) => (
                     <AtelierChoiceCard
                       key={opt.role} mode="toggle" selected={extraCaps.includes(opt.role)}

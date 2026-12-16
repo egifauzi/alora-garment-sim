@@ -247,7 +247,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               aria-pressed={viewStyle === 'list'}
               aria-controls="alora-fabric-stock-table"
               onClick={() => setViewStyle('list')}
-              className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                 viewStyle === 'list'
                   ? 'bg-alora-navy text-white'
                   : 'text-[#334155] hover:bg-alora-linen hover:text-alora-navy'
@@ -262,7 +262,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               aria-pressed={viewStyle === 'grid'}
               aria-controls="alora-fabric-stock-table"
               onClick={() => setViewStyle('grid')}
-              className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                 viewStyle === 'grid'
                   ? 'bg-alora-navy text-white'
                   : 'text-[#334155] hover:bg-alora-linen hover:text-alora-navy'
@@ -290,7 +290,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
             <button
               type="button"
               onClick={() => setLowStockOnly(false)}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-1 text-xs font-semibold text-alora-danger-ink hover:bg-white"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-1 text-xs font-semibold text-alora-danger-ink hover:bg-white"
             >
               <span>Filter: Stok Menipis ×</span>
             </button>
@@ -321,7 +321,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <FabricStockMobileCards
               rolls={visibleRolls}
               warehouses={warehouses}

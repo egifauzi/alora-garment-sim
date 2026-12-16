@@ -93,7 +93,7 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
                 />
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#334155]">
-                    <span className="font-mono">{item.skuCode}</span> • {CATEGORY_LABELS[item.category]}
+                    <span className="alora-code-mono">{item.skuCode}</span> • {CATEGORY_LABELS[item.category]}
                   </div>
                   <div className="mt-0.5 font-display text-sm font-bold text-[#14171A]">
                     {item.name}
@@ -337,7 +337,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
                     {item?.name ?? tx.itemId}
                   </div>
                   <div className="text-xs tabular-nums text-[#334155]">
-                    <span className="font-mono">{item?.skuCode}</span>
+                    <span className="alora-code-mono">{item?.skuCode}</span>
                   </div>
                 </div>
               </div>
@@ -361,7 +361,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
               <div className="flex flex-wrap items-center gap-1.5">
                 <StatusBadge label={badge.label} tone={badge.tone} />
                 {tx.txType === 'transfer' ? (
-                  <StatusBadge label={`Dari ${fromWhName} -> ${toWhName ?? fromWhName}`} tone="gold" size="sm" />
+                  <StatusBadge label={`Dari ${fromWhName} → ${toWhName ?? fromWhName}`} tone="gold" size="sm" />
                 ) : (
                   <>
                     <StatusBadge label={fromWhName} tone="neutral" size="sm" />

@@ -75,7 +75,7 @@ export const SuratJalanReturPrintModal: React.FC<
               </div>
             </div>
             <div className="space-y-1 text-right tabular-nums">
-              <div>No. SJ: <span className="font-mono font-semibold">{sj.sjNumber}</span></div>
+              <div>No. SJ: <span className="alora-code-mono font-semibold">{sj.sjNumber}</span></div>
               <div>
                 Tgl Terbit: {formatDateWib(sj.createdAt, true)} WIB
               </div>
@@ -87,7 +87,7 @@ export const SuratJalanReturPrintModal: React.FC<
 
           <table className="w-full border-collapse border border-black text-xs">
             <thead>
-              <tr className="border-b border-black bg-slate-100 text-left font-bold">
+              <tr className="border-b border-black bg-alora-linen text-left font-bold">
                 <th className="border-r border-black py-1.5 px-2">No</th>
                 <th className="border-r border-black py-1.5 px-2">QR &amp; Kode Roll</th>
                 <th className="border-r border-black py-1.5 px-2">Motif &amp; Warna</th>
@@ -116,7 +116,7 @@ export const SuratJalanReturPrintModal: React.FC<
                           fgColor="#000000"
                           marginSize={0}
                         />
-                        <span className="font-mono font-bold">{safeQr}</span>
+                        <span className="alora-code-mono font-bold">{safeQr}</span>
                       </div>
                     </td>
                     <td className="border-r border-black py-1.5 px-2">
@@ -124,7 +124,7 @@ export const SuratJalanReturPrintModal: React.FC<
                         {motif?.motifName ?? r.motifId} ({padRollNum(r.rollNumber)})
                       </div>
                       <div className="text-xs">
-                        <span className="font-mono">{motif?.motifCode}</span> • {motif?.colorVariant}
+                        <span className="alora-code-mono">{motif?.motifCode}</span> • {motif?.colorVariant}
                       </div>
                     </td>
                     <td className="border-r border-black py-1.5 px-2 text-right tabular-nums">
@@ -144,7 +144,7 @@ export const SuratJalanReturPrintModal: React.FC<
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-slate-100 font-bold">
+              <tr className="bg-alora-linen font-bold">
                 <td colSpan={5} className="border-r border-black py-1.5 px-2 text-right">
                   TOTAL YARD DIRETUR ({rolls.length} ROLL)
                 </td>

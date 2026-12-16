@@ -78,7 +78,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
             return (
               <tr key={roll.id} className="hover:bg-alora-linen">
                 <td className="py-3 px-4">
-                  <div className="font-mono text-xs font-bold text-[#14171A]">
+                  <div className="alora-code-mono text-xs font-bold text-[#14171A]">
                     {roll.qrCode}
                   </div>
                   <div className="mt-0.5 text-xs text-[#334155]">
@@ -105,12 +105,12 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                 </td>
                 <td className="py-3 px-4">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-xs font-bold text-alora-navy">
+                    <span className="alora-code-mono text-xs font-bold text-alora-navy">
                       {loc.currentLocation}
                     </span>
                     {roll.status === 'in_transit_warehouse' && roll.transitTargetWarehouseId ? (
                       <StatusBadge
-                        label={`Transit -> ${getWarehouseNameById(roll.transitTargetWarehouseId, warehouses)}`}
+                        label={`Transit → ${getWarehouseNameById(roll.transitTargetWarehouseId, warehouses)}`}
                         tone="warning"
                         size="sm"
                       />
@@ -163,7 +163,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                 <td className="py-3 px-4">
                   <StatusBadge label={meta.label} tone={meta.tone} />
                   {linkedSpk ? (
-                    <div className="mt-1 font-mono text-xs text-[#334155]">
+                    <div className="alora-code-mono mt-1 text-xs text-[#334155]">
                       {linkedSpk.spkCode}
                     </div>
                   ) : null}

@@ -56,7 +56,7 @@ export const AloraPrintBrandLockup: React.FC<AloraPrintBrandLockupProps> = ({
             {companyName}
           </div>
           {address && (
-            <div className="mt-1 text-xs leading-tight text-slate-700 print:text-black">
+            <div className="mt-1 text-xs leading-tight text-[#334155] print:text-black">
               {address}
             </div>
           )}

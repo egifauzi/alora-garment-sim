@@ -145,7 +145,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
             </div>
           ) : (
             <>
-              <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+              <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
                 <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
                   {visibleModels.map((m) => (
                     <div

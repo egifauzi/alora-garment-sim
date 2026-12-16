@@ -91,7 +91,7 @@ export const InventorySamplePhotoField: React.FC<
           <p className="text-xs leading-relaxed text-[#334155]">
             Cukup 1 foto per SKU untuk membedakan kancing, benang, atau label
             serupa. Foto otomatis diperkecil hingga {INVENTORY_SAMPLE_MAX_DIMENSION}
-            px agar ringan. Kosongkan untuk ikon kategori otomatis (file kosong).
+            px agar ringan. Kosongkan untuk ikon kategori otomatis (belum diunggah).
           </p>
           {sizeInfo ? (
             <div className="text-xs font-semibold tabular-nums text-alora-success-ink">
@@ -164,7 +164,7 @@ export const InventorySamplePhotoField: React.FC<
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-warning" />
           <span>
             {storageQuotaExceeded
-              ? 'Penyimpanan lokal browser penuh. Hapus foto sampel yang tidak perlu atau gunakan penyimpanan foto di server data pabrik.'
+              ? 'Penyimpanan lokal perangkat penuh. Hapus foto sampel yang tidak perlu atau gunakan penyimpanan foto di server data pabrik.'
               : `Penyimpanan lokal terpakai ${storageQuota.usagePercent}%. Foto bersifat opsional per-SKU, gunakan hanya untuk item yang mirip secara visual.`}
           </span>
         </div>
@@ -212,7 +212,7 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
               Indikator Penyimpanan Lokal
             </div>
             <div className="alora-type-caption">
-              Kapasitas foto sampel &amp; data operasional browser
+              Kapasitas foto sampel &amp; data operasional perangkat
             </div>
           </div>
         </div>
@@ -255,7 +255,7 @@ export const StorageQuotaStatusBar: React.FC<StorageQuotaStatusBarProps> = ({
           <div className="min-w-0 space-y-0.5">
             <div className="font-display text-sm font-bold text-[#14171A]">
               {exceeded
-                ? 'Kuota Penyimpanan Lokal Penuh: Perubahan Terbaru Belum Tersimpan di Browser'
+                ? 'Kuota Penyimpanan Lokal Penuh: Perubahan Terbaru Belum Tersimpan di Perangkat'
                 : isCritical
                 ? 'Penyimpanan Lokal Hampir Penuh (>= 90%)'
                 : 'Penggunaan Penyimpanan Lokal Mendekati Batas (>= 75%)'}

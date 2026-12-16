@@ -85,7 +85,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
     >
       <div className="space-y-6">
         {isPreviewWithPaidRows && (
-          <div className="rounded border border-black bg-slate-100 px-3 py-2 text-xs">
+          <div className="rounded border border-black bg-alora-linen px-3 py-2 text-xs">
             <strong>Catatan Pratinjau (Termasuk Arsip Lunas):</strong> Baris bertanda{' '}
             <strong>[Sudah Lunas]</strong> telah dibayarkan pada periode sebelumnya dan dipisahkan dari{' '}
             <strong>Total Tagihan Baru Periode Ini (Belum Lunas)</strong> agar tidak pernah ditagihkan ulang.
@@ -99,7 +99,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
           </h3>
           <table className="w-full border-collapse border border-black text-xs">
             <thead>
-              <tr className="border-b border-black bg-slate-100">
+              <tr className="border-b border-black bg-alora-linen">
                 <th className="border-r border-black px-2 py-1.5 text-left">Kode</th>
                 <th className="border-r border-black px-2 py-1.5 text-left">Nama Pekerja</th>
                 <th className="border-r border-black px-2 py-1.5 text-left">Divisi / Mandor</th>
@@ -147,20 +147,20 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                 return (
                   <tr
                     key={`${categoryLabel}-${worker.workerId}`}
-                    className="border-b border-slate-300"
+                    className="border-b border-alora-border"
                   >
-                    <td className="border-r border-black px-2 py-1 font-mono font-semibold">
+                    <td className="alora-code-mono border-r border-black px-2 py-1 font-semibold">
                       {worker.workerCode}
                     </td>
                     <td className="border-r border-black px-2 py-1 font-medium">
                       <div>{worker.workerName}</div>
                       {gradeBReasons.length > 0 && (
-                        <div className="text-xs text-slate-700">
+                        <div className="text-xs text-[#334155]">
                           Grade B: {gradeBReasons.join(', ')}
                         </div>
                       )}
                       {isPreviewWithPaidRows && workerPaidNetRp > 0 && (
-                        <div className="text-xs tabular-nums text-slate-600">
+                        <div className="text-xs tabular-nums text-alora-muted">
                           {workerUnpaidNetRp === 0
                             ? '[Sudah Lunas]'
                             : `[Arsip Sudah Lunas: ${formatRp(workerPaidNetRp)}]`}
@@ -180,7 +180,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                     <td className="border-r border-black px-2 py-1 text-right tabular-nums">
                       <div>{formatSignedAdjustmentRp(shownEffectiveAdjRp)}</div>
                       {shownEffectiveAdjRp !== shownRawAdjRp && (
-                        <div className="text-xs text-slate-600">
+                        <div className="text-xs text-alora-muted">
                           (klaim {formatSignedAdjustmentRp(shownRawAdjRp)})
                         </div>
                       )}
@@ -194,7 +194,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
 
               {isPreviewWithPaidRows ? (
                 <>
-                  <tr className="border-t-2 border-black bg-slate-100 font-bold">
+                  <tr className="border-t-2 border-black bg-alora-linen font-bold">
                     <td className="border-r border-black px-2 py-1.5" colSpan={6}>
                       Total Tagihan Baru Periode Ini (Belum Lunas)
                     </td>
@@ -202,7 +202,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                       {formatRp(unpaidOnlyGrandTotalRp)}
                     </td>
                   </tr>
-                  <tr className="border-t border-black bg-white font-medium text-slate-700">
+                  <tr className="border-t border-black bg-white font-medium text-[#334155]">
                     <td className="border-r border-black px-2 py-1.5" colSpan={6}>
                       Arsip Baris Sudah Lunas di Rentang Ini (Tidak Ditagihkan Ulang)
                     </td>
@@ -212,7 +212,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                   </tr>
                 </>
               ) : (
-                <tr className="border-t-2 border-black bg-slate-100 font-bold">
+                <tr className="border-t-2 border-black bg-alora-linen font-bold">
                   <td className="border-r border-black px-2 py-1.5" colSpan={6}>
                     GRAND TOTAL PEMBAYARAN BORONGAN PERIODE INI
                   </td>
@@ -266,12 +266,12 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
 
                     <div className="mt-1.5 flex justify-between font-semibold">
                       <span>
-                        <span className="font-mono">{worker.workerCode}</span> — {worker.workerName}
+                        <span className="alora-code-mono">{worker.workerCode}</span> — {worker.workerName}
                       </span>
                       <span>{categoryLabel}</span>
                     </div>
 
-                    <div className="mt-1.5 space-y-1 border-t border-slate-300 pt-1.5">
+                    <div className="mt-1.5 space-y-1 border-t border-alora-border pt-1.5">
                       {worker.rows.map((r) => {
                         const spk = spkMap.get(r.spkId);
                         const model = modelMap.get(r.modelId);
@@ -290,7 +290,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                           <div key={r.id} className="space-y-0.5">
                             <div className="flex items-start justify-between gap-2 text-xs tabular-nums">
                               <span className="min-w-0 flex-1 break-words pr-1 leading-snug">
-                                <span className="font-mono">
+                                <span className="alora-code-mono">
                                   {spk?.spkCode ?? r.spkId} ({model?.modelCode ?? '-'})
                                 </span>{' '}
                                 |{' '}
@@ -305,13 +305,13 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                               </span>
                             </div>
                             {gradeBReasonLabel && (
-                              <div className="pl-2 text-xs text-slate-700">
+                              <div className="pl-2 text-xs text-[#334155]">
                                 Alasan Grade B: {gradeBReasonLabel}
                                 {displayGradeBNote ? ` — ${displayGradeBNote}` : ''}
                               </div>
                             )}
                             {r.adjustmentRp !== 0 && (
-                              <div className="flex items-start justify-between gap-2 pl-2 text-xs tabular-nums text-slate-700">
+                              <div className="flex items-start justify-between gap-2 pl-2 text-xs tabular-nums text-[#334155]">
                                 <span className="min-w-0 flex-1 break-words pr-1 leading-snug">
                                   {adjPrefix}
                                   {r.adjustmentNote ? `: ${r.adjustmentNote}` : ''}
@@ -330,7 +330,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                     </div>
 
                     {hasAnyAdjustment && (
-                      <div className="mt-1.5 space-y-0.5 border-t border-slate-300 pt-1 text-xs tabular-nums text-slate-700">
+                      <div className="mt-1.5 space-y-0.5 border-t border-alora-border pt-1 text-xs tabular-nums text-[#334155]">
                         <div className="flex justify-between">
                           <span>Sub-Total Upah Dasar:</span>
                           <span>{formatRp(slipBaseRp)}</span>
@@ -349,7 +349,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                           <span>{formatRp(workerUnpaidNetRp)}</span>
                         </div>
                         {workerPaidNetRp > 0 && (
-                          <div className="flex items-center justify-between text-xs text-slate-700">
+                          <div className="flex items-center justify-between text-xs text-[#334155]">
                             <span>Arsip Sudah Lunas (Tidak Ditagihkan):</span>
                             <span>{formatRp(workerPaidNetRp)}</span>
                           </div>
@@ -362,7 +362,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                       </div>
                     )}
 
-                    <div className="mt-4 flex justify-between text-xs text-slate-700">
+                    <div className="mt-4 flex justify-between text-xs text-[#334155]">
                       <span>Kasir Finance</span>
                       <span>Penerima ({worker.workerName})</span>
                     </div>

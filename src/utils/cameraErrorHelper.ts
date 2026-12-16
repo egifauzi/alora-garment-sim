@@ -50,7 +50,7 @@ function buildPermissionSteps(ua: string, isStandalone: boolean): readonly strin
   if (isMacSafari) {
     return ['Buka Safari > Pengaturan untuk situs ini > Kamera > Izinkan, lalu muat ulang.'];
   }
-  return ['Klik ikon izin kamera di bilah alamat browser lalu pilih Izinkan, kemudian coba lagi.'];
+  return ['Klik ikon izin kamera di bilah alamat aplikasi perangkat lalu pilih Izinkan, kemudian coba lagi.'];
 }
 
 export function classifyCameraError(err: unknown, context?: CameraErrorContext): CameraErrorInfo {
@@ -66,15 +66,15 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
       kind: 'insecure_context',
       title: 'Kamera butuh tautan HTTPS',
       message: 'iPhone dan Safari memblokir kamera pada tautan http://. Buka tautan https:// atau gunakan input manual / daftar di bawah.',
-      steps: ['Pastikan alamat browser diawali https:// (bukan http://), atau pakai input manual di bawah.'],
+      steps: ['Pastikan alamat pada aplikasi perangkat diawali https:// (bukan http://), atau pakai input manual di bawah.'],
       canRetry: false,
     };
   }
   if (context?.hasMediaDevices === false || kind === 'unsupported' || /stream api|mediadevices|getusermedia/i.test(message)) {
     return {
       kind: 'unsupported',
-      title: 'Browser tidak mendukung kamera',
-      message: 'Browser ini tidak menyediakan API kamera. Gunakan Safari/Chrome terbaru atau input manual di bawah.',
+      title: 'Aplikasi perangkat tidak mendukung kamera',
+      message: 'Aplikasi perangkat ini tidak menyediakan fitur kamera perangkat. Gunakan Safari/Chrome terbaru atau input manual di bawah.',
       steps: ['Buka di Safari atau Chrome versi terbaru, atau gunakan input manual / daftar di bawah.'],
       canRetry: false,
     };
@@ -86,7 +86,7 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
     return {
       kind: 'permission_denied',
       title: 'Izin kamera ditolak',
-      message: 'Akses kamera diblokir browser atau perangkat. Izinkan kamera untuk memindai QR, atau pakai input manual di bawah.',
+      message: 'Akses kamera diblokir aplikasi atau perangkat. Izinkan kamera untuk memindai QR, atau pakai input manual di bawah.',
       steps: buildPermissionSteps(ua, isStandalone),
       canRetry: true,
     };

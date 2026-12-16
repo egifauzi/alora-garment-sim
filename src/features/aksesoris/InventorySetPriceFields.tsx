@@ -97,12 +97,11 @@ export const InventorySetPriceFields: React.FC<InventorySetPriceFieldsProps> = (
         <div className="rounded-xl border border-alora-border bg-alora-linen p-3 text-xs tabular-nums">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-[#14171A]">Ringkasan Revaluasi Persediaan</span>
-            <StatusBadge label="Selisih Rp 0 terjaga" tone="success" size="sm" />
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-alora-border pt-2">
-            <span className="text-alora-muted">Nilai Stok Lama -&gt; Baru</span>
+            <span className="text-alora-muted">Nilai Stok Lama → Baru</span>
             <span className="font-bold text-alora-navy">
-              {formatRp(oldStockValueRp, currentUser)} -&gt; {formatRp(newStockValueRp, currentUser)}
+              {formatRp(oldStockValueRp, currentUser)} → {formatRp(newStockValueRp, currentUser)}
             </span>
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs">

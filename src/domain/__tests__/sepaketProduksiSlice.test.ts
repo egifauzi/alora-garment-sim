@@ -251,7 +251,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         fabricMotifs: seed.fabricMotifs, sewingAssignments: seed.sewingAssignments, workers: seed.workers,
       }),
     );
-    assertPinnedSearchAndScrollOrder(qcHistHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(qcHistHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(qcHistHtml).not.toContain('CatatanQC-026');
 
     const bulkGradeB: FinishedGoodsBatch[] = Array.from({ length: 30 }, (_, i) => ({
@@ -264,7 +264,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         fabricMotifs: seed.fabricMotifs, fgBatches: bulkGradeB, onPrintThermalLabels: () => undefined,
       }),
     );
-    assertPinnedSearchAndScrollOrder(gradeBHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(gradeBHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(gradeBHtml).not.toContain('ALR-GB-026');
 
     const steamHistHtml = renderToStaticMarkup(
@@ -273,7 +273,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         fabricMotifs: seed.fabricMotifs, fgBatches: bulkGradeB, fgUnits: [], onPrintLabels: () => undefined,
       }),
     );
-    assertPinnedSearchAndScrollOrder(steamHistHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(steamHistHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(steamHistHtml).not.toContain('ALR-GB-026');
 
     const bulkWaste: WasteLog[] = Array.from({ length: 30 }, (_, i) => ({
@@ -288,7 +288,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
       }),
     );
     expect(wasteHtml.indexOf('<form')).toBeLessThan(wasteHtml.indexOf('type="search"'));
-    assertPinnedSearchAndScrollOrder(wasteHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(wasteHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(wasteHtml).not.toContain('KarungMajun-026');
 
     const bulkSew: SewingAssignment[] = Array.from({ length: 30 }, (_, i) => ({
@@ -300,7 +300,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         workers: seed.workers, sewingAssignments: bulkSew, qcInspections: [], onOpenTransfer: () => undefined,
       }),
     );
-    assertPinnedSearchAndScrollOrder(sewHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(sewHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(sewHtml).not.toContain('126 Pcs');
 
     const bulkBtn: ButtoningAssignment[] = Array.from({ length: 30 }, (_, i) => ({
@@ -312,7 +312,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         fabricMotifs: seed.fabricMotifs, workers: seed.workers, buttoningAssignments: bulkBtn, qcInspections: [],
       }),
     );
-    assertPinnedSearchAndScrollOrder(btnHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(btnHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(btnHtml).not.toContain('226 Pcs');
 
     const bulkSampling: QcInProcessLog[] = Array.from({ length: 30 }, (_, i) => ({
@@ -327,7 +327,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         qcInProcessLogs: bulkSampling, onRecordQcInProcessLog: () => ({ ok: false, message: 'noop' }), onFeedback: noopFeedback,
       }),
     );
-    assertPinnedSearchAndScrollOrder(smpHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(smpHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(smpHtml).not.toContain('SampelNote-026');
 
     const bulkRet: CustomerReturn[] = Array.from({ length: 30 }, (_, i) => ({
@@ -342,7 +342,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         onResolveCustomerReturnQc: () => noopOk(), onFeedback: noopFeedback,
       }),
     );
-    assertPinnedSearchAndScrollOrder(retHtml, 'max-h-[65vh] overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(retHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
     expect(retHtml).not.toContain('AlasanRetur-026');
   });
 

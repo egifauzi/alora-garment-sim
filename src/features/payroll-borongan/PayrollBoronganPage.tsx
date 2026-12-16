@@ -186,7 +186,7 @@ export const PayrollBoronganPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
+      <div className="alora-tactile-surface rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:p-5">
         <span className="alora-type-overline">Payroll &amp; Upah Borongan</span>
         <h1 className="alora-type-heading mt-0.5">Rekap Upah Penjahit, CMT &amp; Operator Kancing</h1>
         <p className="alora-type-caption mt-1">Pilih rentang tanggal fleksibel WIB, koreksi tarif per baris, cetak slip A4, dan kunci pembayaran lunas.</p>
@@ -276,7 +276,7 @@ export const PayrollBoronganPage: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <UserPlus className="h-3.5 w-3.5 text-alora-navy" /> + Pekerja Baru
+                  <UserPlus className="h-3.5 w-3.5 text-alora-navy" /> Pekerja Baru
                 </>
               )}
             </button>

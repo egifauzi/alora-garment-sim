@@ -145,7 +145,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
           key={gradeKey}
           type="button"
           onClick={() => { setGradeFilter(gradeKey); dispatchList({ type: 'query', query: listState.query }); }}
-          className={`inline-flex min-h-9 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+          className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
             gradeFilter === gradeKey
               ? 'border-alora-navy bg-alora-navy text-white'
               : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
@@ -194,7 +194,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleBatches.map((b) => {
                 const spk = spks.find((s) => s.id === b.spkId);

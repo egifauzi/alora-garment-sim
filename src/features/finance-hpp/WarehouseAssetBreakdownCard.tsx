@@ -79,15 +79,15 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
             <dl className="mt-2.5 space-y-1.5 border-t border-alora-border pt-2">
               <div className="flex justify-between gap-2">
                 <dt className="text-alora-muted">Kain Roll ({site.rawFabricRollCount} roll • {formatQty(site.rawFabricYards, 'yd')})</dt>
-                <dd className="font-semibold text-[#14171A]">{rp(site.rawFabricRp)}</dd>
+                <dd className="shrink-0 font-semibold text-[#14171A]">{rp(site.rawFabricRp)}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-alora-muted">Barang Jadi ({site.fgReadyPcs} pcs • A:{site.fgReadyGradeAPcs} / B:{site.fgReadyGradeBPcs})</dt>
-                <dd className="font-semibold text-[#14171A]">{rp(site.fgReadyRp)}</dd>
+                <dd className="shrink-0 font-semibold text-[#14171A]">{rp(site.fgReadyRp)}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-alora-muted">Aksesoris ({site.accessorySkuCount} SKU • {site.accessoryTotalUnits.toLocaleString('id-ID')} unit)</dt>
-                <dd className="font-semibold text-[#14171A]">{rp(site.accessoryRp)}</dd>
+                <dd className="shrink-0 font-semibold text-[#14171A]">{rp(site.accessoryRp)}</dd>
               </div>
             </dl>
           </div>

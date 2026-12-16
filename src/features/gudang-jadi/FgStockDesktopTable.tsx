@@ -136,11 +136,11 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
               return (
                 <tr key={batch.id} className="hover:bg-alora-linen">
                   <td className="py-3 px-4">
-                    <div className="font-mono font-bold text-[#14171A]">
+                    <div className="alora-code-mono font-bold text-[#14171A]">
                       {batch.batchQr}
                     </div>
                     <div className="text-xs tabular-nums text-[#334155]">
-                      <span className="font-mono">{spk?.spkCode}</span> • {formatDateWib(batch.createdAt)}
+                      <span className="alora-code-mono">{spk?.spkCode}</span> • {formatDateWib(batch.createdAt)}
                     </div>
                   </td>
                   <td className="py-3 px-4">
@@ -189,12 +189,12 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                   </td>
                   <td className="py-3 px-4 text-[#14171A]">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono font-bold text-alora-navy">
+                      <span className="alora-code-mono font-bold text-alora-navy">
                         {fgLoc.currentLocation}
                       </span>
                       {batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (
                         <StatusBadge
-                          label={`Transit -> ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
+                          label={`Transit → ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
                           tone="warning"
                           size="sm"
                         />

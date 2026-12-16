@@ -77,7 +77,7 @@ const GradeBPercentField: React.FC<GradeBPercentFieldProps> = ({
           else if (e.key === 'ArrowDown') { e.preventDefault(); stepBy(-1); }
         }}
         onWheel={(e) => { if (document.activeElement === e.currentTarget) e.currentTarget.blur(); }}
-        className={`min-h-11 w-full min-w-0 flex-1 rounded-xl border bg-white px-3 py-2 text-center text-xs font-bold tabular-nums text-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-slate-500 ${
+        className={`min-h-11 w-full min-w-0 flex-1 rounded-xl border bg-white px-3 py-2 text-center text-xs font-bold tabular-nums text-alora-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-alora-stone disabled:text-alora-passive ${
           invalid ? 'border-alora-danger focus:border-alora-danger' : 'border-alora-border-strong focus:border-alora-navy'
         }`}
       />

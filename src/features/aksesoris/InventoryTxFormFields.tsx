@@ -176,7 +176,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
         <div className="min-w-0 flex-1">
           <div className="truncate font-display text-sm font-bold text-[#14171A]">{item.name}</div>
           <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-[#334155]">
-            <span className="font-mono">{item.skuCode}</span>
+            <span className="alora-code-mono">{item.skuCode}</span>
             <span>
               Stok Total:{' '}
               <strong className="text-[#14171A]">{formatQty(item.currentStock, item.unit)}</strong>
@@ -329,7 +329,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
         <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs tabular-nums">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="font-semibold text-[#14171A]">
-              Harga Rata-Rata Tertimbang (Weighted Average)
+              Harga Rata-Rata Berjalan
             </span>
             <StatusBadge label="Otomatis" tone="info" size="sm" />
           </div>
@@ -337,13 +337,13 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
             <p className="mt-1 text-alora-muted">
               Harga aktif <strong className="text-[#14171A]">{formatRp(item.unitPriceRp)}</strong> + beli baru{' '}
               <strong className="text-[#14171A]">{formatRp(parsedIncomingPrice)}</strong> ({formatQty(Math.max(1, qty), item.unit)})
-              {' -> '}estimasi harga rata-rata:{' '}
+              {' → '}estimasi harga rata-rata:{' '}
               <strong className="text-alora-navy">{formatRp(projectedWeightedAvgRp)} / {item.unit}</strong>.
             </p>
           ) : (
             <p className="mt-1 text-alora-muted">
               Harga satuan aktif saat ini <strong className="text-[#14171A]">{formatRp(item.unitPriceRp)} / {item.unit}</strong>.
-              Jika harga beli masuk berbeda, sistem otomatis menyesuaikan Harga Rata-Rata Tertimbang.
+              Jika harga beli masuk berbeda, sistem otomatis menyesuaikan Harga Rata-Rata Berjalan.
             </p>
           )}
         </div>

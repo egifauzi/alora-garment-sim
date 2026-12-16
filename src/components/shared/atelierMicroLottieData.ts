@@ -83,7 +83,7 @@ function makeLayer(
   ind: number,
   nm: string,
   shapes: Record<string, unknown>[],
-  ksOver?: Partial<Record<'o' | 'r' | 'p' | 's', Record<string, unknown>>>,
+  ksOver?: Partial<Record<'o' | 'r' | 'p' | 'a' | 's', Record<string, unknown>>>,
 ): Record<string, unknown> {
   return {
     ddd: 0, ind, ty: 4, nm, sr: 1, ao: 0, ip: 0, op: 28, st: 0, bm: 0, shapes,
@@ -91,7 +91,7 @@ function makeLayer(
       o: ksOver?.o ?? { a: 0, k: 100 },
       r: ksOver?.r ?? { a: 0, k: 0 },
       p: ksOver?.p ?? { a: 0, k: [24, 24, 0] },
-      a: { a: 0, k: [24, 24, 0] },
+      a: ksOver?.a ?? { a: 0, k: [24, 24, 0] },
       s: ksOver?.s ?? { a: 0, k: [100, 100, 100] },
     },
   };
@@ -123,7 +123,8 @@ function buildTailorNeedle(tone: AtelierLottieTone): AtelierLottieDocument {
 
 function buildFabricRoll(tone: AtelierLottieTone): AtelierLottieDocument {
   const pal = paletteForTone(tone);
-  const boltBody = poly([[11, 13], [33, 13], [33, 29], [11, 29]], true);
+  const boltTop = poly([[11, 13], [33, 13]], false);
+  const boltBottom = poly([[11, 29], [33, 29]], false);
   const leftCap: LottiePathShape = { c: false, v: [[11, 13], [11, 29]], i: [[0, 0], [-4.5, 0]], o: [[-4.5, 0], [0, 0]] };
   const rightCap: LottiePathShape = { c: true, v: [[33, 13], [33, 29]], i: [[-4, 0], [4, 0]], o: [[4, 0], [-4, 0]] };
   const core: LottiePathShape = { c: false, v: [[33, 18.5], [33, 23.5]], i: [[0, 0], [2.2, 0]], o: [[2.2, 0], [0, 0]] };
@@ -134,7 +135,7 @@ function buildFabricRoll(tone: AtelierLottieTone): AtelierLottieDocument {
       strokeGroup('SelvedgeHem', [poly([[18, 33.5], [37, 33.5]])], pal.highlight, 1.8, [8, 23]),
     ]),
     makeLayer(2, 'FabricBolt', [
-      strokeGroup('Bolt', [boltBody, leftCap, rightCap], pal.primary, 2.5, undefined, pal.primary),
+      strokeGroup('Bolt', [boltTop, boltBottom, leftCap, rightCap], pal.primary, 2.5, undefined, pal.primary),
       strokeGroup('BoltCore', [core], pal.accent, 2.2, [0, 16]),
     ], {
       s: { a: 1, k: [{ t: 0, s: [93, 93, 100], o: { x: [0.2], y: [1] }, i: { x: [0.3], y: [1] } }, { t: 16, s: [100, 100, 100] }] },
@@ -156,6 +157,8 @@ function buildGarmentHanger(tone: AtelierLottieTone): AtelierLottieDocument {
       strokeGroup('Collar', [poly([[19, 28], [15, 38], [24, 34]]), poly([[29, 28], [33, 38], [24, 34]])], pal.accent, 2.5, [5, 22]),
     ]),
     makeLayer(2, 'AtelierHanger', [strokeGroup('HangerFrame', [hook, shoulders], pal.primary, 2.6)], {
+      a: { a: 0, k: [24, 11, 0] },
+      p: { a: 0, k: [24, 11, 0] },
       r: {
         a: 1,
         k: [

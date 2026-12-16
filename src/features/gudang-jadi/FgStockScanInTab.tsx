@@ -308,7 +308,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           totalCount={modeScopedCount}
         />
 
-        <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+        <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
           <FgBatchMobileCards
             batches={visibleBatches} warehouses={warehouses} fgUnits={fgUnits}
             spkMap={spkMap} spkMotifMap={spkMotifMap} modelMap={modelMap} motifMap={motifMap}
@@ -354,8 +354,8 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
           title={`Scan Masuk Gudang Jadi: ${scanTargetBatch?.batchQr ?? ''}`}
           subtitle={
             scanTargetBatch?.trackingMode === 'batch'
-              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) -> ${formatFgWarehouseLabel(targetWarehouseId, warehouses)} • Rak ${rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1'}`
-              : `Scan label QR polybag satuan -> ${formatFgWarehouseLabel(scanTargetBatch?.status === 'in_stock' ? scanTargetBatch.warehouseId : targetWarehouseId, warehouses)} • Rak ${rackInput.trim() || scanTargetBatch?.rackLocation || 'FG-A1'}`
+              ? `Scan 1 kode QR Batch (${scanTargetBatch.batchQr}) → ${formatFgWarehouseLabel(targetWarehouseId, warehouses)} • Rak ${rackInput.trim() || scanTargetBatch.rackLocation || 'FG-A1'}`
+              : `Scan label QR polybag satuan → ${formatFgWarehouseLabel(scanTargetBatch?.status === 'in_stock' ? scanTargetBatch.warehouseId : targetWarehouseId, warehouses)} • Rak ${rackInput.trim() || scanTargetBatch?.rackLocation || 'FG-A1'}`
           }
           mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
           successTone="scan_in"

@@ -108,7 +108,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
         <button
           key={key} type="button"
           onClick={() => { setStatusFilter(key); dispatchList({ type: 'query', query: listState.query }); }}
-          className={`inline-flex min-h-9 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+          className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
             statusFilter === key ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
           }`}
         >
@@ -142,7 +142,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#14171A]">Atur Disposisi: <StatusBadge label={editingRecord.rejectCode} tone="navy" size="sm" mono /> ({editingRecord.qtyPcs} Pcs)</div>
-            <button type="button" onClick={() => setEditingId(null)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"><X className="h-3.5 w-3.5" aria-hidden="true" /> Batal</button>
+            <button type="button" onClick={() => setEditingId(null)} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"><X className="h-3.5 w-3.5" aria-hidden="true" /> Batal</button>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
@@ -178,7 +178,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
         <div className="p-4"><EmptyState title="Tidak ada catatan Reject yang cocok." description="Ubah filter status atau bersihkan kata kunci pencarian." /></div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleRows.map(({ rec, spk, mdl, mtf, wrk, sizes }) => (
                 <div key={rec.id} className="space-y-2 p-4 text-xs">

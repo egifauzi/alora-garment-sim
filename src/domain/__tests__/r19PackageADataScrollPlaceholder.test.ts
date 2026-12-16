@@ -256,7 +256,7 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
       React.createElement(FgCustomerReturnTab, { canWrite: true, onNotify: () => undefined }),
     );
     for (const html of [scanInHtml, outboundHtml, returnHtml]) {
-      expect(html).toContain('max-h-[65vh] overflow-y-auto md:overflow-x-auto');
+      expect(html).toContain('md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto');
       expect(html).not.toContain('max-h-[65vh] overflow-auto');
     }
 

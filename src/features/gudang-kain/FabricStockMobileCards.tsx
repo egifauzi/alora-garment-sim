@@ -69,7 +69,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                 />
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#14171A]">
-                    <span className="font-mono">{roll.qrCode}</span>{' '}
+                    <span className="alora-code-mono">{roll.qrCode}</span>{' '}
                     <span className="tabular-nums text-alora-navy">
                       • {padRollNum(roll.rollNumber)}
                     </span>
@@ -95,12 +95,12 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
               <div>
                 <span className="text-xs text-[#334155]">Lokasi Saat Ini</span>
                 <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                  <span className="font-mono text-xs font-bold text-alora-navy">
+                  <span className="alora-code-mono text-xs font-bold text-alora-navy">
                     {loc.currentLocation}
                   </span>
                   {roll.status === 'in_transit_warehouse' && roll.transitTargetWarehouseId ? (
                     <StatusBadge
-                      label={`Transit -> ${getWarehouseNameById(roll.transitTargetWarehouseId, warehouses)}`}
+                      label={`Transit → ${getWarehouseNameById(roll.transitTargetWarehouseId, warehouses)}`}
                       tone="warning"
                       size="sm"
                     />
@@ -160,7 +160,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
             <div className="flex items-center justify-between gap-2 pt-0.5">
               <div className="text-xs tabular-nums text-[#334155]">
                 {roll.supplierName} • {formatDateWib(roll.receivedAt)}
-                {linkedSpk ? <> • <span className="font-mono">{linkedSpk.spkCode}</span></> : null}
+                {linkedSpk ? <> • <span className="alora-code-mono">{linkedSpk.spkCode}</span></> : null}
               </div>
               {canPrintQr ? (
                 <button

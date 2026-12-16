@@ -136,7 +136,7 @@ export function buildInventoryModalCopy(params: {
       ? 'Perubahan identitas master dan foto sampel akan disimpan tanpa mengubah jumlah stok sistem.'
       : modal.kind === 'set_price'
         ? (isPriceAdjust
-          ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang sambil menjaga biaya historis SPK tetap Selisih Rp 0.'
+          ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang sambil menjaga biaya historis SPK tetap akurat.'
           : 'Harga satuan akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga.')
         : 'Perubahan akan langsung memperbarui saldo persediaan aksesoris dan riwayat mutasi.';
 
@@ -147,7 +147,7 @@ export function buildInventoryModalCopy(params: {
         { label: 'Kode & Nama', value: `${params.skuCode} • ${params.itemName}` },
         { label: 'Kategori / Satuan', value: `${params.category.charAt(0).toUpperCase()}${params.category.slice(1)} / ${params.unit}` },
         { label: 'Stok Minimum', value: `${params.minStock} ${params.unit}` },
-        { label: 'Foto Sampel', value: params.photoUrl.trim() ? 'Foto terkompresi terpasang' : 'Ikon Kategori Otomatis (file kosong)' },
+        { label: 'Foto Sampel', value: params.photoUrl.trim() ? 'Foto terkompresi terpasang' : 'Ikon Kategori Otomatis (belum diunggah)' },
       ],
     };
   }
@@ -158,7 +158,7 @@ export function buildInventoryModalCopy(params: {
       confirmDetails: [
         { label: 'Barang', value: `${modal.item.skuCode} • ${modal.item.name}` },
         { label: 'Harga Baru', value: `${formatRp(parsedPrice, params.currentUser)} / ${modal.item.unit}` },
-        { label: 'Nilai Stok', value: `${formatRp(modal.item.currentStock * modal.item.unitPriceRp, params.currentUser)} -> ${formatRp(modal.item.currentStock * parsedPrice, params.currentUser)}` },
+        { label: 'Nilai Stok', value: `${formatRp(modal.item.currentStock * modal.item.unitPriceRp, params.currentUser)} → ${formatRp(modal.item.currentStock * parsedPrice, params.currentUser)}` },
         ...(params.notes.trim() ? [{ label: 'Catatan', value: params.notes.trim() }] : []),
       ],
     };

@@ -134,7 +134,7 @@ export function resolveFgWarehouseMeta(params: {
 
   const warehouseIds = targetWhId && targetWhId !== whId ? [whId, targetWhId] : [whId];
   const warehouseSummary = targetWhId
-    ? `${whName} -> ${getWarehouseNameById(targetWhId, pool)}`
+    ? `${whName} → ${getWarehouseNameById(targetWhId, pool)}`
     : whName;
   const rackSummary = hasExplicit
     ? `${warehouseSummary} • ${params.baseRackSummary}`

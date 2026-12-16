@@ -132,12 +132,12 @@ export function auditGoLiveSecurityReadiness(params: {
     },
     {
       id: 'dev_panel_disabled',
-      label: 'Panel DEV & login dev/9999 dinonaktifkan',
+      label: 'Panel Uji Coba & akses cepat Uji Coba dinonaktifkan',
       passed: !devPanelActive,
       severity: 'blocker',
       detail: !devPanelActive
-        ? 'Panel DEV dan bypass login dev/9999 terkunci penuh.'
-        : 'Panel DEV masih aktif. Kunci Mode Produksi Go-Live atau set VITE_ENABLE_DEV_PANEL=false.',
+        ? 'Panel Uji Coba dan akses cepat Uji Coba terkunci penuh.'
+        : 'Panel Uji Coba masih aktif. Kunci Mode Produksi Go-Live pada Pengaturan Perusahaan.',
     },
     {
       id: 'go_live_lockdown',
@@ -155,7 +155,7 @@ export function auditGoLiveSecurityReadiness(params: {
       severity: 'recommended',
       detail: params.isCloudLedgerActive
         ? 'Buku besar bersama tersinkron ke server cloud.'
-        : 'Aplikasi berjalan pada penyimpanan lokal browser (disarankan aktifkan server cloud).',
+        : 'Aplikasi berjalan pada penyimpanan lokal perangkat (disarankan aktifkan server cloud).',
     },
     {
       id: 'supabase_auth_cutover',
@@ -164,7 +164,7 @@ export function auditGoLiveSecurityReadiness(params: {
       severity: 'recommended',
       detail: isSupabaseAuthEnabled
         ? 'Autentikasi kata sandi Supabase Auth & verifikasi peran server aktif.'
-        : 'Masih memakai login PIN demo lokal; siapkan akun Auth & set VITE_ENABLE_SUPABASE_AUTH=true saat cutover penuh.',
+        : 'Masih memakai login PIN demo lokal; siapkan akun Auth dan aktifkan autentikasi server saat cutover penuh.',
     },
   ];
 

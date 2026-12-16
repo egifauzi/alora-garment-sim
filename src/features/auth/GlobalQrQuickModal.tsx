@@ -275,7 +275,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           receiveAction
             ? [
                 { label: 'No. Surat Jalan', value: receiveAction.sjNumber },
-                { label: 'Asal -> Tujuan', value: `${receiveAction.fromLabel} -> ${receiveAction.toLabel}` },
+                { label: 'Asal → Tujuan', value: `${receiveAction.fromLabel} → ${receiveAction.toLabel}` },
                 { label: 'Muatan', value: receiveAction.itemSummary },
               ]
             : []

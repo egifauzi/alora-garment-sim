@@ -153,7 +153,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
         }
       />
 
-      <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+      <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
         <InventoryTxMobileCards
           transactions={visibleTxs}
           itemMap={itemMap}
@@ -264,7 +264,7 @@ export const InventoryTxLogTable: React.FC<InventoryTxLogTableProps> = ({
                       <td className="py-3 px-4">
                         {tx.txType === 'transfer' ? (
                           <StatusBadge
-                            label={`Dari ${fromWhName} -> ${toWhName ?? fromWhName}`}
+                            label={`Dari ${fromWhName} → ${toWhName ?? fromWhName}`}
                             tone="gold"
                             size="sm"
                           />

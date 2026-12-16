@@ -244,7 +244,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="alora-tactile-card flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
+      <div className="alora-tactile-surface flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-4 shadow-2xs sm:px-5">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light shadow-2xs">
             <AtelierMicroLottie kind="tailor_needle" size={30} triggerOn="hover_and_click" tone="on_dark" />

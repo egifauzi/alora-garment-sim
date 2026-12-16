@@ -184,7 +184,7 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
       ) : (
         <>
           <div
-            className="max-h-[65vh] overflow-y-auto md:overflow-x-auto"
+            className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto"
             tabIndex={0}
             role="region"
             aria-label="Riwayat sampling QC In-Process"

@@ -74,13 +74,13 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
               <div
                 onPointerEnter={() => setHeaderIconSeq((n) => n + 1)}
                 onClick={() => setHeaderIconSeq((n) => n + 1)}
-                className="alora-glass-dark hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl sm:flex"
+                className="alora-glass-dark flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12"
               >
                 <AtelierMicroLottie
                   kind={roleLottieKind}
                   size={28}
                   tone="on_dark"
-                  triggerOn="hover_and_click"
+                  triggerOn="external"
                   triggerSeq={headerIconSeq}
                 />
               </div>
@@ -97,7 +97,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             <div
               className={
                 hasQuickJump
-                  ? 'alora-odd-last-full grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
+                  ? 'alora-odd-last-full grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
                   : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
               }
             >
@@ -149,13 +149,13 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                 <div
                   onPointerEnter={() => setHeaderIconSeq((n) => n + 1)}
                   onClick={() => setHeaderIconSeq((n) => n + 1)}
-                  className="alora-tactile-card mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white"
+                  className="alora-tactile-surface mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white"
                 >
                   <AtelierMicroLottie
                     kind={roleLottieKind}
                     size={24}
                     tone="navy"
-                    triggerOn="hover_and_click"
+                    triggerOn="external"
                     triggerSeq={headerIconSeq}
                   />
                 </div>

@@ -149,7 +149,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleAssignments.map((sa) => {
                 const spk = spkMap.get(sa.spkId);
@@ -216,7 +216,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenQuickSampling(sa)}
-                            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                           >
                             <ClipboardCheck className="h-3.5 w-3.5 shrink-0" /> Cek QC
                           </button>
@@ -224,7 +224,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenTransfer(sa)}
-                          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-white"
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-white"
                         >
                           <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" /> Oper
                         </button>
@@ -330,7 +330,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => onOpenQuickSampling(sa)}
-                                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-2.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                                   >
                                     <ClipboardCheck className="h-3 w-3 shrink-0" /> Cek QC
                                   </button>
@@ -338,7 +338,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenTransfer(sa)}
-                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                                  className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
                                 >
                                   <ArrowRightLeft className="h-3 w-3 shrink-0" /> Oper Sisa
                                 </button>

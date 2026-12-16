@@ -149,7 +149,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                         kind={stage.lottieKind}
                         size={20}
                         tone="on_dark"
-                        triggerOn="hover_and_click"
+                        triggerOn="external"
                         triggerSeq={stageTriggerSeq[stage.id] ?? 0}
                       />
                     ) : (
@@ -187,7 +187,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
                 ) : (
                   <div
                     onPointerEnter={stage.lottieKind ? () => bumpStageLottie(stage.id) : undefined}
-                    className={`alora-tactile-card flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 sm:p-3.5 ${
+                    className={`alora-tactile-surface flex min-w-0 flex-1 flex-col justify-between rounded-xl border border-alora-border bg-alora-linen p-3 sm:p-3.5 ${
                       isLast ? 'col-span-2 lg:col-span-1' : ''
                     }`}
                   >

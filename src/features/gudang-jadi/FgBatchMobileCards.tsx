@@ -129,7 +129,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   size="md"
                 />
                 <div className="min-w-0">
-                  <div className="font-mono text-xs font-bold text-[#14171A]">
+                  <div className="alora-code-mono text-xs font-bold text-[#14171A]">
                     {batch.batchQr}{' '}
                     <span className="text-alora-navy">
                       • {spk?.spkCode ?? batch.spkId}
@@ -169,12 +169,12 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                 tone={batch.trackingMode === 'per_pcs' ? 'gold' : 'neutral'}
               />
               <span className="rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-semibold text-[#14171A]">
-                Ukuran {batch.sizeLabel} • <span className="font-mono">{fgLoc.currentLocation}</span>
+                Ukuran {batch.sizeLabel} • <span className="alora-code-mono">{fgLoc.currentLocation}</span>
                 {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''}
               </span>
               {batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (
                 <StatusBadge
-                  label={`Transit -> ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
+                  label={`Transit → ${getWarehouseNameById(batch.transitTargetWarehouseId, warehouses)}`}
                   tone="warning"
                   size="sm"
                 />

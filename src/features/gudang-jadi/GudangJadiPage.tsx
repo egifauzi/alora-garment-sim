@@ -156,7 +156,7 @@ export const GudangJadiPage: React.FC = () => {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="alora-tactile-card flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
+      <div className="alora-tactile-surface flex flex-col gap-3 rounded-2xl border border-alora-border bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-alora-gold/35 bg-alora-navy text-alora-gold-light shadow-2xs">
             <AtelierMicroLottie kind="garment_hanger" size={30} triggerOn="hover_and_click" tone="on_dark" />
@@ -168,7 +168,7 @@ export const GudangJadiPage: React.FC = () => {
           </div>
         </div>
         {canWrite && (
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:self-center">
+          <div className="grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:self-center">
             <button
               type="button"
               onClick={() => { setSubTab('scan_masuk_uap'); setFocusScanInSeq((seq) => seq + 1); }}

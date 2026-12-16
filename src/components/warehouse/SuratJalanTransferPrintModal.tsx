@@ -52,7 +52,7 @@ export const SuratJalanTransferPrintModal: React.FC<SuratJalanTransferPrintModal
       open={Boolean(transfer)}
       documentTitle="SURAT JALAN PINDAH GUDANG"
       documentCode={transfer?.sjNumber}
-      subtitle={transfer ? `${fromName} -> ${toName}` : undefined}
+      subtitle={transfer ? `${fromName} → ${toName}` : undefined}
       signatures={[
         { roleTitle: 'Pengirim Gudang Asal', personName: transfer?.createdBy },
         { roleTitle: 'Kurir / Driver' },

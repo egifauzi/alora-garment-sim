@@ -246,7 +246,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
           </h3>
           <p className="alora-type-caption mt-0.5">
-            Karantina Retur -&gt; Tahap 1 Gudang (Selesai Dikirim) -&gt; Tahap 2 Finance (Selesai Penyelesaian) -&gt; Selesai Retur
+            Karantina Retur → Tahap 1 Gudang (Selesai Dikirim) → Tahap 2 Finance (Selesai Penyelesaian) → Selesai Retur
           </p>
         </div>
 

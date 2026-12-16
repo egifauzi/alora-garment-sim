@@ -203,7 +203,7 @@ export const WarehouseTransferHistoryDrawer: React.FC<WarehouseTransferHistoryDr
                           <StatusBadge label={trf.mode === 'instant' ? 'Langsung' : '2-Tahap'} tone="gold" size="sm" />
                         </div>
                         <div className="font-semibold text-[#14171A] tabular-nums">
-                          {fromName} -&gt; {toName} • {trf.items.length} item ({formatQty(totalQty, unit)})
+                          {fromName} → {toName} • {trf.items.length} item ({formatQty(totalQty, unit)})
                         </div>
                         <div className="text-[#334155] tabular-nums">
                           Kirim: {formatDateWib(trf.createdAt, true)} ({trf.createdBy})
@@ -289,7 +289,7 @@ export const WarehouseTransferHistoryDrawer: React.FC<WarehouseTransferHistoryDr
         confirmLabel={confirmState?.kind === 'cancel' ? 'Ya, Batalkan Transfer' : 'Konfirmasi Terima'}
         details={confirmState ? [
           { label: 'No. SJ', value: confirmState.transfer.sjNumber },
-          { label: 'Rute', value: `${getWarehouseNameById(confirmState.transfer.fromWarehouseId, warehouses)} -> ${getWarehouseNameById(confirmState.transfer.toWarehouseId, warehouses)}` },
+          { label: 'Rute', value: `${getWarehouseNameById(confirmState.transfer.fromWarehouseId, warehouses)} → ${getWarehouseNameById(confirmState.transfer.toWarehouseId, warehouses)}` },
           { label: 'Total Item', value: `${confirmState.transfer.items.length} item (${formatQty(confirmState.transfer.items.reduce((s, i) => s + i.qty, 0), confirmState.transfer.items[0]?.unit)})` },
           ...(confirmState.kind === 'receive' && confirmState.scannedQr ? [{ label: 'QR Terverifikasi', value: confirmState.scannedQr }] : []),
           ...(confirmState.kind === 'receive' && confirmState.targetRack ? [{ label: 'Rak Tujuan', value: confirmState.targetRack }] : []),

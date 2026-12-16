@@ -165,7 +165,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
+      <div className="alora-tactile-surface flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-alora-border bg-white px-5 py-4 shadow-2xs">
         <div>
           <span className="alora-type-overline">{headerMeta.overline}</span>
           <h1 className="alora-type-heading mt-0.5">{headerMeta.title}</h1>

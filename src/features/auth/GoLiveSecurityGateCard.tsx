@@ -24,7 +24,6 @@ export interface GoLiveSecurityGateCardProps {
 
 const PHASE1_DEMO_LOCK_SQL = "SELECT alora_demo.set_go_live_security_mode(TRUE, FALSE, 'Owner Demo Lock');";
 const PHASE2_AUTH_CUTOVER_SQL = "SELECT alora_demo.set_go_live_security_mode(TRUE, TRUE, 'Owner Cutover');";
-const VERCEL_ENV_LINE = 'VITE_ENABLE_DEV_PANEL=false';
 const VERCEL_AUTH_ENV_LINE = 'VITE_ENABLE_SUPABASE_AUTH=true';
 
 export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
@@ -65,7 +64,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
         onFeedback({
           ok: true,
           message: nextLocked
-            ? 'Mode Produksi Go-Live Lockdown aktif. Panel DEV, bypass login dev/9999, dan reset dataset kini terkunci.'
+            ? 'Mode Produksi Go-Live Lockdown aktif. Panel Uji Coba, akses cepat Uji Coba, dan reset data simulasi kini terkunci.'
             : 'Mode Produksi Go-Live Lockdown dinonaktifkan. Aktifkan kembali sebelum pemakaian operasional produksi.',
         });
         setConfirmOpen(false);
@@ -104,7 +103,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+    <section className="alora-tactile-surface overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-alora-border bg-alora-linen px-5 py-4">
         <div className="flex items-center gap-2.5">
           {report.readyForGoLive
@@ -135,7 +134,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
                 <StatusBadge label={isLocked ? 'Terkunci' : 'Belum Terkunci'} tone={isLocked ? 'success' : 'warning'} size="sm" />
               </div>
               <p className="text-xs leading-relaxed text-alora-muted">
-                Mengaktifkan lockdown menyembunyikan Panel DEV, memblokir login bypass dev/9999, dan memblokir seluruh reset atau hapus dataset.
+                Mengaktifkan lockdown menyembunyikan Panel Uji Coba, memblokir akses cepat Uji Coba, dan memblokir seluruh reset atau hapus data simulasi.
               </p>
               {isLocked && companySettings.goLiveActivatedAt && (
                 <p className="text-xs font-medium tabular-nums text-alora-success-ink">
@@ -178,7 +177,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
 
         <ul className="divide-y divide-alora-border overflow-hidden rounded-xl border border-alora-border bg-white">
           {report.checklist.map((item) => (
-            <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3">
+            <li key={item.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
               <div className="flex min-w-0 items-start gap-2.5">
                 {item.passed
                   ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-alora-success" />
@@ -206,7 +205,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
           >
             <span className="inline-flex items-center gap-2">
               <Database className="h-4 w-4 text-alora-navy" />
-              <span>Langkah Kunci Database Supabase (SQL Cutover &amp; Vercel Env)</span>
+              <span>Langkah Penguncian Database &amp; Pengaturan Server</span>
             </span>
             {showSqlGuide ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
           </button>
@@ -236,7 +235,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
                   Tahap 2 — Cutover Autentikasi Server (Wajib Akun Supabase Auth Terdaftar)
                 </p>
                 <p className="leading-relaxed">
-                  Prasyarat Wajib: Jangan mengaktifkan <code className="alora-code-mono font-semibold">require_authenticated_rpc = TRUE</code> sebelum minimal 1 akun Owner terdaftar aktif di Supabase Auth &amp; <code className="alora-code-mono font-semibold">public.profiles</code> serta <code className="alora-code-mono font-semibold">{VERCEL_AUTH_ENV_LINE}</code> aktif pada build Vercel. Mengunci akses RPC anonim lebih awal akan memblokir login PIN.
+                  Prasyarat Wajib: Jangan mengaktifkan <code className="alora-code-mono font-semibold">require_authenticated_rpc = TRUE</code> sebelum minimal 1 akun Owner terdaftar aktif di Supabase Auth &amp; <code className="alora-code-mono font-semibold">public.profiles</code> serta <code className="alora-code-mono font-semibold">{VERCEL_AUTH_ENV_LINE}</code> aktif pada pengaturan server produksi. Mengunci akses RPC anonim lebih awal akan memblokir login PIN.
                 </p>
                 {isAuthCutoverActive ? (
                   <div className="flex flex-col gap-2 rounded-xl border border-alora-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -251,15 +250,15 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
                   </div>
                 ) : (
                   <p className="font-medium text-alora-navy">
-                    Saat ini autentikasi server belum aktif (<code className="alora-code-mono">VITE_ENABLE_SUPABASE_AUTH=false</code>). Perintah cutover penuh baru dibuka setelah autentikasi Supabase Auth diaktifkan.
+                    Saat ini autentikasi server belum aktif. Perintah cutover penuh baru dibuka setelah autentikasi akun server diaktifkan.
                   </p>
                 )}
               </div>
 
               <div className="space-y-1">
-                <p className="font-semibold text-[#14171A]">3. Environment variable produksi pada Vercel:</p>
+                <p className="font-semibold text-[#14171A]">3. Pengaturan autentikasi server produksi (khusus Tahap 2):</p>
                 <div className="alora-code-mono rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold tracking-wider text-alora-navy">
-                  {VERCEL_ENV_LINE} &bull; {VERCEL_AUTH_ENV_LINE} (khusus Tahap 2)
+                  {VERCEL_AUTH_ENV_LINE}
                 </div>
               </div>
             </div>
@@ -272,8 +271,8 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
         title={isLocked ? 'Buka Kunci Mode Produksi Go-Live?' : 'Aktifkan Kunci Mode Produksi Go-Live?'}
         description={
           isLocked
-            ? 'Menonaktifkan kunci produksi akan membuka kembali Panel DEV dan tombol reset simulasi jika build masih mengizinkan.'
-            : 'Panel DEV akan disembunyikan, login bypass dev/9999 diblokir, dan seluruh aksi reset atau hapus dataset dikunci.'
+            ? 'Menonaktifkan kunci produksi akan membuka kembali Panel Uji Coba dan tombol reset simulasi apabila mode uji coba aktif.'
+            : 'Panel Uji Coba akan disembunyikan, akses cepat Uji Coba diblokir, dan seluruh aksi reset atau hapus data simulasi dikunci.'
         }
         variant={isLocked ? 'danger' : 'navy'}
         confirmLabel={isLocked ? 'Nonaktifkan Kunci' : 'Kunci Mode Produksi'}

@@ -134,14 +134,14 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
 
   return (
     <>
-      <section id="alora-pending-roll-price" ref={pendingSectionRef} className="scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
+      <section id="alora-pending-roll-price" ref={pendingSectionRef} className="alora-tactile-surface scroll-mt-28 overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2.5">
             <FileCheck2 className="h-4 w-4 text-alora-navy" />
             <div>
               <h3 className="alora-type-subheading">Konfirmasi Harga Faktur Kain Supplier</h3>
               <p className="alora-type-caption mt-0.5">
-                Lengkapi harga per yard bagi kiriman kain; otomatis memperbarui seluruh roll lintas gudang &amp; SPK dengan Selisih Rp 0.
+                Lengkapi harga per yard bagi kiriman kain; otomatis memperbarui seluruh roll lintas gudang &amp; SPK terkait.
               </p>
             </div>
           </div>
@@ -179,7 +179,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
               </div>
             ) : (
               <>
-                <div className="max-h-[65vh] overflow-y-auto px-4 sm:px-5">
+                <div className="md:max-h-[65vh] md:overflow-y-auto px-4 sm:px-5">
                   <div className="divide-y divide-alora-border">
                     {visiblePending.map((grp, idx) => {
                       const totalYards = grp.rolls.reduce((s, r) => s + r.yardInitial, 0);
@@ -279,7 +279,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                   </div>
                 ) : (
                   <>
-                    <div className="max-h-[65vh] overflow-y-auto px-4 py-1 sm:px-5">
+                    <div className="md:max-h-[65vh] md:overflow-y-auto px-4 py-1 sm:px-5">
                       <div className="divide-y divide-alora-border">
                         {visibleConfirmed.map((grp) => {
                           const totalYards = grp.rolls.reduce((s, r) => s + r.yardInitial, 0);
@@ -353,7 +353,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
       <ConfirmDialog
         open={pendingSettlement !== null}
         title="Simpan Harga Faktur Kain?"
-        description="Harga per yard ini akan langsung diterapkan serentak pada seluruh roll lintas gudang dan perhitungan HPP seri terkait dengan Selisih Rp 0."
+        description="Harga per yard ini akan langsung diterapkan serentak pada seluruh roll lintas gudang dan perhitungan HPP seri terkait."
         confirmLabel="Simpan Harga"
         details={
           pendingSettlement

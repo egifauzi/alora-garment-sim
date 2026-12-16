@@ -242,13 +242,13 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       }
       const isReset = res.code === 'RESET_EPOCH_CHANGED';
       const msg = isReset
-        ? 'Dataset bersama di server baru saja direset pengelola demo. Muat ulang data terbaru terlebih dahulu; catatan ketikan terakhir Anda ditampilkan di bawah.'
+        ? 'Data bersama di server baru saja direset pengelola. Muat ulang data terbaru terlebih dahulu; catatan ketikan terakhir Anda ditampilkan di bawah.'
         : 'Pengguna lain baru saja menyimpan perubahan lebih dahulu di server. Muat ulang data terbaru lalu ulangi input Anda agar tidak saling menimpa.';
       setState({
         cloudStatus: 'conflict',
         cloudNotice: {
           kind: isReset ? 'reset_epoch_changed' : 'version_conflict',
-          title: isReset ? 'Dataset Demo Baru Saja Direset Pengelola' : 'Data Terbaru Tersedia dari Pengguna Lain',
+          title: isReset ? 'Data Bersama Baru Saja Direset Pengelola' : 'Data Terbaru Tersedia dari Pengguna Lain',
           message: msg,
           unsavedSummary, updatedByName: res.updatedByName, lastActionLabel: res.lastActionLabel,
           remoteVersion: res.currentVersion, remoteResetEpoch: res.currentResetEpoch, remotePreset: res.currentPreset, updatedAt: res.updatedAt,
@@ -266,14 +266,14 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
       : targetPreset === 'kaya' ? createRichDemoAloraState()
       : createBlankAloraState(confirmedDataset.companySettings, SEED_USERS, confirmedDataset.warehouses);
     if (!assertZeroConservationDrift(nextDataset).ok) {
-      return { ok: false, code: 'CONSERVATION_DRIFT', message: 'Dataset tujuan gagal verifikasi neraca Rp 0. Reset dibatalkan.' };
+      return { ok: false, code: 'CONSERVATION_DRIFT', message: 'Data tujuan gagal verifikasi neraca Rp 0. Reset dibatalkan.' };
     }
     let res: DemoLedgerResetResult;
     try { res = await options.transport.resetLedger({ resetKey, preset: targetPreset, dataset: nextDataset, actorName }); }
     catch { res = { ok: false, code: 'NETWORK_ERROR' }; }
     if (!res.ok) {
       if (res.code === 'GO_LIVE_LOCKED') {
-        return { ok: false, code: 'GO_LIVE_LOCKED', message: 'Server data pabrik terkunci pada Mode Produksi Go-Live. Reset dataset demo diblokir.' };
+        return { ok: false, code: 'GO_LIVE_LOCKED', message: 'Server data pabrik terkunci pada Mode Produksi Go-Live. Reset data simulasi diblokir.' };
       }
       return res.code === 'INVALID_RESET_KEY'
         ? { ok: false, code: 'INVALID_RESET_KEY', message: 'Kunci reset ditolak oleh server data pabrik. Pastikan Kunci Reset Pengelola Demo benar; data tidak diubah.' }

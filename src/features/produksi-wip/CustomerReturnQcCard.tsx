@@ -164,7 +164,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleReturns.map((cr) => {
                 const batch = fgBatches.find((b) => b.id === cr.batchId);

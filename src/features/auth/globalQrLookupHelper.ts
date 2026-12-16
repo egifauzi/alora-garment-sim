@@ -168,11 +168,11 @@ export function resolveGlobalQrEntity(
     return {
       code: matchedTransfer.sjNumber,
       kindLabel: TRANSFER_KIND_LABEL[matchedTransfer.assetKind],
-      title: `${fromLabel} -> ${toLabel}`,
+      title: `${fromLabel} → ${toLabel}`,
       subtitle: `${itemSummary} • ${timeParts.join(' • ')}`,
       statusLabel: st.label,
       statusTone: st.tone,
-      warehouseLabel: `${fromLabel} -> ${toLabel}`,
+      warehouseLabel: `${fromLabel} → ${toLabel}`,
       thumbnailFallbackCode: 'TRF',
       recommendedTabs: [navTarget],
       transferReceiveAction: {
@@ -200,7 +200,7 @@ export function resolveGlobalQrEntity(
     const transitWhLabel =
       matchedRoll.status === 'in_transit_warehouse' &&
       matchedRoll.transitTargetWarehouseId
-        ? `${whLabel} -> ${formatWarehouseCodeName(matchedRoll.transitTargetWarehouseId, pool)}`
+        ? `${whLabel} → ${formatWarehouseCodeName(matchedRoll.transitTargetWarehouseId, pool)}`
         : whLabel;
     const fabricIntent: NavIntent =
       matchedRoll.status === 'karantina_retur' ||
@@ -274,7 +274,7 @@ export function resolveGlobalQrEntity(
       : undefined;
     const transitLabel =
       parentBatch.status === 'in_transit_warehouse' && targetWhLabel
-        ? `${whLabel} -> ${targetWhLabel}`
+        ? `${whLabel} → ${targetWhLabel}`
         : whLabel;
     const fgIntent: NavIntent =
       effectiveFgStatus === 'pending_scan_in'
@@ -286,7 +286,7 @@ export function resolveGlobalQrEntity(
       effectiveFgStatus === 'return_pending_qc' ? { subTab: 'final_qc' } : undefined;
     const statusLabel =
       effectiveFgStatus === 'in_transit_warehouse' && targetWhLabel
-        ? `Transit Antar Gudang -> ${targetWhLabel}`
+        ? `Transit Antar Gudang → ${targetWhLabel}`
         : FG_STATUS_ID[effectiveFgStatus];
 
     return {

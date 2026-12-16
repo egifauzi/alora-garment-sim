@@ -134,7 +134,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleInspections.map((q) => {
                 const spk = spks.find((s) => s.id === q.spkId);

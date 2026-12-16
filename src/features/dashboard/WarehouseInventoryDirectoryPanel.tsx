@@ -207,7 +207,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
       id="warehouse-inventory-directory"
       data-testid="warehouse-inventory-directory"
       aria-label="Direktori dan Lokasi Persediaan Gudang"
-      className="alora-sticky-jump-anchor overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
+      className="alora-tactile-surface alora-sticky-jump-anchor overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
     >
       <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
@@ -226,7 +226,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           <button
             type="button" data-testid="directory-lens-all" aria-pressed={stockStatus !== 'minimum'}
             onClick={() => handleSelectStockStatus('all')}
-            className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
               stockStatus === 'all' ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'
             }`}
           >
@@ -239,7 +239,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           <button
             type="button" data-testid="directory-lens-low" aria-pressed={stockStatus === 'minimum'}
             onClick={() => handleSelectStockStatus(stockStatus === 'minimum' ? 'all' : 'minimum')}
-            className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
               stockStatus === 'minimum' ? 'border-alora-warning bg-alora-warning text-white' : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
             }`}
           >
@@ -262,7 +262,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                   <button
                     key={tab.id} type="button" data-testid={`directory-cat-${tab.id}`} aria-pressed={active}
                     onClick={() => handleSelectCategory(tab.id)}
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                       active ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-[#334155] hover:border-alora-navy/50 hover:text-alora-navy'
                     }`}
                   >
@@ -283,7 +283,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                 <button
                   key={st.id} type="button" data-testid={`directory-status-${st.id}`} aria-pressed={active}
                   onClick={() => handleSelectStockStatus(st.id)}
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active
                       ? st.id === 'minimum'
                         ? 'border-alora-warning bg-alora-warning-soft text-alora-warning-ink ring-1 ring-alora-warning'
@@ -310,7 +310,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                 <button
                   key={wh.id} type="button" data-testid={`directory-wh-${wh.id}`} aria-pressed={active}
                   onClick={() => handleSelectWarehouse(wh.id)}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active ? 'border-alora-gold bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-alora-muted hover:border-alora-navy/50 hover:text-alora-navy'
                   }`}
                 >
@@ -339,7 +339,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
               <button
                 type="button" data-testid="directory-view-list" aria-pressed={viewStyle === 'list'}
                 onClick={() => setViewStyle('list')}
-                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'list' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
+                className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'list' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
               >
                 <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Daftar</span>
@@ -347,7 +347,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
               <button
                 type="button" data-testid="directory-view-grid" aria-pressed={viewStyle === 'grid'}
                 onClick={() => setViewStyle('grid')}
-                className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'grid' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
+                className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'grid' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
               >
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Kartu</span>

@@ -230,7 +230,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-[65vh] overflow-y-auto md:overflow-x-auto">
+          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
             <div className="divide-y divide-alora-border md:hidden">
               {visibleWasteLogs.map((w) => {
                 const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
