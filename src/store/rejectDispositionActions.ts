@@ -12,6 +12,27 @@ const VALID_REJECT_STATUSES = new Set<RejectDispositionStatus>(
   Object.keys(REJECT_DISPOSITION_LABELS) as RejectDispositionStatus[],
 );
 
+export const MAX_QC_EVIDENCE_PHOTOS = 3;
+
+export function sanitizeQcEvidencePhotos(raw: readonly unknown[] | undefined): string[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== 'string') continue;
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    const isAllowed =
+      /^data:image\/[a-z0-9.+-]+[,;]/i.test(trimmed) ||
+      /^https:\/\/\S+$/i.test(trimmed);
+    if (!isAllowed) continue;
+    if (!cleaned.includes(trimmed)) {
+      cleaned.push(trimmed);
+      if (cleaned.length >= MAX_QC_EVIDENCE_PHOTOS) break;
+    }
+  }
+  return cleaned;
+}
+
 export function createRejectInventoryRecord(params: {
   existingRecords: readonly RejectInventoryRecord[];
   qcInspectionId: string;
@@ -23,6 +44,7 @@ export function createRejectInventoryRecord(params: {
   sizeBreakdown?: Partial<Record<GarmentSize, number>>;
   storageLocation?: string;
   reasonNote?: string;
+  evidencePhotos?: string[];
   nowIso: string;
   updatedBy?: string;
 }): RejectInventoryRecord {
@@ -58,6 +80,9 @@ export function createRejectInventoryRecord(params: {
     storageLocation: cleanLocation,
     dispositionStatus: 'di_karantina',
     ...(cleanReason ? { reasonNote: cleanReason } : {}),
+    ...(params.evidencePhotos && params.evidencePhotos.length > 0
+      ? { evidencePhotos: [...params.evidencePhotos] }
+      : {}),
     createdAt: params.nowIso,
     updatedAt: params.nowIso,
     ...(params.updatedBy ? { updatedBy: params.updatedBy } : {}),
@@ -73,7 +98,7 @@ export function applyUpdateRejectDisposition(
     return { ok: false, message: 'Pengaturan disposisi reject hanya diizinkan untuk Admin Produksi atau Admin Gudang.' };
   }
   const existing = state.rejectRecords.find((r) => r.id === params.rejectId);
-  if (!existing) return { ok: false, message: 'Catatan karantina reject tidak ditemukan.' };
+  if (!existing) return { ok: false, message: 'Catatan area reject tidak ditemukan.' };
 
   const cleanLocation = params.storageLocation.trim().toUpperCase();
   if (!cleanLocation) return { ok: false, message: 'Lokasi simpan fisik reject wajib diisi.' };

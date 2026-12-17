@@ -1,7 +1,6 @@
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { validateRollOrSpkActorAccess } from '../domain/warehouseAccessGuards';
-import { detectOverTargetScanOut } from '../features/gudang-kain/spkScanOutHelper';
 import type { ActionResult, FabricRoll, FabricRollHistoryEntry, ProductionSpk, UserProfile } from '../types';
 import { formatFabricRollStatus, formatRp, hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
 import { makeAuditLog } from './fabricActions';
@@ -58,8 +57,8 @@ export function applyFlagDefectiveRollWithPause(
     ...roll,
     yardReturned: params.yardReturned,
     yardUsedInSpk: Math.max(0, roll.yardInitial - params.yardReturned),
-    status: 'karantina_retur',
-    rackLocation: 'KARANTINA-RETUR',
+    status: 'menunggu_terima_retur',
+    rackLocation: 'RUANG-PRODUKSI',
     defectReason: cleanReason,
     returnedAt: now,
     everIssuedSpkIds: appendUniqueSpkId(roll.everIssuedSpkIds, roll.spkId),
@@ -112,7 +111,7 @@ export function applyFlagDefectiveRollWithPause(
   );
   return {
     ok: true,
-    message: `Roll ${roll.qrCode} (${params.yardReturned} yd) dipindahkan ke Karantina Retur & pemakaian SPK dikurangi.`,
+    message: `Roll ${roll.qrCode} (${params.yardReturned} yd) ditandai Menunggu Dijemput (Retur) & pemakaian SPK dikurangi.`,
     data: { roll: updatedRoll, next },
   };
 }
@@ -153,20 +152,43 @@ export function applySubmitGelarBatchInspection(
     }
     seenRollIds.add(roll.id);
 
-    if (roll.status === 'consumed_in_spk') {
+    if (item.disposition === 'hold_on_floor') {
       return {
         ok: false,
-        message: `Roll ${roll.qrCode} sudah dipotong (Terpakai SPK) sehingga tidak dapat diproses utuh dari meja gelar.`,
+        message: `Opsi Tahan Sementara di Ruang Produksi sudah dinonaktifkan untuk roll ${roll.qrCode}. Pilih "Bagus — Kembalikan ke Rak Gudang" agar roll dipindai kembali ke rak.`,
       };
     }
-    const belongsActive = roll.spkId === spk.id && roll.status === 'issued_to_cutting';
-    const belongsHeld =
-      roll.status === 'ditahan_meja_gelar' && roll.previousSpkIdBeforeReturn === spk.id;
-    if (!belongsActive && !belongsHeld) {
+    if (item.disposition === 'redirect_to_spk') {
       return {
         ok: false,
-        message: `Roll ${roll.qrCode} tidak berada pada antrean meja gelar ${spk.spkCode} (status: ${formatFabricRollStatus(roll.status)}).`,
+        message: `Opsi Alihkan ke SPK Lain dari Meja Gelar sudah dinonaktifkan untuk roll ${roll.qrCode}. Kembalikan roll bagus ke rak gudang terlebih dahulu, lalu lakukan Scan Keluar ke SPK tujuan.`,
       };
+    }
+
+    if (roll.status === 'consumed_in_spk') {
+      if (item.disposition !== 'defective_return_supplier') {
+        return {
+          ok: false,
+          message: `Roll ${roll.qrCode} sudah dipotong (Terpakai SPK) sehingga tidak dapat dikembalikan utuh ke rak gudang.`,
+        };
+      }
+      if (roll.spkId !== spk.id) {
+        return {
+          ok: false,
+          message: `Roll ${roll.qrCode} tidak terdaftar pada ${spk.spkCode}.`,
+        };
+      }
+    } else {
+      const belongsActive = roll.spkId === spk.id && roll.status === 'issued_to_cutting';
+      const belongsHeld =
+        roll.status === 'ditahan_meja_gelar' &&
+        (roll.spkId === spk.id || roll.previousSpkIdBeforeReturn === spk.id);
+      if (!belongsActive && !belongsHeld) {
+        return {
+          ok: false,
+          message: `Roll ${roll.qrCode} tidak berada pada antrean meja gelar ${spk.spkCode} (status: ${formatFabricRollStatus(roll.status)}).`,
+        };
+      }
     }
     if (roll.yardReturned > 0) {
       return { ok: false, message: `Roll ${roll.qrCode} sudah tercatat retur sebagian (${roll.yardReturned} yd).` };
@@ -176,67 +198,10 @@ export function applySubmitGelarBatchInspection(
     resolvedItems.push({ roll, item });
   }
 
-  // Validate redirect_to_spk targets (including cumulative over-target per targetSpkId)
-  const incomingByTargetSpk = new Map<string, { qrs: string[]; allowOver: boolean; overReason: string }>();
-  for (const { roll, item } of resolvedItems) {
-    if (item.disposition !== 'redirect_to_spk') continue;
-    if (!item.targetSpkId || item.targetSpkId === spk.id) {
-      return { ok: false, message: `Pilih SPK tujuan yang berbeda dari ${spk.spkCode} untuk pengalihan roll ${roll.qrCode}.` };
-    }
-    const targetSpk = state.spks.find((s) => s.id === item.targetSpkId);
-    if (!targetSpk || targetSpk.status === 'completed' || targetSpk.status === 'cancelled') {
-      return { ok: false, message: `SPK tujuan pengalihan untuk roll ${roll.qrCode} tidak valid atau sudah ditutup.` };
-    }
-    const targetAccess = validateRollOrSpkActorAccess(actor, state.warehouses, { spk: targetSpk, actionLabel: 'Pengalihan roll ke SPK tujuan' });
-    if (!targetAccess.ok) return { ok: false, message: targetAccess.message };
-    const motifAllowed = state.spkMotifs.some(
-      (sm) => sm.spkId === targetSpk.id && sm.motifId === roll.motifId
-    );
-    if (!motifAllowed) {
-      return {
-        ok: false,
-        message: `Motif roll ${roll.qrCode} tidak terdaftar pada ${targetSpk.spkCode}.`,
-      };
-    }
-    const bucket = incomingByTargetSpk.get(targetSpk.id) ?? {
-      qrs: [],
-      allowOver: true,
-      overReason: '',
-    };
-    bucket.qrs.push(roll.qrCode);
-    bucket.allowOver = bucket.allowOver && Boolean(item.allowOverTarget);
-    const rsn = (item.overTargetReason ?? item.reason ?? '').trim();
-    if (rsn && !bucket.overReason) bucket.overReason = rsn;
-    incomingByTargetSpk.set(targetSpk.id, bucket);
-  }
-
-  for (const [targetSpkId, bucket] of incomingByTargetSpk.entries()) {
-    const overDetails = detectOverTargetScanOut({
-      spkId: targetSpkId,
-      qrCodes: bucket.qrs,
-      spkMotifs: state.spkMotifs,
-      fabricRolls: state.fabricRolls,
-      fabricMotifs: state.fabricMotifs,
-    });
-    if (overDetails.length > 0) {
-      if (!bucket.allowOver) {
-        const summary = overDetails.map((d) => `${d.motifName} (+${d.overBy} roll)`).join(', ');
-        return {
-          ok: false,
-          message: `Pengalihan roll melebihi target SPK tujuan (${summary}). Konfirmasi & isi alasan terlebih dahulu.`,
-        };
-      }
-      if (!bucket.overReason) {
-        return { ok: false, message: 'Alasan wajib diisi untuk pengalihan melebihi target roll SPK tujuan.' };
-      }
-    }
-  }
-
   const now = new Date().toISOString();
   const updatedById = new Map<string, FabricRoll>();
   const defectReasons: string[] = [];
   const defectAuditItems: string[] = [];
-  const resumedTargetSpkIds = new Set<string>();
 
   for (const { roll, item } of resolvedItems) {
     const reasonText = (item.reason ?? item.defectReason ?? item.returnReason ?? item.holdReason ?? '').trim();
@@ -254,8 +219,8 @@ export function applySubmitGelarBatchInspection(
       updatedById.set(roll.id, {
         ...roll,
         spkId: spk.id,
-        status: 'karantina_retur',
-        rackLocation: 'KARANTINA-RETUR',
+        status: 'menunggu_terima_retur',
+        rackLocation: 'RUANG-PRODUKSI',
         yardReturned: yardRet,
         yardUsedInSpk: Math.max(0, roll.yardInitial - yardRet),
         defectReason: defReason,
@@ -267,7 +232,7 @@ export function applySubmitGelarBatchInspection(
           yardRemoved: yardRet, removedValueRp,
         }),
       });
-    } else if (item.disposition === 'return_to_rack') {
+    } else {
       const retReason = reasonText || 'Roll utuh dikembalikan ke rak dari meja gelar';
       updatedById.set(roll.id, {
         ...roll,
@@ -285,53 +250,6 @@ export function applySubmitGelarBatchInspection(
           spkId: spk.id,
           spkCode: spk.spkCode,
           reason: retReason,
-        }),
-      });
-    } else if (item.disposition === 'redirect_to_spk') {
-      const targetSpk = state.spks.find((s) => s.id === item.targetSpkId)!;
-      const redirReason = reasonText || `Dialihkan dari ${spk.spkCode} ke ${targetSpk.spkCode}`;
-      if (targetSpk.status === 'ditunda_kain_cacat') {
-        resumedTargetSpkIds.add(targetSpk.id);
-      }
-      updatedById.set(roll.id, {
-        ...roll,
-        status: 'issued_to_cutting',
-        spkId: targetSpk.id,
-        previousSpkIdBeforeReturn: undefined,
-        returnToRackReason: undefined,
-        yardUsedInSpk: roll.yardInitial,
-        yardReturned: 0,
-        issuedAt: now,
-        everIssuedSpkIds: appendUniqueSpkId(everIds, targetSpk.id),
-        rollHistory: appendRollHistory(roll.rollHistory, {
-          at: now,
-          actorName: actor.fullName,
-          action: 'gelar_redirect_spk',
-          spkId: spk.id,
-          spkCode: spk.spkCode,
-          targetSpkId: targetSpk.id,
-          targetSpkCode: targetSpk.spkCode,
-          reason: redirReason,
-        }),
-      });
-    } else {
-      const holdReason = reasonText || 'Ditahan sementara di ruang produksi';
-      updatedById.set(roll.id, {
-        ...roll,
-        status: 'ditahan_meja_gelar',
-        spkId: undefined,
-        previousSpkIdBeforeReturn: spk.id,
-        returnToRackReason: holdReason,
-        yardUsedInSpk: 0,
-        yardReturned: 0,
-        everIssuedSpkIds: everIds,
-        rollHistory: appendRollHistory(roll.rollHistory, {
-          at: now,
-          actorName: actor.fullName,
-          action: 'gelar_hold',
-          spkId: spk.id,
-          spkCode: spk.spkCode,
-          reason: holdReason,
         }),
       });
     }
@@ -362,12 +280,6 @@ export function applySubmitGelarBatchInspection(
         pauseReason: defectReasons.join('; '),
         updatedAt: now,
       };
-    }
-    if (resumedTargetSpkIds.has(s.id)) {
-      const resumed: ProductionSpk = { ...s, status: 'cutting', updatedAt: now };
-      delete resumed.pausedAt;
-      delete resumed.pauseReason;
-      return resumed;
     }
     return s;
   });

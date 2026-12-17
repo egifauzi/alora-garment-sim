@@ -9,7 +9,23 @@ import type {
   SpkStatus,
   SteamEntry,
 } from '../types';
-import { computeSpkTotalRejectPcs } from './spkRollAndQuarantineMetrics';
+import { computeSpkTotalRejectPcs, isRollUsableForSpk } from './spkRollAndQuarantineMetrics';
+
+export function areAllActiveSpkMotifsReadyToResume(
+  spkId: string,
+  spkMotifs: readonly SpkMotifItem[],
+  fabricRolls: readonly FabricRoll[],
+): boolean {
+  const activeMotifs = spkMotifs.filter((m) => m.spkId === spkId && !m.droppedAt);
+  if (activeMotifs.length === 0) return true;
+  return activeMotifs.every(
+    (m) =>
+      m.totalCutPcs > 0 ||
+      fabricRolls.some(
+        (r) => r.spkId === spkId && r.motifId === m.motifId && isRollUsableForSpk(r),
+      ),
+  );
+}
 
 export function deriveSpkStatus(
   spk: ProductionSpk,
@@ -25,8 +41,9 @@ export function deriveSpkStatus(
   }
 
   const motifs = spkMotifs.filter((m) => m.spkId === spk.id);
+  const activeMotifs = motifs.filter((m) => !m.droppedAt);
   const totalCutPcs = motifs.reduce((sum, m) => sum + m.totalCutPcs, 0);
-  const allMotifsCut = motifs.length > 0 && motifs.every((m) => m.totalCutPcs > 0);
+  const allMotifsCut = activeMotifs.length > 0 && activeMotifs.every((m) => m.totalCutPcs > 0);
 
   const batches = fgBatches.filter((b) => b.spkId === spk.id);
   const scannedOrShippedPcs = batches.reduce(

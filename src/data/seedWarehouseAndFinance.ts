@@ -319,12 +319,12 @@ export const SEED_AUDIT_LOGS: AuditLogEntry[] = [
   },
   {
     id: 'aud-002',
-    actorName: 'Sinta Permata',
-    actorRole: 'admin_produksi',
-    actionCode: 'KARANTINA_RETUR',
+    actorName: 'Dedi Kurniawan',
+    actorRole: 'admin_gudang',
+    actionCode: 'SCAN_IN_RETUR_RACK',
     entityType: 'fabric_rolls',
     entityId: 'roll-002',
-    summary: 'Scan reject meja gelar ALR-R-000102: 80 yd masuk Karantina Retur (Belang tengah roll)',
+    summary: 'Terima roll cacat meja gelar ALR-R-000102: 80 yd masuk Rak Retur BP-RETUR-01 (Belang tengah roll)',
     createdAt: '2026-11-28T11:20:00+07:00',
   },
 ];

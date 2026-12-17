@@ -10,6 +10,7 @@ export interface MasterModel {
   titikKancing: number;
   sewingRateRp: number;
   cmtRateRp: number;
+  cuttingRateRp?: number;
   lubangRatePerTitikRp: number;
   pasangRatePerTitikRp: number;
   sellingPriceEstimateRp: number;

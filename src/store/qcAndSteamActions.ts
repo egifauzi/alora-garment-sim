@@ -21,8 +21,10 @@ import {
 import { hasRoleCapability } from '../utils/formatters';
 import { allocateNextFgBatchQr, allocateNextFgUnitQrs, createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
-import { createRejectInventoryRecord } from './rejectDispositionActions';
+import { createRejectInventoryRecord, sanitizeQcEvidencePhotos } from './rejectDispositionActions';
 import type { AloraDataset, RecordQcInspectionPayload } from './storeTypes';
+
+export { sanitizeQcEvidencePhotos };
 
 function allocateFgBatchAndUnits(
   existingBatches: readonly FinishedGoodsBatch[],
@@ -76,18 +78,10 @@ export function applyRecordQcInspection(
   }
   const spkWhAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, 'Pemeriksaan Final QC');
   if (!spkWhAccess.ok) return { ok: false, message: spkWhAccess.message };
-  const fgWhCheck = validateWarehouseForAsset(
-    state.warehouses,
-    spk.warehouseId ?? actor.defaultWarehouseId,
-    'fg_batch',
-    {
-      allowFallbackToDefault: spk.warehouseId === undefined,
-      fallbackWarehouseId: actor.defaultWarehouseId,
-    },
-  );
-  if (!fgWhCheck.ok || !fgWhCheck.data) {
-    return { ok: false, message: fgWhCheck.message };
-  }
+  const fgWhCheck = validateWarehouseForAsset(state.warehouses, spk.warehouseId ?? actor.defaultWarehouseId, 'fg_batch', {
+    allowFallbackToDefault: spk.warehouseId === undefined, fallbackWarehouseId: actor.defaultWarehouseId,
+  });
+  if (!fgWhCheck.ok || !fgWhCheck.data) return { ok: false, message: fgWhCheck.message };
   const fgWarehouseId = fgWhCheck.data.id;
 
   const isPerSize = Boolean(params.sizeMatrix || params.autoCreateFgBatches);
@@ -147,17 +141,15 @@ export function applyRecordQcInspection(
   });
   if (!check.ok) return { ok: false, message: check.message };
   const reworkResCheck = validateReworkResolution({
-    assignment: sa,
-    qcInspections: state.qcInspections,
-    resolvedTotal: resolvedReworkInput.total,
-    resolvedBySize: resolvedReworkInput.bySize,
-    finalizedTotal: effectivePassedA + totalGradeB + effectiveReject,
+    assignment: sa, qcInspections: state.qcInspections, resolvedTotal: resolvedReworkInput.total,
+    resolvedBySize: resolvedReworkInput.bySize, finalizedTotal: effectivePassedA + totalGradeB + effectiveReject,
   });
   if (!reworkResCheck.ok) return { ok: false, message: reworkResCheck.message };
 
   const preferredBtnId = params.buttoningAssignmentId?.trim() || undefined;
   const cleanRejectNote = params.rejectReasonNote?.trim() || undefined;
   const cleanGradeBNote = params.gradeBReasonNote?.trim() || undefined;
+  const cleanEvidencePhotos = sanitizeQcEvidencePhotos(params.evidencePhotos);
   const resolvedGradeBReason = totalGradeB > 0 ? resolvedGradeB.primaryReason : undefined;
 
   const nowMs = Date.now();
@@ -211,7 +203,7 @@ export function applyRecordQcInspection(
       existingRecords: nextRejectRecords, qcInspectionId: qcId, spkId: spk.id, spkMotifId: sm.id,
       sewingAssignmentId: sa.id, workerId: sa.workerId, qtyPcs: effectiveReject,
       sizeBreakdown: matrixAgg?.rejectBySize, storageLocation: params.rejectStorageLocation,
-      reasonNote: cleanRejectNote, nowIso: now, updatedBy: actor.fullName,
+      reasonNote: cleanRejectNote, evidencePhotos: cleanEvidencePhotos, nowIso: now, updatedBy: actor.fullName,
     });
     generatedRejectId = rejectRecord.id;
     nextRejectRecords = [...nextRejectRecords, rejectRecord];
@@ -231,6 +223,7 @@ export function applyRecordQcInspection(
     ...(isPerSize ? { fgTrackingMode: trackingMode } : {}),
     ...(generatedBatchIds.length > 0 ? { generatedBatchIds } : {}),
     ...(generatedRejectId ? { generatedRejectId } : {}),
+    ...(cleanEvidencePhotos.length > 0 ? { evidencePhotos: cleanEvidencePhotos } : {}),
     ...(cleanKey ? { idempotencyKey: cleanKey } : {}),
     notes: params.notes, inspectedAt: now,
   };

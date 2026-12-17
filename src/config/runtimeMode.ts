@@ -39,6 +39,44 @@ export function resolveEffectiveSupabaseAuthEnabled(
 }
 
 /**
+ * Parses the VITE_DEV_SAFE_MODE build-time flag.
+ * Defaults to `false` unless explicitly set to true / 'true' / '1'.
+ */
+export function parseDevSafeModeFlag(raw: unknown): boolean {
+  if (raw === true) return true;
+  if (raw === undefined || raw === null || raw === false) return false;
+  const normalized = String(raw).trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
+}
+
+export const IS_DEV_SAFE_MODE: boolean = parseDevSafeModeFlag(
+  import.meta.env.VITE_DEV_SAFE_MODE,
+);
+
+/**
+ * Returns `true` when DEV destructive dataset reset buttons must be locked:
+ * active whenever `VITE_DEV_SAFE_MODE === 'true'` OR `isSupabaseAuthMode === true`.
+ */
+export function isDevSafeMode(
+  supabaseAuthOrOptions?:
+    | boolean
+    | { isSupabaseAuthMode?: boolean; devSafeFlag?: unknown },
+): boolean {
+  const envSafeFlag = parseDevSafeModeFlag(import.meta.env.VITE_DEV_SAFE_MODE);
+  if (typeof supabaseAuthOrOptions === 'boolean') {
+    return envSafeFlag || supabaseAuthOrOptions;
+  }
+  const flagActive =
+    supabaseAuthOrOptions && 'devSafeFlag' in supabaseAuthOrOptions
+      ? parseDevSafeModeFlag(supabaseAuthOrOptions.devSafeFlag)
+      : envSafeFlag;
+  const authActive =
+    supabaseAuthOrOptions?.isSupabaseAuthMode ??
+    parseSupabaseAuthEnabledFlag(import.meta.env.VITE_ENABLE_SUPABASE_AUTH);
+  return Boolean(flagActive) || Boolean(authActive);
+}
+
+/**
  * Effective DEV tools availability combines build-time flag AND runtime Go-Live lockdown.
  * Once `goLiveLockdown` is true, DEV tools & dataset resets are disabled even on dev builds.
  */

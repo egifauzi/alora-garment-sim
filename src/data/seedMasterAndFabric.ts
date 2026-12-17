@@ -260,7 +260,7 @@ export const SEED_FABRIC_MOTIFS: FabricMotif[] = [
 ];
 
 export const SEED_FABRIC_ROLLS: FabricRoll[] = [
-  // SPK-001 Motif 1 (Polkadot Navy): 2 rolls issued; Roll 2 had partial defect (20 yd used, 80 yd karantina_retur!)
+  // SPK-001 Motif 1 (Polkadot Navy): 2 rolls issued; Roll 2 had partial defect (20 yd used, 80 yd di rak retur)
   {
     id: 'roll-001',
     qrCode: 'ALR-R-000101',
@@ -285,7 +285,7 @@ export const SEED_FABRIC_ROLLS: FabricRoll[] = [
     motifId: 'mtf-polka-navy',
     rollNumber: 2,
     supplierName: 'PT Tekstil Bandung Jaya',
-    rackLocation: 'BP-KARANTINA-01',
+    rackLocation: 'BP-RETUR-01',
     yardInitial: 100,
     yardUsedInSpk: 20,
     yardReturned: 80,

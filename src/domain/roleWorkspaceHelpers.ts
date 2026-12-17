@@ -155,7 +155,7 @@ export function getModuleRoleHeaderMeta(
         ? {
             overline: 'Lantai Produksi & Kontrol Kualitas',
             title: 'Meja Gelar, Jahit, Final QC, Label & Reject FG',
-            subtitle: 'Catat realisasi potong, bagi garapan penjahit/kancing, sortir Grade A/B/Rework/Reject, hingga label FG & karantina reject.',
+            subtitle: 'Catat realisasi potong, bagi garapan penjahit/kancing, sortir Grade A/B/Rework/Reject, hingga label FG & area reject.',
           }
         : {
             overline: isOwner ? 'Pengawasan Lantai Produksi' : 'Pantauan Alur WIP',
@@ -221,7 +221,7 @@ export function buildWarehouseSpkMonitorRows(params: {
 
   return activeSpks.map((spk) => {
     const model = modelMap.get(spk.modelId);
-    const spkMotifList = params.spkMotifs.filter((sm) => sm.spkId === spk.id);
+    const spkMotifList = params.spkMotifs.filter((sm) => sm.spkId === spk.id && !sm.droppedAt);
     const motifRows: WarehouseSpkMotifReadiness[] = spkMotifList.map((sm) => {
       const motif = motifMap.get(sm.motifId);
       const issuedRolls = params.fabricRolls.filter(

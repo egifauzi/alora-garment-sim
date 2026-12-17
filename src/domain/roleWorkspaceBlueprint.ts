@@ -26,6 +26,7 @@ import {
 } from './quotaGuards';
 import {
   computePerMotifReadyForSteamPcs,
+  isRollAwaitingReturPickup,
   isRollAwaitingSjRetur,
   isRollPendingWarehouseScanIn,
 } from './spkRollAndQuarantineMetrics';
@@ -88,6 +89,7 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
   const pendingFinanceRolls = params.fabricRolls.filter(
     (r) => r.priceStatus === 'pending_finance',
   ).length;
+  const pickupReturCount = params.fabricRolls.filter(isRollAwaitingReturPickup).length;
   const unassignedKarantinaCount = params.fabricRolls.filter(isRollAwaitingSjRetur).length;
   const unsettledSjCount = params.suratJalanReturs.filter(
     (sj) => sj.status !== 'selesai_retur',
@@ -110,6 +112,7 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       totalPieceRateRows: params.pieceRateLedger.length,
       pendingFinanceRolls,
       pausedSpkCount,
+      pickupReturCount,
       unassignedKarantinaCount,
       unsettledSjCount,
       unpaidLedgerCount,
@@ -240,19 +243,29 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           detail: 'Serah terima batch & polybag hasil Final QC siap dipindai masuk rak Gudang Jadi.',
           actionLabel: 'Scan Masuk Barang Jadi', targetTab: 'gudang_jadi', targetIntent: { subTab: 'scan_masuk_uap' },
         },
-        unassignedKarantinaCount > 0
+        pickupReturCount > 0
           ? {
-              id: 'gdg-retur-supplier', stepTag: '04 • Karantina Retur', title: 'Surat Jalan Retur Supplier',
-              metricBadge: `${unassignedKarantinaCount} Roll`, tone: 'danger', accent: 'danger',
-              detail: 'Roll kain cacat dari Meja Gelar menunggu pembuatan & pengiriman fisik Surat Jalan Retur.',
-              actionLabel: 'Proses Retur Supplier', targetTab: 'gudang_kain', targetIntent: { subTab: 'retur_supplier' },
+              id: 'gdg-pickup-retur', stepTag: '04 • Jemput Roll Retur',
+              title: `${pickupReturCount} Roll Cacat Menunggu Dijemput di Ruang Produksi`,
+              metricBadge: `${pickupReturCount} Roll`, tone: 'danger', accent: 'danger',
+              detail: unassignedKarantinaCount > 0
+                ? `Ambil fisik roll cacat dari Ruang Produksi lalu Scan Masuk ke Rak Retur (${unassignedKarantinaCount} roll lain di Rak Retur siap SJ).`
+                : 'Ambil fisik roll cacat dari Ruang Produksi lalu lakukan Scan Masuk ke Rak Retur (mis. BP-RETUR-01).',
+              actionLabel: 'Terima Roll Cacat (Retur)', targetTab: 'gudang_kain', targetIntent: { subTab: 'retur_supplier' },
             }
-          : {
-              id: 'gdg-outbound-fg', stepTag: '04 • Pengiriman Barang Jadi', title: 'Stok Siap Kirim Gudang Jadi',
-              metricBadge: `${readyFgPcs} Pcs`, tone: 'navy', accent: 'navy',
-              detail: 'Proses pengiriman pesanan Per-Batch atau scan polybag Per-Pcs ke saluran penjualan.',
-              actionLabel: 'Buka Pengiriman Barang Jadi', targetTab: 'gudang_jadi', targetIntent: { subTab: 'pengiriman' },
-            },
+          : unassignedKarantinaCount > 0
+            ? {
+                id: 'gdg-retur-supplier', stepTag: '04 • Retur Supplier', title: 'Surat Jalan Retur Supplier',
+                metricBadge: `${unassignedKarantinaCount} Roll`, tone: 'danger', accent: 'danger',
+                detail: 'Roll kain cacat di Rak Retur menunggu pembuatan & pengiriman fisik Surat Jalan Retur.',
+                actionLabel: 'Proses Retur Supplier', targetTab: 'gudang_kain', targetIntent: { subTab: 'retur_supplier' },
+              }
+            : {
+                id: 'gdg-outbound-fg', stepTag: '04 • Pengiriman Barang Jadi', title: 'Stok Siap Kirim Gudang Jadi',
+                metricBadge: `${readyFgPcs} Pcs`, tone: 'navy', accent: 'navy',
+                detail: 'Proses pengiriman pesanan Per-Batch atau scan polybag Per-Pcs ke saluran penjualan.',
+                actionLabel: 'Buka Pengiriman Barang Jadi', targetTab: 'gudang_jadi', targetIntent: { subTab: 'pengiriman' },
+              },
       ]),
     };
   }
@@ -308,7 +321,7 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
       heroOverline: 'Admin Produksi • Lantai Produksi & QC',
       heroTitle: 'Kendali Meja Gelar, Jahit, Sortir QC, Label & Reject FG',
       heroSubtitle:
-        'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Jahit Ulang/Reject, serta label FG & karantina reject.',
+        'Catat hasil potong, distribusi garapan penjahit & kancing, sortir Grade A/B/Jahit Ulang/Reject, serta label FG & area reject.',
       heroPrimaryAction: prodHeroAction,
       cards: filterCards([
         {
@@ -336,9 +349,9 @@ export function buildRoleWorkspaceHome(params: RoleWorkspaceHomeParams): RoleWor
           actionLabel: 'Buka Final QC', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'final_qc' },
         },
         {
-          id: 'prod-steam', stepTag: '04 • Label & Reject FG', title: 'Label Barang Jadi & Karantina Reject',
+          id: 'prod-steam', stepTag: '04 • Label & Reject FG', title: 'Label Barang Jadi & Area Reject',
           metricBadge: `${readyForSteamPcs} Pcs`, tone: readyForSteamPcs > 0 ? 'success' : 'neutral', accent: 'emerald',
-          detail: 'Terbitkan label QR Per-Batch atau Per-Pcs hasil QC dan kelola karantina reject fisik.',
+          detail: 'Terbitkan label QR Per-Batch atau Per-Pcs hasil QC dan kelola area reject fisik.',
           actionLabel: 'Label & Reject FG', targetTab: 'produksi_cutting_jahit', targetIntent: { subTab: 'steam_fg' },
         },
       ]),

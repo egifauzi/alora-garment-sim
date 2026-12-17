@@ -7,12 +7,13 @@ import type {
   GradeBReasonCode,
   QcSizeMatrix,
   RejectDispositionStatus,
+  ScanInEntryType,
   WarehouseTransferAssetKind,
   WarehouseTransferMode,
 } from '../types';
 
 export interface ScanInFabricRollsOptions {
-  entryType?: 'supplier_receipt' | 'return_from_gelar';
+  entryType?: ScanInEntryType;
   receivingLocation?: string;
   warehouseId?: string;
 }
@@ -38,6 +39,7 @@ export interface CreateSpkPayload {
   modelId: string;
   titikKancing?: number;
   warehouseId?: string;
+  isUrgent?: boolean;
   notes?: string;
   motifs: Array<{ motifId: string; targetRolls: number }>;
 }
@@ -52,6 +54,7 @@ export interface UpsertModelPayload {
   titikKancing: number;
   sewingRateRp: number;
   cmtRateRp: number;
+  cuttingRateRp?: number;
   lubangRatePerTitikRp: number;
   pasangRatePerTitikRp: number;
   sellingPriceEstimateRp: number;
@@ -110,6 +113,12 @@ export interface RemoveMotifFromSpkPayload {
   reason?: string;
 }
 
+export interface DropReturnedSpkMotifPayload {
+  spkId: string;
+  spkMotifId: string;
+  reason?: string;
+}
+
 export interface CancelSpkPayload {
   spkId: string;
   cancelReason: string;
@@ -160,6 +169,7 @@ export interface RecordQcInspectionPayload {
   gradeBRackLocation?: string;
   rejectStorageLocation?: string;
   autoCreateFgBatches?: boolean;
+  evidencePhotos?: string[];
   idempotencyKey?: string;
   notes?: string;
 }

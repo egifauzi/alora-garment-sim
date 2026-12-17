@@ -35,10 +35,10 @@ export function applyCreateMultiMotifSpk(
   }
   const { model, motifs, warehouseId, titikKancing } = validated.data;
   const { spk, newSpkMotifs } = buildCreateSpkRecords({
-    state, actor, model, motifs, warehouseId, titikKancing, notes: payload.notes,
+    state, actor, model, motifs, warehouseId, titikKancing, isUrgent: payload.isUrgent, notes: payload.notes,
   });
 
-  const log = makeAuditLog(actor, 'CREATE_SPK', 'production_spk', spk.id, `Membuat ${spk.spkCode} (${model.modelName})`);
+  const log = makeAuditLog(actor, 'CREATE_SPK', 'production_spk', spk.id, `Membuat ${spk.spkCode} (${model.modelName})${spk.isUrgent ? ' [URGENT]' : ''}`);
   return {
     ok: true,
     message: `${spk.spkCode} berhasil dibuat dengan ${newSpkMotifs.length} motif.`,
@@ -68,14 +68,10 @@ export function applySaveCuttingBreakdown(
   }
   const sm = state.spkMotifs.find((item) => item.id === params.spkMotifId);
   if (!sm) return { ok: false, message: 'Motif SPK tidak ditemukan.' };
+  if (sm.droppedAt) return { ok: false, message: 'Motif SPK ini sudah dibatalkan (retur penuh) sehingga tidak dapat mencatat hasil potong.' };
   const spk = state.spks.find((s) => s.id === sm.spkId);
   if (!spk) return { ok: false, message: 'Data SPK tidak ditemukan.' };
-  const spkWhAccess = validateSpkActorWarehouseAccess(
-    actor,
-    spk,
-    state.warehouses,
-    `Simpan hasil potong ${spk.spkCode}`,
-  );
+  const spkWhAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, `Simpan hasil potong ${spk.spkCode}`);
   if (!spkWhAccess.ok) return { ok: false, message: spkWhAccess.message };
   if (spk.status === 'completed' || spk.status === 'cancelled') {
     return { ok: false, message: `${spk.spkCode} sudah selesai atau dibatalkan sehingga hasil potong tidak dapat diubah.` };

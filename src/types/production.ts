@@ -21,6 +21,8 @@ export interface SpkMotifItem {
   sizeCutBreakdown: SizeCutBreakdown;
   totalCutPcs: number;
   cuttingCompletedAt?: string;
+  droppedAt?: string;
+  droppedReason?: string;
 }
 
 export interface ProductionSpk {
@@ -29,6 +31,7 @@ export interface ProductionSpk {
   modelId: string;
   titikKancing: number;
   status: SpkStatus;
+  isUrgent?: boolean;
   warehouseId?: string;
   notes?: string;
   createdBy: string;
@@ -127,7 +130,7 @@ export type RejectDispositionStatus =
   | 'dimusnahkan';
 
 export const REJECT_DISPOSITION_LABELS: Record<RejectDispositionStatus, string> = {
-  di_karantina: 'Di Karantina Reject',
+  di_karantina: 'Di Area Reject',
   diambil_penjahit: 'Diambil Penjahit',
   dialihkan_majun_bs: 'Dialihkan ke Majun / BS',
   dimusnahkan: 'Dimusnahkan',
@@ -147,6 +150,7 @@ export interface RejectInventoryRecord {
   dispositionStatus: RejectDispositionStatus;
   reasonNote?: string;
   dispositionNote?: string;
+  evidencePhotos?: string[];
   createdAt: string;
   updatedAt: string;
   updatedBy?: string;
@@ -177,6 +181,7 @@ export interface QcInspection {
   generatedBatchIds?: string[];
   generatedRejectId?: string;
   idempotencyKey?: string;
+  evidencePhotos?: string[];
   notes?: string;
   inspectedAt: string;
 }

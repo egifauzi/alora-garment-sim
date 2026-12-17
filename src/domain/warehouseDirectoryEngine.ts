@@ -98,7 +98,8 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
     const floorHoldRolls = motifRolls.filter(
       (r) => r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar',
     );
-    const quarantineRolls = motifRolls.filter((r) => r.status === 'karantina_retur');
+    const pickupReturRolls = motifRolls.filter((r) => r.status === 'menunggu_terima_retur');
+    const returRackRolls = motifRolls.filter((r) => r.status === 'karantina_retur');
     const supplierReturnRolls = motifRolls.filter((r) => r.status === 'dikirim_ke_supplier');
     const consumedRolls = motifRolls.filter((r) => r.status === 'consumed_in_spk');
 
@@ -114,15 +115,15 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
     const extraZones: string[] = [];
     if (inTransitRolls.length > 0) { rackSet.add('Transit Antar Gudang'); extraZones.push('Transit Antar Gudang'); }
     if (cuttingRolls.length > 0) { rackSet.add('Di Meja Cutting'); extraZones.push('Di Meja Cutting'); }
-    if (floorHoldRolls.length > 0 || permakMeters > 0) { rackSet.add('Ruang Produksi'); extraZones.push('Ruang Produksi'); }
-    if (quarantineRolls.length > 0) { rackSet.add('Karantina Retur'); extraZones.push('Karantina Retur'); }
+    if (floorHoldRolls.length > 0 || pickupReturRolls.length > 0 || permakMeters > 0) { rackSet.add('Ruang Produksi'); extraZones.push('Ruang Produksi'); }
+    if (returRackRolls.length > 0) { rackSet.add('Rak Retur'); extraZones.push('Rak Retur'); }
     if (supplierReturnRolls.length > 0) { rackSet.add('Dikirim ke Supplier'); extraZones.push('Dikirim ke Supplier'); }
     if (rackSet.size === 0 && consumedRolls.length > 0) rackSet.add('Terpakai SPK');
 
     const rackLocations = Array.from(rackSet);
     const baseRackSummary = rackLocations.length > 0 ? rackLocations.join(', ') : 'Stok Rak Kosong';
     const whMeta = resolveKainWarehouseMeta({
-      activeRolls, inTransitRolls, trackedRolls: [...cuttingRolls, ...floorHoldRolls, ...quarantineRolls],
+      activeRolls, inTransitRolls, trackedRolls: [...cuttingRolls, ...floorHoldRolls, ...pickupReturRolls, ...returRackRolls],
       extraZones, baseRackSummary, warehouses,
     });
     const qtyParts = [`${activeRolls.length} Roll (${formatQty(rackYards, 'yd')})`];
@@ -131,7 +132,8 @@ export function buildWarehouseDirectoryItems(params: BuildWarehouseDirectoryPara
     }
     if (cuttingRolls.length > 0) qtyParts.push(`Cutting ${cuttingRolls.length} Roll`);
     if (floorHoldRolls.length > 0) qtyParts.push(`Produksi ${floorHoldRolls.length} Roll`);
-    if (quarantineRolls.length > 0) qtyParts.push(`Karantina ${quarantineRolls.length} Roll`);
+    if (pickupReturRolls.length > 0) qtyParts.push(`Tunggu Jemput Retur ${pickupReturRolls.length} Roll`);
+    if (returRackRolls.length > 0) qtyParts.push(`Rak Retur ${returRackRolls.length} Roll`);
     if (supplierReturnRolls.length > 0) qtyParts.push(`Retur ${supplierReturnRolls.length} Roll`);
     if (permakMeters > 0) qtyParts.push(`Permak ${formatQty(permakMeters, 'm')}`);
 

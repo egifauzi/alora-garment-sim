@@ -5,10 +5,16 @@ export type FabricRollStatus =
   | 'consumed_in_spk'
   | 'menunggu_kembali_rak'
   | 'ditahan_meja_gelar'
+  | 'menunggu_terima_retur'
   | 'karantina_retur'
   | 'dikirim_ke_supplier'
   | 'selesai_retur'
   | 'in_transit_warehouse';
+
+export type ScanInEntryType =
+  | 'supplier_receipt'
+  | 'return_from_gelar'
+  | 'return_defective_gelar';
 
 export type GelarRollDisposition =
   | 'defective_return_supplier'
@@ -25,6 +31,7 @@ export type FabricRollHistoryAction =
   | 'gelar_redirect_spk'
   | 'gelar_hold'
   | 'scan_in_from_gelar'
+  | 'scan_in_retur_rack'
   | 'transfer_out_warehouse'
   | 'transfer_receive_warehouse'
   | 'transfer_cancel_warehouse';
@@ -99,6 +106,8 @@ export interface FabricRoll {
   scannedInAt?: string;
   issuedAt?: string;
   returnedAt?: string;
+  returReceivedAt?: string;
+  returReceivedBy?: string;
   everIssuedSpkIds?: string[];
   previousSpkIdBeforeReturn?: string;
   returnToRackReason?: string;

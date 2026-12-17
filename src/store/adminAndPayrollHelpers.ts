@@ -216,6 +216,7 @@ export function applyUpsertModelOp(
     payload.lubangRatePerTitikRp,
     payload.pasangRatePerTitikRp,
     payload.sellingPriceEstimateRp,
+    ...(payload.cuttingRateRp !== undefined ? [payload.cuttingRateRp] : []),
   ];
   if (
     rateFields.some((v) => !Number.isFinite(v) || v < 0) ||
@@ -247,6 +248,9 @@ export function applyUpsertModelOp(
   }
 
   const canSetRates = canActorEditTariffs(actor);
+  const resolvedCuttingRateRp = canSetRates
+    ? (payload.cuttingRateRp !== undefined ? payload.cuttingRateRp : (existing?.cuttingRateRp ?? 0))
+    : (existing?.cuttingRateRp ?? 0);
   const model: MasterModel = {
     id: existing?.id ?? createUniqueEntityId('mdl', new Set(state.models.map((m) => m.id))),
     modelCode: normalizedCode,
@@ -257,6 +261,7 @@ export function applyUpsertModelOp(
     titikKancing: payload.closureType === 'button' ? Math.max(1, Math.floor(payload.titikKancing)) : 0,
     sewingRateRp: canSetRates ? payload.sewingRateRp : (existing?.sewingRateRp ?? 0),
     cmtRateRp: canSetRates ? payload.cmtRateRp : (existing?.cmtRateRp ?? 0),
+    cuttingRateRp: resolvedCuttingRateRp,
     lubangRatePerTitikRp: canSetRates ? payload.lubangRatePerTitikRp : (existing?.lubangRatePerTitikRp ?? 0),
     pasangRatePerTitikRp: canSetRates ? payload.pasangRatePerTitikRp : (existing?.pasangRatePerTitikRp ?? 0),
     sellingPriceEstimateRp: canSetRates

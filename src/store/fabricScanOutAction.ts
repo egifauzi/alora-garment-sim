@@ -1,16 +1,11 @@
 import { resolveEntityWarehouseId, validateWarehouseForAsset } from '../data/seedWarehouses';
-import { syncSpkStatuses } from '../domain/spkStatusDerivation';
-import {
-  resolveActorScopedDefaultWarehouseId,
-  validateActorWarehouseAccess,
-} from '../domain/warehouseAccessGuards';
+import { areAllActiveSpkMotifsReadyToResume, syncSpkStatuses } from '../domain/spkStatusDerivation';
+import { resolveActorScopedDefaultWarehouseId, validateActorWarehouseAccess } from '../domain/warehouseAccessGuards';
 import { describeFabricRollState } from '../features/gudang-kain/fabricUiHelpers';
-import {
-  buildScanOutSummaryToast,
-  detectOverTargetScanOut,
-} from '../features/gudang-kain/spkScanOutHelper';
+import { buildScanOutSummaryToast, detectOverTargetScanOut } from '../features/gudang-kain/spkScanOutHelper';
 import type { ActionResult, AuditLogEntry, FabricRoll, ProductionSpk, UserProfile } from '../types';
 import { hasRoleCapability, normalizeQrPayload } from '../utils/formatters';
+import { applyScanInDefectiveReturRollsAction, validateStockRackNotRetur } from './fabricReturScanInAction';
 import type { AloraDataset, ScanInFabricRollsOptions } from './storeTypes';
 
 export interface ScanOutRollsOptions {
@@ -64,7 +59,7 @@ export function applyScanOutRollsToSpkAction(
   }
 
   const allowedMotifs = new Set(
-    state.spkMotifs.filter((sm) => sm.spkId === spkId).map((sm) => sm.motifId)
+    state.spkMotifs.filter((sm) => sm.spkId === spkId && !sm.droppedAt).map((sm) => sm.motifId)
   );
   const normalized = Array.from(new Set(qrCodes.map(normalizeQrPayload).filter(Boolean)));
   if (normalized.length === 0) return { ok: false, message: 'Scan minimal 1 QR roll.' };
@@ -152,16 +147,18 @@ export function applyScanOutRollsToSpkAction(
     delete updated.returnToRackReason;
     return updated;
   });
-  const nextSpks: ProductionSpk[] =
-    spk.status === 'ditunda_kain_cacat'
-      ? state.spks.map((s) => {
-          if (s.id !== spkId) return s;
-          const resumed: ProductionSpk = { ...s, status: 'cutting', updatedAt: now };
-          delete resumed.pausedAt;
-          delete resumed.pauseReason;
-          return resumed;
-        })
-      : state.spks;
+  const shouldAutoResume =
+    spk.status === 'ditunda_kain_cacat' &&
+    areAllActiveSpkMotifsReadyToResume(spkId, state.spkMotifs, nextRolls);
+  const nextSpks: ProductionSpk[] = shouldAutoResume
+    ? state.spks.map((s) => {
+        if (s.id !== spkId) return s;
+        const resumed: ProductionSpk = { ...s, status: 'cutting', updatedAt: now };
+        delete resumed.pausedAt;
+        delete resumed.pauseReason;
+        return resumed;
+      })
+    : state.spks;
   const auditSummary =
     overTargetDetails.length > 0
       ? `Scan-Out ${normalized.length} roll ke ${spk.spkCode} (Over-target: ${overTargetDetails
@@ -197,15 +194,13 @@ export function applyScanInFabricRollsAction(
   actor: UserProfile | null,
   qrCodes: string[],
   rackLocation: string | undefined,
-  makeAuditLogFn: (
-    actor: UserProfile | null,
-    actionCode: string,
-    entityType: string,
-    entityId: string,
-    summary: string
-  ) => AuditLogEntry,
+  makeAuditLogFn: (actor: UserProfile | null, actionCode: string, entityType: string, entityId: string, summary: string) => AuditLogEntry,
   options?: ScanInFabricRollsOptions
 ): ActionResult<{ next: AloraDataset; count: number }> {
+  const entryType = options?.entryType ?? 'supplier_receipt';
+  if (entryType === 'return_defective_gelar') {
+    return applyScanInDefectiveReturRollsAction(state, actor, qrCodes, rackLocation, makeAuditLogFn, options);
+  }
   if (!actor || !hasRoleCapability(actor, 'admin_gudang')) {
     return { ok: false, message: 'Scan masuk roll kain hanya diizinkan untuk Admin Gudang.' };
   }
@@ -216,8 +211,6 @@ export function applyScanInFabricRollsAction(
   if (matching.length !== normalized.length) {
     return { ok: false, message: 'Sebagian kode QR roll tidak terdaftar di sistem.' };
   }
-
-  const entryType = options?.entryType ?? 'supplier_receipt';
   const now = new Date().toISOString();
 
   if (entryType === 'return_from_gelar') {
@@ -273,23 +266,18 @@ export function applyScanInFabricRollsAction(
       if (!whCheck.ok || !whCheck.data) {
         return { ok: false, message: whCheck.message };
       }
-      const whAccess = validateActorWarehouseAccess(
-        actor,
-        whCheck.data.id,
-        state.warehouses,
-        'Scan masuk kembali ke rak',
-      );
-      if (!whAccess.ok) {
-        return { ok: false, message: whAccess.message };
-      }
+      const whAccess = validateActorWarehouseAccess(actor, whCheck.data.id, state.warehouses, 'Scan masuk kembali ke rak');
+      if (!whAccess.ok) return { ok: false, message: whAccess.message };
+      const nextRack = rackLocation?.trim() || r.rackLocation;
+      const rackCheck = validateStockRackNotRetur(nextRack, state.fabricRolls, whCheck.data.id, state.warehouses);
+      if (!rackCheck.ok) return { ok: false, message: rackCheck.message };
       targetWhByRollId.set(r.id, whCheck.data.id);
     }
     const recvLoc = options?.receivingLocation?.trim() || 'Ruang Produksi';
     const nextRolls = state.fabricRolls.map((r) => {
       if (!qrSet.has(r.qrCode)) return r;
-      const prevSpkCode = r.previousSpkIdBeforeReturn
-        ? state.spks.find((s) => s.id === r.previousSpkIdBeforeReturn)?.spkCode
-        : undefined;
+      const originSpkId = r.previousSpkIdBeforeReturn ?? r.spkId;
+      const prevSpkCode = originSpkId ? state.spks.find((s) => s.id === originSpkId)?.spkCode : undefined;
       return {
         ...r,
         status: 'in_stock' as const,
@@ -300,14 +288,7 @@ export function applyScanInFabricRollsAction(
         scannedInAt: now,
         rollHistory: [
           ...(r.rollHistory ?? []),
-          {
-            at: now,
-            actorName: actor.fullName,
-            action: 'scan_in_from_gelar' as const,
-            spkId: r.previousSpkIdBeforeReturn,
-            spkCode: prevSpkCode,
-            receivingLocation: recvLoc,
-          },
+          { at: now, actorName: actor.fullName, action: 'scan_in_from_gelar' as const, spkId: originSpkId, spkCode: prevSpkCode, receivingLocation: recvLoc },
         ],
       };
     });
@@ -353,15 +334,11 @@ export function applyScanInFabricRollsAction(
     if (!whCheck.ok || !whCheck.data) {
       return { ok: false, message: whCheck.message };
     }
-    const whAccess = validateActorWarehouseAccess(
-      actor,
-      whCheck.data.id,
-      state.warehouses,
-      'Scan-In roll kain',
-    );
-    if (!whAccess.ok) {
-      return { ok: false, message: whAccess.message };
-    }
+    const whAccess = validateActorWarehouseAccess(actor, whCheck.data.id, state.warehouses, 'Scan-In roll kain');
+    if (!whAccess.ok) return { ok: false, message: whAccess.message };
+    const nextRack = rackLocation?.trim() || r.rackLocation;
+    const rackCheck = validateStockRackNotRetur(nextRack, state.fabricRolls, whCheck.data.id, state.warehouses);
+    if (!rackCheck.ok) return { ok: false, message: rackCheck.message };
     targetWhByRollId.set(r.id, whCheck.data.id);
   }
 

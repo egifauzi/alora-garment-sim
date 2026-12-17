@@ -51,6 +51,11 @@ export interface SpkCancelEligibilityResult {
   reason?: string;
 }
 
+export interface SpkMotifDropEligibilityResult {
+  canDrop: boolean;
+  reason?: string;
+}
+
 export function hasMotifEverScannedOut(
   fabricRolls: readonly FabricRoll[],
   spkId: string,
@@ -95,7 +100,17 @@ export function evaluateSpkMotifEditLock(
     };
   }
 
-  const spkMotifsInSpk = dataset.spkMotifs.filter((m) => m.spkId === spkId);
+  if (sm.droppedAt) {
+    return {
+      canEditTarget: false,
+      canRemove: false,
+      currentlyIssuedRolls: 0,
+      minTargetRolls: 1,
+      lockReason: 'Motif sudah dibatalkan (retur penuh)',
+    };
+  }
+
+  const spkMotifsInSpk = dataset.spkMotifs.filter((m) => m.spkId === spkId && !m.droppedAt);
   const currentlyIssuedRolls = countActiveIssuedRollsForSpkMotif(
     dataset.fabricRolls,
     spkId,
@@ -247,7 +262,8 @@ export function evaluateSpkCancelEligibility(
     }
     if (
       r.spkId === spkId &&
-      (r.status === 'karantina_retur' ||
+      (r.status === 'menunggu_terima_retur' ||
+        r.status === 'karantina_retur' ||
         r.status === 'dikirim_ke_supplier' ||
         r.status === 'selesai_retur') &&
       r.yardReturned < r.yardInitial
@@ -260,4 +276,92 @@ export function evaluateSpkCancelEligibility(
   }
 
   return { canCancel: true };
+}
+
+export function evaluateSpkMotifDropEligibility(
+  dataset: SpkMotifEditLockDataset,
+  spkId: string,
+  spkMotifId: string,
+): SpkMotifDropEligibilityResult {
+  const spk = dataset.spks.find((s) => s.id === spkId);
+  const sm = dataset.spkMotifs.find((m) => m.id === spkMotifId && m.spkId === spkId);
+  if (!spk || !sm) {
+    return { canDrop: false, reason: 'Data SPK atau motif SPK tidak ditemukan.' };
+  }
+  if (spk.status === 'completed' || spk.status === 'cancelled') {
+    return { canDrop: false, reason: 'SPK sudah selesai/dibatalkan.' };
+  }
+  if (sm.droppedAt) {
+    return { canDrop: false, reason: 'Motif ini sudah dibatalkan sebelumnya.' };
+  }
+
+  const breakdownSum = Object.values(sm.sizeCutBreakdown).reduce(
+    (sum, v) => sum + Math.max(0, v),
+    0,
+  );
+  const effectiveCut = Math.max(sm.totalCutPcs, breakdownSum);
+  if (effectiveCut > 0) {
+    return { canDrop: false, reason: `Motif sudah tercatat potong: ${effectiveCut} pcs.` };
+  }
+
+  const hasDownstream =
+    dataset.sewingAssignments.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.buttoningAssignments.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.qcInspections.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.qcInProcessLogs.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.steamEntries.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.fgBatches.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.outboundLogs.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.customerReturns.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.pieceRateLedger.some((r) => r.spkId === spkId && r.spkMotifId === spkMotifId) ||
+    dataset.remnantPermakTxs.some((tx) => tx.spkId === spkId && tx.motifId === sm.motifId);
+  if (hasDownstream) {
+    return { canDrop: false, reason: 'Motif sudah memiliki aktivitas produksi lanjutan.' };
+  }
+
+  const otherActiveMotifs = dataset.spkMotifs.filter(
+    (m) => m.spkId === spkId && m.id !== spkMotifId && !m.droppedAt,
+  );
+  if (otherActiveMotifs.length < 1) {
+    return {
+      canDrop: false,
+      reason: 'Minimal harus tersisa 1 motif aktif lain pada SPK. Gunakan Batalkan SPK bila seluruh motif dibatalkan.',
+    };
+  }
+
+  if (!hasMotifEverScannedOut(dataset.fabricRolls, spkId, sm.motifId)) {
+    return {
+      canDrop: false,
+      reason: 'Motif belum pernah memiliki roll scan-out atau retur; gunakan Hapus Motif.',
+    };
+  }
+
+  for (const r of dataset.fabricRolls) {
+    if (r.motifId !== sm.motifId || r.spkId !== spkId) continue;
+    if (r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk') {
+      return { canDrop: false, reason: `Roll ${r.qrCode} masih aktif di meja gelar pada SPK ini.` };
+    }
+    if (r.status === 'ditahan_meja_gelar') {
+      return { canDrop: false, reason: `Roll ${r.qrCode} masih ditahan di ruang produksi pada SPK ini.` };
+    }
+    if (
+      r.status === 'menunggu_terima_retur' ||
+      r.status === 'karantina_retur' ||
+      r.status === 'dikirim_ke_supplier' ||
+      r.status === 'selesai_retur'
+    ) {
+      if (r.yardReturned < r.yardInitial || r.yardUsedInSpk > 0) {
+        return {
+          canDrop: false,
+          reason: `Roll ${r.qrCode} merupakan retur sebagian (${r.yardUsedInSpk} yd sudah terpakai pada SPK).`,
+        };
+      }
+      continue;
+    }
+    if (r.status !== 'menunggu_kembali_rak') {
+      return { canDrop: false, reason: `Roll ${r.qrCode} masih terikat pada SPK ini.` };
+    }
+  }
+
+  return { canDrop: true };
 }

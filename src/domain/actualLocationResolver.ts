@@ -1,4 +1,5 @@
 import type { FabricRoll, FinishedGoodsBatch } from '../types';
+import { isReturRackCode } from './spkRollAndQuarantineMetrics';
 
 export interface ActualPhysicalLocation {
   /** Where the roll or FG batch physically sits right now. */
@@ -13,6 +14,7 @@ const NON_WAREHOUSE_RACK_CODES = new Set([
   '',
   'AREA-TERIMA',
   'KARANTINA-RETUR',
+  'RETUR-SUPPLIER',
   'DIKIRIM-SUPPLIER',
   'SELESAI-RETUR',
   'RUANG-PRODUKSI',
@@ -23,6 +25,7 @@ const NON_WAREHOUSE_RACK_CODES = new Set([
   'TRANSIT-QC',
   'TRANSIT QC',
   'KARANTINA-REJECT',
+  'AREA-REJECT',
   'TRANSIT-ANTAR-GUDANG',
   'TRANSIT ANTAR GUDANG',
 ]);
@@ -88,9 +91,22 @@ export function resolveActualFabricRollLocation(
         historyLabel: hasWarehouseRack ? `Asal ${storedRack}` : undefined,
         isAtWarehouseRack: false,
       };
-    case 'karantina_retur':
+    case 'menunggu_terima_retur':
       return {
-        currentLocation: 'Karantina Retur',
+        currentLocation: 'Ruang Produksi (Menunggu Dijemput)',
+        historyLabel: hasWarehouseRack ? `Asal ${storedRack}` : undefined,
+        isAtWarehouseRack: false,
+      };
+    case 'karantina_retur':
+      if (isReturRackCode(storedRack)) {
+        return {
+          currentLocation: `Rak Retur (${storedRack})`,
+          historyLabel: undefined,
+          isAtWarehouseRack: false,
+        };
+      }
+      return {
+        currentLocation: 'Rak Retur Supplier',
         historyLabel: hasWarehouseRack ? `Asal ${storedRack}` : undefined,
         isAtWarehouseRack: false,
       };

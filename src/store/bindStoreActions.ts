@@ -37,6 +37,7 @@ import {
   applyTransferSewingWork,
   applyWasteAndPermakHelpers,
 } from './spkAndSewingActions';
+import { applyDropReturnedSpkMotif } from './spkMotifDropAction';
 import {
   applyAddMotifToSpk,
   applyCancelSpk,
@@ -146,6 +147,8 @@ export function bindStoreActions(
     updateSpkMotifTargetRolls: (payload) =>
       run(applyUpdateSpkMotifTargetRolls(dataset, currentUser, payload), (d) => d.spkMotif),
     removeMotifFromSpk: (payload) => runState(applyRemoveMotifFromSpk(dataset, currentUser, payload)),
+    dropReturnedSpkMotif: (payload) =>
+      run(applyDropReturnedSpkMotif(dataset, currentUser, payload), (d) => d.spkMotif),
     cancelSpk: (payload) => run(applyCancelSpk(dataset, currentUser, payload), (d) => d.spk),
     resumePausedSpk: (payload) => run(applyResumePausedSpk(dataset, currentUser, payload), (d) => d.spk),
     submitGelarBatchInspection: (payload) =>

@@ -1,9 +1,11 @@
+import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../data/seedWarehouses';
 import type {
   FabricRoll,
   FinishedGoodsBatch,
   QcInspection,
   SpkMotifItem,
   SteamEntry,
+  WarehouseSite,
 } from '../types';
 
 export type SteamOrFgBatchRecord =
@@ -26,10 +28,49 @@ export function isRollPendingWarehouseScanIn(
   return r.status === 'pending_scan_in' || r.status === 'menunggu_kembali_rak';
 }
 
+export function isRollAwaitingReturPickup(
+  r: Pick<FabricRoll, 'status'>
+): boolean {
+  return r.status === 'menunggu_terima_retur';
+}
+
 export function isRollAwaitingSjRetur(
   r: Pick<FabricRoll, 'status' | 'sjReturId'>
 ): boolean {
   return r.status === 'karantina_retur' && !r.sjReturId;
+}
+
+const NON_RACK_RETUR_PLACEHOLDERS = new Set([
+  'KARANTINA-RETUR',
+  'RETUR-SUPPLIER',
+  'DIKIRIM-SUPPLIER',
+  'SELESAI-RETUR',
+  'RUANG-PRODUKSI',
+  'AREA-TERIMA',
+]);
+
+export function isReturRackCode(code: string | undefined): boolean {
+  const norm = (code ?? '').trim().toUpperCase();
+  if (!norm || NON_RACK_RETUR_PLACEHOLDERS.has(norm)) return false;
+  return /(?:^|[-_\s])(?:RETUR|RET)(?:$|[-_\s]|\d)/i.test(norm);
+}
+
+export function isRejectRackCode(code: string | undefined): boolean {
+  const norm = (code ?? '').trim().toUpperCase();
+  if (!norm) return false;
+  return /(?:^|[-_\s])(?:REJECT|REJ)(?:$|[-_\s]|\d)/i.test(norm);
+}
+
+export function resolveDefaultReturRackCode(
+  warehouseId?: string,
+  warehouses?: readonly WarehouseSite[],
+): string {
+  const pool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
+  const resolvedId = resolveEntityWarehouseId(warehouseId, pool);
+  const site = pool.find((w) => w.id === resolvedId);
+  const rawCode = (site?.code ?? 'WH-BP').trim().toUpperCase();
+  const prefix = rawCode.replace(/^WH[-_]?/, '').replace(/[^A-Z0-9]/g, '') || 'BP';
+  return `${prefix}-RETUR-01`;
 }
 
 export function computePerMotifReadyForSteamPcs(

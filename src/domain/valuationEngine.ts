@@ -132,7 +132,8 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
       return { sm, grossRp, retRp, netFabricRp: grossRp - retRp, netYards, cutPcs: finiteNonNegative(sm.totalCutPcs) };
     });
 
-    const allCut = motifStats.every((st) => st.cutPcs > 0);
+    const activeMotifStats = motifStats.filter((st) => !st.sm.droppedAt);
+    const allCut = activeMotifStats.length > 0 && activeMotifStats.every((st) => st.cutPcs > 0);
     const accShares = prorateExact(
       spkAccNetRp,
       allCut ? motifStats.map((s) => s.cutPcs) : motifStats.map((s) => s.netYards)
@@ -239,7 +240,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
   }
 
   const removedDefectiveRollEvents: DefectiveRollRemovalEvent[] = input.rolls
-    .filter((r) => finiteNonNegative(r.yardReturned) > 0 || r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur')
+    .filter((r) => finiteNonNegative(r.yardReturned) > 0 || r.status === 'menunggu_terima_retur' || r.status === 'karantina_retur' || r.status === 'dikirim_ke_supplier' || r.status === 'selesai_retur')
     .map((r) => {
       const yInit = finiteNonNegative(r.yardInitial);
       const yRet = finiteNonNegative(r.yardReturned);

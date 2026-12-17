@@ -50,13 +50,13 @@ export const RICH_EXT_FABRIC_MOTIFS: FabricMotif[] = [
 ];
 
 export const RICH_EXT_FABRIC_ROLLS: FabricRoll[] = [
-  // SPK-010 (ditunda_kain_cacat): 1 karantina_retur, 1 menunggu_kembali_rak, 1 ditahan_meja_gelar
-  { id: 'r-k35', qrCode: 'ALR-R-001035', motifId: 'mtf-poplin-floral', rollNumber: 1, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-KARANTINA-02', yardInitial: 100, yardUsedInSpk: 0, yardReturned: 100, pricePerYardRp: 22000, priceStatus: 'confirmed', status: 'karantina_retur', spkId: 'spk-kaya-010', defectReason: 'Noda cetak luntur di 50 yard pertama', receivedAt: '2026-12-03T08:00:00+07:00', scannedInAt: '2026-12-03T08:30:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00', returnedAt: '2026-12-04T10:00:00+07:00' },
+  // SPK-010 (ditunda_kain_cacat): 1 menunggu_terima_retur, 2 menunggu_kembali_rak
+  { id: 'r-k35', qrCode: 'ALR-R-001035', motifId: 'mtf-poplin-floral', rollNumber: 1, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'RUANG-PRODUKSI', yardInitial: 100, yardUsedInSpk: 0, yardReturned: 100, pricePerYardRp: 22000, priceStatus: 'confirmed', status: 'menunggu_terima_retur', spkId: 'spk-kaya-010', defectReason: 'Noda cetak luntur di 50 yard pertama', receivedAt: '2026-12-03T08:00:00+07:00', scannedInAt: '2026-12-03T08:30:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00', returnedAt: '2026-12-04T10:00:00+07:00' },
   { id: 'r-k36', qrCode: 'ALR-R-001036', motifId: 'mtf-linen-terracotta', rollNumber: 1, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 95, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'menunggu_kembali_rak', previousSpkIdBeforeReturn: 'spk-kaya-010', returnToRackReason: 'Dikembalikan sementara karena motif pasangan cacat', receivedAt: '2026-12-03T08:30:00+07:00', scannedInAt: '2026-12-03T09:00:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00' },
-  { id: 'r-k37', qrCode: 'ALR-R-001037', motifId: 'mtf-linen-terracotta', rollNumber: 2, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 90, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'ditahan_meja_gelar', spkId: 'spk-kaya-010', returnToRackReason: 'Ditahan di meja gelar menunggu roll pengganti', receivedAt: '2026-12-03T08:30:00+07:00', scannedInAt: '2026-12-03T09:00:00+07:00', issuedAt: '2026-12-04T08:10:00+07:00' },
+  { id: 'r-k37', qrCode: 'ALR-R-001037', motifId: 'mtf-linen-terracotta', rollNumber: 2, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 90, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'menunggu_kembali_rak', spkId: 'spk-kaya-010', returnToRackReason: 'Dikembalikan ke rak gudang menunggu roll pengganti', receivedAt: '2026-12-03T08:30:00+07:00', scannedInAt: '2026-12-03T09:00:00+07:00', issuedAt: '2026-12-04T08:10:00+07:00' },
   // SPK-011 (partial_warehouse): 1 consumed + 1 selesai_retur refund
   { id: 'r-k38', qrCode: 'ALR-R-001038', motifId: 'mtf-crinkle-sage', rollNumber: 1, supplierName: 'PT Sandang Priangan Abadi', rackLocation: 'BP-B3', yardInitial: 100, yardUsedInSpk: 100, yardReturned: 0, pricePerYardRp: 25000, priceStatus: 'confirmed', status: 'consumed_in_spk', spkId: 'spk-kaya-011', receivedAt: '2026-11-29T08:00:00+07:00', scannedInAt: '2026-11-29T08:30:00+07:00', issuedAt: '2026-11-30T08:00:00+07:00' },
-  { id: 'r-k39', qrCode: 'ALR-R-001039', motifId: 'mtf-crinkle-sage', rollNumber: 2, supplierName: 'PT Sandang Priangan Abadi', rackLocation: 'BP-KARANTINA-01', yardInitial: 100, yardUsedInSpk: 20, yardReturned: 80, pricePerYardRp: 25000, priceStatus: 'confirmed', status: 'selesai_retur', spkId: 'spk-kaya-011', sjReturId: 'sjr-kaya-004', defectReason: 'Belang warna gulungan akhir 80 yard', receivedAt: '2026-11-29T08:00:00+07:00', scannedInAt: '2026-11-29T08:30:00+07:00', issuedAt: '2026-11-30T08:00:00+07:00', returnedAt: '2026-11-30T11:20:00+07:00' },
+  { id: 'r-k39', qrCode: 'ALR-R-001039', motifId: 'mtf-crinkle-sage', rollNumber: 2, supplierName: 'PT Sandang Priangan Abadi', rackLocation: 'BP-RETUR-01', yardInitial: 100, yardUsedInSpk: 20, yardReturned: 80, pricePerYardRp: 25000, priceStatus: 'confirmed', status: 'selesai_retur', spkId: 'spk-kaya-011', sjReturId: 'sjr-kaya-004', defectReason: 'Belang warna gulungan akhir 80 yard', receivedAt: '2026-11-29T08:00:00+07:00', scannedInAt: '2026-11-29T08:30:00+07:00', issuedAt: '2026-11-30T08:00:00+07:00', returnedAt: '2026-11-30T11:20:00+07:00' },
   // SPK-012 (in_progress): 1 issued_to_cutting
   { id: 'r-k40', qrCode: 'ALR-R-001040', motifId: 'mtf-shakila-navy', rollNumber: 1, supplierName: 'PT Mulia Tenun Rancaekek', rackLocation: 'BP-D3', yardInitial: 100, yardUsedInSpk: 100, yardReturned: 0, pricePerYardRp: 26000, priceStatus: 'confirmed', status: 'issued_to_cutting', spkId: 'spk-kaya-012', receivedAt: '2026-12-03T08:00:00+07:00', scannedInAt: '2026-12-03T08:30:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00' },
   // Extra in_stock & pending_scan_in rolls
@@ -89,7 +89,7 @@ export const RICH_EXT_SURAT_JALAN_RETURS: SuratJalanRetur[] = [
 export const RICH_EXT_SPKS: ProductionSpk[] = [
   {
     id: 'spk-kaya-010', spkCode: 'SPK-2612-010', modelId: 'mdl-kamila', titikKancing: 5,
-    status: 'ditunda_kain_cacat', notes: 'Ditunda karena roll Sakura Mini luntur; 1 roll kembali rak, 1 ditahan meja gelar',
+    status: 'ditunda_kain_cacat', notes: 'Ditunda karena roll Sakura Mini luntur (menunggu dijemput retur); 2 roll pasangan menunggu kembali ke rak',
     pausedAt: '2026-12-04T10:15:00+07:00', pauseReason: 'Noda cetak luntur pada motif Sakura Mini',
     createdBy: 'Pak Amin', createdAt: '2026-12-04T07:30:00+07:00', updatedAt: '2026-12-04T10:15:00+07:00',
   },
@@ -135,7 +135,7 @@ export const RICH_EXT_QC_INSPECTIONS: QcInspection[] = [
     rejectReasonNote: 'Sobek gunting di dekat resleting depan', generatedRejectId: 'rej-k01',
     sizeMatrix: { S: { gradeA: 8, gradeB: 0, rework: 0, reject: 0 }, M: { gradeA: 8, gradeB: 3, rework: 0, reject: 1 } },
     fgTrackingMode: 'batch', generatedBatchIds: ['fgb-k12', 'fgb-k13', 'fgb-k16'],
-    notes: '16 lolos A, 3 Grade B kain, 1 reject karantina', inspectedAt: '2026-12-03T15:00:00+07:00',
+    notes: '16 lolos A, 3 Grade B kain, 1 reject di area reject', inspectedAt: '2026-12-03T15:00:00+07:00',
   },
   {
     id: 'qc-k11', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', sewingAssignmentId: 'sew-k15',

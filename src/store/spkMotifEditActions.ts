@@ -21,6 +21,8 @@ import type {
   UpdateSpkMotifTargetRollsPayload,
 } from './storeTypes';
 
+export { applyDropReturnedSpkMotif } from './spkMotifDropAction';
+
 export function applyAddMotifToSpk(
   state: AloraDataset,
   actor: UserProfile | null,

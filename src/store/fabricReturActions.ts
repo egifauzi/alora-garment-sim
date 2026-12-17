@@ -57,15 +57,22 @@ export function applyCreateSuratJalanReturAction(
   }
   const uniqueRollIds = Array.from(new Set(params.rollIds));
   if (uniqueRollIds.length === 0) {
-    return { ok: false, message: 'Pilih minimal 1 roll berstatus Karantina Retur.' };
+    return { ok: false, message: 'Pilih minimal 1 roll berstatus Di Rak Retur.' };
   }
   const idSet = new Set(uniqueRollIds);
   const rolls = state.fabricRolls.filter((r) => idSet.has(r.id));
   if (rolls.length !== idSet.size) {
     return { ok: false, message: 'Sebagian data roll retur tidak ditemukan.' };
   }
+  const awaitingPickup = rolls.find((r) => r.status === 'menunggu_terima_retur');
+  if (awaitingPickup) {
+    return {
+      ok: false,
+      message: `Roll ${awaitingPickup.qrCode} masih berstatus Menunggu Dijemput (Retur) di Ruang Produksi. Lakukan Scan Masuk ke Rak Retur terlebih dahulu sebelum menerbitkan Surat Jalan Retur.`,
+    };
+  }
   if (rolls.some((r) => r.status !== 'karantina_retur')) {
-    return { ok: false, message: 'Hanya roll berstatus Karantina Retur yang bisa dibuatkan Surat Jalan Retur.' };
+    return { ok: false, message: 'Hanya roll berstatus Di Rak Retur yang bisa dibuatkan Surat Jalan Retur.' };
   }
   if (rolls.some((r) => Boolean(r.sjReturId))) {
     return { ok: false, message: 'Roll terpilih sudah terdaftar pada Surat Jalan Retur aktif.' };

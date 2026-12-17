@@ -290,6 +290,7 @@ export function buildCreateSpkRecords(params: {
   motifs: Array<{ motifId: string; targetRolls: number }>;
   warehouseId: string;
   titikKancing: number;
+  isUrgent?: boolean;
   notes?: string;
 }): { spk: ProductionSpk; newSpkMotifs: SpkMotifItem[] } {
   const now = new Date().toISOString();
@@ -304,6 +305,7 @@ export function buildCreateSpkRecords(params: {
     modelId: params.model.id,
     titikKancing: params.titikKancing,
     status: 'planned',
+    ...(params.isUrgent !== undefined ? { isUrgent: Boolean(params.isUrgent) } : {}),
     warehouseId: params.warehouseId,
     notes: params.notes,
     createdBy: params.actor.fullName ?? 'Koordinator Produksi',

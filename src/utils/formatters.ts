@@ -290,7 +290,7 @@ export function normalizeQrPayload(raw: string): string {
 }
 
 const SUPPLIER_RETURN_STATUS_LABELS: Record<SupplierReturnStatus, string> = {
-  karantina_retur: 'Karantina Retur',
+  karantina_retur: 'Di Rak Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
 };
@@ -306,7 +306,8 @@ const FABRIC_ROLL_STATUS_LABELS: Record<FabricRollStatus, string> = {
   consumed_in_spk: 'Terpakai SPK',
   menunggu_kembali_rak: 'Menunggu Diterima Kembali di Rak',
   ditahan_meja_gelar: 'Ditahan di Ruang Produksi',
-  karantina_retur: 'Karantina Retur',
+  menunggu_terima_retur: 'Menunggu Dijemput (Retur)',
+  karantina_retur: 'Di Rak Retur (Siap SJ)',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
   in_transit_warehouse: 'Transit Antar Gudang',

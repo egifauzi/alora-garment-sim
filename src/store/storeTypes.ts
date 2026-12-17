@@ -7,6 +7,7 @@ import type {
   CancelSpkPayload,
   CreateSpkPayload,
   CreateWarehouseTransferPayload,
+  DropReturnedSpkMotifPayload,
   ReceiveFabricRollsPayload,
   ReceiveWarehouseTransferPayload,
   RecordQcInspectionPayload,
@@ -191,6 +192,7 @@ export interface AloraStoreContextValue extends AloraDataset {
   addMotifToSpk: (payload: AddMotifToSpkPayload) => ActionResult<SpkMotifItem>;
   updateSpkMotifTargetRolls: (payload: UpdateSpkMotifTargetRollsPayload) => ActionResult<SpkMotifItem>;
   removeMotifFromSpk: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  dropReturnedSpkMotif: (payload: DropReturnedSpkMotifPayload) => ActionResult<SpkMotifItem>;
   cancelSpk: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
   resumePausedSpk: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
   submitGelarBatchInspection: (

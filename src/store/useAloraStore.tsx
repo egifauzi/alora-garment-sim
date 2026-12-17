@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { IS_DEV_PANEL_ENABLED, resolveEffectiveDevToolsEnabled } from '../config/runtimeMode';
+import { IS_DEV_PANEL_ENABLED, isDevSafeMode, resolveEffectiveDevToolsEnabled } from '../config/runtimeMode';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
 import { runModuleTransition, type TransitionMode } from '../features/auth/moduleTransition';
@@ -288,29 +288,29 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const loadSimulationDataset = useCallback(
     (preset: SimulationPresetId) => {
-      if (isCloudLedgerActive || datasetRef.current.companySettings.goLiveLockdown) return;
+      if (isCloudLedgerActive || datasetRef.current.companySettings.goLiveLockdown || isDevSafeMode(isSupabaseAuthMode)) return;
       clearAuditSyncQueue();
       const next = applyDatasetSwapTransition({ dataset: datasetRef.current, simulationPreset: preset, datasetEpoch: 0 }, { kind: 'preset', preset }).dataset;
       datasetRef.current = next; setDataset(next); setSimulationPreset(preset); setDatasetEpoch((e) => e + 1);
     },
-    [clearAuditSyncQueue, isCloudLedgerActive]
+    [clearAuditSyncQueue, isCloudLedgerActive, isSupabaseAuthMode]
   );
 
   const resetSimulationData = useCallback(() => loadSimulationDataset('ringkas'), [loadSimulationDataset]);
 
   const clearAllOperationalData = useCallback(() => {
-    if (isCloudLedgerActive || datasetRef.current.companySettings.goLiveLockdown) return;
+    if (isCloudLedgerActive || datasetRef.current.companySettings.goLiveLockdown || isDevSafeMode(isSupabaseAuthMode)) return;
     clearAuditSyncQueue();
     const next = applyDatasetSwapTransition({ dataset: datasetRef.current, simulationPreset: null, datasetEpoch: 0 }, { kind: 'clear' }).dataset;
     datasetRef.current = next; setDataset(next); setSimulationPreset(null); setDatasetEpoch((e) => e + 1);
-  }, [clearAuditSyncQueue, isCloudLedgerActive]);
+  }, [clearAuditSyncQueue, isCloudLedgerActive, isSupabaseAuthMode]);
 
   const requestCloudDatasetReset = useCallback(
     (targetPreset: DemoLedgerPresetTarget, resetKey: string): Promise<CloudResetActionResult> =>
-      !effectiveDevToolsEnabled
+      !effectiveDevToolsEnabled || isDevSafeMode(isSupabaseAuthMode)
         ? Promise.resolve({ ok: false, code: 'GO_LIVE_LOCKED', message: 'Reset dataset demo dinonaktifkan pada lingkungan produksi.' })
         : rawRequestCloudReset(targetPreset, resetKey, currentUserRef.current?.fullName ?? 'Pengelola Demo'),
-    [effectiveDevToolsEnabled, rawRequestCloudReset]
+    [effectiveDevToolsEnabled, isSupabaseAuthMode, rawRequestCloudReset]
   );
 
   const dismissAuthNotice = useCallback(() => setAuthNotice(null), []);

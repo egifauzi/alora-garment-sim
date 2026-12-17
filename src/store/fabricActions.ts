@@ -26,11 +26,8 @@ import type {
   ReceiveFabricRollsPayload,
   ScanInFabricRollsOptions,
 } from './storeTypes';
-import {
-  applyScanInFabricRollsAction,
-  applyScanOutRollsToSpkAction,
-  type ScanOutRollsOptions,
-} from './fabricScanOutAction';
+import { applyScanInFabricRollsAction, applyScanOutRollsToSpkAction, type ScanOutRollsOptions } from './fabricScanOutAction';
+import { validateStockRackNotRetur } from './fabricReturScanInAction';
 
 export type { ScanOutRollsOptions };
 
@@ -240,6 +237,15 @@ export function applyReceiveFabricRolls(
   );
   if (!whAccess.ok) {
     return { ok: false, message: whAccess.message };
+  }
+  const grnRackCheck = validateStockRackNotRetur(
+    payload.rackLocation.trim() || 'BP-A1',
+    state.fabricRolls,
+    targetWarehouseId,
+    state.warehouses,
+  );
+  if (!grnRackCheck.ok) {
+    return { ok: false, message: grnRackCheck.message };
   }
 
   const res = resolveRepeatOrderMotif({

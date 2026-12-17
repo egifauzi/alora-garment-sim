@@ -17,6 +17,7 @@ export interface ExecutiveHomeMetrics {
   totalPieceRateRows?: number;
   pendingFinanceRolls: number;
   pausedSpkCount: number;
+  pickupReturCount?: number;
   unassignedKarantinaCount: number;
   unsettledSjCount: number;
   unpaidLedgerCount: number;
@@ -35,7 +36,8 @@ function formatDriftAmount(driftExactRp?: number): string | null {
 export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceHomeModel {
   const filterCards = (cards: RoleWorklistCard[]) =>
     cards.filter((c) => m.allowed.has(c.targetTab));
-  const pendingSupplierReturnCount = m.unassignedKarantinaCount + m.unsettledSjCount;
+  const pickupReturCount = m.pickupReturCount ?? 0;
+  const pendingSupplierReturnCount = pickupReturCount + m.unassignedKarantinaCount + m.unsettledSjCount;
   const hasRolls = m.totalFabricRolls === undefined ? true : m.totalFabricRolls > 0;
   const hasSpks = m.totalSpks === undefined ? true : m.totalSpks > 0;
   const hasReturnContext =
@@ -100,7 +102,7 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
       {
         id: 'exec-supplier-return',
         stepTag: 'Retur Supplier',
-        title: 'Karantina & Klaim Retur Supplier',
+        title: 'Rak Retur & Klaim Retur Supplier',
         ...resolveWorklistStatus({
           pendingCount: pendingSupplierReturnCount,
           hasRecords: hasReturnContext,
@@ -111,7 +113,9 @@ export function buildOwnerExecutiveHome(m: ExecutiveHomeMetrics): RoleWorkspaceH
         }),
         detail: !hasReturnContext
           ? 'Belum ada penerimaan kain atau catatan retur supplier.'
-          : `${m.unassignedKarantinaCount} roll di Karantina Retur • ${m.unsettledSjCount} Surat Jalan Retur belum tuntas penyelesaian Finance.`,
+          : pickupReturCount > 0
+            ? `${pickupReturCount} roll cacat menunggu dijemput dari produksi • ${m.unassignedKarantinaCount} roll di Rak Retur • ${m.unsettledSjCount} Surat Jalan Retur belum tuntas Finance.`
+            : `${m.unassignedKarantinaCount} roll di Rak Retur • ${m.unsettledSjCount} Surat Jalan Retur belum tuntas penyelesaian Finance.`,
         actionLabel: 'Pantau Retur Supplier',
         targetTab: 'gudang_kain',
         targetIntent: { subTab: 'retur_supplier' },

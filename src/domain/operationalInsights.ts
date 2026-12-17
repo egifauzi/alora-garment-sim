@@ -1,40 +1,17 @@
 import type {
-  ButtoningAssignment,
-  FabricRoll,
-  FinishedGoodsBatch,
-  FinishedGoodsUnit,
-  MasterModel,
-  MinStockAlert,
-  NavIntent,
-  NavTabId,
-  PieceRateLedgerRow,
-  ProductionSpk,
-  QcInspection,
-  SewingAssignment,
-  SpkMotifItem,
-  SteamEntry,
-  UserProfile,
-  WarehouseTransferRecord,
-  Worker,
+  ButtoningAssignment, FabricRoll, FinishedGoodsBatch, FinishedGoodsUnit, MasterModel,
+  MinStockAlert, NavIntent, NavTabId, PieceRateLedgerRow, ProductionSpk, QcInspection,
+  SewingAssignment, SpkMotifItem, SteamEntry, UserProfile, WarehouseTransferRecord, Worker,
 } from '../types';
-import {
-  buildWarehouseTransitInsight,
-  filterNonDuplicateDashboardInsights,
-} from './dashboardInsightFilter';
-
+import { buildWarehouseTransitInsight, filterNonDuplicateDashboardInsights } from './dashboardInsightFilter';
 export { filterNonDuplicateDashboardInsights };
 import { canActorManagePayroll } from '../store/adminAndPayrollHelpers';
-import {
-  canViewFinancials,
-  hasRoleCapability,
-} from '../utils/formatters';
-import {
-  getRemainingButtoningQuota,
-  getRemainingSewingQuota,
-} from './quotaGuards';
+import { canViewFinancials, hasRoleCapability } from '../utils/formatters';
+import { getRemainingButtoningQuota, getRemainingSewingQuota } from './quotaGuards';
 import { filterMinStockAlertsForViewer } from './roleWorkspaceHelpers';
 import {
   computePerMotifReadyForSteamPcs,
+  isRollAwaitingReturPickup,
   isRollAwaitingSjRetur,
   isRollPendingWarehouseScanIn,
 } from './spkRollAndQuarantineMetrics';
@@ -91,15 +68,31 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
   };
 
   if (hasRoleCapability(params.viewer, 'admin_gudang')) {
-    const quarantineCount = params.fabricRolls.filter(isRollAwaitingSjRetur).length;
-    if (quarantineCount > 0) {
+    const pickupReturCount = params.fabricRolls.filter(isRollAwaitingReturPickup).length;
+    if (pickupReturCount > 0) {
+      push({
+        id: 'ins-jemput-retur-kain',
+        severity: 'critical',
+        category: 'Jemput Retur',
+        title: `${pickupReturCount} Roll Cacat Menunggu Dijemput di Ruang Produksi`,
+        metricBadge: `${pickupReturCount} Roll`,
+        detail: 'Roll kain cacat dari Meja Gelar menunggu dijemput dan dipindai masuk ke Rak Retur oleh Admin Gudang.',
+        actionLabel: 'Terima Roll Cacat (Retur)',
+        targetTab: 'gudang_kain',
+        targetIntent: { subTab: 'retur_supplier' },
+        isFinancial: false,
+      });
+    }
+
+    const returRackCount = params.fabricRolls.filter(isRollAwaitingSjRetur).length;
+    if (returRackCount > 0) {
       push({
         id: 'ins-karantina-kain',
         severity: 'critical',
         category: 'Retur Kain',
-        title: 'Roll Kain di Karantina Retur',
-        metricBadge: `${quarantineCount} Roll`,
-        detail: 'Roll kain cacat dari meja gelar menunggu penerbitan Surat Jalan Retur ke pemasok.',
+        title: 'Roll Kain di Rak Retur (Siap SJ)',
+        metricBadge: `${returRackCount} Roll`,
+        detail: 'Roll kain cacat di Rak Retur menunggu penerbitan Surat Jalan Retur ke pemasok.',
         actionLabel: 'Buat Surat Jalan Retur',
         targetTab: 'gudang_kain',
         targetIntent: { subTab: 'retur_supplier' },

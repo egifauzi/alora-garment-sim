@@ -9,7 +9,7 @@ export function buildSpkPreviewSwatches(params: {
   motifMap: ReadonlyMap<string, FabricMotif>;
   fabricRolls?: readonly FabricRoll[];
 }): PreviewSwatchItem[] {
-  const rows = params.spkMotifs.filter((sm) => sm.spkId === params.spkId);
+  const rows = params.spkMotifs.filter((sm) => sm.spkId === params.spkId && !sm.droppedAt);
   return rows.map((sm) => {
     const motif = params.motifMap.get(sm.motifId);
     let meta = `Target ${sm.targetRolls} Roll`;
@@ -64,15 +64,19 @@ export function buildRichSpkSelectOption(params: {
     .map((s) => (s.colorVariant ? `${s.name} (${s.colorVariant})` : s.name))
     .join(' • ');
   const totalTargetRolls = spkMotifs
-    .filter((sm) => sm.spkId === spk.id)
+    .filter((sm) => sm.spkId === spk.id && !sm.droppedAt)
     .reduce((sum, sm) => sum + sm.targetRolls, 0);
+  const motifBadge = totalTargetRolls > 0 ? `${motifSwatches.length} Motif` : undefined;
+  const badge = spk.isUrgent
+    ? (motifBadge ? `Urgent • ${motifBadge}` : 'Urgent')
+    : motifBadge;
 
   return {
     value: spk.id,
     entityKind: 'spk',
     label: `${spk.spkCode} — ${model?.modelName ?? spk.modelId}`,
     sublabel: motifSummary || undefined,
-    badge: totalTargetRolls > 0 ? `${motifSwatches.length} Motif` : undefined,
+    badge,
     thumbnailSrc: model?.samplePhotoUrl || firstWithPhoto?.src,
     thumbnailAlt: model?.modelName ?? firstWithPhoto?.name ?? spk.spkCode,
     thumbnailColorHint: model?.category || firstWithPhoto?.colorVariant,
@@ -81,6 +85,7 @@ export function buildRichSpkSelectOption(params: {
     motifSwatches,
     searchKeywords: [
       spk.spkCode,
+      spk.isUrgent ? 'urgent po khusus prioritas' : '',
       model?.modelCode ?? '',
       model?.modelName ?? '',
       model?.category ?? '',
