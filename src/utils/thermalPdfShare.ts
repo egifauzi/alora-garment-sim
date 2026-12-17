@@ -1,6 +1,17 @@
-import type { ThermalLabelItem, ThermalLabelPreset } from '../components/shared/ThermalLabelModal';
 import { normalizeQrPayload } from './formatters';
 import { buildMonochromeRasterPdf, type MonochromeRasterPage } from './pdfBinaryWriter';
+import {
+  THERMAL_PRESET_SPECS,
+  autoFitThermalTextLayout,
+  estimateThermalTextWidth,
+  fitSingleLineFontSize,
+  resolveThermalSubtitleParagraphs,
+  type AutoFitThermalTextResult,
+  type ThermalFontStyle,
+  type ThermalLabelItem,
+  type ThermalLabelPreset,
+  type ThermalTextMeasureFn,
+} from './thermalLabelLayout';
 
 export interface ThermalPdfSpec {
   preset: ThermalLabelPreset;
@@ -17,6 +28,26 @@ export interface QrSvgPathEntry {
 
 export type ThermalShareStatus = 'shared' | 'cancelled' | 'unsupported';
 
+export interface PlannedThermalPdfSticker {
+  pad: number;
+  headerH: number;
+  ruleW: number;
+  safeQr: string;
+  brandText: string;
+  brandPx: number;
+  brandMaxW: number;
+  metaText: string;
+  metaPx: number;
+  metaMaxW: number;
+  bodyTop: number;
+  bodyH: number;
+  qrBox: number;
+  qrTop: number;
+  gapPx: number;
+  textX: number;
+  fit: AutoFitThermalTextResult;
+}
+
 export const THERMAL_PDF_SPECS: Record<ThermalLabelPreset, ThermalPdfSpec> = {
   '50x30': { preset: '50x30', widthMm: 50, heightMm: 30, widthPx: 591, heightPx: 354 },
   '40x30': { preset: '40x30', widthMm: 40, heightMm: 30, widthPx: 472, heightPx: 354 },
@@ -27,6 +58,12 @@ export const THERMAL_PDF_SPECS: Record<ThermalLabelPreset, ThermalPdfSpec> = {
 const LIGHT_FILLS = new Set(['', 'none', 'transparent', '#fff', '#ffffff', 'white', 'rgb(255, 255, 255)']);
 const MONO_FONT = 'ui-monospace, Menlo, Consolas, monospace';
 const SANS_FONT = 'system-ui, -apple-system, Helvetica, Arial, sans-serif';
+
+function buildCanvasFont(sizePx: number, style: ThermalFontStyle): string {
+  if (style === 'sans-bold') return `700 ${sizePx}px ${SANS_FONT}`;
+  if (style === 'mono-semi') return `600 ${sizePx}px ${MONO_FONT}`;
+  return `700 ${sizePx}px ${MONO_FONT}`;
+}
 
 function parseViewBoxSize(svg: Element): number {
   const vb = svg.getAttribute('viewBox');
@@ -63,29 +100,72 @@ function sanitizeFileBase(raw: string): string {
   return raw.trim().replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'alora-thermal';
 }
 
-function fitLine(ctx: CanvasRenderingContext2D, text: string, maxW: number): string {
-  const clean = text.trim();
-  if (!clean || ctx.measureText(clean).width <= maxW) return clean;
-  let end = clean.length;
-  while (end > 1 && ctx.measureText(`${clean.slice(0, end)}...`).width > maxW) end -= 1;
-  return `${clean.slice(0, end)}...`;
-}
+export function planThermalPdfStickerLayout(
+  spec: ThermalPdfSpec,
+  item: ThermalLabelItem,
+  companyName: string,
+  measure: ThermalTextMeasureFn = estimateThermalTextWidth,
+): PlannedThermalPdfSticker {
+  const { widthPx: w, heightPx: h } = spec;
+  const presetSpec = THERMAL_PRESET_SPECS[spec.preset] ?? THERMAL_PRESET_SPECS['50x30'];
+  const pxPerMm = w / spec.widthMm;
+  const pxPerPt = (pxPerMm * 25.4) / 72;
+  const pad = Math.round(Math.min(w, h) * 0.042);
+  const innerW = w - pad * 2;
+  const headerH = Math.round(h * 0.145);
+  const ruleW = Math.max(2, Math.round(h * 0.006));
+  const safeQr = normalizeQrPayload(item.qrCode);
 
-function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0 || maxLines <= 0) return [];
-  const lines: string[] = [];
-  let cur = '';
-  for (const w of words) {
-    const cand = cur ? `${cur} ${w}` : w;
-    if (ctx.measureText(cand).width <= maxW) { cur = cand; continue; }
-    if (cur) lines.push(cur);
-    if (lines.length >= maxLines) break;
-    cur = fitLine(ctx, w, maxW);
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  if (lines.length === maxLines) lines[maxLines - 1] = fitLine(ctx, lines[maxLines - 1], maxW);
-  return lines;
+  const metaText = (item.metaRight ?? '').trim();
+  const headerGap = Math.max(10, Math.round(pad * 0.75));
+  const metaStartPx = Math.max(14, Math.round(headerH * 0.48));
+  const metaMinPx = Math.max(9, Math.round(headerH * 0.24));
+  const metaMaxW = Math.round(innerW * 0.44);
+  const metaPx = metaText
+    ? fitSingleLineFontSize(metaText, metaMaxW, metaStartPx, metaMinPx, 'mono-bold', measure)
+    : metaStartPx;
+  const metaRenderedW = metaText ? Math.min(metaMaxW, Math.ceil(measure(metaText, metaPx, 'mono-bold'))) : 0;
+
+  const brandText = (companyName.trim() || 'ALORA GARMENT').toUpperCase();
+  const brandMaxW = Math.max(40, innerW - (metaRenderedW > 0 ? metaRenderedW + headerGap : 0));
+  const brandStartPx = Math.max(15, Math.round(headerH * 0.54));
+  const brandMinPx = Math.max(9, Math.round(headerH * 0.24));
+  const brandPx = fitSingleLineFontSize(brandText, brandMaxW, brandStartPx, brandMinPx, 'sans-bold', measure);
+
+  const bodyTop = pad + headerH + ruleW + Math.round(h * 0.028);
+  const bodyH = h - bodyTop - pad;
+  const gapPx = Math.max(10, Math.round(presetSpec.gapMm * pxPerMm));
+  const qrStart = Math.min(bodyH, Math.round(presetSpec.qrStartMm * pxPerMm));
+  const qrMin = Math.min(qrStart, Math.max(96, Math.round(presetSpec.qrMinMm * pxPerMm)));
+
+  const fit = autoFitThermalTextLayout({
+    safeQr,
+    title: item.title,
+    subtitleParagraphs: resolveThermalSubtitleParagraphs(item),
+    bodyWidth: innerW,
+    bodyHeight: bodyH,
+    qrStart,
+    qrMin,
+    gap: gapPx,
+    codeStart: Math.max(16, Math.round(presetSpec.codeStartPt * pxPerPt)),
+    titleStart: Math.max(15, Math.round(presetSpec.titleStartPt * pxPerPt)),
+    subStart: Math.max(13, Math.round(presetSpec.subStartPt * pxPerPt)),
+    codeMin: Math.max(12, Math.round(presetSpec.codeMinPt * pxPerPt)),
+    titleMin: Math.max(12, Math.round(presetSpec.titleMinPt * pxPerPt)),
+    subMin: Math.max(11, Math.round(presetSpec.subMinPt * pxPerPt)),
+    hardMinFont: 10,
+    sectionGap: Math.max(4, Math.round(h * 0.015)),
+    measure,
+  });
+
+  const qrBox = Math.round(fit.qrSize);
+  const qrTop = bodyTop + Math.floor((bodyH - qrBox) / 2);
+  const textX = pad + qrBox + gapPx;
+
+  return {
+    pad, headerH, ruleW, safeQr, brandText, brandPx, brandMaxW,
+    metaText, metaPx, metaMaxW, bodyTop, bodyH, qrBox, qrTop, gapPx, textX, fit,
+  };
 }
 
 function packMonochromeRows(ctx: CanvasRenderingContext2D, w: number, h: number): Uint8Array {
@@ -113,10 +193,12 @@ function renderThermalSticker(
   qrEntry: QrSvgPathEntry | undefined,
 ): void {
   const { widthPx: w, heightPx: h } = spec;
-  const pad = Math.round(Math.min(w, h) * 0.045);
-  const headerH = Math.round(h * 0.145);
-  const ruleW = Math.max(2, Math.round(h * 0.006));
-  const safeQr = normalizeQrPayload(item.qrCode);
+  const measure: ThermalTextMeasureFn = (text, fontSize, style) => {
+    ctx.font = buildCanvasFont(fontSize, style);
+    return ctx.measureText(text).width;
+  };
+  const plan = planThermalPdfStickerLayout(spec, item, companyName, measure);
+  const { pad, headerH, ruleW, qrBox, qrTop, textX, fit } = plan;
 
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#FFFFFF';
@@ -125,30 +207,19 @@ function renderThermalSticker(
   ctx.strokeStyle = '#000000';
   ctx.textBaseline = 'top';
 
-  const brandPx = Math.max(16, Math.round(headerH * 0.54));
-  const metaPx = Math.max(14, Math.round(headerH * 0.48));
-  const metaText = (item.metaRight ?? '').trim();
-  let metaW = 0;
-  if (metaText) {
-    ctx.font = `700 ${metaPx}px ${MONO_FONT}`;
-    metaW = Math.min(w * 0.38, ctx.measureText(metaText).width);
+  if (plan.metaText) {
+    ctx.font = buildCanvasFont(plan.metaPx, 'mono-bold');
     ctx.textAlign = 'right';
-    ctx.fillText(fitLine(ctx, metaText, metaW), w - pad, pad + Math.round((headerH - metaPx) * 0.4));
+    ctx.fillText(plan.metaText, w - pad, pad + Math.round((headerH - plan.metaPx) * 0.4), plan.metaMaxW);
   }
 
   ctx.textAlign = 'left';
-  ctx.font = `700 ${brandPx}px ${SANS_FONT}`;
-  const brandMaxW = w - pad * 2 - (metaW > 0 ? metaW + pad : 0);
-  ctx.fillText(fitLine(ctx, companyName.toUpperCase(), brandMaxW), pad, pad + Math.round((headerH - brandPx) * 0.35));
+  ctx.font = buildCanvasFont(plan.brandPx, 'sans-bold');
+  ctx.fillText(plan.brandText, pad, pad + Math.round((headerH - plan.brandPx) * 0.35), plan.brandMaxW);
   ctx.fillRect(pad, pad + headerH, w - pad * 2, ruleW);
 
-  const bodyTop = pad + headerH + ruleW + Math.round(h * 0.03);
-  const bodyH = h - bodyTop - pad;
-  const qrBox = Math.min(bodyH, Math.round(w * 0.42));
-  const qrTop = bodyTop + Math.floor((bodyH - qrBox) / 2);
   const quiet = Math.max(8, Math.round(qrBox * 0.06));
-  const qrInner = qrBox - quiet * 2;
-
+  const qrInner = Math.max(16, qrBox - quiet * 2);
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(pad, qrTop, qrBox, qrBox);
   ctx.fillStyle = '#000000';
@@ -164,31 +235,25 @@ function renderThermalSticker(
     ctx.strokeRect(pad + quiet, qrTop + quiet, qrInner, qrInner);
   }
 
-  const textX = pad + qrBox + Math.round(w * 0.028);
-  const textW = Math.max(40, w - textX - pad);
-  const qrPx = Math.max(16, Math.round(bodyH * 0.125));
-  const titlePx = Math.max(15, Math.round(bodyH * 0.11));
-  const subPx = Math.max(13, Math.round(bodyH * 0.092));
-  const limitY = bodyTop + bodyH;
+  let y = plan.bodyTop + Math.max(0, Math.floor((plan.bodyH - fit.totalHeight) / 2));
+  const drawLines = (lines: readonly string[], fontSize: number, style: ThermalFontStyle): void => {
+    if (lines.length === 0) return;
+    ctx.font = buildCanvasFont(fontSize, style);
+    const step = fontSize * fit.lineHeight;
+    for (const line of lines) {
+      ctx.fillText(line, textX, Math.round(y), fit.textWidth);
+      y += step;
+    }
+  };
 
-  let y = bodyTop;
-  ctx.font = `700 ${qrPx}px ${MONO_FONT}`;
-  ctx.fillText(fitLine(ctx, safeQr, textW), textX, y);
-  y += Math.round(qrPx * 1.3);
-
-  ctx.font = `700 ${titlePx}px ${SANS_FONT}`;
-  for (const line of wrapLines(ctx, item.title, textW, spec.preset === '40x30' ? 1 : 2)) {
-    if (y + titlePx > limitY) break;
-    ctx.fillText(line, textX, y);
-    y += Math.round(titlePx * 1.26);
+  drawLines(fit.qrLines, fit.codeSize, 'mono-bold');
+  if (fit.titleLines.length > 0) {
+    if (fit.qrLines.length > 0) y += fit.sectionGap;
+    drawLines(fit.titleLines, fit.titleSize, 'sans-bold');
   }
-
-  y += Math.round(h * 0.014);
-  ctx.font = `600 ${subPx}px ${MONO_FONT}`;
-  const maxSub = Math.max(0, Math.floor((limitY - y) / Math.round(subPx * 1.26)));
-  for (const line of wrapLines(ctx, item.subtitle, textW, Math.min(3, maxSub))) {
-    ctx.fillText(line, textX, y);
-    y += Math.round(subPx * 1.26);
+  if (fit.subLines.length > 0) {
+    if (fit.qrLines.length + fit.titleLines.length > 0) y += fit.sectionGap;
+    drawLines(fit.subLines, fit.subSize, 'mono-semi');
   }
 }
 
@@ -228,7 +293,9 @@ export async function shareThermalPdfWithGesture(pdfFile: File, title: string): 
   if (typeof nav.share !== 'function') return 'unsupported';
   try {
     if (nav.canShare?.({ files: [pdfFile] }) !== true) return 'unsupported';
-  } catch { return 'unsupported'; }
+  } catch {
+    return 'unsupported';
+  }
   try {
     await nav.share({ files: [pdfFile], title });
     return 'shared';

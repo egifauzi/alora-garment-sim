@@ -7,6 +7,7 @@ import {
 import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { formatQty } from '../../utils/formatters';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import {
   type BadgeTone,
   buildSpkMotifSwatchStack,
@@ -290,7 +291,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                             </div>
                             <div className="text-xs text-[#334155]">
                               {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId} •
-                              Ukuran {batch.sizeLabel}
+                              Ukuran {formatGarmentSizeDisplay(batch.sizeLabel)}
                             </div>
                           </div>
                         </div>

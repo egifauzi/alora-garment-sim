@@ -22,6 +22,11 @@ import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWareho
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import { normalizeQrPayload } from '../../utils/formatters';
 import { isKnownCatalogQr } from '../../utils/scanSoundClassifier';
+import {
+  formatMotifWithColor,
+  formatThermalSizeLabel,
+  joinThermalParts,
+} from '../../utils/thermalLabelLayout';
 
 export const FG_LIST_PAGE_STEP = 25;
 
@@ -84,13 +89,22 @@ export function buildBatchThermalLabel(
   warehouseCodeOrSites?: string | readonly WarehouseSite[],
 ): ThermalLabelItem {
   const modelPart = model?.modelName ?? spk?.spkCode ?? batch.spkId;
-  const motifPart = motif ? `${motif.motifName} (${motif.colorVariant})` : '';
+  const motifPart = motif ? formatMotifWithColor(motif.motifName, motif.colorVariant) : '';
   const isGradeB = batch.grade === 'B';
   const whCode = resolveFgLabelWhCode(batch.warehouseId, warehouseCodeOrSites);
   return {
     qrCode: batch.batchQr,
     title: motifPart ? `${modelPart} • ${motifPart}` : modelPart,
-    subtitle: `${spk?.spkCode ?? ''} | Ukuran ${batch.sizeLabel} | ${batch.initialPcs} Pcs | ${batch.rackLocation}${whCode ? ` [${whCode}]` : ''}`,
+    subtitle: joinThermalParts(
+      [
+        spk?.spkCode,
+        formatThermalSizeLabel(batch.sizeLabel, 'subtitle'),
+        `Grade ${batch.grade}`,
+        `${batch.initialPcs} Pcs`,
+        batch.rackLocation,
+      ],
+      whCode,
+    ),
     metaRight: `GRADE ${batch.grade}`,
     isFinishedGoods: !isGradeB,
     thermalHandling: isGradeB ? 'grade_b_direct' : 'steam_cooldown',
@@ -106,14 +120,23 @@ export function buildUnitThermalLabel(
   warehouseCodeOrSites?: string | readonly WarehouseSite[],
 ): ThermalLabelItem {
   const modelPart = model?.modelName ?? spk?.spkCode ?? batch.spkId;
-  const motifPart = motif ? `${motif.motifName}` : '';
+  const motifPart = motif ? formatMotifWithColor(motif.motifName, motif.colorVariant) : '';
   const isGradeB = batch.grade === 'B';
   const whCode = resolveFgLabelWhCode(batch.warehouseId, warehouseCodeOrSites);
   return {
     qrCode: unit.unitQr,
     title: motifPart ? `${modelPart} • ${motifPart}` : modelPart,
-    subtitle: `${spk?.spkCode ?? ''} | Ukuran ${unit.sizeLabel} | Batch ${batch.batchQr}${whCode ? ` [${whCode}]` : ''}`,
-    metaRight: `${unit.sizeLabel} • GRD-${batch.grade}`,
+    subtitle: joinThermalParts(
+      [
+        spk?.spkCode,
+        formatThermalSizeLabel(unit.sizeLabel, 'subtitle'),
+        `Grade ${batch.grade}`,
+        `Batch ${batch.batchQr}`,
+        batch.rackLocation,
+      ],
+      whCode,
+    ),
+    metaRight: `${formatThermalSizeLabel(unit.sizeLabel, 'compact')} • GRD-${batch.grade}`,
     isFinishedGoods: !isGradeB,
     thermalHandling: isGradeB ? 'grade_b_direct' : 'steam_cooldown',
   };

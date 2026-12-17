@@ -24,6 +24,7 @@ import { resolveActualFabricRollLocation } from '../../domain/actualLocationReso
 import { buildRichSpkSelectOption } from '../../domain/richSelectOptions';
 import { formatQty } from '../../utils/formatters';
 import { classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
+import { joinThermalParts } from '../../utils/thermalLabelLayout';
 
 export const GUDANG_LIST_PAGE_STEP = 25;
 
@@ -71,11 +72,20 @@ export function buildRollThermalLabel(
   fabricType: FabricType | undefined,
   warehouseCodeOrSites?: string | readonly WarehouseSite[],
 ): ThermalLabelItem {
+  const motifName = motif?.motifName?.trim() ?? '';
   const motifLabel = motif
-    ? `${motif.motifCode} • ${motif.motifName}`
+    ? joinThermalParts([motif.motifCode, motifName || roll.motifId])
     : roll.motifId;
-  const colorPart = motif?.colorVariant ? `${motif.colorVariant}` : '';
-  const typeCode = fabricType?.code ?? 'KAIN';
+  const rawColor = motif?.colorVariant?.trim() ?? '';
+  const colorPart =
+    rawColor && !motifName.toLowerCase().includes(rawColor.toLowerCase()) ? rawColor : '';
+  const typeCode = fabricType?.code?.trim() ?? '';
+  const typeName = fabricType?.name?.trim() ?? '';
+  const typeLabel =
+    typeCode && typeName && typeName.toLowerCase() !== typeCode.toLowerCase()
+      ? `${typeCode} (${typeName})`
+      : typeCode || typeName || 'KAIN';
+  const typeAndColor = joinThermalParts([typeLabel, colorPart]);
   const whCode =
     typeof warehouseCodeOrSites === 'string'
       ? warehouseCodeOrSites.trim()
@@ -85,7 +95,11 @@ export function buildRollThermalLabel(
   return {
     qrCode: roll.qrCode,
     title: motifLabel,
-    subtitle: `${typeCode} ${colorPart} | ${roll.yardInitial} YD | ${roll.rackLocation}${whCode ? ` [${whCode}]` : ''}`,
+    subtitle: joinThermalParts(
+      [typeAndColor, `${roll.yardInitial} YD`, roll.rackLocation],
+      whCode,
+      ' | ',
+    ),
     metaRight: padRollNum(roll.rollNumber),
     isFinishedGoods: false,
   };

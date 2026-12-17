@@ -11,6 +11,7 @@ import {
 import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { resolveActualFgBatchLocation } from '../../domain/actualLocationResolver';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { formatMotifWithColor, formatThermalSizeLabel, joinThermalParts } from '../../utils/thermalLabelLayout';
 import {
   PRODUKSI_LIST_PAGE_STEP, createProduksiListState, matchesProduksiSearch, reduceProduksiListState,
 } from './produksiListHelpers';
@@ -44,16 +45,16 @@ export function buildThermalLabelsForBatch(params: {
   const thermalHandling = isGradeB ? 'grade_b_direct' : 'steam_cooldown';
   const isFinishedGoods = !isGradeB;
   const modelName = model?.modelName ?? 'Alora';
-  const title = motif?.motifName ? `${modelName} • ${motif.motifName}` : modelName;
+  const motifPart = motif ? formatMotifWithColor(motif.motifName, motif.colorVariant) : '';
+  const title = motifPart ? `${modelName} • ${motifPart}` : modelName;
   const whCode = resolveSteamWhCode(batch.warehouseId, warehouses, warehouseCode);
-  const whTag = whCode ? ` [${whCode}]` : '';
 
   if (batch.trackingMode === 'per_pcs' && units.length > 0) {
     return units.map((u) => ({
       qrCode: u.unitQr,
       title,
-      subtitle: `${spk?.spkCode ?? ''} • ${u.sizeLabel === 'MIX' ? 'Ukuran MIX' : `Size ${u.sizeLabel}`} • Grade ${batch.grade}${whTag}`,
-      metaRight: `${u.sizeLabel} • GRD-${batch.grade}`,
+      subtitle: joinThermalParts([spk?.spkCode, formatThermalSizeLabel(u.sizeLabel, 'subtitle'), `Grade ${batch.grade}`, `Batch ${batch.batchQr}`, batch.rackLocation], whCode),
+      metaRight: `${formatThermalSizeLabel(u.sizeLabel, 'compact')} • GRD-${batch.grade}`,
       isFinishedGoods,
       thermalHandling,
     }));
@@ -62,7 +63,7 @@ export function buildThermalLabelsForBatch(params: {
   return [{
     qrCode: batch.batchQr,
     title,
-    subtitle: `${spk?.spkCode ?? ''} • ${batch.initialPcs} Pcs (${batch.sizeLabel})${whTag}`,
+    subtitle: joinThermalParts([spk?.spkCode, formatThermalSizeLabel(batch.sizeLabel, 'subtitle'), `Grade ${batch.grade}`, `${batch.initialPcs} Pcs`, batch.rackLocation], whCode),
     metaRight: `GRADE ${batch.grade}`,
     isFinishedGoods,
     thermalHandling,
@@ -229,7 +230,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                           </div>
                           <div className="text-xs tabular-nums text-[#334155]">
                             {b.initialPcs} Pcs • {b.trackingMode === 'per_pcs' ? 'Per-Pcs' : 'Per-Batch'} • <span className="font-mono">{fgLoc.currentLocation}</span>
-                            {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''} ({b.sizeLabel})
+                            {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''} ({formatThermalSizeLabel(b.sizeLabel, 'inline')})
                           </div>
                         </div>
                       </div>
@@ -298,7 +299,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
                         <td className="px-4 py-2.5 text-xs text-[#334155]">
                           {b.trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung'} •{' '}
                           <span className="font-mono font-semibold text-[#14171A]">{fgLoc.currentLocation}</span>
-                          {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''} ({b.sizeLabel})
+                          {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''} ({formatThermalSizeLabel(b.sizeLabel, 'inline')})
                         </td>
                         <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">{b.initialPcs} Pcs</td>
                         <td className="px-4 py-2.5">

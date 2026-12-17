@@ -3,7 +3,16 @@ import { Printer, Share2, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import { normalizeQrPayload } from '../../utils/formatters';
+import {
+  COMPACT_40X30_NOTICE,
+  THERMAL_PRESET_SPECS,
+  computeThermalItemLayout,
+  computeThermalPreviewScale,
+  type ComputedThermalItemLayout,
+  type ThermalHandlingMode,
+  type ThermalLabelItem,
+  type ThermalLabelPreset,
+} from '../../utils/thermalLabelLayout';
 import {
   buildThermalPdfFileSync,
   extractQrSvgForegroundPaths,
@@ -13,51 +22,12 @@ import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
 import { AloraPrintPortal, detectIosStandaloneWebApp, triggerSynchronousPrint } from './AloraPrintPortal';
 import { AtelierChoiceCard } from './AtelierChoiceCard';
 
-export type ThermalLabelPreset = '50x30' | '40x30' | '60x40' | '100x50';
-export type ThermalHandlingMode = 'steam_cooldown' | 'grade_b_direct' | 'none';
+export type { ThermalHandlingMode, ThermalLabelItem, ThermalLabelPreset };
 
 export const THERMAL_PRESET_STORAGE_KEY = 'alora_thermal_preset_v1';
 const SILENT_PRINT_NOTICE =
   'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.';
-
-export interface ThermalLabelItem {
-  qrCode: string;
-  title: string;
-  subtitle: string;
-  metaRight?: string;
-  isFinishedGoods?: boolean;
-  thermalHandling?: ThermalHandlingMode;
-}
-
-interface ThermalPresetLayout {
-  widthMm: number; heightMm: number; choiceLabel: string; paddingCss: string; qrSize: number;
-  gapClass: string; headerMetaClass: string; codeClass: string; titleClass: string; subtitleClass: string;
-}
-
 const THERMAL_PRESET_ORDER: readonly ThermalLabelPreset[] = ['50x30', '40x30', '60x40', '100x50'];
-
-const THERMAL_PRESET_LAYOUTS: Record<ThermalLabelPreset, ThermalPresetLayout> = {
-  '50x30': {
-    widthMm: 50, heightMm: 30, choiceLabel: '50 x 30 mm', paddingCss: '1.5mm 1.8mm', qrSize: 58,
-    gapClass: 'gap-1.5', headerMetaClass: 'text-[0.5rem]', codeClass: 'text-[0.5rem]',
-    titleClass: 'text-[0.46875rem]', subtitleClass: 'line-clamp-2 text-[0.4375rem]',
-  },
-  '40x30': {
-    widthMm: 40, heightMm: 30, choiceLabel: '40 x 30 mm', paddingCss: '1mm 1.2mm', qrSize: 46,
-    gapClass: 'gap-1', headerMetaClass: 'text-[0.5rem]', codeClass: 'text-[0.46875rem]',
-    titleClass: 'text-[0.4375rem]', subtitleClass: 'line-clamp-2 text-[0.375rem]',
-  },
-  '60x40': {
-    widthMm: 60, heightMm: 40, choiceLabel: '60 x 40 mm', paddingCss: '2mm 2.4mm', qrSize: 80,
-    gapClass: 'gap-2', headerMetaClass: 'text-[0.5625rem]', codeClass: 'text-[0.625rem]',
-    titleClass: 'text-[0.5625rem]', subtitleClass: 'line-clamp-3 text-[0.5rem]',
-  },
-  '100x50': {
-    widthMm: 100, heightMm: 50, choiceLabel: '100 x 50 mm', paddingCss: '2.5mm 3mm', qrSize: 108,
-    gapClass: 'gap-3', headerMetaClass: 'text-[0.6875rem]', codeClass: 'text-[0.8125rem]',
-    titleClass: 'text-[0.75rem]', subtitleClass: 'line-clamp-3 text-[0.625rem]',
-  },
-};
 
 function isThermalLabelPreset(value: unknown): value is ThermalLabelPreset {
   return value === '50x30' || value === '40x30' || value === '60x40' || value === '100x50';
@@ -76,6 +46,11 @@ function persistThermalPreset(nextPreset: ThermalLabelPreset): void {
   } catch { /* ignore restricted storage */ }
 }
 
+function readInitialPreviewWidthPx(): number {
+  if (typeof window === 'undefined' || typeof window.innerWidth !== 'number' || window.innerWidth <= 0) return 0;
+  return Math.max(200, Math.min(window.innerWidth, 672) - 32);
+}
+
 export function resolveThermalHandling(
   item: Pick<ThermalLabelItem, 'thermalHandling' | 'isFinishedGoods'>,
 ): ThermalHandlingMode {
@@ -84,8 +59,12 @@ export function resolveThermalHandling(
 }
 
 export interface ThermalLabelModalProps {
-  open: boolean; heading?: string; items: ThermalLabelItem[];
-  defaultPreset?: ThermalLabelPreset; companyName?: string; onClose: () => void;
+  open: boolean;
+  heading?: string;
+  items: ThermalLabelItem[];
+  defaultPreset?: ThermalLabelPreset;
+  companyName?: string;
+  onClose: () => void;
 }
 
 export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
@@ -98,22 +77,45 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
 }) => {
   const [preset, setPreset] = useState<ThermalLabelPreset>(() => readStoredThermalPreset(defaultPreset));
   const [silentNoOpNotice, setSilentNoOpNotice] = useState<string | null>(null);
+  const [previewWidthPx, setPreviewWidthPx] = useState<number>(readInitialPreviewWidthPx);
   const optionalStore = useOptionalAloraStore();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const labelsContainerRef = useRef<HTMLDivElement | null>(null);
+  const previewInnerRef = useRef<HTMLDivElement | null>(null);
   const isIosStandalone = detectIosStandaloneWebApp();
 
   useModalDialogA11y({ open, containerRef: dialogRef, onClose });
   useEffect(() => { if (open) setPreset(readStoredThermalPreset(defaultPreset)); }, [open, defaultPreset]);
   useEffect(() => { setSilentNoOpNotice(null); }, [open, preset, items.length]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const node = previewInnerRef.current;
+    if (!node) return undefined;
+    const updateWidth = (): void => { if (node.clientWidth > 0) setPreviewWidthPx(node.clientWidth); };
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(node);
+      return () => observer.disconnect();
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('resize', updateWidth);
+      return () => window.removeEventListener('resize', updateWidth);
+    }
+    return undefined;
+  }, [open, preset]);
+
   if (!open) return null;
 
-  const layout = THERMAL_PRESET_LAYOUTS[preset] ?? THERMAL_PRESET_LAYOUTS['50x30'];
-  const { widthMm, heightMm } = layout;
+  const activeSpec = THERMAL_PRESET_SPECS[preset] ?? THERMAL_PRESET_SPECS['50x30'];
+  const { widthMm, heightMm } = activeSpec;
+  const previewScale = computeThermalPreviewScale(widthMm, heightMm, previewWidthPx);
   const resolvedCompanyName =
     (companyName ?? optionalStore?.companySettings.companyName ?? 'ALORA GARMENT').trim() || 'ALORA GARMENT';
   const fileBaseName = `${resolvedCompanyName}-Thermal-${preset}-${items.length}`;
+  const resolvedItems = items.map((item) => ({ item, layout: computeThermalItemLayout(item, preset) }));
+  const showCompact40x30Note = resolvedItems.some((entry) => entry.layout.showCompact40x30Note);
 
   const thermalPageCss = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0mm; }
 @media print {
@@ -123,7 +125,8 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
   }
   .alora-thermal-label-sheet {
     width: ${widthMm}mm !important; height: ${heightMm}mm !important; max-width: ${widthMm}mm !important; max-height: ${heightMm}mm !important;
-    margin: 0 !important; overflow: hidden !important; box-sizing: border-box !important; break-inside: avoid !important; page-break-inside: avoid !important;
+    margin: 0 !important; transform: none !important; overflow: hidden !important; box-sizing: border-box !important;
+    border: none !important; box-shadow: none !important; break-inside: avoid !important; page-break-inside: avoid !important;
   }
 }`;
 
@@ -140,64 +143,100 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
   const handleIosStandaloneShare = (): void => {
     setSilentNoOpNotice(null);
     const qrPathsByCode = extractQrSvgForegroundPaths(labelsContainerRef.current);
-    const pdfFile = buildThermalPdfFileSync({
-      items,
-      preset,
-      companyName: resolvedCompanyName,
-      fileBaseName,
-      qrPathsByCode,
+    const shareFile = buildThermalPdfFileSync({
+      items, preset, companyName: resolvedCompanyName, fileBaseName, qrPathsByCode,
     });
-    if (!pdfFile) {
+    if (!shareFile) {
       setSilentNoOpNotice(SILENT_PRINT_NOTICE);
       return;
     }
-    void shareThermalPdfWithGesture(pdfFile, heading).then((status) => {
+    void shareThermalPdfWithGesture(shareFile, heading).then((status) => {
       if (status === 'unsupported') setSilentNoOpNotice(SILENT_PRINT_NOTICE);
     });
   };
 
-  const printableLabels = (
-    <div className="flex min-w-max flex-col items-center gap-3 print:block print:min-w-0 print:gap-0">
-      {items.map((item, idx) => {
-        const safeQr = normalizeQrPayload(item.qrCode);
-        return (
-          <div
-            key={`${safeQr}-${idx}`}
-            style={{
-              width: `${widthMm}mm`, height: `${heightMm}mm`, padding: layout.paddingCss,
-              breakAfter: idx < items.length - 1 ? 'page' : 'auto',
-              pageBreakAfter: idx < items.length - 1 ? 'always' : 'auto',
-            }}
-            className="alora-thermal-label-sheet box-border flex shrink-0 flex-col justify-between overflow-hidden border border-black bg-white text-black shadow-2xs print:border-none print:shadow-none"
-          >
-            <div className="flex min-w-0 items-center justify-between gap-1 border-b border-black pb-0.5">
-              <AloraPrintBrandLockup variant="thermal" companyName={resolvedCompanyName} />
-              {item.metaRight && (
-                <span className={`shrink-0 whitespace-nowrap font-mono font-bold leading-none ${layout.headerMetaClass}`}>
-                  {item.metaRight}
-                </span>
-              )}
-            </div>
-            <div className={`flex min-h-0 flex-1 items-center pt-0.5 ${layout.gapClass}`}>
-              <div data-thermal-qr-code={safeQr} className="shrink-0">
-                <QRCodeSVG value={safeQr} size={layout.qrSize} level="Q" bgColor="#FFFFFF" fgColor="#000000" marginSize={1} />
-              </div>
-              <div className="min-w-0 flex-1 leading-none">
-                <div className={`truncate font-mono font-bold leading-[1.15] ${layout.codeClass}`}>{safeQr}</div>
-                <div className={`mt-0.5 line-clamp-1 font-semibold leading-[1.15] ${layout.titleClass}`}>{item.title}</div>
-                <div className={`mt-0.5 break-words font-mono leading-[1.15] ${layout.subtitleClass}`}>{item.subtitle}</div>
-              </div>
-            </div>
+  const renderStickerSheet = (
+    item: ThermalLabelItem,
+    idx: number,
+    itemLayout: ComputedThermalItemLayout,
+    isPreview: boolean,
+  ): React.ReactElement => {
+    const { safeQr, presetSpec } = itemLayout;
+    const cleanTitle = item.title.trim();
+    return (
+      <div
+        key={`${safeQr}-${idx}`}
+        style={{
+          width: `${widthMm}mm`, height: `${heightMm}mm`,
+          padding: `${presetSpec.padYmm}mm ${presetSpec.padXmm}mm`,
+          breakAfter: idx < items.length - 1 ? 'page' : 'auto',
+          pageBreakAfter: idx < items.length - 1 ? 'always' : 'auto',
+        }}
+        className="alora-thermal-label-sheet box-border flex shrink-0 flex-col overflow-hidden border border-black bg-white text-black shadow-2xs print:border-none print:shadow-none"
+      >
+        <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-black pb-0.5">
+          <AloraPrintBrandLockup variant="thermal" companyName={resolvedCompanyName} />
+          {item.metaRight && (
+            <span className="shrink-0 whitespace-nowrap font-mono font-bold leading-none" style={{ fontSize: `${itemLayout.metaRightPt}pt` }}>
+              {item.metaRight}
+            </span>
+          )}
+        </div>
+        <div className="flex min-h-0 flex-1 items-center pt-0.5" style={{ gap: `${presetSpec.gapMm}mm` }}>
+          <div data-thermal-qr-code={isPreview ? safeQr : undefined} className="shrink-0 bg-white" style={{ width: `${itemLayout.qrMm}mm`, height: `${itemLayout.qrMm}mm` }}>
+            <QRCodeSVG
+              value={safeQr} size={itemLayout.qrPx} level="Q" bgColor="#FFFFFF" fgColor="#000000" marginSize={1}
+              style={{ width: `${itemLayout.qrMm}mm`, height: `${itemLayout.qrMm}mm`, display: 'block' }}
+            />
           </div>
-        );
-      })}
+          <div data-thermal-sticker-text="true" className="min-w-0 flex-1" style={{ lineHeight: itemLayout.lineHeight }}>
+            <div className="break-words font-mono font-bold" style={{ fontSize: `${itemLayout.codePt}pt`, lineHeight: itemLayout.lineHeight }}>
+              {safeQr}
+            </div>
+            {cleanTitle && (
+              <div className="break-words font-sans font-semibold" style={{ marginTop: `${itemLayout.sectionGapPt}pt`, fontSize: `${itemLayout.titlePt}pt`, lineHeight: itemLayout.lineHeight }}>
+                {cleanTitle}
+              </div>
+            )}
+            {itemLayout.subtitleParagraphs.map((line, lineIdx) => (
+              <div key={lineIdx} className="break-words font-mono" style={{ marginTop: `${lineIdx === 0 ? itemLayout.sectionGapPt : 0.4}pt`, fontSize: `${itemLayout.subPt}pt`, lineHeight: itemLayout.lineHeight }}>
+                {line}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const isScaled = previewScale.scale < 1;
+  const previewLabels = (
+    <div ref={previewInnerRef} className="flex w-full flex-col gap-3">
+      {resolvedItems.map(({ item, layout: itemLayout }, idx) => (
+        <div
+          key={`${itemLayout.safeQr}-${idx}`}
+          data-thermal-preview-scale={previewScale.scale}
+          className="mx-auto shrink-0"
+          style={{ width: isScaled ? `${previewScale.scaledWidthPx}px` : `${widthMm}mm`, height: isScaled ? `${previewScale.scaledHeightPx}px` : `${heightMm}mm` }}
+        >
+          <div style={isScaled ? { width: `${widthMm}mm`, height: `${heightMm}mm`, transform: `scale(${previewScale.scale})`, transformOrigin: 'top left' } : undefined}>
+            {renderStickerSheet(item, idx, itemLayout, true)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const printPortalLabels = (
+    <div className="block min-w-0">
+      {resolvedItems.map(({ item, layout: itemLayout }, idx) => renderStickerSheet(item, idx, itemLayout, false))}
     </div>
   );
 
   return (
     <>
       <div className="alora-scrim-frost fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={heading}>
-        <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
+        <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white p-0 shadow-xl focus:outline-none sm:rounded-2xl">
           <div className="flex items-center justify-between border-b border-alora-navy-light bg-alora-navy px-4 py-3.5 text-white sm:px-5">
             <div>
               <h3 className="font-display text-sm font-semibold">{heading}</h3>
@@ -217,14 +256,22 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
                     key={presetKey}
                     selected={preset === presetKey}
                     onSelect={() => handleSelectPreset(presetKey)}
-                    label={<span className="tabular-nums">{THERMAL_PRESET_LAYOUTS[presetKey].choiceLabel}</span>}
+                    label={<span className="tabular-nums">{THERMAL_PRESET_SPECS[presetKey].choiceLabel}</span>}
                   />
                 ))}
               </div>
             </div>
           </div>
 
-          <div ref={labelsContainerRef} className="flex-1 overflow-x-auto overflow-y-auto bg-alora-stone p-4 sm:p-5">{printableLabels}</div>
+          {showCompact40x30Note && (
+            <div role="note" className="border-b border-alora-info-border bg-alora-info-soft px-4 py-2 text-xs text-alora-info-ink sm:px-5 print:hidden">
+              {COMPACT_40X30_NOTICE}
+            </div>
+          )}
+
+          <div ref={labelsContainerRef} className="flex-1 overflow-x-hidden overflow-y-auto bg-alora-stone p-4 sm:p-5">
+            {previewLabels}
+          </div>
 
           {silentNoOpNotice && (
             <div role="status" className="border-t border-alora-info-border bg-alora-info-soft px-4 py-2.5 text-xs text-alora-info-ink sm:px-5">
@@ -232,7 +279,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:flex-row sm:items-center sm:justify-end sm:px-5">
+          <div className="alora-modal-sticky-footer grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:flex-row sm:items-center sm:justify-end sm:px-5">
             <button type="button" onClick={onClose} className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone">
               Tutup
             </button>
@@ -240,7 +287,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
               type="button"
               onClick={isIosStandalone ? handleIosStandaloneShare : handlePrint}
               disabled={items.length === 0}
-              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
             >
               {isIosStandalone ? (
                 <>
@@ -258,7 +305,9 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
         </div>
       </div>
 
-      <AloraPrintPortal open={open} pageCss={thermalPageCss}>{printableLabels}</AloraPrintPortal>
+      <AloraPrintPortal open={open} pageCss={thermalPageCss}>
+        {printPortalLabels}
+      </AloraPrintPortal>
     </>
   );
 };
