@@ -200,7 +200,7 @@ describe('Revisi Desain 3 Item — Locking Regression Suite (Items 0, 1, 2)', ()
     const { fs, path, srcRoot } = await resolveSrcRoot();
 
     const separationFiles = [
-      'features/spk-koordinator/SpkMonitoringTable.tsx',
+      'features/spk-koordinator/SpkMonitoringMobileCard.tsx',
       'features/spk-koordinator/SpkMonitoringDesktopCards.tsx',
       'features/dashboard/SpkPipelineAndAuditPanel.tsx',
       'features/finance-hpp/SpkHppAccordion.tsx',
@@ -212,7 +212,7 @@ describe('Revisi Desain 3 Item — Locking Regression Suite (Items 0, 1, 2)', ()
       expect(src, `${rel} must render crisp bg-white cards`).toContain('bg-white');
     }
 
-    expect(fs.readFileSync(path.join(srcRoot, 'features/spk-koordinator/SpkMonitoringTable.tsx'), 'utf8'))
+    expect(fs.readFileSync(path.join(srcRoot, 'features/spk-koordinator/SpkMonitoringMobileCard.tsx'), 'utf8'))
       .toContain('grid-cols-4 divide-x divide-alora-border');
     expect(fs.readFileSync(path.join(srcRoot, 'features/dashboard/SpkPipelineAndAuditPanel.tsx'), 'utf8'))
       .toContain('grid-cols-4 divide-x divide-alora-border');

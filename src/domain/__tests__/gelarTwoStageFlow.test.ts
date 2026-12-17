@@ -268,8 +268,8 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
 
     const modalHtml = renderToStaticMarkup(
       React.createElement(GelarBatchScanModal, {
-        open: true, canWrite: true, activeSpk: pausedSpk1, spks: state.spks, spkMotifs: state.spkMotifs,
-        models: state.models, fabricMotifs: state.fabricMotifs, fabricRolls: state.fabricRolls,
+        open: true, canWrite: true, activeSpk: pausedSpk1, spks: state.spks,
+        fabricMotifs: state.fabricMotifs, fabricRolls: state.fabricRolls,
         onSubmitGelarBatchInspection: () => ({ ok: true, message: 'ok', data: { processedCount: 0, paused: false } }),
         onFeedback: () => undefined, onClose: () => undefined,
       })
@@ -281,7 +281,6 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
         roll: state.fabricRolls.find((r) => r.id === rolls[2].id)!,
         motif: state.fabricMotifs.find((m) => m.id === rolls[2].motifId),
         entry: { rollId: rolls[2].id, disposition: 'defective_return_supplier', reason: 'warna pudar', yardReturned: 100, targetSpkId: '', allowOverTarget: false },
-        redirectOptions: [{ value: '', label: '-- Pilih SPK Tujuan --' }],
         onChange: () => undefined, onRemove: () => undefined,
       })
     );

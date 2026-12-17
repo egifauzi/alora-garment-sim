@@ -71,6 +71,7 @@ function renderFloorBundle(state: AloraDataset, user: UserProfile) {
       canWrite, currentUser: user, spks: state.spks, spkMotifs: state.spkMotifs, models: state.models,
       fabricMotifs: state.fabricMotifs, fabricRolls: state.fabricRolls, remnantPermakStocks: state.remnantPermakStocks,
       wasteLogs: state.wasteLogs, onFlagDefectiveRoll: (): ActionResult<FabricRoll> => ({ ok: false, message: 'noop' }),
+      onSubmitGelarBatchInspection: () => ({ ok: false, message: 'noop' }),
       onSaveCuttingBreakdown: noopOk, onLogPermakManual: noopOk,
       onLogWasteMajun: (): ActionResult<WasteLog> => ({ ok: false, message: 'noop' }),
       onMarkWasteSold: noopOk, onFeedback: noopFeedback,
@@ -139,7 +140,7 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
     expect(floor.btnPanelHtml).toContain('1 Operator Gabungan');
     expect(floor.btnPanelHtml).toContain('2 Operator (Lubang &amp; Pasang)');
     expect(floor.btnPanelHtml).toContain('Catat Proses Kancing');
-    expect(floor.cuttingTabHtml).toContain('Scan Kain Reject / Cacat');
+    expect(floor.cuttingTabHtml).toContain('Catat Kain Cacat / Kembalikan Roll');
     expect(floor.cuttingTabHtml).toContain('Pilih SPK Meja Gelar');
     expect(floor.matrixHtml).toContain('+ Sisa Permak (m)');
     expect(floor.matrixHtml).toContain('<input');

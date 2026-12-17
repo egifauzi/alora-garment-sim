@@ -220,8 +220,9 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
   describe('K3. Efficiency, Valuation Memo Cache, Motion/Skeleton, Vector SVG Diagrams & Hygiene', () => {
     it('enforces Steam/QC/Outbound/GRN efficiency UX contracts', async () => {
       const { readSrc } = await getNodeTools();
-      const [tabFinalQcSrc, fgOutboundTabSrc, fabricGrnPanelSrc, gudangKainPageSrc] = [
-        readSrc('features/produksi-wip/TabFinalQcSortir.tsx'), readSrc('features/gudang-jadi/FgOutboundTab.tsx'),
+      const [tabFinalQcSrc, qcPostSaveSrc, fgOutboundTabSrc, fabricGrnPanelSrc, gudangKainPageSrc] = [
+        readSrc('features/produksi-wip/TabFinalQcSortir.tsx'), readSrc('features/produksi-wip/QcPostSaveActions.tsx'),
+        readSrc('features/gudang-jadi/FgOutboundTab.tsx'),
         readSrc('features/gudang-kain/FabricGrnPanel.tsx'), readSrc('features/gudang-kain/GudangKainPage.tsx'),
       ];
       const kaya = createRichDemoAloraState();
@@ -238,8 +239,8 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
       expect(idxLegacyDetails).toBeGreaterThan(idxReject);
       expect(steamHtml).toContain('<details');
 
-      expect(tabFinalQcSrc).toContain('Pilih Garapan Berikutnya');
-      expect(tabFinalQcSrc).toMatch(/inlineSavedSummary[\s\S]*renderPostSaveActions\(\)/);
+      expect(qcPostSaveSrc).toContain('Pilih Garapan Berikutnya');
+      expect(tabFinalQcSrc).toMatch(/inlineSavedSummary[\s\S]*QcPostSaveActions/);
       const qcProps = {
         ...prodBase(kaya), sewingAssignments: kaya.sewingAssignments, buttoningAssignments: kaya.buttoningAssignments,
         qcInProcessLogs: kaya.qcInProcessLogs, qcInspections: kaya.qcInspections, pieceRateLedger: kaya.pieceRateLedger,

@@ -203,9 +203,9 @@ describe('QA Round 12 Fixes — Complete 5-Item Regression Suite', () => {
     expect(missingIcon).toEqual([]);
     expect(slateAccent).toEqual([]);
 
-    const spkTable = fs.readFileSync(path.join(srcRoot, 'features/spk-koordinator/SpkMonitoringTable.tsx'), 'utf8');
+    const spkMobileCard = fs.readFileSync(path.join(srcRoot, 'features/spk-koordinator/SpkMonitoringMobileCard.tsx'), 'utf8');
     const dashPipe = fs.readFileSync(path.join(srcRoot, 'features/dashboard/SpkPipelineAndAuditPanel.tsx'), 'utf8');
-    expect(spkTable).toContain('grid-cols-4 divide-x divide-alora-border');
+    expect(spkMobileCard).toContain('grid-cols-4 divide-x divide-alora-border');
     expect(dashPipe).toContain('grid-cols-4 divide-x divide-alora-border');
 
     const skillMd = fs.readFileSync(path.join(repoRoot, '.agents/skills/alora-ui-craft/SKILL.md'), 'utf8');

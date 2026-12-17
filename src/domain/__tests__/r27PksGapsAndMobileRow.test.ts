@@ -18,6 +18,7 @@ import {
 } from '../../store/spkAndSewingActions';
 import type { AloraDataset } from '../../store/storeTypes';
 import { REJECT_DISPOSITION_LABELS, type FabricRollStatus, type SupplierReturnStatus } from '../../types';
+import { FABRIC_STATUS_META } from '../../features/gudang-kain/fabricUiHelpers';
 import { formatFabricRollStatus, formatSupplierReturnStatus } from '../../utils/formatters';
 
 interface NodeFs {
@@ -132,7 +133,6 @@ describe('R27 — Safe DEV Mode, Umur Kain, Foto Bukti QC, SPK Urgent, Tarif Cut
     }).data!;
     const tailor = state.workers.find((w) => w.workerType === 'penjahit_internal' && w.isActive)!;
     const sewRes = applyAssignSewingWork(state, produksi, {
-      spkId: spkRes.spk.id,
       spkMotifId: sm.id,
       workerId: tailor.id,
       assignedPcs: 5,
@@ -257,6 +257,9 @@ describe('R27 — Safe DEV Mode, Umur Kain, Foto Bukti QC, SPK Urgent, Tarif Cut
     for (const label of Object.values(REJECT_DISPOSITION_LABELS)) {
       expect(label).not.toMatch(/karantina/i);
     }
+    for (const meta of Object.values(FABRIC_STATUS_META)) {
+      expect(meta.label).not.toMatch(/karantina/i);
+    }
 
     const [fs, path, url] = await Promise.all([
       importBuiltin<NodeFs>('node:fs'),
@@ -264,6 +267,9 @@ describe('R27 — Safe DEV Mode, Umur Kain, Foto Bukti QC, SPK Urgent, Tarif Cut
       importBuiltin<NodeUrl>('node:url'),
     ]);
     const srcRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '../..');
+    const mejaGelarSrc = fs.readFileSync(path.join(srcRoot, 'features/produksi-wip/TabMejaGelarCutting.tsx'), 'utf8');
+    expect(mejaGelarSrc).toContain('Catat Kain Cacat / Kembalikan Roll');
+    expect(mejaGelarSrc).not.toContain('Scan Hasil Gelar (2 Tahap)');
     for (const folder of ['features', 'components']) {
       for (const file of collectTsFiles(fs, path, path.join(srcRoot, folder))) {
         const rel = path.relative(srcRoot, file).replace(/\\/g, '/');

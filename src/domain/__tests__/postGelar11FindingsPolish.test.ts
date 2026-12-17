@@ -159,9 +159,9 @@ describe('Post-GELAR 11-Item QA Polish & Seed Highlight Follow-Up', () => {
         onOpenScanIn: () => undefined,
       })
     );
-    expect(scanInHtml).toContain('grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2');
-    expect(scanInHtml).toContain('Pengembalian dari meja gelar (motif lain satu SPK cacat)');
-    expect(scanInHtml).toContain('1 Roll menunggu kembali');
+    expect(scanInHtml).toContain('alora-choice-group grid grid-cols-1 gap-2');
+    expect(scanInHtml).toContain('Terima Roll Bagus dari Meja Gelar');
+    expect(scanInHtml).toContain('1 Roll menunggu diterima');
     const radioMatch = scanInHtml.match(/role="radiogroup"[\s\S]*?<\/div><div class="space-y-2\.5">/);
     expect(radioMatch?.[0] ?? '').not.toContain('truncate');
   });
@@ -301,23 +301,22 @@ describe('Post-GELAR 11-Item QA Polish & Seed Highlight Follow-Up', () => {
     expect(shellHtml).toContain('pb-4 sm:pb-6');
     expect(shellHtml).not.toContain('pb-24');
 
-    const roll = seed.fabricRolls[0];
+    const roll = seed.fabricRolls.find((r) => r.status === 'issued_to_cutting' || r.status === 'in_stock')!;
     const defectDraft = createGelarDraftEntry(roll, 'defective_return_supplier');
     expect(defectDraft.reason).toBe('');
     expect(createGelarDraftEntry(roll, 'return_to_rack').reason).toBe(DEFAULT_RETURN_TO_RACK_NOTE);
 
     const rollMap = new Map([[roll.id, roll]]);
-    expect(validateGelarEntries([defectDraft], rollMap, new Map())).toBe(
+    expect(validateGelarEntries([defectDraft], rollMap)).toBe(
       `Pilih template atau isi catatan singkat cacat untuk roll ${roll.qrCode}.`
     );
-    expect(validateGelarEntries([{ ...defectDraft, reason: 'warna pudar' }], rollMap, new Map())).toBeNull();
+    expect(validateGelarEntries([{ ...defectDraft, reason: 'warna pudar' }], rollMap)).toBeNull();
 
     const cardHtml = renderToStaticMarkup(
       React.createElement(GelarBatchRollCard, {
         roll,
         motif: seed.fabricMotifs[0],
         entry: defectDraft,
-        redirectOptions: [],
         onChange: () => undefined,
         onRemove: () => undefined,
       })

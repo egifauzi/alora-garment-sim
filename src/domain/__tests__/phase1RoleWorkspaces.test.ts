@@ -329,7 +329,8 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     );
     expect(ownerScanTabHtml).not.toContain('Pilih panel pemindaian masuk rak');
     expect(ownerScanTabHtml).not.toContain('role="radiogroup"');
-    expect(ownerScanTabHtml).toContain('Kedatangan Supplier');
+    expect(ownerScanTabHtml).not.toContain('Terima Kain Baru dari Supplier');
+    expect(ownerScanTabHtml).toContain('Antrean Roll Menunggu Scan Masuk');
 
     // TopNavHeader shows domain badge & named extra capability badge, zero Mode Operasional
     const boostedGudangUser: UserProfile = {

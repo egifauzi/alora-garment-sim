@@ -315,7 +315,7 @@ describe('R14 Global UI/UX & Reliability Audit Guards (Items 1–7)', () => {
 
   it('Item 6: renders AtelierChoiceCard across all 6 choice surfaces with ZERO bg-alora-navy text-white on selectable options', () => {
     const rich = createRichDemoAloraState();
-    const roll = rich.fabricRolls[0];
+    const roll = rich.fabricRolls.find((r) => r.status === 'issued_to_cutting')!;
     const motif = rich.fabricMotifs.find((m) => m.id === roll.motifId);
     const surfaces: Array<[string, string]> = [
       ['TabSteamSerahTerima', renderToStaticMarkup(React.createElement(TabSteamSerahTerima, {
@@ -333,7 +333,7 @@ describe('R14 Global UI/UX & Reliability Audit Guards (Items 1–7)', () => {
       }))],
       ['GelarBatchRollCard', renderToStaticMarkup(React.createElement(GelarBatchRollCard, {
         roll, motif, entry: createGelarDraftEntry(roll, 'return_to_rack'),
-        redirectOptions: [], onChange: () => undefined, onRemove: () => undefined,
+        onChange: () => undefined, onRemove: () => undefined,
       }))],
       ['PhysicalModelModal', renderToStaticMarkup(React.createElement(PhysicalModelModal, {
         open: true, canWrite: true, models: rich.models,

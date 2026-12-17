@@ -179,12 +179,12 @@ const MODULE_CASES: readonly ModuleCase[] = [
   {
     name: 'GudangKainPage (owner)', role: 'owner', element: () => React.createElement(GudangKainPage),
     expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Kesiapan Kain SPK', 'Retur Supplier'],
-    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['15', '3'],
+    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['16', '3'],
   },
   {
     name: 'GudangKainPage (admin_gudang)', role: 'admin_gudang', element: () => React.createElement(GudangKainPage),
     expectedTabCount: 3, expectedLabels: ['Stok & Kain Masuk', 'Scan ke Cutting (SPK)', 'Retur Supplier'],
-    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['15', '3'],
+    expectedPeekTabLabel: 'Retur Supplier', expectedBadgesRingkas: ['1', '1'], expectedBadgesKaya: ['16', '3'],
   },
   {
     name: 'SpkKoordinatorPage (koordinator_produksi)', role: 'koordinator_produksi', element: () => React.createElement(SpkKoordinatorPage),
