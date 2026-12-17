@@ -172,7 +172,7 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
         ...prodBase(state), canWrite: true, sewingAssignments: state.sewingAssignments,
         qcInspections: state.qcInspections, qcInProcessLogs: [defectLog], onOpenTransfer: noop, onOpenQuickSampling: noop,
       }));
-      const mobileBlock = sewCardHtml.split('hidden md:block')[0];
+      const mobileBlock = sewCardHtml.split('hidden lg:block')[0];
       expect(mobileBlock).toMatch(/whitespace-nowrap[^>]*>SPK-/);
       expect(mobileBlock).not.toContain('• Belum QC');
       expect(mobileBlock).toContain('Cek QC');

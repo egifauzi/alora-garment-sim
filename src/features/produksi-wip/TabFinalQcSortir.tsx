@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import {
-  isMultiWarehouseEnabled, type ActionResult, type ButtoningAssignment, type CustomerReturn, type FabricMotif, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade, type GarmentSize, type GradeBReasonCode, type MasterModel, type PieceRateLedgerRow, type ProductionSpk, type QcInProcessLog, type QcInspection, type QcSizeCell, type QcSizeMatrix, type RemnantPermakStock, type SewingAssignment, type SpkMotifItem, type WarehouseSite, type Worker,
+  isMultiWarehouseEnabled, type ActionResult, type ButtoningAssignment, type CustomerReturn, type FabricMotif, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade, type GarmentSize, type MasterModel, type PieceRateLedgerRow, type ProductionSpk, type QcInProcessLog, type QcInspection, type QcSizeCell, type QcSizeMatrix, type RemnantPermakStock, type SewingAssignment, type SpkMotifItem, type WarehouseSite, type Worker,
 } from '../../types';
 import type { RecordQcInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEngine';
+import { formatQcGradeBBreakdownLabel } from '../../domain/qcGradeBHelper';
 import {
-  aggregateQcSizeMatrix, buildFastFillGradeASizeMatrix, computeOpenReworkQueue,
-  createEmptyQcSizeMatrix, formatSizeCountsCompact, getActiveSpkMotifSizes,
-  type OpenReworkQueueItem,
+  aggregateQcSizeMatrix, computeOpenReworkQueue, createEmptyQcSizeMatrix,
+  formatSizeCountsCompact, getActiveSpkMotifSizes, type OpenReworkQueueItem,
 } from '../../domain/qcSizeAndReworkEngine';
-import { getUninspectedAssignmentPcs, validateQcInspectionInput } from '../../domain/quotaGuards';
+import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
+import { getRemainingAssignmentQcBySize } from '../../domain/sewingSizeQuotaHelper';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
@@ -24,8 +25,9 @@ import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
 import {
-  buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, computeResolvesReworkBySize,
-  EMPTY_FINAL_QC_DRAFT, QcGradeBAndRejectSection, resolveEffectiveGradeBDraftCounts, type FinalQcDraft,
+  buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, buildRecordQcMatrixPayload,
+  computeResolvesReworkBySize, EMPTY_FINAL_QC_DRAFT, evaluateMatrixQcValidation,
+  QcGradeBAndRejectSection, resolveEffectiveGradeBDraftCounts, type FinalQcDraft,
 } from './QcGradeBAndRejectSection';
 import { QcEvidencePhotoSection } from './QcEvidenceThumbnails';
 import { QcPostSaveActions } from './QcPostSaveActions';
@@ -124,11 +126,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const activeSm = activeSa ? spkMotifs.find((m) => m.id === activeSa.spkMotifId) : undefined;
   const activeMotif = activeSm ? fabricMotifs.find((f) => f.id === activeSm.motifId) : undefined;
   const activeWorker = activeSa ? workers.find((w) => w.id === activeSa.workerId) : undefined;
-  const activeReworkItem = useMemo(
-    () => (activeSa && reworkModeAssignmentId === activeSa.id ? openReworkItems.find((i) => i.sewingAssignmentId === activeSa.id) ?? null : null),
-    [activeSa, reworkModeAssignmentId, openReworkItems],
-  );
+  const activeReworkItem = useMemo(() => (activeSa && reworkModeAssignmentId === activeSa.id ? openReworkItems.find((i) => i.sewingAssignmentId === activeSa.id) ?? null : null), [activeSa, reworkModeAssignmentId, openReworkItems]);
   const activeSizes = useMemo(() => getActiveSpkMotifSizes(activeSm), [activeSm]);
+  const tailorRemainingBySize = useMemo(() => (activeSa ? getRemainingAssignmentQcBySize(activeSa, qcInspections) : undefined), [activeSa, qcInspections]);
   const permakBalanceMeters = useMemo(() => (activeSm ? remnantPermakStocks.find((r) => r.motifId === activeSm.motifId)?.balanceMeters ?? 0 : 0), [activeSm, remnantPermakStocks]);
   const buttoningFifoStatuses = useMemo(() => computeButtoningBatchFifoStatuses({ buttoningAssignments, qcInspections, pieceRateLedger }), [buttoningAssignments, qcInspections, pieceRateLedger]);
   const resolvedPreferredBtnId = useMemo(() => {
@@ -145,17 +145,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const matrixSummary = useMemo(() => aggregateQcSizeMatrix(sizeMatrix), [sizeMatrix]);
   const { totalGradeA, totalGradeB, totalRework, totalReject } = matrixSummary;
   const effGradeB = useMemo(() => resolveEffectiveGradeBDraftCounts(draft), [draft]);
-  const defaultGradeBReason: GradeBReasonCode = activeReworkItem ? 'rework' : 'cacat_kain_supplier';
-  const gradeBMismatch = totalGradeB > 0 && effGradeB.totalGradeB > 0 && effGradeB.totalGradeB !== totalGradeB;
-  const effectiveGradeBKain = totalGradeB === 0 ? 0 : effGradeB.totalGradeB > 0 ? effGradeB.gradeBKainPcs : totalGradeB;
-  const effectiveGradeBJahit = totalGradeB === 0 ? 0 : effGradeB.totalGradeB > 0 ? effGradeB.gradeBJahitPcs : 0;
-  const effectiveGradeBReason = effGradeB.totalGradeB > 0 ? effGradeB.primaryReason : defaultGradeBReason;
-  const effectiveGradeBBreakdown = totalGradeB > 0 ? (effGradeB.totalGradeB > 0 ? effGradeB.breakdown : { [defaultGradeBReason]: totalGradeB }) : undefined;
+  const gradeBIncomplete = totalGradeB > 0 && effGradeB.totalGradeB !== totalGradeB;
+  const gradeBCustomLabelMissing = totalGradeB > 0 && effGradeB.lainnyaPcs > 0 && !(draft.gradeBCustomReasonLabel?.trim());
   const evidenceRequired = totalGradeB > 0 || totalRework > 0 || totalReject > 0;
   const evidenceMissing = evidenceRequired && evidencePhotos.length === 0;
   const effectivePermakMeters = totalRework > 0 ? draft.permakMetersUsed : 0;
-  const effectiveReworkPanel = totalRework > 0 && effectivePermakMeters > 0 ? totalRework : 0;
-  const effectiveReworkSeam = totalRework > 0 && effectivePermakMeters <= 0 ? totalRework : 0;
   const permakExceeded = totalRework > 0 && effectivePermakMeters > permakBalanceMeters + 1e-6;
   const fillableGradeA = Math.max(0, Math.min(uninspectedCap - (totalRework + totalGradeB + totalReject), maxButtonedAvailableForGradeA));
   const totalActioned = totalGradeA + totalGradeB + totalRework + totalReject;
@@ -163,19 +157,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
     () => computeResolvesReworkBySize(activeReworkItem, sizeMatrix, totalGradeA + totalGradeB + totalReject),
     [activeReworkItem, sizeMatrix, totalGradeA, totalGradeB, totalReject],
   );
-
-  const liveValidation = useMemo(() => {
-    if (!activeSa || !activeSm || !activeSpk) return null;
-    if (gradeBMismatch) return { ok: false, message: `Rincian alasan Grade B (${effGradeB.totalGradeB} Pcs) harus sama dengan total Grade B (${totalGradeB} Pcs).` };
-    if (permakExceeded) return { ok: false, message: `Pemakaian kain permak melebihi saldo (${formatQty(permakBalanceMeters, 'm')}).` };
-    return validateQcInspectionInput({
-      assignment: activeSa, motifId: activeSm.motifId, titikKancing: activeSpk.titikKancing,
-      buttoningAssignments, qcInspections, pieceRateLedger, remnantStocks: remnantPermakStocks,
-      passedGradeAPcs: totalGradeA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel,
-      permakMetersUsed: effectivePermakMeters, gradeBKainPcs: effectiveGradeBKain, gradeBJahitPcs: effectiveGradeBJahit,
-      rejectTailorPcs: totalReject, isPerSizeMode: true,
-    });
-  }, [activeSa, activeSm, activeSpk, gradeBMismatch, effGradeB.totalGradeB, totalGradeB, permakExceeded, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks, totalGradeA, effectiveReworkSeam, effectiveReworkPanel, effectivePermakMeters, effectiveGradeBKain, effectiveGradeBJahit, totalReject]);
+  const liveValidation = useMemo(
+    () => evaluateMatrixQcValidation({ activeSa, activeSm, activeSpk, summary: matrixSummary, draft, effGradeB, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks }),
+    [activeSa, activeSm, activeSpk, matrixSummary, draft, effGradeB, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks],
+  );
 
   const lastGeneratedBatches = useMemo(() => fgBatches.filter((b) => lastGeneratedBatchIds.includes(b.id)), [fgBatches, lastGeneratedBatchIds]);
   const gradeBCount = useMemo(() => fgBatches.filter((b) => b.grade === 'B').length, [fgBatches]);
@@ -189,19 +174,26 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const handleChangeCell = (size: GarmentSize, field: keyof QcSizeCell, value: number) => {
     clearSavedNotice(); setSizeMatrix((prev) => ({ ...prev, [size]: { ...prev[size], [field]: value } }));
   };
-  const handleFastFillGradeA = () => {
-    if (!activeSa) return;
+  const handleFillSizeGradeA = (size: GarmentSize, addQty: number) => {
+    if (!activeSa || addQty <= 0) return;
     clearSavedNotice();
-    setSizeMatrix((prev) => buildFastFillGradeASizeMatrix({ activeSizes, spkMotif: activeSm, qcInspectionsOnMotif: qcInspections.filter((q) => q.spkMotifId === activeSa.spkMotifId), currentMatrix: prev, maxFillableGradeA: fillableGradeA }));
+    setSizeMatrix((prev) => ({ ...prev, [size]: { ...prev[size], gradeA: prev[size].gradeA + addQty } }));
   };
+  const handleFastFillGradeA = () => {
+    if (activeSizes.length !== 1) return;
+    handleFillSizeGradeA(activeSizes[0], Math.max(0, fillableGradeA - totalGradeA));
+  };
+  const gradeBReasonLabel = totalGradeB > 0
+    ? (formatQcGradeBBreakdownLabel({ gradeBReason: effGradeB.primaryReason, gradeBReasonBreakdown: effGradeB.breakdown, gradeBCustomReasonLabel: draft.gradeBCustomReasonLabel }) ?? undefined)
+    : undefined;
   const confirmDetails = useMemo(
-    () => buildMatrixQcConfirmDetails({ summary: matrixSummary, permakMetersUsed: effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize }),
-    [matrixSummary, effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize],
+    () => buildMatrixQcConfirmDetails({ summary: matrixSummary, permakMetersUsed: effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize, gradeBReasonLabel }),
+    [matrixSummary, effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize, gradeBReasonLabel],
   );
 
   const handleConfirmQc = () => {
-    if (!activeSa) return;
-    const summaryDraft: FinalQcDraft = { ...draft, passedGradeAPcs: totalGradeA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel, permakMetersUsed: effectivePermakMeters, gradeBKainPcs: effectiveGradeBKain, gradeBJahitPcs: effectiveGradeBJahit, gradeBReason: effectiveGradeBReason, rejectTailorPcs: totalReject };
+    if (!activeSa || gradeBIncomplete || gradeBCustomLabelMissing) return;
+    const summaryDraft: FinalQcDraft = { ...draft, passedGradeAPcs: totalGradeA, reworkSeamPcs: totalRework > 0 && effectivePermakMeters <= 0 ? totalRework : 0, reworkPanelPcs: totalRework > 0 && effectivePermakMeters > 0 ? totalRework : 0, permakMetersUsed: effectivePermakMeters, gradeBKainPcs: totalGradeB === 0 ? 0 : effGradeB.gradeBKainPcs, gradeBJahitPcs: totalGradeB === 0 ? 0 : effGradeB.gradeBJahitPcs, gradeBReason: effGradeB.primaryReason, rejectTailorPcs: totalReject };
     const summary = buildFinalQcSavedSummary(summaryDraft, uninspectedCap);
     const savedHasOutput = totalGradeA + totalGradeB + totalReject > 0;
     const savedMotifId = activeSa.spkMotifId;
@@ -209,17 +201,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
     runConfirmedMutation({
       mutate: () =>
-        onRecordQcInspection({
+        onRecordQcInspection(buildRecordQcMatrixPayload({
           sewingAssignmentId: activeSa.id, buttoningAssignmentId: resolvedPreferredBtnId,
-          passedGradeAPcs: totalGradeA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel,
-          permakMetersUsed: effectivePermakMeters, gradeBKainPcs: effectiveGradeBKain, gradeBJahitPcs: effectiveGradeBJahit,
-          ...(totalGradeB > 0 ? { gradeBReason: effectiveGradeBReason, gradeBReasonBreakdown: effectiveGradeBBreakdown, gradeBReasonNote: draft.gradeBReasonNote.trim() || undefined } : {}),
-          ...(totalReject > 0 ? { rejectTailorPcs: totalReject, rejectReasonNote: draft.rejectReasonNote.trim() || undefined, rejectStorageLocation: rejectStorageLocation.trim().toUpperCase() || 'BP-REJECT-01' } : {}),
-          sizeMatrix, ...(resolvesReworkBySize ? { resolvesReworkBySize } : {}),
-          ...(evidenceRequired && evidencePhotos.length > 0 ? { evidencePhotos } : {}),
-          fgTrackingMode, fgRackLocation: fgRackLocation.trim().toUpperCase() || 'BP-FG-A1', gradeBRackLocation: gradeBRackLocation.trim().toUpperCase() || 'BP-FG-GRADE-B',
-          autoCreateFgBatches: true, idempotencyKey, notes: draft.notes.trim() || undefined,
-        }),
+          draft, effGradeB, summary: matrixSummary, sizeMatrix, resolvesReworkBySize,
+          evidencePhotos, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, idempotencyKey,
+        })),
       onConfirmed: (res) => {
         setConfirmQcOpen(false); resetDraftInputs(); setReworkModeAssignmentId(null);
         setInlineSavedSummary(summary); setLastGeneratedBatchIds(res.data?.generatedBatchIds ?? []);
@@ -317,17 +303,19 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                     titikKancing={activeSpk.titikKancing} spkMotifId={activeSa.spkMotifId}
                     buttoningAssignments={buttoningAssignments} qcInspections={qcInspections}
                     pieceRateLedger={pieceRateLedger} motif={activeMotif} workers={workers}
-                    value={selectedBtnAssignmentId} onChange={setSelectedBtnAssignmentId} disabled={!canWrite || uninspectedCap <= 0}
+                    value={selectedBtnAssignmentId} onChange={setSelectedBtnAssignmentId}
+                    disabled={!canWrite || uninspectedCap <= 0} uninspectedCap={uninspectedCap}
                   />
                 ) : null}
 
                 <QcSizeMatrixSection
                   canWrite={canWrite} activeSizes={activeSizes} sizeCutBreakdown={activeSm?.sizeCutBreakdown}
+                  tailorRemainingBySize={tailorRemainingBySize}
                   matrix={sizeMatrix} uninspectedCap={uninspectedCap} fillableGradeA={fillableGradeA}
                   totalGradeA={totalGradeA} totalGradeB={totalGradeB} totalRework={totalRework} totalReject={totalReject}
                   permakMetersUsed={draft.permakMetersUsed} permakBalanceMeters={permakBalanceMeters}
                   fgTrackingMode={fgTrackingMode} fgRackLocation={fgRackLocation} gradeBRackLocation={gradeBRackLocation}
-                  onChangeCell={handleChangeCell} onFastFillGradeA={handleFastFillGradeA}
+                  onChangeCell={handleChangeCell} onFastFillGradeA={handleFastFillGradeA} onFillSizeGradeA={handleFillSizeGradeA}
                   onChangePermakMetersUsed={(v) => patchDraft({ permakMetersUsed: v })}
                   onChangeFgTrackingMode={setFgTrackingMode} onChangeFgRackLocation={setFgRackLocation}
                   onChangeGradeBRackLocation={setGradeBRackLocation}
@@ -361,7 +349,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                     Total Input: <strong className={totalActioned > uninspectedCap ? 'text-alora-danger' : 'text-[#14171A]'}>{totalActioned} / {uninspectedCap} Pcs</strong>
                     {liveValidation && !liveValidation.ok && totalActioned > 0 ? <div className="mt-0.5 text-xs font-medium text-alora-danger">{liveValidation.message}</div> : null}
                   </div>
-                  <button type="submit" disabled={!liveValidation?.ok || permakExceeded || gradeBMismatch || isSubmitting} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
+                  <button type="submit" disabled={!liveValidation?.ok || permakExceeded || gradeBIncomplete || gradeBCustomLabelMissing || isSubmitting} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
                     <CheckCircle2 className="h-4 w-4" /> Simpan Hasil QC
                   </button>
                 </div>

@@ -26,6 +26,7 @@ export interface FinalQcButtoningSelectorProps {
   onChange: (buttoningAssignmentId: string) => void;
   disabled?: boolean;
   defaultOpen?: boolean;
+  uninspectedCap?: number;
 }
 
 export const FinalQcButtoningSelector: React.FC<FinalQcButtoningSelectorProps> = ({
@@ -40,6 +41,7 @@ export const FinalQcButtoningSelector: React.FC<FinalQcButtoningSelectorProps> =
   onChange,
   disabled = false,
   defaultOpen = false,
+  uninspectedCap,
 }) => {
   const selectId = useId();
 
@@ -102,7 +104,35 @@ export const FinalQcButtoningSelector: React.FC<FinalQcButtoningSelectorProps> =
     return [fifoOption, ...batchOptions];
   }, [activeBatches, statusMap, totalRemainingPcs, workers, motif]);
 
-  if (titikKancing <= 0 || activeBatches.length <= 1) return null;
+  if (titikKancing <= 0) return null;
+
+  if (activeBatches.length <= 1) {
+    const shortagePcs =
+      uninspectedCap !== undefined ? Math.max(0, uninspectedCap - totalRemainingPcs) : 0;
+    const isShort = shortagePcs > 0;
+    const batchDesc = activeBatches.length === 1 ? '1 kloter' : 'belum ada kloter selesai';
+    return (
+      <div
+        role="status"
+        className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium tabular-nums ${
+          isShort
+            ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
+            : 'border-alora-border bg-alora-linen text-[#14171A]'
+        }`}
+      >
+        <CircleDot
+          className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${isShort ? 'text-alora-warning' : 'text-alora-navy'}`}
+          aria-hidden="true"
+        />
+        <span>
+          Sudah dikancing: <strong className="font-semibold">{totalRemainingPcs} Pcs</strong> ({batchDesc}).
+          {isShort
+            ? ` Sisa ${shortagePcs} Pcs belum dikancing dan belum bisa lolos Grade A.`
+            : ''}
+        </span>
+      </div>
+    );
+  }
 
   const effectiveValue = activeBatches.some((b) => b.id === value) ? value : '';
 

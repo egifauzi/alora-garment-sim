@@ -128,12 +128,13 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   }, [sortedSteamRows, selectedSpkMotifId]);
 
   useEffect(() => {
-    if (!isSubmitting && selectedRow) setSteamedPcs(selectedRow.available);
+    if (!isSubmitting) setSteamedPcs(selectedRow?.available ?? 0);
   }, [isSubmitting, selectedRow?.spkMotif.id, selectedRow?.available]);
 
   const handleConfirmSteam = () => {
     if (!selectedRow) return;
     const targetSpkMotifId = selectedRow.spkMotif.id;
+    const prevAvailable = selectedRow.available;
     const targetSteamedPcs = steamedPcs;
     const targetTrackingMode = trackingMode;
     const targetSizeLabel = sizeLabel;
@@ -149,6 +150,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
         }),
       onConfirmed: (res) => {
         setConfirmOpen(false);
+        setSteamedPcs(Math.max(0, prevAvailable - targetSteamedPcs));
         onFeedback({ ok: true, text: res.message });
         if (res.data) {
           onPrintThermalLabels(

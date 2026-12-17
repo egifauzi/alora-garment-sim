@@ -300,7 +300,7 @@ describe('Sepaket Produksi & QC Slice — B1 Thumbnails, B2 Search + 25/+25 Cap,
         workers: seed.workers, sewingAssignments: bulkSew, qcInspections: [], onOpenTransfer: () => undefined,
       }),
     );
-    assertPinnedSearchAndScrollOrder(sewHtml, 'md:max-h-[65vh] md:overflow-y-auto', true);
+    assertPinnedSearchAndScrollOrder(sewHtml, 'lg:max-h-[65vh] lg:overflow-y-auto', true);
     expect(sewHtml).not.toContain('126 Pcs');
 
     const bulkBtn: ButtoningAssignment[] = Array.from({ length: 30 }, (_, i) => ({

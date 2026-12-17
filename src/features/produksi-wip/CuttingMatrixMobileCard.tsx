@@ -1,0 +1,168 @@
+import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import type { FabricMotif, GarmentSize, SpkMotifItem } from '../../types';
+import { formatQty } from '../../utils/formatters';
+import { EntityThumbnail, NumericInput } from '../../components/shared';
+import type { MotifMatrixDraft } from './cuttingMatrixHelpers';
+import { CuttingMatrixRowActions } from './CuttingMatrixRowActions';
+
+export interface CuttingMatrixMobileRow {
+  sm: SpkMotifItem;
+  mtf?: FabricMotif;
+  draft: MotifMatrixDraft;
+  totalDraftPcs: number;
+  totalCutPcs: number;
+  savedSummary: string;
+  currentPermak: number;
+  rowLocked: boolean;
+  isSavedLocked: boolean;
+  isEditingSaved: boolean;
+  isDirty: boolean;
+}
+
+export interface CuttingMatrixMobileCardProps {
+  row: CuttingMatrixMobileRow;
+  canWrite: boolean;
+  visibleSizes: readonly GarmentSize[];
+  isSubmitting: boolean;
+  onUpdateSizeQty: (spkMotifId: string, size: GarmentSize, val: number) => void;
+  onUpdatePermakMeters: (spkMotifId: string, val: number) => void;
+  onStartEdit: (sm: SpkMotifItem) => void;
+  onCancelEdit: (sm: SpkMotifItem) => void;
+  onSave: (sm: SpkMotifItem) => void;
+}
+
+export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = ({
+  row,
+  canWrite,
+  visibleSizes,
+  isSubmitting,
+  onUpdateSizeQty,
+  onUpdatePermakMeters,
+  onStartEdit,
+  onCancelEdit,
+  onSave,
+}) => {
+  const {
+    sm, mtf, draft, totalDraftPcs, totalCutPcs, savedSummary,
+    currentPermak, rowLocked, isSavedLocked, isEditingSaved, isDirty,
+  } = row;
+  const rowDisabled = !canWrite || rowLocked || isSavedLocked;
+
+  return (
+    <div className="space-y-3 rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <EntityThumbnail
+            src={mtf?.photoUrl}
+            alt={mtf?.motifName ?? sm.motifId}
+            fallbackCode={mtf?.motifCode}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#14171A]">
+              {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm.motifId}
+            </div>
+            <div className="text-xs tabular-nums text-[#334155]">
+              <span className="font-mono">{mtf?.motifCode}</span> • Permak {formatQty(currentPermak, 'm')}
+            </div>
+          </div>
+        </div>
+        {canWrite ? (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-alora-navy px-2.5 py-1 text-xs font-bold tabular-nums text-white">
+            {totalDraftPcs} Pcs
+          </span>
+        ) : (
+          <div className="shrink-0 text-right">
+            <div className="text-xs text-[#526071]">Total Potong</div>
+            <div className="whitespace-nowrap text-xs font-bold tabular-nums text-[#14171A]">{totalCutPcs} Pcs</div>
+          </div>
+        )}
+      </div>
+
+      {canWrite && isSavedLocked ? (
+        <div className="flex items-start gap-2 rounded-xl border border-alora-success-border bg-alora-success-soft px-3 py-2 text-xs text-alora-success-ink">
+          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-success" aria-hidden="true" />
+          <div className="min-w-0 tabular-nums">
+            <div className="font-semibold">Tersimpan: {totalCutPcs} Pcs</div>
+            <div className="text-[0.6875rem] text-[#14171A]">{savedSummary}</div>
+          </div>
+        </div>
+      ) : null}
+
+      {canWrite ? (
+        <>
+          <div className={isSavedLocked ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-2'}>
+            {visibleSizes.map((sz) => (
+              <div
+                key={sz}
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen px-3 py-2"
+              >
+                <label htmlFor={`cut-mobile-${sm.id}-${sz}`} className="w-10 shrink-0 text-xs font-bold text-[#334155]">
+                  {sz}
+                </label>
+                <NumericInput
+                  id={`cut-mobile-${sm.id}-${sz}`}
+                  name={`cutMobile_${sm.id}_${sz}`}
+                  value={draft.sizes[sz] ?? 0}
+                  onChange={(v) => onUpdateSizeQty(sm.id, sz, v)}
+                  min={0}
+                  align={isSavedLocked ? 'right' : 'center'}
+                  showStepper={!isSavedLocked}
+                  disabled={rowDisabled}
+                  ariaLabel={`Qty potong ukuran ${sz}`}
+                  className="flex-1"
+                  inputClassName="text-xs font-bold text-[#14171A]"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex-1 space-y-1">
+              <label htmlFor={`cut-mobile-permak-${sm.id}`} className="block text-xs font-semibold text-[#14171A]">
+                + Tambah Sisa Permak (m)
+              </label>
+              <NumericInput
+                id={`cut-mobile-permak-${sm.id}`}
+                name={`cutMobilePermak_${sm.id}`}
+                value={draft.permakMetersAdded}
+                onChange={(v) => onUpdatePermakMeters(sm.id, v)}
+                allowDecimal
+                step={0.5}
+                min={0}
+                showStepper
+                disabled={rowDisabled}
+                ariaLabel="Tambah Sisa Permak (m)"
+                inputClassName="rounded-xl text-xs font-bold text-[#14171A]"
+              />
+            </div>
+            <CuttingMatrixRowActions
+              rowLocked={rowLocked}
+              isSavedLocked={isSavedLocked}
+              isEditingSaved={isEditingSaved}
+              isDirty={isDirty}
+              isSubmitting={isSubmitting}
+              layout="mobile"
+              onStartEdit={() => onStartEdit(sm)}
+              onCancelEdit={() => onCancelEdit(sm)}
+              onSave={() => onSave(sm)}
+            />
+          </div>
+        </>
+      ) : (
+        <div
+          className={`grid ${visibleSizes.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} divide-x divide-alora-border rounded-xl border border-alora-border bg-alora-linen text-center`}
+        >
+          {visibleSizes.map((sz) => (
+            <div key={sz} className="px-2 py-2">
+              <div className="text-xs font-semibold text-[#334155]">{sz}</div>
+              <div className="mt-0.5 text-xs font-bold tabular-nums text-[#14171A]">
+                {sm.sizeCutBreakdown[sz] ?? 0}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
