@@ -1,5 +1,6 @@
 import type { StagedScanValidation } from '../../components/shared';
 import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
+import { areAllActiveSpkMotifsReadyToResume } from '../../domain/spkStatusDerivation';
 import {
   filterWarehousesForActor,
   resolveActorScopedDefaultWarehouseId,
@@ -8,6 +9,7 @@ import type {
   FabricMotif,
   FabricRoll,
   ProductionSpk,
+  SpkMotifItem,
   SuratJalanRetur,
   UserProfile,
   WarehouseSite,
@@ -108,4 +110,25 @@ export function validateFabricScanOutWithWarehouse(params: {
     };
   }
   return base;
+}
+
+/**
+ * True hanya bila SPK sedang ditunda (kain cacat) DAN scan keluar ini benar-benar melengkapi
+ * semua motif aktif sehingga SPK otomatis lanjut ke Proses Cutting (cermin aturan di store).
+ */
+export function willScanOutResumePausedSpk(params: {
+  spk: ProductionSpk;
+  qrCodes: readonly string[];
+  spkMotifs: readonly SpkMotifItem[];
+  fabricRolls: readonly FabricRoll[];
+}): boolean {
+  const { spk, qrCodes, spkMotifs, fabricRolls } = params;
+  if (spk.status !== 'ditunda_kain_cacat') return false;
+  const qrSet = new Set(qrCodes);
+  const nextRolls = fabricRolls.map((r) =>
+    qrSet.has(r.qrCode)
+      ? { ...r, status: 'issued_to_cutting' as const, spkId: spk.id, yardUsedInSpk: r.yardInitial }
+      : r,
+  );
+  return areAllActiveSpkMotifsReadyToResume(spk.id, spkMotifs, nextRolls);
 }

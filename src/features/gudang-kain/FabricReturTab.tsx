@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, StatusBadge } from '../../components/shared';
-import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
+import { isRollAwaitingReturPickup, isRollAwaitingSjRetur, resolveDefaultReturRackCode } from '../../domain/spkRollAndQuarantineMetrics';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type SuratJalanRetur } from '../../types';
 import { canViewFinancials, formatQty, hasRoleCapability } from '../../utils/formatters';
 import { filterRollsByWarehouseScope, formatWarehouseCodeAndName } from './fabricScanSpkHelpers';
-import { KarantinaDesktopTable, SjReturDesktopTable } from './FabricReturDesktopTables';
-import { KarantinaMobileList, SjReturMobileList } from './FabricReturMobileCards';
-import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls, filterSuratJalanReturs } from './fabricUiHelpers';
+import { KarantinaDesktopTable } from './FabricReturDesktopTables';
+import { KarantinaMobileList } from './FabricReturMobileCards';
+import { FabricReturPickupBanner } from './FabricReturPickupBanner';
+import { FabricSjReturSection } from './FabricSjReturSection';
+import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls } from './fabricUiHelpers';
 import { SettleReturModal, SuratJalanReturPrintModal } from './SuratJalanReturPrintModal';
 
 interface FabricReturTabProps {
@@ -20,14 +22,15 @@ interface FabricReturTabProps {
   initialSjSearch?: string;
   initialSelectedRollIds?: string[];
   initialConfirmCreateOpen?: boolean;
+  onScanTerimaRetur?: (request: { warehouseId?: string }) => void;
 }
 
 export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   canWrite, warehouseFilter, onNotify, initialKarantinaSearch = '', initialSjSearch = '',
-  initialSelectedRollIds = [], initialConfirmCreateOpen = false,
+  initialSelectedRollIds = [], initialConfirmCreateOpen = false, onScanTerimaRetur,
 }) => {
   const {
-    currentUser, companySettings, warehouses, fabricMotifs, fabricRolls, suratJalanReturs,
+    currentUser, companySettings, warehouses, fabricMotifs, fabricRolls, suratJalanReturs, spks,
     createSuratJalanRetur, updateSuratJalanReturStatus, afterServerConfirm,
   } = useAloraStore();
   const showMultiWh = isMultiWarehouseEnabled(companySettings);
@@ -42,8 +45,6 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 
   const [karantinaSearch, setKarantinaSearch] = useState(initialKarantinaSearch);
   const [karantinaLimit, setKarantinaLimit] = useState(GUDANG_LIST_PAGE_STEP);
-  const [sjSearch, setSjSearch] = useState(initialSjSearch);
-  const [sjLimit, setSjLimit] = useState(GUDANG_LIST_PAGE_STEP);
 
   const [printSj, setPrintSj] = useState<SuratJalanRetur | null>(null);
   const [shipTarget, setShipTarget] = useState<SuratJalanRetur | null>(null);
@@ -57,10 +58,15 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     () => filterRollsByWarehouseScope(fabricRolls.filter(isRollAwaitingSjRetur), warehouseFilter, warehouses),
     [fabricRolls, warehouseFilter, warehouses],
   );
+  const pickupRolls = useMemo(
+    () => filterRollsByWarehouseScope(fabricRolls.filter(isRollAwaitingReturPickup), warehouseFilter, warehouses),
+    [fabricRolls, warehouseFilter, warehouses],
+  );
+  const spkMap = useMemo(() => new Map(spks.map((s) => [s.id, s])), [spks]);
+  const pickupWarehouseId = pickupRolls[0]?.warehouseId ?? (warehouseFilter && warehouseFilter !== 'ALL' ? warehouseFilter : undefined);
+  const defaultReturRack = resolveDefaultReturRackCode(pickupWarehouseId, warehouses);
   const filteredKarantinaRolls = useMemo(() => filterPendingOrKarantinaRolls(karantinaRolls, motifMap, karantinaSearch), [karantinaRolls, motifMap, karantinaSearch]);
   const visibleKarantinaRolls = useMemo(() => filteredKarantinaRolls.slice(0, karantinaLimit), [filteredKarantinaRolls, karantinaLimit]);
-  const filteredSuratJalans = useMemo(() => filterSuratJalanReturs(suratJalanReturs, fabricRolls, motifMap, sjSearch), [suratJalanReturs, fabricRolls, motifMap, sjSearch]);
-  const visibleSuratJalans = useMemo(() => filteredSuratJalans.slice(0, sjLimit), [filteredSuratJalans, sjLimit]);
 
   useEffect(() => {
     if (createMut.isSubmitting) return;
@@ -142,13 +148,19 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 
   return (
     <div className="space-y-5">
+      <FabricReturPickupBanner
+        rolls={pickupRolls} motifMap={motifMap} spkMap={spkMap} canWrite={canWrite && Boolean(onScanTerimaRetur)}
+        defaultRackCode={defaultReturRack}
+        onScanTerima={() => onScanTerimaRetur?.({ warehouseId: pickupWarehouseId })}
+      />
+
       {/* Section 1: Rak Retur */}
       <div className="overflow-clip rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="alora-type-subheading">
-                Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
+                Roll Cacat di Rak Retur ({karantinaRolls.length} Roll)
               </h3>
               {showMultiWh && warehouseFilter && warehouseFilter !== 'ALL' ? (
                 <StatusBadge label={formatWarehouseCodeAndName(warehouseFilter, warehouses)} tone="navy" size="sm" />
@@ -240,70 +252,14 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
         />
       </div>
 
-      {/* Section 2: Daftar Surat Jalan Retur */}
-      <div className="overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs">
-        <div className="border-b border-alora-border bg-alora-linen px-4 py-3.5 sm:px-5">
-          <h3 className="alora-type-subheading">
-            Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
-          </h3>
-          <p className="alora-type-caption mt-0.5">
-            Rak Retur → Tahap 1 Gudang (Selesai Dikirim) → Tahap 2 Finance (Selesai Penyelesaian) → Selesai Retur
-          </p>
-        </div>
-
-        <ListSearchBar
-          value={sjSearch}
-          onChange={(next) => {
-            setSjSearch(next);
-            setSjLimit(GUDANG_LIST_PAGE_STEP);
-          }}
-          placeholder="Cari nomor SJ, supplier, kode QR roll, atau status..."
-          ariaLabel="Cari surat jalan retur"
-          shownCount={filteredSuratJalans.length}
-          totalCount={suratJalanReturs.length}
-          unitLabel="SJ"
-        />
-
-        <div className="md:max-h-[65vh] md:overflow-auto">
-          <SjReturMobileList
-            suratJalans={visibleSuratJalans}
-            fabricRolls={fabricRolls}
-            motifMap={motifMap}
-            canWrite={canWrite}
-            canSettle={canSettle}
-            canPrintA4={canPrintSjA4}
-            showFinancials={showFinancials}
-            currentUser={currentUser}
-            isFiltered={sjSearch.trim().length > 0}
-            onPrint={setPrintSj}
-            onShip={(sj) => { shipMut.clearSubmitError(); setShipTarget(sj); }}
-            onSettle={(sj) => { settleMut.clearSubmitError(); setSettleTarget(sj); }}
-          />
-
-          <SjReturDesktopTable
-            suratJalans={visibleSuratJalans}
-            fabricRolls={fabricRolls}
-            motifMap={motifMap}
-            canWrite={canWrite}
-            canSettle={canSettle}
-            canPrintA4={canPrintSjA4}
-            showFinancials={showFinancials}
-            currentUser={currentUser}
-            isFiltered={sjSearch.trim().length > 0}
-            onPrint={setPrintSj}
-            onShip={(sj) => { shipMut.clearSubmitError(); setShipTarget(sj); }}
-            onSettle={(sj) => { settleMut.clearSubmitError(); setSettleTarget(sj); }}
-          />
-        </div>
-
-        <ListLoadMoreBar
-          shownCount={visibleSuratJalans.length}
-          totalCount={filteredSuratJalans.length}
-          step={GUDANG_LIST_PAGE_STEP}
-          unitLabel="SJ"
-          onLoadMore={() => setSjLimit((prev) => prev + GUDANG_LIST_PAGE_STEP)}
-        />
-      </div>
+      <FabricSjReturSection
+        suratJalans={suratJalanReturs} fabricRolls={fabricRolls} motifMap={motifMap}
+        initialSearch={initialSjSearch} canWrite={canWrite} canSettle={canSettle} canPrintA4={canPrintSjA4}
+        showFinancials={showFinancials} currentUser={currentUser}
+        onPrint={setPrintSj}
+        onShip={(sj) => { shipMut.clearSubmitError(); setShipTarget(sj); }}
+        onSettle={(sj) => { settleMut.clearSubmitError(); setSettleTarget(sj); }}
+      />
 
       {canWrite ? (
         <>

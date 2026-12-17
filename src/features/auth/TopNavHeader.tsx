@@ -15,12 +15,14 @@ import {
   hasRoleCapability,
 } from '../../utils/formatters';
 import { TopNavGuideButton } from './TopNavGuideButton';
+import { computeTopNavBadge } from './topNavBadgeHelpers';
 
 interface TopNavHeaderProps {
   currentUser: UserProfile;
   companySettings: CompanySettings;
   activeTab: NavTabId;
   minStockAlerts: MinStockAlert[];
+  pickupReturCount?: number;
   headerRef?: React.RefObject<HTMLElement | null>;
   onSelectTab: (tab: NavTabId) => void;
   onPrefetchTab?: (tab: NavTabId) => void;
@@ -60,6 +62,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
   companySettings,
   activeTab,
   minStockAlerts,
+  pickupReturCount = 0,
   headerRef,
   onSelectTab,
   onPrefetchTab,
@@ -98,18 +101,8 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
   );
   const accAlerts = minStockAlerts.length - fabricAlerts;
 
-  const getBadgeForTab = (tabId: NavTabId): number => {
-    if (!canSeeStockAlerts) return 0;
-    if (tabId === 'dashboard') {
-      return (
-        (allowedSet.has('gudang_kain') ? fabricAlerts : 0) +
-        (allowedSet.has('aksesoris_sparepart') ? accAlerts : 0)
-      );
-    }
-    if (tabId === 'gudang_kain') return fabricAlerts;
-    if (tabId === 'aksesoris_sparepart') return accAlerts;
-    return 0;
-  };
+  const getBadgeForTab = (tabId: NavTabId): number =>
+    computeTopNavBadge(tabId, { canSeeStockAlerts, allowedTabs: allowedSet, fabricAlerts, accAlerts, pickupReturCount });
 
   const isOwner = currentUser.role === 'owner';
   const isSettingsActive = activeTab === 'pengaturan';

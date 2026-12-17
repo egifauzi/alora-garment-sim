@@ -14,6 +14,7 @@ import {
   type WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { FabricAgeBadge } from './FabricAgeBadge';
 import { FABRIC_STATUS_META, padRollNum } from './fabricUiHelpers';
 
 interface FabricStockMobileCardsProps {
@@ -86,7 +87,10 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
                   </div>
                 </div>
               </div>
-              <StatusBadge label={meta.label} tone={meta.tone} />
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <StatusBadge label={meta.label} tone={meta.tone} />
+                <FabricAgeBadge roll={roll} />
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums">

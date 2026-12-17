@@ -14,6 +14,7 @@ import {
   type WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty, formatRp } from '../../utils/formatters';
+import { FabricAgeBadge } from './FabricAgeBadge';
 import { FABRIC_STATUS_META, padRollNum } from './fabricUiHelpers';
 
 export interface FabricStockDesktopTableProps {
@@ -89,6 +90,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                   <div className="mt-0.5 text-xs text-[#334155]">
                     {padRollNum(roll.rollNumber)} • {formatDateWib(roll.receivedAt)}
                   </div>
+                  <FabricAgeBadge roll={roll} className="mt-1" />
                 </td>
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-2.5">

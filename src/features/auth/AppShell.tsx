@@ -6,6 +6,7 @@ import {
   MobilePullToRefresh,
 } from '../../components/shared';
 import { AppErrorBoundary } from '../../components/shared/AppErrorBoundary';
+import { isRollAwaitingReturPickup } from '../../domain/spkRollAndQuarantineMetrics';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
@@ -34,6 +35,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     navigateToTab,
     logout,
     minStockAlerts,
+    fabricRolls,
     isCloudLedgerActive,
     cloudStatus,
     cloudVersion,
@@ -130,6 +132,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     };
   }, []);
 
+  const pickupReturCount = useMemo(
+    () => fabricRolls.filter(isRollAwaitingReturPickup).length,
+    [fabricRolls],
+  );
+
   const handlePrefetchTab = useCallback((tab: NavTabId) => {
     void loadTabModule(tab).catch(() => undefined);
   }, []);
@@ -144,6 +151,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         companySettings={companySettings}
         activeTab={activeTab}
         minStockAlerts={minStockAlerts}
+        pickupReturCount={pickupReturCount}
         headerRef={headerRef}
         onSelectTab={navigateToTab}
         onPrefetchTab={handlePrefetchTab}

@@ -1,5 +1,6 @@
 import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import {
+  isRollAwaitingReturPickup,
   isRollAwaitingSjRetur,
   isRollPendingWarehouseScanIn,
   isRollUsableForSpk,
@@ -62,6 +63,8 @@ export interface GudangKainScopedStatsResult {
     returnFromGelarCount: number;
     karantinaCount: number;
     karantinaYards: number;
+    pickupReturCount: number;
+    pickupReturYards: number;
     kainAlertCount: number;
     spkShortageRolls: number;
     scopedRawFabricRp: number;
@@ -111,6 +114,7 @@ export function computeGudangKainScopedStats(params: {
   const inStock = scoped.filter((r) => r.status === 'in_stock');
   const pending = scoped.filter(isRollPendingWarehouseScanIn);
   const karantina = scoped.filter(isRollAwaitingSjRetur);
+  const pickupRetur = scoped.filter(isRollAwaitingReturPickup);
 
   const activeSpkIds = new Set(
     spks
@@ -175,6 +179,8 @@ export function computeGudangKainScopedStats(params: {
       returnFromGelarCount: pending.filter((r) => r.status === 'menunggu_kembali_rak').length,
       karantinaCount: karantina.length,
       karantinaYards: karantina.reduce((s, r) => s + r.yardReturned, 0),
+      pickupReturCount: pickupRetur.length,
+      pickupReturYards: pickupRetur.reduce((s, r) => s + r.yardReturned, 0),
       kainAlertCount,
       spkShortageRolls,
       scopedRawFabricRp,

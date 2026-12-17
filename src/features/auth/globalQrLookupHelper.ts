@@ -50,6 +50,7 @@ const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
   consumed_in_spk: 'Selesai Cutting',
   menunggu_kembali_rak: 'Menunggu Diterima Kembali di Rak',
   ditahan_meja_gelar: 'Ditahan di Ruang Produksi',
+  menunggu_terima_retur: 'Menunggu Dijemput (Retur)',
   karantina_retur: 'Rak Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
@@ -205,6 +206,7 @@ export function resolveGlobalQrEntity(
         ? `${whLabel} → ${formatWarehouseCodeName(matchedRoll.transitTargetWarehouseId, pool)}`
         : whLabel;
     const fabricIntent: NavIntent =
+      matchedRoll.status === 'menunggu_terima_retur' ||
       matchedRoll.status === 'karantina_retur' ||
       matchedRoll.status === 'dikirim_ke_supplier' ||
       matchedRoll.status === 'selesai_retur'

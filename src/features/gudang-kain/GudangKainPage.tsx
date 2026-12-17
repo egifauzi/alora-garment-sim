@@ -13,6 +13,7 @@ import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../..
 import { FabricGrnPanel } from './FabricGrnPanel';
 import { FabricReturTab } from './FabricReturTab';
 import { FabricScanSpkTab } from './FabricScanSpkTab';
+import type { ScanInEntryRequest } from './fabricScanInEntryHelpers';
 import { FabricStockTable, type FabricStockJumpFilterRequest } from './FabricStockTable';
 import { buildRollThermalLabel } from './fabricUiHelpers';
 import { computeGudangKainScopedStats, resolveGudangKainWarehouseSelection } from './gudangKainScopeHelpers';
@@ -35,6 +36,7 @@ export const GudangKainPage: React.FC = () => {
   const [printTransfer, setPrintTransfer] = useState<WarehouseTransferRecord | null>(null);
   const [externalSpkId, setExternalSpkId] = useState<string | undefined>(undefined);
   const [scanInTriggerSeq, setScanInTriggerSeq] = useState(0);
+  const [scanInEntryRequest, setScanInEntryRequest] = useState<ScanInEntryRequest | null>(null);
   const [focusScanPanelSeq, setFocusScanPanelSeq] = useState(0);
   const [focusScanOutSeq, setFocusScanOutSeq] = useState(0);
   const [stockJumpReq, setStockJumpReq] = useState<FabricStockJumpFilterRequest | null>(null);
@@ -104,6 +106,14 @@ export const GudangKainPage: React.FC = () => {
   );
 
   const handleSelectSubTab = (nextTab: GudangKainSubTab) => { setScanInTriggerSeq(0); setSubTab(nextTab); };
+  const handleScanTerimaRetur = useCallback((req: { warehouseId?: string }) => {
+    setScanInEntryRequest((prev) => ({ seq: (prev?.seq ?? 0) + 1, entryType: 'return_defective_gelar', warehouseId: req.warehouseId }));
+    setScanInTriggerSeq((seq) => seq + 1);
+    setSubTab('scan_spk');
+    triggerSmartJump();
+  }, [triggerSmartJump]);
+  const handleScanInEntryHandled = useCallback(() => setScanInEntryRequest(null), []);
+  const returTabBadgeCount = stats.pickupReturCount + stats.karantinaCount;
   const jumpToKainSubTab = (nextTab: GudangKainSubTab, filterPatch?: Omit<FabricStockJumpFilterRequest, 'seq'>) => {
     handleSelectSubTab(nextTab);
     if (filterPatch) setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...filterPatch }));
@@ -125,7 +135,7 @@ export const GudangKainPage: React.FC = () => {
     {
       id: 'retur_supplier',
       label: 'Retur Supplier',
-      badge: stats.karantinaCount > 0 ? <StatusBadge label={String(stats.karantinaCount)} tone="danger" size="sm" className="alora-subtab-badge" /> : undefined,
+      badge: returTabBadgeCount > 0 ? <StatusBadge label={String(returTabBadgeCount)} tone="danger" size="sm" className="alora-subtab-badge" /> : undefined,
     },
   ];
 
@@ -206,8 +216,8 @@ export const GudangKainPage: React.FC = () => {
         <MetricCard
           label="Di Rak Retur"
           value={`${stats.karantinaCount} Roll`}
-          sublabel={`${formatQty(stats.karantinaYards, 'Yard')} menunggu SJ retur`}
-          accent={stats.karantinaCount > 0 ? 'danger' : 'emerald'}
+          sublabel={stats.pickupReturCount > 0 ? `${formatQty(stats.karantinaYards, 'Yard')} menunggu SJ • ${stats.pickupReturCount} roll cacat menunggu dijemput` : `${formatQty(stats.karantinaYards, 'Yard')} menunggu SJ retur`}
+          accent={returTabBadgeCount > 0 ? 'danger' : 'emerald'}
           icon={<RotateCcw className="h-4 w-4" />}
           onClick={() => jumpToKainSubTab('retur_supplier')}
         />
@@ -257,12 +267,13 @@ export const GudangKainPage: React.FC = () => {
             canWrite={canWrite} warehouseFilter={effectiveWarehouseId} onNotify={handleNotify}
             autoOpenScanInSeq={scanInTriggerSeq} focusPanelSeq={focusScanPanelSeq}
             focusScanOutSeq={focusScanOutSeq} selectedSpkIdExternal={externalSpkId}
+            scanInEntryRequest={scanInEntryRequest} onScanInEntryRequestHandled={handleScanInEntryHandled}
           />
         ) : null}
 
         {subTab === 'retur_supplier' ? (
           <div key="retur_supplier" className="alora-surface-enter">
-            <FabricReturTab canWrite={canWrite} warehouseFilter={effectiveWarehouseId} onNotify={handleNotify} />
+            <FabricReturTab canWrite={canWrite} warehouseFilter={effectiveWarehouseId} onNotify={handleNotify} onScanTerimaRetur={handleScanTerimaRetur} />
           </div>
         ) : null}
       </div>

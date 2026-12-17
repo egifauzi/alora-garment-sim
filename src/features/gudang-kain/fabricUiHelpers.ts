@@ -12,6 +12,7 @@ import type {
   FabricType,
   MasterModel,
   ProductionSpk,
+  ScanInEntryType,
   SpkMotifItem,
   SupplierReturnStatus,
   SupplierSettlementType,
@@ -21,7 +22,7 @@ import type {
 import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
 import { resolveActualFabricRollLocation } from '../../domain/actualLocationResolver';
 import { buildRichSpkSelectOption } from '../../domain/richSelectOptions';
-import { formatDateWib, formatQty } from '../../utils/formatters';
+import { formatQty } from '../../utils/formatters';
 import { classifyUnmatchedQrFailure, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
 export const GUDANG_LIST_PAGE_STEP = 25;
@@ -36,6 +37,7 @@ export const FABRIC_STATUS_META: Record<
   consumed_in_spk: { label: 'Terpakai SPK', tone: 'neutral' },
   menunggu_kembali_rak: { label: 'Menunggu Diterima Kembali di Rak', tone: 'warning' },
   ditahan_meja_gelar: { label: 'Ditahan di Ruang Produksi', tone: 'gold' },
+  menunggu_terima_retur: { label: 'Menunggu Dijemput (Retur)', tone: 'danger' },
   karantina_retur: { label: 'Di Rak Retur', tone: 'danger' },
   dikirim_ke_supplier: { label: 'Dikirim ke Supplier', tone: 'gold' },
   selesai_retur: { label: 'Selesai Retur', tone: 'neutral' },
@@ -129,6 +131,8 @@ export function describeFabricRollState(
       return `Roll ${roll.qrCode} sedang menunggu Scan-In diterima kembali di rak Gudang Kain.`;
     case 'ditahan_meja_gelar':
       return `Roll ${roll.qrCode} sedang ditahan utuh di Ruang Produksi.`;
+    case 'menunggu_terima_retur':
+      return `Roll ${roll.qrCode} adalah roll cacat yang menunggu dijemput dari Ruang Produksi ke Rak Retur${spkCode ? ` (${spkCode})` : ''}.`;
     case 'karantina_retur':
       return `Roll ${roll.qrCode} berada di Rak Retur${spkCode ? ` (${spkCode})` : ''}${sjNumber ? ` — ${sjNumber}` : ''}.`;
     case 'dikirim_ke_supplier':
@@ -140,64 +144,7 @@ export function describeFabricRollState(
   }
 }
 
-export interface SjStageDetail {
-  done: boolean;
-  tone: BadgeTone;
-  heading: string;
-  actorMeta: string | null;
-  summary: string;
-}
-
-export function deriveSjReturStageInfo(sj: SuratJalanRetur): {
-  gudang: SjStageDetail;
-  finance: SjStageDetail;
-} {
-  const stage1Done =
-    Boolean(sj.shippedAt) ||
-    sj.status === 'dikirim_ke_supplier' ||
-    sj.status === 'selesai_retur';
-  const stage2Done = Boolean(sj.settledAt) || sj.status === 'selesai_retur';
-
-  const gudangActor = sj.shippedBy || 'Admin Gudang';
-  const gudangDate = sj.shippedAt ? formatDateWib(sj.shippedAt, true) : null;
-  const gudangMeta = `${gudangActor}${gudangDate ? ` · ${gudangDate}` : ''}`;
-  const gudang: SjStageDetail = stage1Done
-    ? {
-        done: true,
-        tone: 'success',
-        heading: 'Gudang: Selesai Dikirim',
-        actorMeta: gudangMeta,
-        summary: `Gudang: Selesai Dikirim · ${gudangMeta}`,
-      }
-    : {
-        done: false,
-        tone: 'warning',
-        heading: 'Gudang: Belum Dikirim',
-        actorMeta: null,
-        summary: 'Gudang: Belum Dikirim',
-      };
-
-  const finActor = sj.settledBy || 'Admin Finance';
-  const finDate = sj.settledAt ? formatDateWib(sj.settledAt, true) : null;
-  const finMeta = `${finActor}${finDate ? ` · ${finDate}` : ''}`;
-  const finance: SjStageDetail = stage2Done
-    ? {
-        done: true,
-        tone: 'success',
-        heading: 'Finance: Selesai Penyelesaian',
-        actorMeta: finMeta,
-        summary: `Finance: Selesai Penyelesaian · ${finMeta}`,
-      }
-    : {
-        done: false,
-        tone: stage1Done ? 'warning' : 'neutral',
-        heading: 'Finance: Menunggu',
-        actorMeta: null,
-        summary: 'Finance: Menunggu',
-      };
-
-  return { gudang, finance };
-}
+export { deriveSjReturStageInfo, type SjStageDetail } from './fabricSjReturStageHelpers';
 
 export function filterPendingOrKarantinaRolls(
   rolls: readonly FabricRoll[],
@@ -289,16 +236,18 @@ export function buildScanInSelectableItems(
   rolls: readonly FabricRoll[],
   motifMap: ReadonlyMap<string, FabricMotif>,
   spkMap: ReadonlyMap<string, ProductionSpk>,
-  entryType: 'supplier_receipt' | 'return_from_gelar',
+  entryType: ScanInEntryType,
 ): ScannerSelectableItem[] {
   return rolls.map((roll) => {
     const motif = motifMap.get(roll.motifId);
-    const originSpk = roll.previousSpkIdBeforeReturn
-      ? spkMap.get(roll.previousSpkIdBeforeReturn)?.spkCode
-      : undefined;
+    const originSpkId =
+      roll.previousSpkIdBeforeReturn ?? (entryType === 'return_defective_gelar' ? roll.spkId : undefined);
+    const originSpk = originSpkId ? spkMap.get(originSpkId)?.spkCode : undefined;
     const actualLoc = resolveActualFabricRollLocation(roll);
     const subtitle =
-      entryType === 'return_from_gelar'
+      entryType === 'return_defective_gelar'
+        ? `${motif?.motifCode ?? roll.motifId}${originSpk ? ` • Asal ${originSpk}` : ''} • ${roll.defectReason || roll.returnToRackReason || 'Roll cacat dari meja gelar'}`
+        : entryType === 'return_from_gelar'
         ? `${motif?.motifCode ?? roll.motifId}${originSpk ? ` • Asal ${originSpk}` : ''}${
             roll.returnToRackReason ? ` • ${roll.returnToRackReason}` : ''
           }`
@@ -349,7 +298,7 @@ export function buildScanOutSelectableItems(
 }
 
 export function validateFabricScanInRoll(params: {
-  qrCode: string; entryType: 'supplier_receipt' | 'return_from_gelar';
+  qrCode: string; entryType: ScanInEntryType;
   rollByQr: ReadonlyMap<string, FabricRoll>; motifMap: ReadonlyMap<string, FabricMotif>;
   spks: ProductionSpk[]; suratJalanReturs: SuratJalanRetur[]; knownCatalogQrs?: ReadonlySet<string>;
 }): StagedScanValidation {
@@ -362,7 +311,9 @@ export function validateFabricScanInRoll(params: {
       errorMessage: knownElsewhere ? `Kode QR ${params.qrCode} bukan Roll Kain Mentah.` : `Kode QR ${params.qrCode} tidak terdaftar.`,
     };
   }
-  const expected = params.entryType === 'return_from_gelar' ? 'menunggu_kembali_rak' : 'pending_scan_in';
+  const expected: FabricRollStatus =
+    params.entryType === 'return_defective_gelar' ? 'menunggu_terima_retur'
+      : params.entryType === 'return_from_gelar' ? 'menunggu_kembali_rak' : 'pending_scan_in';
   if (roll.status !== expected) {
     return { valid: false, failureKind: 'wrong_item', errorMessage: describeFabricRollState(roll, params.spks, params.suratJalanReturs) };
   }

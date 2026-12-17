@@ -17,6 +17,7 @@ const REMOVAL_STATUS_LABEL: Record<FabricRollStatus, string> = {
   consumed_in_spk: 'Sebagian Terpakai SPK',
   menunggu_kembali_rak: 'Tunggu Kembali Rak',
   ditahan_meja_gelar: 'Ditahan Produksi',
+  menunggu_terima_retur: 'Menunggu Dijemput (Retur)',
   karantina_retur: 'Rak Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur Fisik',

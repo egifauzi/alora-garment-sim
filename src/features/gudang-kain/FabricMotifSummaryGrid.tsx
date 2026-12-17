@@ -30,6 +30,7 @@ const ACTIVE_OUTSIDE_RACK_STATUSES = new Set<FabricRollStatus>([
   'issued_to_cutting',
   'menunggu_kembali_rak',
   'ditahan_meja_gelar',
+  'menunggu_terima_retur',
   'karantina_retur',
   'dikirim_ke_supplier',
   'in_transit_warehouse',

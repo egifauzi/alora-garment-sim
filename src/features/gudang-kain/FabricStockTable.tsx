@@ -15,8 +15,10 @@ import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import { canViewFinancials, hasRoleCapability } from '../../utils/formatters';
 import { FabricMotifSummaryGrid } from './FabricMotifSummaryGrid';
+import { FabricStockAgeControls } from './FabricStockAgeControls';
 import { FabricStockDesktopTable } from './FabricStockDesktopTable';
 import { FabricStockMobileCards } from './FabricStockMobileCards';
+import { matchesFabricAgeFilter, sortRollsByFabricAge, type FabricAgeFilter, type FabricAgeSort } from './fabricStockAgingHelpers';
 import { FABRIC_STATUS_META, GUDANG_LIST_PAGE_STEP, getActiveMotifYards } from './fabricUiHelpers';
 
 export type FabricStockViewStyle = 'list' | 'grid';
@@ -53,6 +55,8 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   const [motifFilter, setMotifFilter] = useState(initialMotifFilter ?? 'ALL');
   const [statusFilter, setStatusFilter] = useState<FabricRollStatus | 'ALL'>('ALL');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [ageFilter, setAgeFilter] = useState<FabricAgeFilter>('ALL');
+  const [ageSort, setAgeSort] = useState<FabricAgeSort>('terbaru');
   const [visibleLimit, setVisibleLimit] = useState(GUDANG_LIST_PAGE_STEP);
   const [tableRevealSeq, setTableRevealSeq] = useState(0);
   const lastJumpSeqRef = useRef(0);
@@ -66,6 +70,8 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     setStatusFilter(jumpFilterRequest.statusFilter ?? 'ALL');
     setViewStyle(jumpFilterRequest.viewStyle ?? 'list');
     setLowStockOnly(Boolean(jumpFilterRequest.lowStockOnly));
+    setAgeFilter('ALL');
+    setAgeSort('terbaru');
     setVisibleLimit(GUDANG_LIST_PAGE_STEP);
   }, [jumpFilterRequest]);
 
@@ -115,11 +121,13 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
 
   const filteredRolls = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...warehouseScopedRolls]
+    const now = new Date();
+    const matched = [...warehouseScopedRolls]
       .reverse()
       .filter((roll) => {
         if (motifFilter !== 'ALL' && roll.motifId !== motifFilter) return false;
         if (statusFilter !== 'ALL' && roll.status !== statusFilter) return false;
+        if (!matchesFabricAgeFilter(roll, ageFilter, now)) return false;
         if (!q) return true;
         const motif = motifMap.get(roll.motifId);
         const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
@@ -137,7 +145,8 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           (fType?.name.toLowerCase().includes(q) ?? false)
         );
       });
-  }, [warehouseScopedRolls, motifFilter, statusFilter, search, motifMap, typeMap, warehouses]);
+    return sortRollsByFabricAge(matched, ageSort, now);
+  }, [warehouseScopedRolls, motifFilter, statusFilter, ageFilter, ageSort, search, motifMap, typeMap, warehouses]);
 
   const filteredMotifs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -148,7 +157,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
       if (lowStockOnly && getActiveMotifYards(motif.id, warehouseScopedRolls).totalYards >= motif.minStockYards) {
         return false;
       }
-      if (statusFilter !== 'ALL') return matchingRollMotifIds.has(motif.id);
+      if (statusFilter !== 'ALL' || ageFilter !== 'ALL') return matchingRollMotifIds.has(motif.id);
       if (!q) return true;
       const fType = typeMap.get(motif.fabricTypeId);
       const directMatch =
@@ -158,7 +167,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         (fType?.name.toLowerCase().includes(q) ?? false);
       return directMatch || matchingRollMotifIds.has(motif.id);
     });
-  }, [fabricMotifs, filteredRolls, motifFilter, statusFilter, search, typeMap, warehouseFilter, lowStockOnly, warehouseScopedRolls]);
+  }, [fabricMotifs, filteredRolls, motifFilter, statusFilter, ageFilter, search, typeMap, warehouseFilter, lowStockOnly, warehouseScopedRolls]);
 
   const visibleRolls = useMemo(
     () => filteredRolls.slice(0, visibleLimit),
@@ -233,6 +242,13 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               </option>
             ))}
           </AloraSelect>
+
+          <FabricStockAgeControls
+            ageFilter={ageFilter}
+            ageSort={ageSort}
+            onChangeFilter={(next) => { setAgeFilter(next); setVisibleLimit(GUDANG_LIST_PAGE_STEP); }}
+            onChangeSort={(next) => { setAgeSort(next); setVisibleLimit(GUDANG_LIST_PAGE_STEP); }}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
