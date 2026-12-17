@@ -230,13 +230,13 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
-            <div className="divide-y divide-alora-border md:hidden">
+          <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
+            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleWasteLogs.map((w) => {
                 const spk = w.spkId ? spks.find((s) => s.id === w.spkId) : undefined;
                 const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                 return (
-                  <div key={w.id} className="flex items-center justify-between gap-3 p-4 text-xs">
+                  <div key={w.id} className="flex min-w-0 items-center justify-between gap-3 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <EntityThumbnail
                         src={mdl?.samplePhotoUrl}
@@ -284,7 +284,7 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
               })}
             </div>
 
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

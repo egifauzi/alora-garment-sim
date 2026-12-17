@@ -44,7 +44,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
   const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   if (rolls.length === 0) {
     return (
-      <div className="p-4 md:hidden">
+      <div className="p-4 lg:hidden">
         <EmptyState
           title="Tidak ada data roll kain sesuai filter."
           description="Ubah kata kunci pencarian, pilihan motif, atau filter status roll."
@@ -54,7 +54,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
   }
 
   return (
-    <div className="divide-y divide-alora-border md:hidden">
+    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {rolls.map((roll) => {
         const motif = motifMap.get(roll.motifId);
         const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;
@@ -63,7 +63,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
         const loc = resolveActualFabricRollLocation(roll);
 
         return (
-          <div key={roll.id} className="space-y-2.5 p-4">
+          <div key={roll.id} className="min-w-0 space-y-2.5 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2.5">
                 <EntityThumbnail

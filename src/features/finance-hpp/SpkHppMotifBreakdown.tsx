@@ -39,7 +39,7 @@ export const SpkHppMotifBreakdown: React.FC<SpkHppMotifBreakdownProps> = ({
   currentUser,
 }) => (
   <div className="alora-surface-enter border-t border-alora-border bg-white p-3.5 sm:p-4">
-    <div className="space-y-2.5 md:hidden">
+    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:hidden">
       {motifs.map((mb) => {
         const estSell = model?.sellingPriceEstimateRp ?? 0;
         const marginRp = mb.unitHppGradeAExact > 0 ? estSell - mb.unitHppGradeAExact : 0;
@@ -47,7 +47,7 @@ export const SpkHppMotifBreakdown: React.FC<SpkHppMotifBreakdownProps> = ({
         return (
           <div
             key={mb.spkMotifId}
-            className="space-y-2 rounded-xl border border-alora-border bg-alora-linen/75 p-3.5 text-xs"
+            className="min-w-0 space-y-2 rounded-xl border border-alora-border bg-alora-linen/75 p-3.5 text-xs"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-start gap-2.5">
@@ -99,7 +99,7 @@ export const SpkHppMotifBreakdown: React.FC<SpkHppMotifBreakdownProps> = ({
       })}
     </div>
 
-    <div className="hidden overflow-x-auto rounded-xl border border-alora-border bg-white md:block">
+    <div className="hidden overflow-x-auto rounded-xl border border-alora-border bg-white lg:block">
       <table className="alora-type-table w-full border-collapse text-left tabular-nums">
         <thead>
           <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

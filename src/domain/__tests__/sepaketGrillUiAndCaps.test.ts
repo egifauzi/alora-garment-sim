@@ -222,7 +222,7 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
         currentUser: finance, onBeginEdit: () => undefined, onChangeDraft: () => undefined, onSaveEdit: () => undefined,
       }),
     );
-    expect(desktopHtml).toContain('overflow-hidden');
+    expect(desktopHtml).toContain('overflow-x-auto');
 
     const kaya = createRichDemoAloraState();
     expect(

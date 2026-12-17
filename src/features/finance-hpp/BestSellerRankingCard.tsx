@@ -103,10 +103,10 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
             </div>
           ) : (
             <>
-              <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
-                <div className="divide-y divide-alora-border md:hidden">
+              <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
+                <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
                   {visibleRows.map(({ row, rank }) => (
-                    <div key={row.key} className="space-y-2 p-4 text-xs">
+                    <div key={row.key} className="min-w-0 space-y-2 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                       <div className="flex items-start gap-2.5">
                         <EntityThumbnail
                           src={row.modelPhotoUrl}
@@ -133,16 +133,16 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                           </div>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums sm:grid-cols-3 sm:gap-2">
-                        <div className="flex items-center justify-between gap-2 sm:block">
+                      <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-alora-border bg-alora-linen p-2.5 text-xs tabular-nums sm:grid-cols-3 sm:gap-2 md:grid-cols-1 md:gap-1.5">
+                        <div className="flex items-center justify-between gap-2 sm:block md:flex">
                           <div className="text-xs text-[#334155]">Omzet</div>
                           <div>{formatRp(row.estRevenueRp, currentUser)}</div>
                         </div>
-                        <div className="flex items-center justify-between gap-2 sm:block">
+                        <div className="flex items-center justify-between gap-2 sm:block md:flex">
                           <div className="text-xs text-[#334155]">HPP</div>
                           <div>{formatRp(row.estCogsRp, currentUser)}</div>
                         </div>
-                        <div className="flex items-center justify-between gap-2 sm:block">
+                        <div className="flex items-center justify-between gap-2 sm:block md:flex">
                           <div className="text-xs text-[#334155]">Laba Kotor</div>
                           <div className="font-bold text-alora-success-ink">
                             {formatRp(row.estRevenueRp - row.estCogsRp, currentUser)}
@@ -153,7 +153,7 @@ export const BestSellerRankingCard: React.FC<BestSellerRankingCardProps> = ({
                   ))}
                 </div>
 
-                <div className="hidden md:block">
+                <div className="hidden lg:block">
                   <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                     <thead className="sticky top-0 z-10 bg-alora-navy">
                       <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

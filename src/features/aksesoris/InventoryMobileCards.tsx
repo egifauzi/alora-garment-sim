@@ -64,7 +64,7 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
 
   if (items.length === 0) {
     return (
-      <div className="p-4 md:hidden">
+      <div className="p-4 lg:hidden">
         <EmptyState
           title="Tidak ada barang aksesoris atau sparepart sesuai filter."
           description="Ubah kata kunci pencarian, kategori, atau nonaktifkan filter stok menipis."
@@ -74,13 +74,13 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
   }
 
   return (
-    <div className="divide-y divide-alora-border md:hidden">
+    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {items.map((item) => {
         const branchQty = getAccessoryBranchQty(item, activeWhFilter, defaultWhId);
         const isCritical = branchQty <= item.minStock;
         const priceActionLabel = item.unitPriceRp > 0 ? 'Sesuaikan Harga' : 'Atur Harga';
         return (
-          <div key={item.id} className="space-y-3 p-4">
+          <div key={item.id} className="min-w-0 space-y-3 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2.5">
                 <EntityThumbnail
@@ -271,7 +271,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
   const whPool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
   if (transactions.length === 0) {
     return (
-      <div className="p-4 md:hidden">
+      <div className="p-4 lg:hidden">
         {onlyOpname ? (
           hasAnyTransactions ? (
             <EmptyState
@@ -299,7 +299,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
   }
 
   return (
-    <div className="divide-y divide-alora-border md:hidden">
+    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {transactions.map((tx) => {
         const item = itemMap.get(tx.itemId);
         const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;
@@ -318,7 +318,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
         const toWhName = tx.toWarehouseId ? getWarehouseNameById(tx.toWarehouseId, whPool) : undefined;
 
         return (
-          <div key={tx.id} className="space-y-2 p-4">
+          <div key={tx.id} className="min-w-0 space-y-2 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2">
                 <EntityThumbnail

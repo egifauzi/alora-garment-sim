@@ -191,13 +191,13 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
           unitLabel="Retur"
         />
 
-        <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
+        <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
           {visibleReturns.length === 0 ? (
-            <div className="p-4 md:hidden">
+            <div className="p-4 lg:hidden">
               <EmptyState title={emptyTitle} description={emptyDesc} />
             </div>
           ) : (
-            <div className="divide-y divide-alora-border md:hidden">
+            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleReturns.map((cr) => {
                 const batch = batchMap.get(cr.batchId);
                 const spk = spkMap.get(cr.spkId);
@@ -212,7 +212,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
                 });
 
                 return (
-                  <div key={cr.id} className="space-y-2 p-4">
+                  <div key={cr.id} className="min-w-0 space-y-2 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-start gap-2.5">
                         <EntityThumbnail
@@ -259,7 +259,7 @@ export const FgCustomerReturnTab: React.FC<FgCustomerReturnTabProps> = ({
             </div>
           )}
 
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead className="sticky top-0 z-10 bg-alora-navy">
                 <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

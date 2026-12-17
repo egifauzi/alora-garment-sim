@@ -72,7 +72,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
 
   if (rolls.length === 0) {
     return (
-      <div className="p-4 md:hidden">
+      <div className="p-4 lg:hidden">
         <EmptyState
           title={
             isFiltered
@@ -91,8 +91,8 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
   }
 
   return (
-    <div className="md:hidden">
-      <div className="divide-y divide-alora-border">
+    <div className="lg:hidden">
+      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5">
         {rolls.map((roll) => {
           const motif = motifMap.get(roll.motifId);
           const checked = selectedRollIds.includes(roll.id);
@@ -134,7 +134,7 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
           );
 
           return (
-            <div key={roll.id} className="space-y-2.5 p-4">
+            <div key={roll.id} className="min-w-0 space-y-2.5 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
               <div className="flex items-start justify-between gap-2">
                 {canWrite ? (
                   <label htmlFor={checkboxId} className="flex min-w-0 items-start gap-2.5">
@@ -210,7 +210,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
 
   if (suratJalans.length === 0) {
     return (
-      <div className="p-4 md:hidden">
+      <div className="p-4 lg:hidden">
         <EmptyState
           title={
             isFiltered
@@ -230,7 +230,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
   }
 
   return (
-    <div className="divide-y divide-alora-border md:hidden">
+    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {suratJalans.map((sj) => {
         const idSet = new Set(sj.rollIds);
         const rolls = fabricRolls.filter((r) => idSet.has(r.id));
@@ -250,7 +250,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
         const firstMotif = uniqueMotifs[0];
 
         return (
-          <div key={sj.id} className="space-y-3 p-4">
+          <div key={sj.id} className="min-w-0 space-y-3 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2.5">
                 {firstMotif ? (

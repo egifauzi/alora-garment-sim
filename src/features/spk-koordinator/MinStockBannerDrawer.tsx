@@ -58,10 +58,10 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
 
   const renderAlertList = () => (
     <div>
-      {/* Mobile Cards (< md) */}
-      <div className="divide-y divide-alora-border md:hidden">
+      {/* Mobile Cards (< lg) */}
+      <div className="grid grid-cols-1 max-sm:divide-y max-sm:divide-alora-border sm:grid-cols-2 sm:gap-3 sm:p-3.5 lg:hidden">
         {filteredAlerts.map((item) => (
-          <div key={item.id} className="space-y-1.5 bg-white p-3.5 text-xs">
+          <div key={item.id} className="min-w-0 space-y-1.5 bg-white p-3.5 text-xs sm:rounded-xl sm:border sm:border-alora-border">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#14171A]">{item.code}</span>
               <StatusBadge
@@ -100,8 +100,8 @@ export const MinStockBannerDrawer: React.FC<MinStockBannerDrawerProps> = ({ aler
         ))}
       </div>
 
-      {/* Desktop Table (md+) */}
-      <div className="hidden overflow-x-auto md:block">
+      {/* Desktop Table (lg+) */}
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full border-collapse text-left alora-type-table">
           <thead>
             <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

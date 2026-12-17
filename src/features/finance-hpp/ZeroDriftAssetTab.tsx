@@ -224,11 +224,11 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           </div>
 
           {/* Mobile Asset Cards */}
-          <div className="space-y-2.5 md:hidden">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
             {assetRows.map((row) => (
               <div
                 key={row.bucket}
-                className="rounded-xl border border-alora-border bg-alora-linen p-3.5"
+                className="min-w-0 rounded-xl border border-alora-border bg-alora-linen p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-[#14171A]">{row.bucket}</span>
@@ -244,7 +244,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                 </div>
               </div>
             ))}
-            <div className="rounded-xl border border-alora-gold/45 bg-alora-navy p-4 text-white">
+            <div className="rounded-xl border border-alora-gold/45 bg-alora-navy p-4 text-white sm:col-span-2">
               <div className="text-xs font-medium text-[#E6DEC8]">
                 Total Persediaan Aktif di Dalam Pabrik
               </div>
@@ -255,7 +255,7 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           </div>
 
           {/* Desktop Asset Table */}
-          <div className="hidden overflow-x-auto rounded-xl border border-alora-border md:block">
+          <div className="hidden overflow-x-auto rounded-xl border border-alora-border lg:block">
             <table className="w-full border-collapse text-left alora-type-table tabular-nums">
               <thead>
                 <tr className="border-b border-alora-gold/30 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

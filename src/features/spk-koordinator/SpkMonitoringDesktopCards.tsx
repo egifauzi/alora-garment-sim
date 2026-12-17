@@ -120,7 +120,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
   const resolvedOnResumeChange = onResumeDialogChange ?? handleLocalResumeChange;
   const resolvedOnEditChange = onEditDialogChange ?? handleLocalEditChange;
   return (
-  <div className="hidden overflow-x-auto bg-alora-stone/85 p-4 md:block">
+  <div className="hidden overflow-x-auto bg-alora-stone/85 p-4 lg:block">
     <div className="min-w-[860px] space-y-3.5">
       <div className="sticky top-0 z-10 overflow-hidden rounded-xl border border-alora-navy bg-alora-navy">
         <table className="w-full table-fixed border-collapse text-left text-xs">

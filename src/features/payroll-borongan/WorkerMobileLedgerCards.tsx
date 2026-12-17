@@ -109,7 +109,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
   }, [editingRowId]);
 
   return (
-    <div ref={cardsWrapRef} className="space-y-2.5 md:hidden">
+    <div ref={cardsWrapRef} className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-2 lg:hidden">
       {rows.map((row) => {
         const spk = spkMap.get(row.spkId);
         const sm = spkMotifMap.get(row.spkMotifId);
@@ -141,7 +141,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
             key={row.id}
             data-tailor-fault-highlight={tailorFaultPending ? 'true' : undefined}
             data-tailor-fault-adjusted={tailorFaultCorrected ? 'true' : undefined}
-            className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${
+            className={`min-w-0 space-y-2.5 rounded-xl border p-3.5 text-xs ${
               tailorFaultPending
                 ? 'border-alora-warning-border border-l-4 border-l-alora-danger bg-alora-warning-soft/80'
                 : 'border-alora-border bg-alora-linen'
@@ -250,7 +250,7 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                       key={chip.id}
                       type="button"
                       onClick={() => onChangeDraft(applyPayrollPresetChip(row, draft, chip.id))}
-                      className="min-h-8 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-alora-navy hover:bg-alora-stone"
+                      className="min-h-11 sm:min-h-10 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-alora-navy hover:bg-alora-stone"
                     >
                       {chip.label}
                     </button>

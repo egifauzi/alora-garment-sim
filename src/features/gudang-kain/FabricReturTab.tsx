@@ -215,7 +215,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           unitLabel="Roll"
         />
 
-        <div className="md:max-h-[65vh] md:overflow-auto">
+        <div className="lg:max-h-[65vh] lg:overflow-auto">
           <KarantinaMobileList
             rolls={visibleKarantinaRolls}
             motifMap={motifMap}

@@ -73,7 +73,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
 
   if (batches.length === 0) {
     return (
-      <div className="p-4 md:hidden">
+      <div className="p-4 lg:hidden">
         <EmptyState
           title="Tidak ada batch barang jadi sesuai filter saat ini."
           description="Ubah kata kunci pencarian, filter grade, atau skema pelacakan QR."
@@ -83,7 +83,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
   }
 
   return (
-    <div className="divide-y divide-alora-border md:hidden">
+    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {batches.map((batch) => {
         const spk = spkMap.get(batch.spkId);
         const mdl = spk ? modelMap.get(spk.modelId) : undefined;
@@ -115,7 +115,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
           canStartOutbound;
 
         return (
-          <div key={batch.id} className="space-y-3 p-4">
+          <div key={batch.id} className="min-w-0 space-y-3 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2.5">
                 <EntityThumbnail

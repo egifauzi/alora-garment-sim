@@ -56,7 +56,7 @@ export const FabricSjReturSection: React.FC<FabricSjReturSectionProps> = ({
         unitLabel="SJ"
       />
 
-      <div className="md:max-h-[65vh] md:overflow-auto">
+      <div className="lg:max-h-[65vh] lg:overflow-auto">
         <SjReturMobileList {...listProps} />
         <SjReturDesktopTable {...listProps} />
       </div>
