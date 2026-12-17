@@ -36,7 +36,7 @@ export const QcEvidencePhotoPicker: React.FC<QcEvidencePhotoPickerProps> = ({
     try {
       const added: string[] = [];
       for (const file of files) {
-        const res = await compressImageFile(file, 720, 0.7);
+        const res = await compressImageFile(file, 520, 0.62);
         added.push(res.dataUrl);
       }
       onChange([...photosRef.current, ...added].slice(0, QC_EVIDENCE_MAX_PHOTOS));

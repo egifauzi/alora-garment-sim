@@ -1,4 +1,19 @@
-import type { NavTabId } from '../../types';
+import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
+import { isRollAwaitingReturPickup } from '../../domain/spkRollAndQuarantineMetrics';
+import { filterWarehousesForActor } from '../../domain/warehouseAccessGuards';
+import type { FabricRoll, NavTabId, UserProfile, WarehouseSite } from '../../types';
+
+/** Jumlah roll cacat menunggu dijemput, hanya dari gudang yang boleh dilihat user ini. */
+export function countScopedPickupRetur(
+  fabricRolls: readonly FabricRoll[],
+  currentUser: UserProfile | null,
+  warehouses: readonly WarehouseSite[],
+): number {
+  const allowed = new Set(filterWarehousesForActor(currentUser, warehouses).map((w) => w.id));
+  return fabricRolls.filter(
+    (r) => isRollAwaitingReturPickup(r) && allowed.has(resolveEntityWarehouseId(r.warehouseId, warehouses)),
+  ).length;
+}
 
 export interface TopNavBadgeInput {
   canSeeStockAlerts: boolean;

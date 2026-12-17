@@ -292,7 +292,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
 
       <RejectQuarantineCard
         canWrite={canWrite} rejectRecords={rejectRecords} spks={spks} spkMotifs={spkMotifs}
-        models={models} fabricMotifs={fabricMotifs} workers={workers}
+        models={models} fabricMotifs={fabricMotifs} workers={workers} qcInspections={qcInspections}
         onUpdateRejectDisposition={onUpdateRejectDisposition} onFeedback={onFeedback} afterServerConfirm={afterServerConfirm}
       />
 

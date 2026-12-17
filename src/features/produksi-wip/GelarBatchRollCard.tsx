@@ -53,7 +53,7 @@ export function createGelarDraftEntry(
     rollId: roll.id,
     disposition: isGelarPartialReturnOnly(roll) ? 'defective_return_supplier' : disposition,
     reason: disposition === 'return_to_rack' && !isGelarPartialReturnOnly(roll) ? DEFAULT_RETURN_TO_RACK_NOTE : '',
-    yardReturned: roll.yardInitial,
+    yardReturned: isGelarPartialReturnOnly(roll) ? 0 : roll.yardInitial,
     targetSpkId: '',
     allowOverTarget: false,
   };
@@ -81,6 +81,9 @@ export function validateGelarEntries(
       return `Roll ${roll.qrCode} sudah dipotong, jadi hanya bisa diretur sebagian sebagai cacat.`;
     }
     if (item.disposition === 'defective_return_supplier') {
+      if (isGelarPartialReturnOnly(roll) && item.yardReturned >= roll.yardInitial) {
+        return 'Roll yang sudah dipotong hanya bisa retur sebagian (kurang dari panjang awal roll).';
+      }
       if (!Number.isFinite(item.yardReturned) || item.yardReturned <= 0 || item.yardReturned > roll.yardInitial) {
         return `Yard diretur ${roll.qrCode} wajib antara 0.1 s/d ${roll.yardInitial} yard.`;
       }
@@ -204,13 +207,15 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
               <label htmlFor={`gelar-yard-${roll.id}`} className="text-xs font-semibold text-[#14171A]">Yard Diretur</label>
-              <button
-                type="button"
-                onClick={() => onChange({ ...entry, yardReturned: roll.yardInitial })}
-                className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-[#14171A] hover:bg-alora-linen"
-              >
-                1 Roll Utuh ({roll.yardInitial} yd)
-              </button>
+              {partialOnly ? null : (
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...entry, yardReturned: roll.yardInitial })}
+                  className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-[#14171A] hover:bg-alora-linen"
+                >
+                  1 Roll Utuh ({roll.yardInitial} yd)
+                </button>
+              )}
             </div>
             <NumericInput
               id={`gelar-yard-${roll.id}`}

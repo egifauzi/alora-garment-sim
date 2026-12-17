@@ -115,7 +115,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
   const cuttingRollsCount = useMemo(
     () =>
       fabricRolls.filter(
-        (r) => r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk',
+        (r) => r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk' || r.status === 'ditahan_meja_gelar',
       ).length,
     [fabricRolls],
   );

@@ -6,7 +6,6 @@ import {
   MobilePullToRefresh,
 } from '../../components/shared';
 import { AppErrorBoundary } from '../../components/shared/AppErrorBoundary';
-import { isRollAwaitingReturPickup } from '../../domain/spkRollAndQuarantineMetrics';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
@@ -19,6 +18,7 @@ import { loadTabModule, preloadTabModules } from './moduleRegistry';
 import { cleanupModuleTransition } from './moduleTransition';
 import { PageTransitionStage } from './PageTransitionStage';
 import { TopNavHeader } from './TopNavHeader';
+import { countScopedPickupRetur } from './topNavBadgeHelpers';
 import './pageTransition.css';
 
 export interface AppShellProps {
@@ -36,6 +36,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     logout,
     minStockAlerts,
     fabricRolls,
+    warehouses,
     isCloudLedgerActive,
     cloudStatus,
     cloudVersion,
@@ -133,8 +134,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   }, []);
 
   const pickupReturCount = useMemo(
-    () => fabricRolls.filter(isRollAwaitingReturPickup).length,
-    [fabricRolls],
+    () => countScopedPickupRetur(fabricRolls, currentUser, warehouses),
+    [fabricRolls, currentUser, warehouses],
   );
 
   const handlePrefetchTab = useCallback((tab: NavTabId) => {

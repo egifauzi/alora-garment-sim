@@ -3,7 +3,6 @@ import { buildSpkPreviewSwatches } from '../../domain/richSelectOptions';
 import type { FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { padRollNum } from '../gudang-kain/fabricUiHelpers';
-import { detectOverTargetScanOut } from '../gudang-kain/spkScanOutHelper';
 
 export const PRODUKSI_LIST_PAGE_STEP = 25;
 
@@ -160,40 +159,6 @@ export function buildGelarRedirectOptionsByMotif(params: {
     );
   }
   return map;
-}
-
-export function computeGelarRedirectOverTargetMap(params: {
-  entries: ReadonlyArray<{ rollId: string; disposition: string; targetSpkId: string }>;
-  rollMap: ReadonlyMap<string, FabricRoll>;
-  spkMotifs: readonly SpkMotifItem[];
-  fabricRolls: readonly FabricRoll[];
-  fabricMotifs: readonly FabricMotif[];
-}): Map<string, string> {
-  const result = new Map<string, string>();
-  const byTarget = new Map<string, string[]>();
-  for (const e of params.entries) {
-    if (e.disposition !== 'redirect_to_spk' || !e.targetSpkId) continue;
-    const roll = params.rollMap.get(e.rollId);
-    if (!roll) continue;
-    byTarget.set(e.targetSpkId, [...(byTarget.get(e.targetSpkId) ?? []), roll.qrCode]);
-  }
-  for (const [targetSpkId, qrs] of byTarget.entries()) {
-    const over = detectOverTargetScanOut({
-      spkId: targetSpkId,
-      qrCodes: qrs,
-      spkMotifs: params.spkMotifs,
-      fabricRolls: params.fabricRolls,
-      fabricMotifs: params.fabricMotifs,
-    });
-    if (over.length === 0) continue;
-    const summary = over.map((d) => `${d.motifName} (+${d.overBy} roll)`).join(', ');
-    for (const e of params.entries) {
-      if (e.disposition === 'redirect_to_spk' && e.targetSpkId === targetSpkId) {
-        result.set(e.rollId, summary);
-      }
-    }
-  }
-  return result;
 }
 
 export function buildGelarSelectableScannerItems(

@@ -3,7 +3,7 @@ import { AlertOctagon, CheckCircle2, Edit3, X } from 'lucide-react';
 import {
   REJECT_DISPOSITION_LABELS,
   type ActionResult, type FabricMotif, type MasterModel, type ProductionSpk,
-  type RejectDispositionStatus, type RejectInventoryRecord, type SpkMotifItem, type Worker,
+  type QcInspection, type RejectDispositionStatus, type RejectInventoryRecord, type SpkMotifItem, type Worker,
 } from '../../types';
 import type { UpdateRejectDispositionPayload } from '../../store/storeTypes';
 import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
@@ -36,13 +36,14 @@ export interface RejectQuarantineCardProps {
   models: MasterModel[];
   fabricMotifs: FabricMotif[];
   workers: Worker[];
+  qcInspections?: QcInspection[];
   onUpdateRejectDisposition?: (params: UpdateRejectDispositionPayload) => ActionResult<RejectInventoryRecord>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
   afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
 export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
-  canWrite, rejectRecords, spks, spkMotifs, models, fabricMotifs, workers,
+  canWrite, rejectRecords, spks, spkMotifs, models, fabricMotifs, workers, qcInspections,
   onUpdateRejectDisposition, onFeedback, afterServerConfirm,
 }) => {
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } = useConfirmedMutation(afterServerConfirm);
@@ -53,6 +54,9 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
   const [editStatus, setEditStatus] = useState<RejectDispositionStatus>('di_karantina');
   const [editNote, setEditNote] = useState<string>('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const qcPhotoMap = useMemo(() => new Map((qcInspections ?? []).map((q) => [q.id, q.evidencePhotos])), [qcInspections]);
+  const photosOf = (rec: RejectInventoryRecord) => qcPhotoMap.get(rec.qcInspectionId) ?? rec.evidencePhotos;
 
   const canEdit = canWrite && Boolean(onUpdateRejectDisposition);
   const quarantineCount = useMemo(() => rejectRecords.filter((r) => r.dispositionStatus === 'di_karantina').length, [rejectRecords]);
@@ -206,7 +210,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                     {canEdit ? <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Disposisi</button> : null}
                   </div>
                   {rec.reasonNote || rec.dispositionNote ? <div className="text-xs text-[#334155]">{[rec.reasonNote, rec.dispositionNote].filter(Boolean).join(' • ')}</div> : null}
-                  <QcEvidenceThumbnails photos={rec.evidencePhotos} title={`Foto Bukti ${rec.rejectCode}`} />
+                  <QcEvidenceThumbnails photos={photosOf(rec)} title={`Foto Bukti ${rec.rejectCode}`} />
                 </div>
               ))}
             </div>
@@ -243,7 +247,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                       <td className="px-4 py-2.5">
                         <StatusBadge label={rec.storageLocation} tone="neutral" size="sm" mono />
                         {rec.reasonNote ? <div className="mt-0.5 text-xs text-[#334155]">{rec.reasonNote}</div> : null}
-                        <QcEvidenceThumbnails photos={rec.evidencePhotos} title={`Foto Bukti ${rec.rejectCode}`} className="mt-1" />
+                        <QcEvidenceThumbnails photos={photosOf(rec)} title={`Foto Bukti ${rec.rejectCode}`} className="mt-1" />
                       </td>
                       <td className="px-4 py-2.5">
                         <StatusBadge label={REJECT_DISPOSITION_LABELS[rec.dispositionStatus]} tone={DISPOSITION_TONE[rec.dispositionStatus]} size="sm" />
