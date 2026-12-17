@@ -93,7 +93,7 @@ export const SCAN_TONE_PROFILES: Record<ScanSoundEvent, ScanToneProfile> = {
     vibratePattern: 15,
   },
   scan_quarantine: {
-    label: 'Kunci Roll Cacat Karantina',
+    label: 'Kunci Roll Cacat Retur',
     category: 'positive',
     segments: [
       { type: 'triangle', frequencyHz: 698, startOffsetSec: 0, durationSec: 0.055, peakGain: 0.24 },

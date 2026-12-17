@@ -203,7 +203,7 @@ export function applyRecordQcInspection(
       existingRecords: nextRejectRecords, qcInspectionId: qcId, spkId: spk.id, spkMotifId: sm.id,
       sewingAssignmentId: sa.id, workerId: sa.workerId, qtyPcs: effectiveReject,
       sizeBreakdown: matrixAgg?.rejectBySize, storageLocation: params.rejectStorageLocation,
-      reasonNote: cleanRejectNote, evidencePhotos: cleanEvidencePhotos, nowIso: now, updatedBy: actor.fullName,
+      reasonNote: cleanRejectNote, nowIso: now, updatedBy: actor.fullName,
     });
     generatedRejectId = rejectRecord.id;
     nextRejectRecords = [...nextRejectRecords, rejectRecord];

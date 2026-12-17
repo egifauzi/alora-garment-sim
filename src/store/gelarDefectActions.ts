@@ -43,6 +43,12 @@ export function applyFlagDefectiveRollWithPause(
   if (!Number.isFinite(params.yardReturned) || params.yardReturned <= 0 || params.yardReturned > roll.yardInitial) {
     return { ok: false, message: `Yard retur harus antara 0.1 s/d ${roll.yardInitial} yard.` };
   }
+  if (roll.status === 'consumed_in_spk' && params.yardReturned >= roll.yardInitial) {
+    return {
+      ok: false,
+      message: `Roll ${roll.qrCode} yang sudah dipotong hanya bisa retur sebagian (kurang dari panjang awal ${roll.yardInitial} yard).`,
+    };
+  }
 
   const spk = roll.spkId ? state.spks.find((s) => s.id === roll.spkId) : undefined;
   if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
@@ -211,6 +217,12 @@ export function applySubmitGelarBatchInspection(
       const yardRet = item.yardReturned !== undefined ? item.yardReturned : roll.yardInitial;
       if (!Number.isFinite(yardRet) || yardRet <= 0 || yardRet > roll.yardInitial) {
         return { ok: false, message: `Yard retur roll ${roll.qrCode} harus antara 0.1 s/d ${roll.yardInitial} yard.` };
+      }
+      if (roll.status === 'consumed_in_spk' && yardRet >= roll.yardInitial) {
+        return {
+          ok: false,
+          message: `Roll ${roll.qrCode} yang sudah dipotong hanya bisa retur sebagian (kurang dari panjang awal ${roll.yardInitial} yard).`,
+        };
       }
       const defReason = reasonText || 'Cacat kain ditemukan saat gelar';
       const removedValueRp = Math.round(yardRet * roll.pricePerYardRp);

@@ -176,9 +176,11 @@ CREATE TABLE IF NOT EXISTS public.fabric_rolls (
       'consumed_in_spk',
       'menunggu_kembali_rak',
       'ditahan_meja_gelar',
+      'menunggu_terima_retur',
       'karantina_retur',
       'dikirim_ke_supplier',
-      'selesai_retur'
+      'selesai_retur',
+      'in_transit_warehouse'
     )
   ),
   spk_id UUID,

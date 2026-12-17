@@ -141,7 +141,7 @@ export function buildFlowDiagramPdfPage(): PdfVectorPage {
     ['#F5F3EC', '#7A5326', 'Mitra Non-User (Putus-Putus)', true],
     ['#3D6647', '#3D6647', 'Lulus Grade A', false],
     ['#946623', '#946623', 'Roll Utuh / Loop Rework', false],
-    ['#9E3B2E', '#9E3B2E', 'Roll Cacat / Karantina Reject', false],
+    ['#9E3B2E', '#9E3B2E', 'Roll Cacat / Rak Retur & Area Reject', false],
     ['#0B1D3A', '#D4AF7A', 'Finance & Selisih Rp 0', false],
   ];
   let lx = 28;
