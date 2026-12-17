@@ -30,7 +30,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
     pieceRateLedger, remnantPermakTxs, inventoryTransactions, wasteLogs,
     minStockAlerts, datasetEpoch, navIntent, clearNavIntent, navigateToTab,
     upsertMasterModel, createMultiMotifSpk, addMotifToSpk, updateSpkMotifTargetRolls,
-    removeMotifFromSpk, cancelSpk, resumePausedSpk, afterServerConfirm,
+    removeMotifFromSpk, dropReturnedSpkMotif, cancelSpk, resumePausedSpk, afterServerConfirm,
   } = useAloraStore();
 
   const canWriteSpk = hasRoleCapability(currentUser, 'koordinator_produksi');
@@ -270,7 +270,7 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
             inventoryTransactions={inventoryTransactions} wasteLogs={wasteLogs}
             canWriteSpk={canWriteSpk} externalFilterRequest={externalFilterReq}
             onAddMotifToSpk={addMotifToSpk} onUpdateSpkMotifTargetRolls={updateSpkMotifTargetRolls}
-            onRemoveMotifFromSpk={removeMotifFromSpk} onCancelSpk={cancelSpk}
+            onRemoveMotifFromSpk={removeMotifFromSpk} onDropReturnedSpkMotif={dropReturnedSpkMotif} onCancelSpk={cancelSpk}
             onResumePausedSpk={resumePausedSpk} onFeedback={setFeedback}
           />
         )}

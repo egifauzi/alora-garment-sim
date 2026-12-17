@@ -2,12 +2,14 @@ import React, { useRef, useState } from 'react';
 import { Cloud, Play, RefreshCw, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
 import { SPLASH_TRANSITION_OPTIONS, setSplashTransitionEffect, useSplashTransitionEffect } from '../../components/splash/splashTransitionConfig';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { isDevSafeMode } from '../../config/runtimeMode';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
 import { DevFlowGuideSection } from './DevFlowGuideSection';
+import { DevSafeModeNotice } from './DevSafeModeNotice';
 import { DevShowcaseModulesSection } from './DevShowcaseModulesSection';
 
 const DEV_ROLES: UserRole[] = [
@@ -26,6 +28,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
     requestCloudDatasetReset, reloadCloudLedger, replaySplashScreen,
   } = useAloraStore();
 
+  const safeMode = isDevSafeMode();
   const [open, setOpen] = useState(defaultOpen);
   const [confirmAction, setConfirmAction] = useState<DevResetAction>(null);
   const [flowGuideOpen, setFlowGuideOpen] = useState(false);
@@ -132,6 +135,9 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
 
               <DevShowcaseModulesSection />
 
+              {safeMode ? (
+                <DevSafeModeNotice />
+              ) : (
               <div className="border-t border-white/12 pt-3">
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -175,8 +181,10 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                   </button>
                 </div>
               </div>
+              )}
 
               <div className="space-y-3 border-t border-white/12 pt-3">
+                {!safeMode && (
                 <button
                   type="button"
                   onClick={() => setConfirmAction('clear')}
@@ -188,6 +196,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                   </span>
                   <span className="rounded-full border border-alora-danger-on-dark/40 px-2 py-0.5 text-xs">Kosong</span>
                 </button>
+                )}
 
                 <DevFlowGuideSection onOpenFlowGuide={() => { setOpen(false); setFlowGuideOpen(true); }} />
 

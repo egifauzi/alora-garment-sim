@@ -5,6 +5,7 @@ import type { AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import type {
   AddMotifToSpkPayload,
   CancelSpkPayload,
+  DropReturnedSpkMotifPayload,
   RemoveMotifFromSpkPayload,
   ResumePausedSpkPayload,
   UpdateSpkMotifTargetRollsPayload,
@@ -63,6 +64,7 @@ export interface SpkMonitoringDesktopCardsProps {
     payload: UpdateSpkMotifTargetRollsPayload
   ) => ActionResult<SpkMotifItem>;
   onRemoveMotifFromSpk?: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  onDropReturnedSpkMotif?: (payload: DropReturnedSpkMotifPayload) => ActionResult<SpkMotifItem>;
   onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
   onResumePausedSpk?: (payload: ResumePausedSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
@@ -97,6 +99,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
   onAddMotifToSpk,
   onUpdateSpkMotifTargetRolls,
   onRemoveMotifFromSpk,
+  onDropReturnedSpkMotif,
   onCancelSpk,
   onResumePausedSpk,
   onFeedback,
@@ -191,6 +194,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-bold tabular-nums text-alora-navy">{spk.spkCode}</span>
+                          {spk.isUrgent ? <StatusBadge label="Urgent" tone="danger" size="sm" /> : null}
                           {showWh ? <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" /> : null}
                           <StatusBadge label={badge.label} tone={badge.tone} />
                           {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
@@ -270,7 +274,10 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                           <div className="flex items-center gap-2.5 border-l-2 border-alora-gold/80 pl-3">
                             <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
                             <div className="min-w-0">
-                              <div className="break-words leading-snug font-medium text-[#14171A]">{m.motifLabel}</div>
+                              <div className="break-words leading-snug font-medium text-[#14171A]">
+                                {m.motifLabel}
+                                {m.spkMotif.droppedAt ? <StatusBadge label="Dibatalkan (Retur Penuh)" tone="neutral" size="sm" className="ml-1.5" /> : null}
+                              </div>
                               <div className="text-xs tabular-nums text-[#334155]">
                                 <span className="font-mono">{m.motifCode}</span>
                                 {m.sizeSummary ? ` • [${m.sizeSummary}]` : ''}
@@ -360,6 +367,7 @@ export const SpkMonitoringDesktopCards: React.FC<SpkMonitoringDesktopCardsProps>
                   onAddMotifToSpk={onAddMotifToSpk}
                   onUpdateSpkMotifTargetRolls={onUpdateSpkMotifTargetRolls}
                   onRemoveMotifFromSpk={onRemoveMotifFromSpk}
+                  onDropReturnedSpkMotif={onDropReturnedSpkMotif}
                   onCancelSpk={onCancelSpk}
                   onFeedback={onFeedback}
                   afterServerConfirm={resolvedAfterConfirm}

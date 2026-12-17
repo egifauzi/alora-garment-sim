@@ -106,6 +106,12 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
                 <span className="text-xs text-[#334155]">CMT: </span>
                 {formatRp(m.cmtRateRp, currentUser)}
               </div>
+              {(m.cuttingRateRp ?? 0) > 0 && (
+                <div className="col-span-2">
+                  <span className="text-xs text-[#334155]">Estimasi Cutting / pcs: </span>
+                  {formatRp(m.cuttingRateRp ?? 0, currentUser)}
+                </div>
+              )}
               <div>
                 <span className="text-xs text-[#334155]">Kancing/ttk: </span>
                 {formatRp(m.lubangRatePerTitikRp + m.pasangRatePerTitikRp, currentUser)}
@@ -172,6 +178,9 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                   {formatRp(m.cmtRateRp, currentUser)}
+                  {(m.cuttingRateRp ?? 0) > 0 && (
+                    <div className="text-xs text-alora-muted">Cutting {formatRp(m.cuttingRateRp ?? 0, currentUser)} / pcs</div>
+                  )}
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-[#334155]">
                   {formatRp(m.lubangRatePerTitikRp, currentUser)}

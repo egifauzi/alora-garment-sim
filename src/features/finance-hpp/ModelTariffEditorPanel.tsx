@@ -225,6 +225,22 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
           />
         </div>
         <div>
+          <label htmlFor="alora-tariff-cutting-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
+            Tarif Cutting / Pcs (Rp, Opsional)
+          </label>
+          <NumericInput
+            id="alora-tariff-cutting-rate"
+            name="cuttingRateRp"
+            formatThousands
+            min={0}
+            ariaLabel="Tarif Cutting per Pcs Rp"
+            value={draft.cuttingRateRp ?? 0}
+            onChange={(next) => onChangeDraft({ ...draft, cuttingRateRp: next })}
+            inputClassName="rounded-xl text-xs"
+          />
+          <p className="mt-1 text-xs text-[#334155]">Isi 0 bila cutting tidak dibayar per pcs. Hanya perkiraan biaya, tidak mengubah upah yang sudah tercatat.</p>
+        </div>
+        <div>
           <label htmlFor="alora-tariff-lubang-rate" className="mb-1 block text-xs font-semibold text-[#14171A]">
             Lubang Kancing / Titik (Rp)
           </label>

@@ -219,6 +219,7 @@ export const SpkHppAccordion: React.FC<SpkHppAccordionProps> = ({
                               <div className="mt-0.5 text-xs tabular-nums text-[#334155]">
                                 Hasil Potong: {formatQty(spkCut, 'pcs')} • Harga Jual:{' '}
                                 {formatRp(model?.sellingPriceEstimateRp ?? 0, currentUser)}/pcs
+                                {(model?.cuttingRateRp ?? 0) > 0 ? <> • Estimasi Cutting / pcs: {formatRp(model?.cuttingRateRp ?? 0, currentUser)}</> : null}
                               </div>
                             </div>
                           </div>

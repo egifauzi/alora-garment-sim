@@ -201,6 +201,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                               {formatRp(m.sewingRateRp, currentUser)}
                             </div>
                             <div className="text-[#334155]">{formatRp(m.cmtRateRp, currentUser)}</div>
+                            {(m.cuttingRateRp ?? 0) > 0 && <div className="text-alora-muted">Cutting {formatRp(m.cuttingRateRp ?? 0, currentUser)}</div>}
                           </div>
                           <div>
                             <div className="text-alora-muted">Kancing / Titik</div>
@@ -287,6 +288,9 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                                 <div className="text-xs text-[#334155]">
                                   CMT {formatRp(m.cmtRateRp, currentUser)}
                                 </div>
+                                {(m.cuttingRateRp ?? 0) > 0 && (
+                                  <div className="text-xs text-alora-muted">Estimasi Cutting / pcs {formatRp(m.cuttingRateRp ?? 0, currentUser)}</div>
+                                )}
                               </td>
                               <td className="px-5 py-3 text-right tabular-nums">
                                 {m.closureType === 'button' && m.titikKancing > 0 ? (

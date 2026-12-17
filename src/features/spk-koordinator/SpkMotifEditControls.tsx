@@ -11,6 +11,7 @@ import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
   AddMotifToSpkPayload,
   CancelSpkPayload,
+  DropReturnedSpkMotifPayload,
   RemoveMotifFromSpkPayload,
   UpdateSpkMotifTargetRollsPayload,
 } from '../../store/storeTypes';
@@ -38,6 +39,7 @@ export interface SpkMotifEditHandlers {
     payload: UpdateSpkMotifTargetRollsPayload
   ) => ActionResult<SpkMotifItem>;
   onRemoveMotifFromSpk?: (payload: RemoveMotifFromSpkPayload) => ActionResult;
+  onDropReturnedSpkMotif?: (payload: DropReturnedSpkMotifPayload) => ActionResult<SpkMotifItem>;
   onCancelSpk?: (payload: CancelSpkPayload) => ActionResult<ProductionSpk>;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
 }
@@ -57,7 +59,7 @@ export interface SpkMotifEditControlsProps extends SpkMotifEditHandlers {
 
 export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
   spk, motifs, fabricMotifs, guardDataset, canWriteSpk,
-  onAddMotifToSpk, onUpdateSpkMotifTargetRolls, onRemoveMotifFromSpk, onCancelSpk, onFeedback,
+  onAddMotifToSpk, onUpdateSpkMotifTargetRolls, onRemoveMotifFromSpk, onDropReturnedSpkMotif, onCancelSpk, onFeedback,
   initialAddFormOpen = false, initialEditingMotifId = null, initialCancelFormOpen = false,
   afterServerConfirm, onActiveDialogChange,
 }) => {
@@ -347,6 +349,8 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
             motif={m}
             lock={evaluateSpkMotifEditLock(guardDataset, spk.id, m.spkMotif.id)}
             canRemoveAction={Boolean(onRemoveMotifFromSpk)}
+            guardDataset={guardDataset}
+            onDropReturnedSpkMotif={onDropReturnedSpkMotif}
             initialEditing={initialEditingMotifId === m.spkMotif.id}
             onUpdateSpkMotifTargetRolls={onUpdateSpkMotifTargetRolls}
             onRequestRemove={(mTarget) => { if (!anySubmitting) { removeMut.clearSubmitError(); setRemoveTarget(mTarget); } }}

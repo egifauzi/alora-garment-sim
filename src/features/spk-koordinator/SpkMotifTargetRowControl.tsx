@@ -1,13 +1,14 @@
 import React, { useId, useRef, useState } from 'react';
 import { Lock, Pencil, Trash2 } from 'lucide-react';
-import type { SpkMotifEditLockResult } from '../../domain/spkMotifEditGuards';
+import type { SpkMotifEditLockDataset, SpkMotifEditLockResult } from '../../domain/spkMotifEditGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { UpdateSpkMotifTargetRollsPayload } from '../../store/storeTypes';
+import type { DropReturnedSpkMotifPayload, UpdateSpkMotifTargetRollsPayload } from '../../store/storeTypes';
 import type { ActionResult, SpkMotifItem } from '../../types';
-import { EntityThumbnail, NumericInput } from '../../components/shared';
+import { EntityThumbnail, NumericInput, StatusBadge } from '../../components/shared';
 import type { MotifMetrics } from './spkMetricsHelper';
+import { SpkMotifDropButton } from './SpkMotifDropButton';
 
 export function validateSpkMotifTargetInput(
   targetRolls: number,
@@ -31,6 +32,8 @@ export interface SpkMotifTargetRowControlProps {
   onUpdateSpkMotifTargetRolls?: (
     payload: UpdateSpkMotifTargetRollsPayload
   ) => ActionResult<SpkMotifItem>;
+  guardDataset?: SpkMotifEditLockDataset;
+  onDropReturnedSpkMotif?: (payload: DropReturnedSpkMotifPayload) => ActionResult<SpkMotifItem>;
   onRequestRemove: (motif: MotifMetrics) => void;
   onFeedback?: (fb: { ok: boolean; text: string }) => void;
   afterServerConfirm?: AfterServerConfirmFn;
@@ -43,6 +46,8 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
   canRemoveAction,
   initialEditing = false,
   onUpdateSpkMotifTargetRolls,
+  guardDataset,
+  onDropReturnedSpkMotif,
   onRequestRemove,
   onFeedback,
   afterServerConfirm,
@@ -97,6 +102,7 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
   };
 
   const activeError = targetError ?? targetMut.submitError;
+  const isDropped = Boolean(motif.spkMotif.droppedAt);
 
   return (
     <div className="rounded-xl border border-alora-border bg-white px-2.5 py-2.5 sm:px-3">
@@ -118,7 +124,10 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
           </div>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
+        {isDropped ? (
+          <StatusBadge label="Dibatalkan (Retur Penuh)" tone="neutral" />
+        ) : (
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           {lock.canEditTarget && !editing && (
             <button
               type="button"
@@ -149,7 +158,18 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
               <span>{lock.lockReason ?? 'Terkunci'}</span>
             </span>
           )}
+          {guardDataset ? (
+            <SpkMotifDropButton
+              spkId={spkId}
+              motif={motif}
+              guardDataset={guardDataset}
+              onDropReturnedSpkMotif={onDropReturnedSpkMotif}
+              onFeedback={onFeedback}
+              afterServerConfirm={resolvedAfterConfirm}
+            />
+          ) : null}
         </div>
+        )}
       </div>
 
       {editing && (

@@ -6,10 +6,12 @@ import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
 import type { AloraSelectOption } from '../../components/shared';
+import { CreateSpkHeaderActions } from './CreateSpkHeaderActions';
 import { CLOSURE_LABEL } from './PhysicalModelModal';
 import { SpkMotifRowsEditor, type MotifDraftRow } from './SpkMotifRowsEditor';
+import { SpkWarehouseStockSummary } from './SpkWarehouseStockSummary';
 import {
-  buildSpkMotifStockStatsMap, computePerWarehouseMotifRollBreakdown, formatSpkWarehouseCodeName,
+  buildSpkMotifStockStatsMap, formatSpkWarehouseCodeName,
   resolveDefaultSpkProductionWarehouseId, resolveSpkProductionWarehouses,
 } from './spkCreateWarehouseHelper';
 import { clearSpkCreateDraft, resolveInitialSpkCreateState, resolveSpkTitikFloor, writeSpkCreateDraft } from './spkDraftCache';
@@ -51,6 +53,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
   const [titikKancing, setTitikKancing] = useState<number>(initialState.titikKancing);
   const [warehouseId, setWarehouseId] = useState<string>(() => resolveDefaultSpkProductionWarehouseId(currentUser, warehouses));
   const [notes, setNotes] = useState(initialState.notes);
+  const [isUrgent, setIsUrgent] = useState(false);
   const [motifRows, setMotifRows] = useState<MotifDraftRow[]>(initialState.motifRows);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const prevEpochRef = useRef(datasetEpoch);
@@ -63,6 +66,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
     setModelId(firstModel?.id ?? '');
     setTitikKancing(resolveSpkTitikFloor(firstModel));
     setNotes('');
+    setIsUrgent(false);
     setMotifRows(
       activeMotifs[0] ? [{ rowKey: `row-${Date.now()}`, motifId: activeMotifs[0].id, targetRolls: 1 }] : []
     );
@@ -168,6 +172,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
       titikKancing: resolveSpkTitikFloor(selectedModel, titikKancing),
       warehouseId: warehouseId || undefined,
       notes: notes.trim() || undefined,
+      ...(isUrgent ? { isUrgent: true } : {}),
       motifs: motifRows.map((r) => ({ motifId: r.motifId, targetRolls: Math.max(1, Math.floor(r.targetRolls)) })),
     };
     createMut.runConfirmedMutation({
@@ -205,26 +210,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           <FilePlus2 className="h-4 w-4 text-alora-navy" />
           <h2 className="alora-type-subheading">Buat SPK Baru — Cutting Multi-Motif</h2>
         </div>
-        {canWrite ? (
-          <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
-            <button
-              type="button"
-              onClick={onOpenNewModelModal}
-              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-2 text-[0.6875rem] sm:px-3.5 sm:text-xs font-semibold text-alora-navy hover:bg-alora-stone"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" /> Model Baru
-            </button>
-            {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] sm:px-3.5 sm:text-xs font-semibold text-[#334155] hover:bg-alora-stone"
-              >
-                Tutup Form
-              </button>
-            )}
-          </div>
-        ) : null}
+        {canWrite ? <CreateSpkHeaderActions onOpenNewModelModal={onOpenNewModelModal} onCancel={onCancel} /> : null}
       </div>
 
       {!canWrite ? (
@@ -313,6 +299,13 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
                 className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
               />
             </div>
+            <label htmlFor="spk-create-urgent" className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs md:col-span-12 ${isUrgent ? 'border-alora-danger-border bg-alora-danger-soft' : 'border-alora-border bg-alora-linen'}`}>
+              <input id="spk-create-urgent" name="spkUrgent" type="checkbox" checked={isUrgent} onChange={(e) => setIsUrgent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B1D3A]" />
+              <span>
+                <span className="font-semibold text-[#14171A]">SPK Urgent / PO Khusus</span>
+                <span className="block text-[#334155]">Tandai bila seri ini harus didahulukan. SPK Urgent tampil paling atas di daftar SPK, antrean Meja Gelar, dan Uap.</span>
+              </span>
+            </label>
           </div>
 
           <SpkMotifRowsEditor
@@ -335,21 +328,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           />
 
           {showMultiWh ? (
-            <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs">
-              <div className="font-semibold text-[#14171A]">Stok Roll Kain per Lokasi Gudang</div>
-              <div className="mt-1 space-y-1 text-[#334155]">
-                {motifRows.map((row) => {
-                  const m = activeMotifs.find((item) => item.id === row.motifId);
-                  const bd = computePerWarehouseMotifRollBreakdown({ motifId: row.motifId, fabricRolls, warehouses });
-                  return (
-                    <div key={row.rowKey} className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
-                      <span className="font-medium text-[#14171A]">{m?.motifCode ?? row.motifId} — {m?.motifName ?? ''}</span>
-                      <span>{bd.summaryText}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <SpkWarehouseStockSummary motifRows={motifRows} activeMotifs={activeMotifs} fabricRolls={fabricRolls} warehouses={warehouses} />
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -381,6 +360,7 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           ...(showMultiWh ? [{ label: 'Lokasi Produksi SPK', value: formatSpkWarehouseCodeName(warehouseId, warehouses) }] : []),
           { label: 'Titik Kancing', value: `${resolveSpkTitikFloor(selectedModel, titikKancing)} Titik` },
           { label: 'Target Produksi', value: `${motifRows.length} Motif (${totalTargetRolls} Roll)` },
+          ...(isUrgent ? [{ label: 'Prioritas', value: 'Urgent / PO Khusus' }] : []),
         ]}
         warnings={spkWarnings}
         isSubmitting={createMut.isSubmitting}

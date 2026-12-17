@@ -11,6 +11,8 @@ export interface ConfirmDialogProps {
   variant?: 'navy' | 'danger';
   details?: Array<{ label: string; value: string }>;
   warnings?: string[];
+  /** Optional extra content (for example a reason field) shown above the action buttons. */
+  children?: React.ReactNode;
   isSubmitting?: boolean;
   errorMessage?: string | null;
   onConfirm: () => void;
@@ -26,6 +28,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   variant = 'navy',
   details,
   warnings,
+  children,
   isSubmitting = false,
   errorMessage,
   onConfirm,
@@ -122,6 +125,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </div>
           </div>
         )}
+
+        {children ? <div className="mt-4">{children}</div> : null}
 
         {errorMessage ? (
           <div

@@ -45,6 +45,7 @@ const EMPTY_DRAFT: UpsertModelPayload = {
   titikKancing: 5,
   sewingRateRp: 6500,
   cmtRateRp: 8000,
+  cuttingRateRp: 0,
   lubangRatePerTitikRp: 60,
   pasangRatePerTitikRp: 60,
   sellingPriceEstimateRp: 95000,
@@ -121,6 +122,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
       titikKancing: m.closureType === 'button' ? Math.max(1, m.titikKancing) : 0,
       sewingRateRp: m.sewingRateRp,
       cmtRateRp: m.cmtRateRp,
+      cuttingRateRp: m.cuttingRateRp ?? 0,
       lubangRatePerTitikRp: m.lubangRatePerTitikRp,
       pasangRatePerTitikRp: m.pasangRatePerTitikRp,
       sellingPriceEstimateRp: m.sellingPriceEstimateRp,
@@ -279,6 +281,7 @@ export const ModelTariffAndSpkHppTab: React.FC<ModelTariffAndSpkHppTabProps> = (
           { label: 'Model', value: `${draft.modelCode} — ${draft.modelName}` },
           { label: 'Jahit Internal', value: formatRp(draft.sewingRateRp, currentUser) },
           { label: 'CMT Maklon', value: formatRp(draft.cmtRateRp, currentUser) },
+          ...((draft.cuttingRateRp ?? 0) > 0 ? [{ label: 'Estimasi Cutting / pcs', value: formatRp(draft.cuttingRateRp ?? 0, currentUser) }] : []),
           {
             label: 'Lubang + Pasang / Titik',
             value: `${formatRp(draft.lubangRatePerTitikRp)} + ${formatRp(draft.pasangRatePerTitikRp)}`,
