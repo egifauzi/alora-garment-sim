@@ -76,7 +76,7 @@ export const QcEvidencePhotoPicker: React.FC<QcEvidencePhotoPickerProps> = ({
                 type="button"
                 onClick={() => onChange(photos.filter((_, i) => i !== idx))}
                 aria-label={`Hapus foto bukti QC ${idx + 1}`}
-                className="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-alora-navy text-white shadow-sm hover:bg-alora-navy-light"
+                className="absolute right-1 top-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-alora-navy text-white shadow-sm hover:bg-alora-navy-light"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

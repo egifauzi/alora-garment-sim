@@ -6,25 +6,22 @@ import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidS
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk, SpkMotifItem } from '../../types';
+import type { ActionResult, FabricMotif, FabricRoll, ProductionSpk } from '../../types';
 import { formatQty, normalizeQrPayload } from '../../utils/formatters';
 import { buildKnownQrCatalogSet, validateGelarRollScan } from '../../utils/scanSoundClassifier';
 import { padRollNum } from '../gudang-kain/fabricUiHelpers';
 import {
-  GelarBatchRollCard, OFFICIAL_RETURN_RULES, buildGelarInspectionItems,
-  countGelarDispositions, createGelarDraftEntry, validateGelarEntries, type GelarDraftEntry,
+  GelarBatchRollCard, OFFICIAL_RETURN_RULES, PARTIAL_RETURN_ONLY_BADGE, buildGelarInspectionItems,
+  countGelarDispositions, createGelarDraftEntry, isGelarPartialReturnOnly, resolveGelarDefaultDisposition,
+  validateGelarEntries, type GelarDraftEntry,
 } from './GelarBatchRollCard';
-import {
-  buildGelarRedirectOptionsByMotif, buildGelarSelectableScannerItems, computeGelarRedirectOverTargetMap,
-} from './produksiListHelpers';
+import { buildGelarSelectableScannerItems } from './produksiListHelpers';
 
 export interface GelarBatchScanModalProps {
   open: boolean;
   canWrite: boolean;
   activeSpk?: ProductionSpk;
   spks: ProductionSpk[];
-  spkMotifs: SpkMotifItem[];
-  models: MasterModel[];
   fabricMotifs: FabricMotif[];
   fabricRolls: FabricRoll[];
   onSubmitGelarBatchInspection: (
@@ -36,7 +33,7 @@ export interface GelarBatchScanModalProps {
 }
 
 export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
-  open, canWrite, activeSpk, spks, spkMotifs, models, fabricMotifs, fabricRolls,
+  open, canWrite, activeSpk, spks, fabricMotifs, fabricRolls,
   onSubmitGelarBatchInspection, onFeedback, onClose, afterServerConfirm,
 }) => {
   const store = useOptionalAloraStore();
@@ -58,7 +55,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
   const eligibleRolls = useMemo(() => {
     if (!activeSpk) return [];
     return fabricRolls.filter((r) => r.yardReturned === 0 && (
-      (r.spkId === activeSpk.id && r.status === 'issued_to_cutting') ||
+      (r.spkId === activeSpk.id && (r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk')) ||
       (r.status === 'ditahan_meja_gelar' && r.previousSpkIdBeforeReturn === activeSpk.id)
     ));
   }, [activeSpk, fabricRolls]);
@@ -97,34 +94,27 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
     }
     playScanTone('scan_out_gelar');
     const hasDefect = entries.some((e) => e.disposition === 'defective_return_supplier');
-    addRollById(check.roll, hasDefect ? 'return_to_rack' : 'defective_return_supplier');
+    addRollById(check.roll, resolveGelarDefaultDisposition(check.roll, hasDefect));
   };
 
   useHidScanner({ enabled: open && !cameraModalOpen && !confirmOpen && !isSubmitting, onScanCode: ingestQrCode });
 
-  const redirectOptionsByMotif = useMemo(
-    () => activeSpk ? buildGelarRedirectOptionsByMotif({ activeSpkId: activeSpk.id, eligibleRolls, spks, spkMotifs, models, fabricMotifs }) : new Map(),
-    [activeSpk, eligibleRolls, spks, spkMotifs, models, fabricMotifs]
-  );
-  const overTargetByRollId = useMemo(
-    () => computeGelarRedirectOverTargetMap({ entries, rollMap, spkMotifs, fabricRolls, fabricMotifs }),
-    [entries, rollMap, spkMotifs, fabricRolls, fabricMotifs]
-  );
   const selectableScannerItems = useMemo(() => buildGelarSelectableScannerItems(eligibleRolls, motifMap), [eligibleRolls, motifMap]);
   const stagedScannerQrs = useMemo(() => entries.map((e) => rollMap.get(e.rollId)?.qrCode ?? '').filter(Boolean), [entries, rollMap]);
 
   if (!open || !activeSpk) return null;
 
   const counts = countGelarDispositions(entries);
-  const showAutoPrompt = counts.defective > 0 && unassignedRolls.length > 0;
+  const returnableRemaining = unassignedRolls.filter((r) => !isGelarPartialReturnOnly(r));
+  const showAutoPrompt = counts.defective > 0 && returnableRemaining.length > 0;
 
   const handleMarkRemainingToRack = () => {
     primeScanAudio();
-    if (unassignedRolls.length > 0) playScanTone('scan_out_gelar');
+    if (returnableRemaining.length > 0) playScanTone('scan_out_gelar');
     setLocalError(null);
     setEntries((prev) => {
       const existing = new Set(prev.map((e) => e.rollId));
-      const additions = unassignedRolls.filter((r) => !existing.has(r.id)).map((r) => createGelarDraftEntry(r, 'return_to_rack'));
+      const additions = returnableRemaining.filter((r) => !existing.has(r.id)).map((r) => createGelarDraftEntry(r, 'return_to_rack'));
       return [...prev, ...additions];
     });
   };
@@ -132,7 +122,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWrite || isSubmitting) return;
-    const err = validateGelarEntries(entries, rollMap, overTargetByRollId);
+    const err = validateGelarEntries(entries, rollMap);
     if (err) { setLocalError(err); return; }
     setLocalError(null);
     clearSubmitError();
@@ -153,15 +143,15 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
 
   return (
     <>
-      <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Scan Hasil Gelar (2 Tahap)">
+      <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Catat Kain Cacat / Kembalikan Roll">
         <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
           <div className="flex items-center justify-between gap-2 border-b border-alora-gold/30 bg-alora-navy px-4 py-3.5 text-white sm:px-5">
             <div className="flex items-center gap-2.5">
               <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" />
               <div>
-                <h3 className="font-display text-sm font-semibold">Scan Hasil Gelar (2 Tahap) — {activeSpk.spkCode}</h3>
+                <h3 className="font-display text-sm font-semibold">Catat Kain Cacat / Kembalikan Roll — {activeSpk.spkCode}</h3>
                 <p className="text-xs text-[#E6DEC8]">
-                  Tahap 1 di Meja Gelar: tandai roll cacat, kembalikan roll utuh ke rak, alihkan ke SPK lain, atau tahan sementara
+                  Scan roll di meja gelar: tandai yang cacat untuk diretur ke supplier, atau yang bagus untuk dikembalikan ke rak gudang
                 </p>
               </div>
             </div>
@@ -212,12 +202,12 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                   <div className="flex items-start gap-2.5 text-xs text-alora-warning-ink">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" />
                     <div>
-                      <div className="font-semibold">Ada roll cacat di SPK ini — kembalikan roll utuh lainnya ke rak gudang?</div>
-                      <p className="mt-0.5 text-alora-warning-ink/90">Tersisa {unassignedRolls.length} roll utuh yang belum dipilih di {activeSpk.spkCode}.</p>
+                      <div className="font-semibold">Ada roll cacat di SPK ini. Roll bagus lainnya bisa langsung dikembalikan ke rak gudang.</div>
+                      <p className="mt-0.5 text-alora-warning-ink/90">Tersisa {returnableRemaining.length} roll bagus yang belum dipilih di {activeSpk.spkCode}.</p>
                     </div>
                   </div>
-                  <button type="button" onClick={handleMarkRemainingToRack} className="min-h-10 shrink-0 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-                    Ya, Tandai Roll Lain Dikembalikan ke Rak
+                  <button type="button" onClick={handleMarkRemainingToRack} className="min-h-11 shrink-0 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+                    Kembalikan {returnableRemaining.length} roll bagus lainnya ke rak gudang
                   </button>
                 </div>
               ) : null}
@@ -225,15 +215,15 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
               <div className="rounded-xl border border-alora-border bg-alora-linen/70 p-3">
                 <div className="mb-2 flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-[#14171A]">
-                    Pilih Cepat Roll Utuh di {activeSpk.spkCode} ({unassignedRolls.length} tersisa)
+                    Pilih Cepat Roll di {activeSpk.spkCode} ({unassignedRolls.length} tersisa)
                   </span>
                   <StatusBadge label={`${entries.length} dipilih`} tone="navy" size="sm" />
                 </div>
                 {unassignedRolls.length === 0 ? (
                   <p className="text-xs text-alora-muted">
                     {eligibleRolls.length === 0
-                      ? 'Tidak ada roll utuh di meja gelar yang dapat diproses untuk SPK ini.'
-                      : 'Semua roll utuh di SPK ini sudah masuk daftar di bawah.'}
+                      ? 'Tidak ada roll di meja gelar yang dapat dicatat untuk SPK ini.'
+                      : 'Semua roll di SPK ini sudah masuk daftar di bawah.'}
                   </p>
                 ) : (
                   <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
@@ -246,7 +236,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                           onClick={() => {
                             primeScanAudio();
                             if (!selectedIds.has(roll.id)) playScanTone('scan_out_gelar');
-                            addRollById(roll, counts.defective > 0 ? 'return_to_rack' : 'defective_return_supplier');
+                            addRollById(roll, resolveGelarDefaultDisposition(roll, counts.defective > 0));
                           }}
                           className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-alora-border bg-white px-2.5 py-2 text-left text-xs hover:border-alora-navy"
                         >
@@ -255,6 +245,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                             <div className="min-w-0">
                               <div className="truncate font-bold tabular-nums text-[#14171A]">{roll.qrCode} ({padRollNum(roll.rollNumber)})</div>
                               <div className="truncate text-xs text-[#334155]">{motif?.motifName ?? roll.motifId}</div>
+                              {isGelarPartialReturnOnly(roll) ? <div className="text-xs font-semibold text-alora-warning-ink">{PARTIAL_RETURN_ONLY_BADGE}</div> : null}
                             </div>
                           </div>
                           <span className="shrink-0 font-semibold tabular-nums text-alora-navy">{formatQty(roll.yardInitial, 'yd')}</span>
@@ -276,8 +267,6 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                         roll={roll}
                         motif={motifMap.get(roll.motifId)}
                         entry={entry}
-                        redirectOptions={redirectOptionsByMotif.get(roll.motifId) ?? []}
-                        redirectOverTargetSummary={overTargetByRollId.get(roll.id)}
                         onChange={(next) => setEntries((prev) => prev.map((it) => (it.rollId === entry.rollId ? next : it)))}
                         onRemove={() => setEntries((prev) => prev.filter((it) => it.rollId !== entry.rollId))}
                       />
@@ -289,7 +278,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
               <div className="rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs text-[#334155]">
                 <div className="flex items-center gap-1.5 font-semibold text-alora-navy">
                   <Info className="h-3.5 w-3.5 shrink-0" />
-                  <span>Aturan Resmi Pengembalian Roll ke Rak (4 Syarat)</span>
+                  <span>Cara Kerja Retur &amp; Kembali ke Rak (2x Scan)</span>
                 </div>
                 <ol className="mt-1.5 list-decimal space-y-1 pl-4">
                   {OFFICIAL_RETURN_RULES.map((rule) => <li key={rule}>{rule}</li>)}
@@ -307,7 +296,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                 className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold tabular-nums sm:px-5 text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-alora-gold-light" />
-                <span>Simpan Hasil Gelar ({entries.length} Roll)</span>
+                <span>Catat Hasil ({entries.length} Roll)</span>
               </button>
             </div>
           </form>
@@ -317,12 +306,12 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
       <ScannerModal
         open={cameraModalOpen}
         title={`Pindai Roll Meja Gelar — ${activeSpk.spkCode}`}
-        subtitle="Pindai atau pilih roll utuh dari meja gelar untuk dimasukkan ke daftar hasil gelar"
+        subtitle="Pindai atau pilih roll dari meja gelar untuk dimasukkan ke daftar catatan"
         mode="staged_batch"
         successTone="scan_out_gelar"
         selectableItems={selectableScannerItems}
         initialStagedCodes={stagedScannerQrs}
-        selectableEmptyText="Tidak ada roll utuh tersisa pada SPK ini."
+        selectableEmptyText="Tidak ada roll tersisa pada SPK ini."
         validateCode={(qr) =>
           validateGelarRollScan({
             rawCode: qr, activeSpkCode: activeSpk.spkCode, eligibleRolls,
@@ -344,7 +333,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
               const found = eligibleRolls.find((r) => normalizeQrPayload(r.qrCode) === qr);
               if (!found || keptIds.has(found.id)) continue;
               keptIds.add(found.id);
-              const disp: GelarDraftEntry['disposition'] = hasDefect ? 'return_to_rack' : 'defective_return_supplier';
+              const disp = resolveGelarDefaultDisposition(found, hasDefect);
               if (disp === 'defective_return_supplier') hasDefect = true;
               additions.push(createGelarDraftEntry(found, disp));
             }
@@ -358,19 +347,17 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
       <ConfirmDialog
         open={confirmOpen}
         variant={counts.defective > 0 ? 'danger' : 'navy'}
-        title="Konfirmasi Simpan Hasil Gelar?"
+        title="Konfirmasi Catat Hasil Gelar?"
         description={
           counts.defective > 0
-            ? `${activeSpk.spkCode} akan ditandai Ditunda (Kain Cacat) dan roll cacat dipindahkan ke Rak Retur.`
-            : `Perubahan status ${entries.length} roll pada ${activeSpk.spkCode} akan dicatat ke riwayat roll.`
+            ? `${activeSpk.spkCode} akan ditandai Ditunda (Kain Cacat) dan roll cacat menunggu dijemput Admin Gudang untuk scan terima ke Rak Retur.`
+            : `${entries.length} roll bagus pada ${activeSpk.spkCode} menunggu scan terima di Gudang Kain.`
         }
-        confirmLabel="Simpan Hasil Gelar"
+        confirmLabel="Catat Hasil Gelar"
         details={[
           { label: 'SPK', value: activeSpk.spkCode },
-          { label: 'Cacat — siapkan retur ke supplier', value: `${counts.defective} Roll` },
-          { label: 'Dikembalikan ke Rak (Tahap 1)', value: `${counts.returnToRack} Roll` },
-          { label: 'Alihkan ke SPK Lain', value: `${counts.redirect} Roll` },
-          { label: 'Tahan Sementara di Ruang Produksi', value: `${counts.hold} Roll` },
+          { label: 'Cacat — Retur ke Supplier', value: `${counts.defective} Roll` },
+          { label: 'Bagus — Kembalikan ke Rak Gudang', value: `${counts.returnToRack} Roll` },
         ]}
         isSubmitting={isSubmitting}
         errorMessage={submitError}

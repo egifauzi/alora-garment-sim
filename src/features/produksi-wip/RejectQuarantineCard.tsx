@@ -16,6 +16,7 @@ import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import {
   PRODUKSI_LIST_PAGE_STEP, createProduksiListState, matchesProduksiSearch, reduceProduksiListState,
 } from './produksiListHelpers';
+import { QcEvidenceThumbnails } from './QcEvidenceThumbnails';
 
 type RejectFilterMode = 'all' | 'di_karantina' | 'resolved';
 
@@ -205,6 +206,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                     {canEdit ? <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Disposisi</button> : null}
                   </div>
                   {rec.reasonNote || rec.dispositionNote ? <div className="text-xs text-[#334155]">{[rec.reasonNote, rec.dispositionNote].filter(Boolean).join(' • ')}</div> : null}
+                  <QcEvidenceThumbnails photos={rec.evidencePhotos} title={`Foto Bukti ${rec.rejectCode}`} />
                 </div>
               ))}
             </div>
@@ -241,6 +243,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                       <td className="px-4 py-2.5">
                         <StatusBadge label={rec.storageLocation} tone="neutral" size="sm" mono />
                         {rec.reasonNote ? <div className="mt-0.5 text-xs text-[#334155]">{rec.reasonNote}</div> : null}
+                        <QcEvidenceThumbnails photos={rec.evidencePhotos} title={`Foto Bukti ${rec.rejectCode}`} className="mt-1" />
                       </td>
                       <td className="px-4 py-2.5">
                         <StatusBadge label={REJECT_DISPOSITION_LABELS[rec.dispositionStatus]} tone={DISPOSITION_TONE[rec.dispositionStatus]} size="sm" />
@@ -248,7 +251,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                       </td>
                       {canEdit ? (
                         <td className="px-4 py-2.5 text-right">
-                          <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Disposisi</button>
+                          <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Disposisi</button>
                         </td>
                       ) : null}
                     </tr>

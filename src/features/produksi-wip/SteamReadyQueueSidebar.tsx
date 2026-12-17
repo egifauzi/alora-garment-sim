@@ -5,6 +5,7 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  StatusBadge,
   type EntitySecondarySwatch,
 } from '../../components/shared';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
@@ -146,6 +147,7 @@ export const SteamReadyQueueSidebar: React.FC<SteamReadyQueueSidebarProps> = ({
                           {row.spk?.spkCode}
                         </span>{' '}
                         • {row.model?.modelName}
+                        {row.spk?.isUrgent ? <StatusBadge label="Urgent" tone="danger" size="sm" className="ml-1.5 align-middle" /> : null}
                       </div>
                       <div className="mt-0.5 text-[#334155]">
                         {row.motif?.motifName} ({row.motif?.colorVariant})

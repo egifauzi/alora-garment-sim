@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, PackageCheck, Printer, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import {
   isMultiWarehouseEnabled, type ActionResult, type ButtoningAssignment, type CustomerReturn, type FabricMotif, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade, type GarmentSize, type GradeBReasonCode, type MasterModel, type PieceRateLedgerRow, type ProductionSpk, type QcInProcessLog, type QcInspection, type QcSizeCell, type QcSizeMatrix, type RemnantPermakStock, type SewingAssignment, type SpkMotifItem, type WarehouseSite, type Worker,
 } from '../../types';
@@ -27,6 +27,8 @@ import {
   buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, computeResolvesReworkBySize,
   EMPTY_FINAL_QC_DRAFT, QcGradeBAndRejectSection, resolveEffectiveGradeBDraftCounts, type FinalQcDraft,
 } from './QcGradeBAndRejectSection';
+import { QcEvidencePhotoSection } from './QcEvidenceThumbnails';
+import { QcPostSaveActions } from './QcPostSaveActions';
 import { QcInspectionHistoryTable, QcQueueSidebar, sortQcQueueRows } from './QcQueueSidebar';
 import { QcReworkQueueCard } from './QcReworkQueueCard';
 import { QcSizeMatrixSection } from './QcSizeMatrixSection';
@@ -85,6 +87,8 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [lastSavedLabelMotifId, setLastSavedLabelMotifId] = useState<string | null>(null);
   const [lastGeneratedBatchIds, setLastGeneratedBatchIds] = useState<string[]>([]);
   const [qcFormRevealSeq, setQcFormRevealSeq] = useState(0);
+  const [evidencePhotos, setEvidencePhotos] = useState<string[]>([]);
+  const [showEvidenceError, setShowEvidenceError] = useState(false);
   const qcFormRef = useRef<HTMLDivElement | null>(null);
   const lastExternalMotifRef = useRef<string | undefined>(selectedSpkMotifId);
 
@@ -92,7 +96,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const selectedEntry = useMemo(() => inspectableRows.find((r) => r.assignment.id === selectedAssignmentId) ?? inspectableRows[0], [inspectableRows, selectedAssignmentId]);
   const clearSavedNotice = () => { if (inlineSavedSummary) setInlineSavedSummary(null); if (lastSavedLabelMotifId) setLastSavedLabelMotifId(null); if (lastGeneratedBatchIds.length > 0) setLastGeneratedBatchIds([]); };
   const patchDraft = (patch: Partial<FinalQcDraft>) => { clearSavedNotice(); setDraft((prev) => ({ ...prev, ...patch })); };
-  const resetDraftInputs = () => { setSizeMatrix(createEmptyQcSizeMatrix()); setDraft(EMPTY_FINAL_QC_DRAFT); setSelectedBtnAssignmentId(''); setDraftSeq((s) => s + 1); setDraftNonce(createCollisionSafeNonce()); };
+  const resetDraftInputs = () => { setSizeMatrix(createEmptyQcSizeMatrix()); setDraft(EMPTY_FINAL_QC_DRAFT); setSelectedBtnAssignmentId(''); setEvidencePhotos([]); setShowEvidenceError(false); setDraftSeq((s) => s + 1); setDraftNonce(createCollisionSafeNonce()); };
   const selectAssignmentRow = (assignmentId: string, spkMotifId?: string, enterRework = false) => {
     setSelectedAssignmentId(assignmentId); setReworkModeAssignmentId(enterRework ? assignmentId : null);
     if (spkMotifId) { lastExternalMotifRef.current = spkMotifId; onSelectSpkMotifId?.(spkMotifId); }
@@ -147,6 +151,8 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const effectiveGradeBJahit = totalGradeB === 0 ? 0 : effGradeB.totalGradeB > 0 ? effGradeB.gradeBJahitPcs : 0;
   const effectiveGradeBReason = effGradeB.totalGradeB > 0 ? effGradeB.primaryReason : defaultGradeBReason;
   const effectiveGradeBBreakdown = totalGradeB > 0 ? (effGradeB.totalGradeB > 0 ? effGradeB.breakdown : { [defaultGradeBReason]: totalGradeB }) : undefined;
+  const evidenceRequired = totalGradeB > 0 || totalRework > 0 || totalReject > 0;
+  const evidenceMissing = evidenceRequired && evidencePhotos.length === 0;
   const effectivePermakMeters = totalRework > 0 ? draft.permakMetersUsed : 0;
   const effectiveReworkPanel = totalRework > 0 && effectivePermakMeters > 0 ? totalRework : 0;
   const effectiveReworkSeam = totalRework > 0 && effectivePermakMeters <= 0 ? totalRework : 0;
@@ -210,6 +216,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           ...(totalGradeB > 0 ? { gradeBReason: effectiveGradeBReason, gradeBReasonBreakdown: effectiveGradeBBreakdown, gradeBReasonNote: draft.gradeBReasonNote.trim() || undefined } : {}),
           ...(totalReject > 0 ? { rejectTailorPcs: totalReject, rejectReasonNote: draft.rejectReasonNote.trim() || undefined, rejectStorageLocation: rejectStorageLocation.trim().toUpperCase() || 'BP-REJECT-01' } : {}),
           sizeMatrix, ...(resolvesReworkBySize ? { resolvesReworkBySize } : {}),
+          ...(evidenceRequired && evidencePhotos.length > 0 ? { evidencePhotos } : {}),
           fgTrackingMode, fgRackLocation: fgRackLocation.trim().toUpperCase() || 'BP-FG-A1', gradeBRackLocation: gradeBRackLocation.trim().toUpperCase() || 'BP-FG-GRADE-B',
           autoCreateFgBatches: true, idempotencyKey, notes: draft.notes.trim() || undefined,
         }),
@@ -223,23 +230,12 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   };
 
   const renderPostSaveActions = () => (
-    <div className="flex flex-wrap items-center gap-2">
-      {canPrintQr && lastGeneratedBatches.length > 0 ? (
-        <button type="button" onClick={handlePrintGeneratedBatches} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-          <Printer className="h-3.5 w-3.5 text-alora-gold-light" /> Cetak Label Hasil QC ({lastGeneratedBatches.length})
-        </button>
-      ) : null}
-      {lastSavedLabelMotifId && proceedToLabelTab ? (
-        <button type="button" onClick={() => proceedToLabelTab(lastSavedLabelMotifId)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen">
-          <PackageCheck className="h-3.5 w-3.5 text-alora-navy" /> Buka Label FG &amp; Reject
-        </button>
-      ) : null}
-      {nextPendingRow ? (
-        <button type="button" onClick={() => selectAssignmentRow(nextPendingRow.assignment.id, nextPendingRow.assignment.spkMotifId)} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen">
-          Pilih Garapan Berikutnya
-        </button>
-      ) : null}
-    </div>
+    <QcPostSaveActions
+      printableBatchCount={lastGeneratedBatches.length} canPrintQr={canPrintQr} onPrint={handlePrintGeneratedBatches}
+      labelMotifId={lastSavedLabelMotifId} onOpenLabelTab={proceedToLabelTab}
+      hasNextPending={Boolean(nextPendingRow)}
+      onPickNext={() => nextPendingRow && selectAssignmentRow(nextPendingRow.assignment.id, nextPendingRow.assignment.spkMotifId)}
+    />
   );
 
   return (
@@ -297,6 +293,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                     if (liveValidation && !liveValidation.ok) onFeedback({ ok: false, text: liveValidation.message });
                     return;
                   }
+                  if (evidenceMissing) { setShowEvidenceError(true); onFeedback({ ok: false, text: 'Foto bukti wajib diisi minimal 1 foto untuk Grade B, Rework, atau Reject.' }); return; }
                   clearSubmitError(); setConfirmQcOpen(true);
                 }}
                 className="space-y-4 p-4 sm:p-5"
@@ -340,6 +337,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                   canWrite={canWrite} uninspectedCap={uninspectedCap} draft={draft} onPatchDraft={patchDraft}
                   totalGradeBFromMatrix={totalGradeB} totalRejectFromMatrix={totalReject}
                   rejectStorageLocation={rejectStorageLocation} onChangeRejectStorageLocation={setRejectStorageLocation}
+                />
+
+                <QcEvidencePhotoSection
+                  photos={evidencePhotos} onChange={(next) => { clearSavedNotice(); setEvidencePhotos(next); }}
+                  required={evidenceRequired} disabled={!canWrite || uninspectedCap <= 0 || isSubmitting} showMissingError={showEvidenceError}
                 />
 
                 <div>

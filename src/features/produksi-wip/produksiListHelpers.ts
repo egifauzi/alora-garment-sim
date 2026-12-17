@@ -102,14 +102,16 @@ export function buildSpkThumbnailOptions(params: {
         entityKind: 'spk' as const,
         label,
         sublabel: motifNames || mdl?.category,
-        badge: motifSwatches.length > 0 ? `${motifSwatches.length} Motif` : undefined,
+        badge: s.isUrgent
+          ? (motifSwatches.length > 0 ? `Urgent • ${motifSwatches.length} Motif` : 'Urgent')
+          : (motifSwatches.length > 0 ? `${motifSwatches.length} Motif` : undefined),
         thumbnailSrc: mdl?.samplePhotoUrl || firstMotif?.photoUrl,
         thumbnailAlt: mdl?.modelName || firstMotif?.motifName || s.spkCode,
         thumbnailColorHint: mdl?.category ?? firstMotif?.colorVariant,
         thumbnailInitials: mdl?.modelCode ?? s.spkCode,
         showThumbnail: true,
         motifSwatches: motifSwatches.length > 0 ? motifSwatches : undefined,
-        searchKeywords: [s.spkCode, mdl?.modelCode ?? '', mdl?.modelName ?? '', mdl?.category ?? '', s.notes ?? ''].join(' '),
+        searchKeywords: [s.spkCode, mdl?.modelCode ?? '', mdl?.modelName ?? '', mdl?.category ?? '', s.isUrgent ? 'urgent po khusus prioritas' : '', s.notes ?? ''].join(' '),
       };
     }),
   ];

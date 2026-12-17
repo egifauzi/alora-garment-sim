@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ClipboardCheck, QrCode } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck } from 'lucide-react';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import type {
   ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk,
@@ -54,7 +54,6 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
       : activeCuttingSpks[0]?.id ?? '',
   );
   const lastExternalSpkRef = useRef<string | undefined>(selectedSpkIdExternal);
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [gelarModalOpen, setGelarModalOpen] = useState(false);
   const [selectedRejectRoll, setSelectedRejectRoll] = useState<FabricRoll | null>(null);
   const [jumpRevealSeq, setJumpRevealSeq] = useState(0);
@@ -186,6 +185,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
                 tone="navy"
               />
             )}
+            {activeSpk?.isUrgent ? <StatusBadge label="Urgent" tone="danger" size="sm" /> : null}
           </div>
 
           {canWrite && (
@@ -193,32 +193,25 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               {onSubmitGelarBatchInspection && activeSpk ? (
                 <button
                   type="button"
+                  disabled={!hasCuttingRolls}
+                  title={
+                    hasCuttingRolls
+                      ? undefined
+                      : 'Belum ada roll kain aktif di Meja Gelar Cutting untuk dicatat.'
+                  }
                   onClick={() => setGelarModalOpen(true)}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                 >
-                  <ClipboardCheck className="h-4 w-4 text-alora-gold-light" /> Scan Hasil Gelar (2 Tahap)
+                  <ClipboardCheck className="h-4 w-4 text-alora-gold-light" /> Catat Kain Cacat / Kembalikan Roll
                 </button>
               ) : null}
-              <button
-                type="button"
-                disabled={!hasCuttingRolls}
-                title={
-                  hasCuttingRolls
-                    ? undefined
-                    : 'Belum ada roll kain aktif di Meja Gelar Cutting untuk dipindai.'
-                }
-                onClick={() => setScannerOpen(true)}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-danger px-4 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
-              >
-                <QrCode className="h-4 w-4" /> Scan Kain Reject / Cacat
-              </button>
             </div>
           )}
         </div>
 
         {canWrite && !hasCuttingRolls ? (
           <div className="border-b border-alora-border bg-alora-linen/60 px-4 py-2 text-xs text-alora-muted sm:px-5">
-            Tombol Scan Kain Reject / Cacat nonaktif karena belum ada roll aktif di Meja Gelar Cutting.
+            Tombol Catat Kain Cacat / Kembalikan Roll nonaktif karena belum ada roll aktif di Meja Gelar Cutting.
           </div>
         ) : null}
 
@@ -340,12 +333,12 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
         <>
           <CuttingRejectModal
             canWrite={canWrite}
-            scannerOpen={scannerOpen}
+            scannerOpen={false}
             selectedRoll={selectedRejectRoll}
             fabricRolls={fabricRolls}
             fabricMotifs={fabricMotifs}
             spks={activeCuttingSpks}
-            onCloseScanner={() => setScannerOpen(false)}
+            onCloseScanner={() => undefined}
             onSelectRollForReject={setSelectedRejectRoll}
             onFlagDefectiveRoll={onFlagDefectiveRoll}
             onFeedback={onFeedback}
@@ -357,8 +350,6 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
               canWrite={canWrite}
               activeSpk={activeSpk}
               spks={activeCuttingSpks}
-              spkMotifs={spkMotifs}
-              models={models}
               fabricMotifs={fabricMotifs}
               fabricRolls={fabricRolls}
               onSubmitGelarBatchInspection={onSubmitGelarBatchInspection}

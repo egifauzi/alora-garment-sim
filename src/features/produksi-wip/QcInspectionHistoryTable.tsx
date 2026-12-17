@@ -27,6 +27,7 @@ import {
   matchesProduksiSearch,
   reduceProduksiListState,
 } from './produksiListHelpers';
+import { QcEvidenceThumbnails } from './QcEvidenceThumbnails';
 
 export interface QcInspectionHistoryTableProps {
   qcInspections: QcInspection[];
@@ -196,6 +197,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                         Catatan Reject: {q.rejectReasonNote}
                       </div>
                     )}
+                    <QcEvidenceThumbnails photos={q.evidencePhotos} title={`Foto Bukti QC ${spk?.spkCode ?? ''}`.trim()} />
                   </div>
                 );
               })}
@@ -284,7 +286,10 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                             <span className="text-[#526071]">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-[#334155]">{q.notes || '—'}</td>
+                        <td className="px-4 py-2.5 text-[#334155]">
+                          <div>{q.notes || '—'}</div>
+                          <QcEvidenceThumbnails photos={q.evidencePhotos} title={`Foto Bukti QC ${spk?.spkCode ?? ''}`.trim()} className="mt-1" />
+                        </td>
                       </tr>
                     );
                   })}
