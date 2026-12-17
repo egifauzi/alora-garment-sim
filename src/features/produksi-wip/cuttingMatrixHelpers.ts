@@ -100,6 +100,23 @@ export function sumCutSizes(sizes: SizeCutBreakdown): number {
   return CUTTING_SIZES.reduce((acc, sz) => acc + (sizes[sz] ?? 0), 0);
 }
 
+export function isCuttingDraftDirty(
+  draft: MotifMatrixDraft,
+  savedMotif: Pick<SpkMotifItem, 'sizeCutBreakdown'>
+): boolean {
+  if (draft.permakMetersAdded > 0) return true;
+  return CUTTING_SIZES.some(
+    (sz) => (draft.sizes[sz] ?? 0) !== (savedMotif.sizeCutBreakdown[sz] ?? 0)
+  );
+}
+
+export function formatSavedCuttingSummary(sizes: SizeCutBreakdown): string {
+  const parts = CUTTING_SIZES.map((sz) => ({ sz, qty: sizes[sz] ?? 0 }))
+    .filter((entry) => entry.qty > 0)
+    .map((entry) => `${entry.sz} ${entry.qty}`);
+  return parts.length > 0 ? parts.join(' • ') : 'Belum ada hasil potong';
+}
+
 export function computeCuttingMatrixWarnings(params: {
   pendingConfirmMotif: SpkMotifItem | null;
   drafts: Record<string, MotifMatrixDraft>;
@@ -110,7 +127,14 @@ export function computeCuttingMatrixWarnings(params: {
   if (!pendingConfirmMotif) return [];
   const draft = drafts[pendingConfirmMotif.id];
   const totalDraftPcs = draft ? sumCutSizes(draft.sizes) : 0;
-  if (totalDraftPcs <= 0) return [];
+  const prevTotal = sumCutSizes(pendingConfirmMotif.sizeCutBreakdown);
+  const warnings: string[] = [];
+  if (prevTotal > 0 && totalDraftPcs < prevTotal) {
+    warnings.push(
+      `Total potong baru (${totalDraftPcs} Pcs) lebih kecil dari total tersimpan sebelumnya (${prevTotal} Pcs). Masukkan total kumulatif hasil potong, bukan hanya tambahan batch terbaru, agar data lama tidak tertimpa.`
+    );
+  }
+  if (totalDraftPcs <= 0) return warnings;
 
   const issuedRolls = fabricRolls.filter(
     (r) =>
@@ -125,16 +149,15 @@ export function computeCuttingMatrixWarnings(params: {
   );
 
   if (netUsedYards > 0 && totalDraftPcs > netUsedYards * 3) {
-    return [
-      `Total potong (${totalDraftPcs} Pcs) jauh melampaui estimasi wajar kain terpakai (${formatQty(netUsedYards, 'Yard')}). Periksa kembali angka sebelum menyimpan.`,
-    ];
+    warnings.push(
+      `Total potong (${totalDraftPcs} Pcs) jauh melampaui estimasi wajar kain terpakai (${formatQty(netUsedYards, 'Yard')}). Periksa kembali angka sebelum menyimpan.`
+    );
+  } else if (netUsedYards === 0) {
+    warnings.push(
+      `Belum ada roll kain motif ini yang di-Scan-Out ke Meja Gelar (0 Yard terpakai), namun hasil potong diisi ${totalDraftPcs} Pcs.`
+    );
   }
-  if (netUsedYards === 0) {
-    return [
-      `Belum ada roll kain motif ini yang di-Scan-Out ke Meja Gelar (0 Yard terpakai), namun hasil potong diisi ${totalDraftPcs} Pcs.`,
-    ];
-  }
-  return [];
+  return warnings;
 }
 
 export function buildCuttingConfirmDetails(params: {
@@ -148,11 +171,17 @@ export function buildCuttingConfirmDetails(params: {
   const motifName =
     fabricMotifs.find((m) => m.id === pendingConfirmMotif.motifId)?.motifName ??
     pendingConfirmMotif.motifId;
-  return [
+  const prev = sumCutSizes(pendingConfirmMotif.sizeCutBreakdown);
+  const next = draft ? sumCutSizes(draft.sizes) : 0;
+  const details: Array<{ label: string; value: string }> = [
     { label: 'Motif Kain', value: motifName },
-    { label: 'Total Potong', value: `${draft ? sumCutSizes(draft.sizes) : 0} Pcs` },
-    { label: '+ Sisa Permak', value: `${draft?.permakMetersAdded ?? 0} Meter` },
+    { label: 'Total Potong', value: `${next} Pcs` },
   ];
+  if (prev > 0 && prev !== next) {
+    details.push({ label: 'Perubahan Total', value: `${prev} Pcs -> ${next} Pcs` });
+  }
+  details.push({ label: '+ Sisa Permak', value: `${draft?.permakMetersAdded ?? 0} Meter` });
+  return details;
 }
 
 export function clampCleanCutQty(val: number): number {

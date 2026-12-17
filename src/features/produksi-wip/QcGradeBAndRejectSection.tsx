@@ -67,7 +67,7 @@ export function resolveEffectiveGradeBDraftCounts(draft: FinalQcDraft): Effectiv
   const gradeBJahitPcs = kesalahanPenjahitPcs;
   const totalGradeB = gradeBKainPcs + gradeBJahitPcs;
   const rawMap: Record<GradeBReasonCode, number> = {
-    cacat_kain_supplier: cacatKainPcs, habis_bahan: habisBahanPcs, rework: reworkPcs, kesalahan_penjahit: kesalahanPenjahitPcs,
+    cacat_kain_supplier: cacatKainPcs, habis_bahan: habisBahanPcs, rework: reworkPcs, kesalahan_penjahit: kesalahanPenjahitPcs, lainnya: 0,
   };
   const breakdown: GradeBReasonBreakdown = {};
   const activeReasons: GradeBReasonCode[] = [];

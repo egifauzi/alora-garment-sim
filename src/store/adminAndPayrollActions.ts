@@ -1,16 +1,16 @@
 import { computePieceRateGrossRp, markPayrollRangePaid } from '../domain/payrollEngine';
+import { formatGradeBReasonText } from '../domain/qcGradeBHelper';
 import { reconcileAssignedAndDefaultWarehouse } from '../domain/warehouseAccessGuards';
 import { validateDisableMultiWarehouse } from './warehouseTransferHelpers';
-import {
-  GRADE_B_REASON_LABELS,
-  type ActionResult,
-  type CompanySettings,
-  type MasterModel,
-  type PayrollRun,
-  type UserProfile,
-  type UserRole,
-  type Worker,
-  type WorkerType,
+import type {
+  ActionResult,
+  CompanySettings,
+  MasterModel,
+  PayrollRun,
+  UserProfile,
+  UserRole,
+  Worker,
+  WorkerType,
 } from '../types';
 import { formatRp, hasRoleCapability } from '../utils/formatters';
 import { createUniqueEntityId } from '../utils/idGenerator';
@@ -309,7 +309,7 @@ export function applyAdminAndPayrollHelpers(
     const modelName = state.models.find((m) => m.id === row.modelId)?.modelName ?? row.modelId;
     const gradeLabel =
       row.gradeAttributed === 'B' && row.gradeBReason
-        ? `Grade B (${GRADE_B_REASON_LABELS[row.gradeBReason]})`
+        ? `Grade B (${formatGradeBReasonText(row.gradeBReason, row.gradeBCustomReasonLabel)})`
         : `Grade ${row.gradeAttributed}`;
     const auditSummary = `Penyesuaian upah borongan ${workerName} • ${spkCode} (${modelName}) • ${gradeLabel}: Tarif ${formatRp(row.unitRateRp)} -> ${formatRp(unitRate)}, Koreksi ${formatRp(row.adjustmentRp)} -> ${formatRp(op.adjustmentRp)}, Total ${formatRp(row.grossPayRp)} -> ${formatRp(gross)} | Alasan: ${cleanNote ?? 'Tanpa catatan'}`;
     const log = makeAuditLog(

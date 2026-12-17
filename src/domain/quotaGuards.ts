@@ -24,7 +24,7 @@ export { resolveRepeatOrderMotif } from './repeatOrderMotif';
  */
 export function getRemainingSewingQuota(
   spkMotif: SpkMotifItem,
-  sewingAssignments: SewingAssignment[]
+  sewingAssignments: readonly SewingAssignment[]
 ): number {
   const netAssigned = sewingAssignments
     .filter((sa) => sa.spkMotifId === spkMotif.id)

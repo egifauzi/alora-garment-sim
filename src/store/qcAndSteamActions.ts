@@ -2,7 +2,7 @@ import { validateWarehouseForAsset } from '../data/seedWarehouses';
 import { allocateButtoningQcSlices } from '../domain/buttoningFifoEngine';
 import { computePieceRateGrossRp } from '../domain/payrollEngine';
 import {
-  buildQcGradeBSewingRows, GRADE_B_ALL_REASONS, resolveQcGradeBBuckets,
+  buildQcGradeBSewingRows, formatGradeBReasonText, GRADE_B_ALL_REASONS, resolveQcGradeBBuckets,
   splitButtoningGradeBSliceByReasons, type GradeBBucketCursor,
 } from '../domain/qcGradeBHelper';
 import {
@@ -12,11 +12,10 @@ import {
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { validateSpkActorWarehouseAccess } from '../domain/warehouseAccessGuards';
-import {
-  GRADE_B_REASON_LABELS,
-  type ActionResult, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit,
-  type GarmentSize, type PieceRateLedgerRow, type QcInspection, type QcSizeMatrix,
-  type RemnantPermakStock, type SteamEntry, type UserProfile,
+import type {
+  ActionResult, FgTrackingMode, FinishedGoodsBatch, FinishedGoodsUnit,
+  GarmentSize, PieceRateLedgerRow, QcInspection, QcSizeMatrix,
+  RemnantPermakStock, SteamEntry, UserProfile,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
 import { allocateNextFgBatchQr, allocateNextFgUnitQrs, createUniqueEntityId } from '../utils/idGenerator';
@@ -103,9 +102,12 @@ export function applyRecordQcInspection(
   const resolvedReworkInput = normalizeSizeCounts(params.resolvesReworkBySize);
   if (!resolvedReworkInput.ok) return { ok: false, message: resolvedReworkInput.message };
 
+  const cleanCustomLabel = params.gradeBCustomReasonLabel?.trim() || undefined;
+  const customIsTailorFault = Boolean(params.gradeBCustomIsTailorFault);
   let resolvedGradeB = resolveQcGradeBBuckets({
     gradeBKainPcs: params.gradeBKainPcs, gradeBJahitPcs: params.gradeBJahitPcs,
     gradeBReason: params.gradeBReason, gradeBReasonBreakdown: params.gradeBReasonBreakdown,
+    gradeBCustomIsTailorFault: customIsTailorFault,
   });
   if (!resolvedGradeB.ok) return { ok: false, message: resolvedGradeB.errorMessage ?? 'Rincian Grade B tidak valid.' };
   if (matrixAgg) {
@@ -122,6 +124,10 @@ export function applyRecordQcInspection(
         message: `Total rincian alasan Grade B (${resolvedGradeB.totalGradeB} Pcs) harus sama dengan total Grade B matriks ukuran (${matrixAgg.totalGradeB} Pcs).`,
       };
     }
+  }
+  const hasCustomGradeB = resolvedGradeB.buckets.some((b) => b.reason === 'lainnya' && b.qtyPcs > 0);
+  if (hasCustomGradeB && !cleanCustomLabel) {
+    return { ok: false, message: 'Tulis alasan Grade B custom terlebih dahulu.' };
   }
   const { gradeBKainPcs, gradeBJahitPcs, totalGradeB, buckets: gradeBBuckets } = resolvedGradeB;
 
@@ -218,6 +224,7 @@ export function applyRecordQcInspection(
     ...(resolvedGradeBReason ? { gradeBReason: resolvedGradeBReason } : {}),
     ...(resolvedGradeB.normalizedBreakdown ? { gradeBReasonBreakdown: resolvedGradeB.normalizedBreakdown } : {}),
     ...(resolvedGradeBReason && cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
+    ...(hasCustomGradeB && cleanCustomLabel ? { gradeBCustomReasonLabel: cleanCustomLabel, gradeBCustomIsTailorFault: customIsTailorFault } : {}),
     ...(cleanSizeMatrix ? { sizeMatrix: cleanSizeMatrix } : {}),
     ...(resolvedReworkInput.total > 0 ? { resolvesReworkPcs: resolvedReworkInput.total, resolvesReworkBySize: resolvedReworkInput.bySize } : {}),
     ...(isPerSize ? { fgTrackingMode: trackingMode } : {}),
@@ -261,6 +268,7 @@ export function applyRecordQcInspection(
     newLedgerRows.push(...buildQcGradeBSewingRows({
       buckets: gradeBBuckets, qcId: qc.id, spkId: spk.id, spkMotifId: sm.id, modelId: model.id,
       workerId: sa.workerId, titikKancing: spk.titikKancing, sewRate, cleanGradeBNote,
+      gradeBCustomReasonLabel: cleanCustomLabel, gradeBCustomIsTailorFault: customIsTailorFault,
       settings: state.companySettings, timestampMs: nowMs, salt, nowIso: now,
     }));
   }
@@ -283,6 +291,7 @@ export function applyRecordQcInspection(
         const pushBtn = (wId: string, roleCategory: 'button_combined' | 'button_lubang' | 'button_pasang', unitRateRp: number, tag: string) => {
           const isB = slice.grade === 'B';
           const btnReason = part.reason ?? 'cacat_kain_supplier';
+          const btnReasonLabel = formatGradeBReasonText(btnReason, cleanCustomLabel);
           const adj = isB ? -Math.round((part.qtyPcs * spk.titikKancing * unitRateRp * btnPct) / 100) : 0;
           newLedgerRows.push({
             id: createUniqueEntityId(`prl-${tag}-${slice.grade}`),
@@ -290,8 +299,10 @@ export function applyRecordQcInspection(
             modelId: model.id, workerId: wId, roleCategory, gradeAttributed: slice.grade,
             qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: adj,
             ...(isB ? {
-              adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${GRADE_B_REASON_LABELS[btnReason]})`,
-              gradeBReason: btnReason, ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}), needsTailorFaultAdjustment: false,
+              adjustmentNote: `Ada penyesuaian karena ada hasil Grade B (${btnReasonLabel})`,
+              gradeBReason: btnReason, ...(cleanGradeBNote ? { gradeBReasonNote: cleanGradeBNote } : {}),
+              ...(btnReason === 'lainnya' && cleanCustomLabel ? { gradeBCustomReasonLabel: cleanCustomLabel } : {}),
+              needsTailorFaultAdjustment: false,
             } : {}),
             grossPayRp: computePieceRateGrossRp({ roleCategory, qtyPcs: part.qtyPcs, titikKancing: spk.titikKancing, unitRateRp, adjustmentRp: adj }),
             status: 'unpaid', earnedAt: now,
@@ -341,18 +352,10 @@ export function applyRecordSteamHandover(
   if (spk.status === 'completed' || spk.status === 'cancelled') {
     return { ok: false, message: `${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat menerbitkan label FG.` };
   }
-  const whCheck = validateWarehouseForAsset(
-    state.warehouses,
-    params.warehouseId,
-    'fg_batch',
-    {
-      allowFallbackToDefault: params.warehouseId === undefined,
-      fallbackWarehouseId: actor.defaultWarehouseId ?? spk.warehouseId,
-    },
-  );
-  if (!whCheck.ok || !whCheck.data) {
-    return { ok: false, message: whCheck.message };
-  }
+  const whCheck = validateWarehouseForAsset(state.warehouses, params.warehouseId, 'fg_batch', {
+    allowFallbackToDefault: params.warehouseId === undefined, fallbackWarehouseId: actor.defaultWarehouseId ?? spk.warehouseId,
+  });
+  if (!whCheck.ok || !whCheck.data) return { ok: false, message: whCheck.message };
   const spkWhAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, 'Serah terima uap', whCheck.data.id);
   if (!spkWhAccess.ok) return { ok: false, message: spkWhAccess.message };
   const check = validateSteamInput({

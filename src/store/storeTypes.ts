@@ -227,12 +227,14 @@ export interface AloraStoreContextValue extends AloraDataset {
     spkMotifId: string;
     workerId: string;
     assignedPcs: number;
+    sizeBreakdown?: Partial<Record<GarmentSize, number>>;
     notes?: string;
   }) => ActionResult<SewingAssignment>;
   transferSewingWork: (params: {
     sourceAssignmentId: string;
     targetWorkerId: string;
     transferPcs: number;
+    transferSizeBreakdown?: Partial<Record<GarmentSize, number>>;
     notes?: string;
   }) => ActionResult;
   assignButtoningWork: (params: {

@@ -162,6 +162,8 @@ export interface RecordQcInspectionPayload {
   gradeBReason?: GradeBReasonCode;
   gradeBReasonBreakdown?: GradeBReasonBreakdown;
   gradeBReasonNote?: string;
+  gradeBCustomReasonLabel?: string;
+  gradeBCustomIsTailorFault?: boolean;
   sizeMatrix?: Partial<QcSizeMatrix>;
   resolvesReworkBySize?: Partial<Record<GarmentSize, number>>;
   fgTrackingMode?: FgTrackingMode;

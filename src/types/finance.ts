@@ -29,6 +29,7 @@ export interface PieceRateLedgerRow {
   adjustmentNote?: string;
   gradeBReason?: GradeBReasonCode;
   gradeBReasonNote?: string;
+  gradeBCustomReasonLabel?: string;
   needsTailorFaultAdjustment?: boolean;
   grossPayRp: number;
   status: LedgerPayStatus;

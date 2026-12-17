@@ -1,9 +1,14 @@
+import { formatSizeCountsCompact } from '../domain/qcSizeAndReworkEngine';
 import { validateButtoningQuota, validateSewingAssignment, validateSewingTransfer } from '../domain/quotaGuards';
+import {
+  incrementSizeBreakdown, validateCuttingBreakdownAgainstTypedSewing,
+  validateSewingSizeBreakdownRequest, validateSewingTransferSizeBreakdownRequest,
+} from '../domain/sewingSizeQuotaHelper';
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { validateSpkActorWarehouseAccess } from '../domain/warehouseAccessGuards';
 import type {
-  ActionResult, ButtoningAssignment, ButtoningMode, FabricRoll, ProductionSpk,
+  ActionResult, ButtoningAssignment, ButtoningMode, FabricRoll, GarmentSize, ProductionSpk,
   SewingAssignment, SizeCutBreakdown, UserProfile, WasteLog,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
@@ -97,6 +102,8 @@ export function applySaveCuttingBreakdown(
   if (totalCut < alreadyAssigned) {
     return { ok: false, message: `Total potong (${totalCut} Pcs) < garapan penjahit (${alreadyAssigned} Pcs).` };
   }
+  const typedCutCheck = validateCuttingBreakdownAgainstTypedSewing(sm.id, sanitizedBreakdown, state.sewingAssignments);
+  if (!typedCutCheck.ok) return { ok: false, message: typedCutCheck.message };
 
   const now = new Date().toISOString();
   const nextSpkMotifs = state.spkMotifs.map((item) =>
@@ -152,12 +159,7 @@ export function applyWasteAndPermakHelpers(
     if (!Number.isFinite(action.meters) || action.meters <= 0) return { ok: false, message: 'Meter cadangan permak harus > 0.' };
     const permakSpk = action.spkId ? state.spks.find((s) => s.id === action.spkId) : undefined;
     if (permakSpk) {
-      const whAccess = validateSpkActorWarehouseAccess(
-        actor,
-        permakSpk,
-        state.warehouses,
-        `Catat cadangan permak ${permakSpk.spkCode}`,
-      );
+      const whAccess = validateSpkActorWarehouseAccess(actor, permakSpk, state.warehouses, `Catat cadangan permak ${permakSpk.spkCode}`);
       if (!whAccess.ok) return { ok: false, message: whAccess.message };
     }
     if (permakSpk?.status === 'cancelled') return { ok: false, message: `SPK ${permakSpk.spkCode} sudah dibatalkan dan tidak dapat mencatat Cadangan Permak.` };
@@ -179,12 +181,7 @@ export function applyWasteAndPermakHelpers(
     const cleanNote = (action.buyerNotes ?? action.notes)?.trim() || undefined;
     const spk = action.spkId ? state.spks.find((s) => s.id === action.spkId) : undefined;
     if (spk) {
-      const whAccess = validateSpkActorWarehouseAccess(
-        actor,
-        spk,
-        state.warehouses,
-        `Catat Waste/Majun ${spk.spkCode}`,
-      );
+      const whAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, `Catat Waste/Majun ${spk.spkCode}`);
       if (!whAccess.ok) return { ok: false, message: whAccess.message };
     }
     if (spk?.status === 'cancelled') return { ok: false, message: `SPK ${spk.spkCode} sudah dibatalkan dan tidak dapat mencatat Waste/Majun.` };
@@ -236,7 +233,7 @@ export function applyWasteAndPermakHelpers(
 export function applyAssignSewingWork(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: { spkMotifId: string; workerId: string; assignedPcs: number; notes?: string }
+  params: { spkMotifId: string; workerId: string; assignedPcs: number; sizeBreakdown?: Partial<Record<GarmentSize, number>>; notes?: string }
 ): ActionResult<{ next: AloraDataset; assignment: SewingAssignment }> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
     return { ok: false, message: 'Pembagian garapan jahit hanya diizinkan untuk Admin Produksi.' };
@@ -246,12 +243,7 @@ export function applyAssignSewingWork(
   if (!sm || !worker) return { ok: false, message: 'Motif SPK atau penjahit tidak ditemukan.' };
   const spk = state.spks.find((s) => s.id === sm.spkId);
   if (spk) {
-    const whAccess = validateSpkActorWarehouseAccess(
-      actor,
-      spk,
-      state.warehouses,
-      `Bagi garapan jahit ${spk.spkCode}`,
-    );
+    const whAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, `Bagi garapan jahit ${spk.spkCode}`);
     if (!whAccess.ok) return { ok: false, message: whAccess.message };
   }
   if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
@@ -262,6 +254,11 @@ export function applyAssignSewingWork(
 
   const check = validateSewingAssignment({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs });
   if (!check.ok) return { ok: false, message: check.message };
+  const sizeCheck = params.sizeBreakdown
+    ? validateSewingSizeBreakdownRequest({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs, sizeBreakdown: params.sizeBreakdown })
+    : null;
+  if (sizeCheck && !sizeCheck.ok) return { ok: false, message: sizeCheck.message };
+  const normalizedSizes = sizeCheck?.data?.normalized;
 
   const assignment: SewingAssignment = {
     id: createUniqueEntityId('sew', new Set(state.sewingAssignments.map((s) => s.id))),
@@ -270,10 +267,12 @@ export function applyAssignSewingWork(
     workerId: worker.id,
     assignedPcs: params.assignedPcs,
     returnedUnsewnPcs: 0,
+    ...(normalizedSizes ? { sizeBreakdown: normalizedSizes } : {}),
     notes: params.notes,
     assignedAt: new Date().toISOString(),
   };
-  const log = makeAuditLog(actor, 'ASSIGN_SEWING', 'sewing_assignments', assignment.id, `Bagi garapan ${params.assignedPcs} Pcs ke ${worker.fullName}`);
+  const sizeTail = normalizedSizes ? ` (${formatSizeCountsCompact(normalizedSizes)})` : '';
+  const log = makeAuditLog(actor, 'ASSIGN_SEWING', 'sewing_assignments', assignment.id, `Bagi garapan ${params.assignedPcs} Pcs${sizeTail} ke ${worker.fullName}`);
   return {
     ok: true,
     message: `${params.assignedPcs} Pcs berhasil dibagikan ke ${worker.fullName}.`,
@@ -284,7 +283,7 @@ export function applyAssignSewingWork(
 export function applyTransferSewingWork(
   state: AloraDataset,
   actor: UserProfile | null,
-  params: { sourceAssignmentId: string; targetWorkerId: string; transferPcs: number; notes?: string }
+  params: { sourceAssignmentId: string; targetWorkerId: string; transferPcs: number; transferSizeBreakdown?: Partial<Record<GarmentSize, number>>; notes?: string }
 ): ActionResult<AloraDataset> {
   if (!actor || !hasRoleCapability(actor, 'admin_produksi')) {
     return { ok: false, message: 'Oper garapan jahit hanya diizinkan untuk Admin Produksi.' };
@@ -294,12 +293,7 @@ export function applyTransferSewingWork(
   if (!src || !targetWorker) return { ok: false, message: 'Data garapan asal atau penjahit tujuan tidak ditemukan.' };
   const spk = state.spks.find((s) => s.id === src.spkId);
   if (spk) {
-    const whAccess = validateSpkActorWarehouseAccess(
-      actor,
-      spk,
-      state.warehouses,
-      `Oper garapan jahit ${spk.spkCode}`,
-    );
+    const whAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, `Oper garapan jahit ${spk.spkCode}`);
     if (!whAccess.ok) return { ok: false, message: whAccess.message };
   }
   if (spk && (spk.status === 'completed' || spk.status === 'cancelled')) {
@@ -313,6 +307,11 @@ export function applyTransferSewingWork(
 
   const check = validateSewingTransfer({ sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs });
   if (!check.ok) return { ok: false, message: check.message };
+  const sizeCheck = params.transferSizeBreakdown
+    ? validateSewingTransferSizeBreakdownRequest({ sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs, transferSizeBreakdown: params.transferSizeBreakdown })
+    : null;
+  if (sizeCheck && !sizeCheck.ok) return { ok: false, message: sizeCheck.message };
+  const normalizedSizes = sizeCheck?.data?.normalized;
 
   const newAssignment: SewingAssignment = {
     id: createUniqueEntityId('sew', new Set(state.sewingAssignments.map((s) => s.id))),
@@ -321,14 +320,19 @@ export function applyTransferSewingWork(
     workerId: targetWorker.id,
     assignedPcs: params.transferPcs,
     returnedUnsewnPcs: 0,
+    ...(normalizedSizes ? { sizeBreakdown: normalizedSizes } : {}),
     transferredFromId: src.id,
     notes: params.notes || 'Oper sisa garapan',
     assignedAt: new Date().toISOString(),
   };
+  const nextReturnedSizes = normalizedSizes && src.sizeBreakdown
+    ? incrementSizeBreakdown(src.returnedSizeBreakdown, normalizedSizes)
+    : src.returnedSizeBreakdown;
   const nextSewing = state.sewingAssignments
-    .map((s) => (s.id === src.id ? { ...s, returnedUnsewnPcs: s.returnedUnsewnPcs + params.transferPcs } : s))
+    .map((s) => (s.id === src.id ? { ...s, returnedUnsewnPcs: s.returnedUnsewnPcs + params.transferPcs, ...(nextReturnedSizes ? { returnedSizeBreakdown: nextReturnedSizes } : {}) } : s))
     .concat(newAssignment);
-  const log = makeAuditLog(actor, 'TRANSFER_SEWING', 'sewing_assignments', newAssignment.id, `Oper ${params.transferPcs} Pcs ke ${targetWorker.fullName}`);
+  const sizeTail = normalizedSizes ? ` (${formatSizeCountsCompact(normalizedSizes)})` : '';
+  const log = makeAuditLog(actor, 'TRANSFER_SEWING', 'sewing_assignments', newAssignment.id, `Oper ${params.transferPcs} Pcs${sizeTail} ke ${targetWorker.fullName}`);
   return { ok: true, message: `${params.transferPcs} Pcs berhasil dioper ke ${targetWorker.fullName}.`, data: { ...state, sewingAssignments: nextSewing, auditLogs: [log, ...state.auditLogs] } };
 }
 
@@ -343,12 +347,7 @@ export function applyAssignButtoning(
   const sm = state.spkMotifs.find((i) => i.id === params.spkMotifId);
   const spk = sm ? state.spks.find((s) => s.id === sm.spkId) : undefined;
   if (!sm || !spk) return { ok: false, message: 'SPK / Motif tidak ditemukan.' };
-  const whAccess = validateSpkActorWarehouseAccess(
-    actor,
-    spk,
-    state.warehouses,
-    `Proses kancing ${spk.spkCode}`,
-  );
+  const whAccess = validateSpkActorWarehouseAccess(actor, spk, state.warehouses, `Proses kancing ${spk.spkCode}`);
   if (!whAccess.ok) return { ok: false, message: whAccess.message };
   if (spk.status === 'completed' || spk.status === 'cancelled') {
     return { ok: false, message: `SPK ${spk.spkCode} sudah ${spk.status === 'completed' ? 'selesai' : 'dibatalkan'} sehingga tidak dapat mencatat proses kancing.` };

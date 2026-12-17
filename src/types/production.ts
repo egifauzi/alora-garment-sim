@@ -78,6 +78,8 @@ export interface SewingAssignment {
   workerId: string;
   assignedPcs: number;
   returnedUnsewnPcs: number;
+  sizeBreakdown?: Partial<Record<GarmentSize, number>>;
+  returnedSizeBreakdown?: Partial<Record<GarmentSize, number>>;
   transferredFromId?: string;
   notes?: string;
   assignedAt: string;
@@ -103,7 +105,8 @@ export type GradeBReasonCode =
   | 'habis_bahan'
   | 'kesalahan_penjahit'
   | 'cacat_kain_supplier'
-  | 'rework';
+  | 'rework'
+  | 'lainnya';
 
 export type GradeBReasonBreakdown = Partial<Record<GradeBReasonCode, number>>;
 
@@ -112,6 +115,7 @@ export const GRADE_B_REASON_LABELS: Record<GradeBReasonCode, string> = {
   kesalahan_penjahit: 'Kesalahan penjahit',
   cacat_kain_supplier: 'Cacat kain dari supplier',
   rework: 'Rework',
+  lainnya: 'Alasan lainnya',
 };
 
 export interface QcSizeCell {
@@ -174,6 +178,8 @@ export interface QcInspection {
   gradeBReason?: GradeBReasonCode;
   gradeBReasonBreakdown?: GradeBReasonBreakdown;
   gradeBReasonNote?: string;
+  gradeBCustomReasonLabel?: string;
+  gradeBCustomIsTailorFault?: boolean;
   sizeMatrix?: Partial<QcSizeMatrix>;
   resolvesReworkPcs?: number;
   resolvesReworkBySize?: Partial<Record<GarmentSize, number>>;

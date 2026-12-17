@@ -14,7 +14,19 @@ export const GRADE_B_ALL_REASONS = [
   'habis_bahan',
   'rework',
   'kesalahan_penjahit',
+  'lainnya',
 ] as const;
+
+export function formatGradeBReasonText(
+  reason: GradeBReasonCode,
+  customReasonLabel?: string,
+): string {
+  if (reason === 'lainnya') {
+    const clean = customReasonLabel?.trim();
+    return clean || GRADE_B_REASON_LABELS.lainnya;
+  }
+  return GRADE_B_REASON_LABELS[reason];
+}
 
 export interface GradeBReasonBucket {
   reason: GradeBReasonCode;
@@ -37,7 +49,9 @@ export function resolveQcGradeBBuckets(params: {
   gradeBJahitPcs: number;
   gradeBReason?: GradeBReasonCode;
   gradeBReasonBreakdown?: GradeBReasonBreakdown;
+  gradeBCustomIsTailorFault?: boolean;
 }): ResolvedQcGradeBBuckets {
+  const customIsTailor = params.gradeBCustomIsTailorFault === true;
   const bd = params.gradeBReasonBreakdown;
   const hasBreakdownKey = bd !== undefined && GRADE_B_ALL_REASONS.some((c) => bd[c] !== undefined);
 
@@ -55,8 +69,13 @@ export function resolveQcGradeBBuckets(params: {
         };
       }
     }
-    const gradeBKainPcs = (bd.cacat_kain_supplier ?? 0) + (bd.habis_bahan ?? 0) + (bd.rework ?? 0);
-    const gradeBJahitPcs = bd.kesalahan_penjahit ?? 0;
+    const lainnyaPcs = bd.lainnya ?? 0;
+    const gradeBKainPcs =
+      (bd.cacat_kain_supplier ?? 0) +
+      (bd.habis_bahan ?? 0) +
+      (bd.rework ?? 0) +
+      (customIsTailor ? 0 : lainnyaPcs);
+    const gradeBJahitPcs = (bd.kesalahan_penjahit ?? 0) + (customIsTailor ? lainnyaPcs : 0);
     const buckets: GradeBReasonBucket[] = [];
     const normalized: GradeBReasonBreakdown = {};
     for (const reason of GRADE_B_ALL_REASONS) {
@@ -69,9 +88,11 @@ export function resolveQcGradeBBuckets(params: {
     const primaryReason: GradeBReasonCode | undefined =
       buckets.length === 1
         ? buckets[0].reason
-        : gradeBJahitPcs > 0
+        : (bd.kesalahan_penjahit ?? 0) > 0
           ? 'kesalahan_penjahit'
-          : buckets[0]?.reason;
+          : customIsTailor && lainnyaPcs > 0
+            ? 'lainnya'
+            : buckets[0]?.reason;
     return {
       ok: true,
       gradeBKainPcs,
@@ -87,10 +108,14 @@ export function resolveQcGradeBBuckets(params: {
   const buckets: GradeBReasonBucket[] = [];
   if (gradeBKainPcs > 0 && gradeBJahitPcs > 0) {
     const nonTailor: GradeBReasonCode =
-      params.gradeBReason && params.gradeBReason !== 'kesalahan_penjahit'
+      params.gradeBReason &&
+      params.gradeBReason !== 'kesalahan_penjahit' &&
+      !(params.gradeBReason === 'lainnya' && customIsTailor)
         ? params.gradeBReason
         : 'cacat_kain_supplier';
-    buckets.push({ reason: nonTailor, qtyPcs: gradeBKainPcs }, { reason: 'kesalahan_penjahit', qtyPcs: gradeBJahitPcs });
+    const tailorReason: GradeBReasonCode =
+      params.gradeBReason === 'lainnya' && customIsTailor ? 'lainnya' : 'kesalahan_penjahit';
+    buckets.push({ reason: nonTailor, qtyPcs: gradeBKainPcs }, { reason: tailorReason, qtyPcs: gradeBJahitPcs });
   } else if (gradeBJahitPcs > 0) {
     buckets.push({ reason: params.gradeBReason ?? 'kesalahan_penjahit', qtyPcs: gradeBJahitPcs });
   } else if (gradeBKainPcs > 0) {
@@ -104,7 +129,9 @@ export function resolveQcGradeBBuckets(params: {
       ? buckets[0].reason
       : buckets.some((b) => b.reason === 'kesalahan_penjahit')
         ? 'kesalahan_penjahit'
-        : buckets[0]?.reason;
+        : customIsTailor && buckets.some((b) => b.reason === 'lainnya')
+          ? 'lainnya'
+          : buckets[0]?.reason;
 
   return {
     ok: true,
@@ -127,20 +154,26 @@ export function buildQcGradeBSewingRows(params: {
   titikKancing: number;
   sewRate: number;
   cleanGradeBNote?: string;
+  gradeBCustomReasonLabel?: string;
+  gradeBCustomIsTailorFault?: boolean;
   settings?: Pick<CompanySettings, 'gradeBTailorFaultReductionPct' | 'gradeBNonFaultReductionPct'>;
   timestampMs: number;
   salt: string;
   nowIso: string;
 }): PieceRateLedgerRow[] {
   return params.buckets.map((bucket, idx) => {
-    const isTailorFault = bucket.reason === 'kesalahan_penjahit';
+    const isTailorFault =
+      bucket.reason === 'kesalahan_penjahit' ||
+      (bucket.reason === 'lainnya' && params.gradeBCustomIsTailorFault === true);
     const sewPct = isTailorFault
       ? (params.settings?.gradeBTailorFaultReductionPct ?? 20)
       : (params.settings?.gradeBNonFaultReductionPct ?? 0);
     const sewAdj = sewPct > 0 ? -Math.round((bucket.qtyPcs * params.sewRate * sewPct) / 100) : 0;
-    const reasonLabel = GRADE_B_REASON_LABELS[bucket.reason];
+    const cleanCustomLabel =
+      bucket.reason === 'lainnya' ? params.gradeBCustomReasonLabel?.trim() || undefined : undefined;
+    const reasonLabel = formatGradeBReasonText(bucket.reason, cleanCustomLabel);
     const sewAdjNote = isTailorFault
-      ? `Ada penyesuaian karena ada hasil jahitan Grade B (Kesalahan penjahit${params.cleanGradeBNote ? ` — ${params.cleanGradeBNote}` : ''})`
+      ? `Ada penyesuaian karena ada hasil jahitan Grade B (${reasonLabel}${params.cleanGradeBNote ? ` — ${params.cleanGradeBNote}` : ''})`
       : sewPct > 0
         ? `Ada penyesuaian karena hasil Grade B (${reasonLabel})`
         : `Grade B — ${reasonLabel} (bukan kesalahan penjahit)`;
@@ -164,6 +197,7 @@ export function buildQcGradeBSewingRows(params: {
       adjustmentNote: sewAdjNote,
       gradeBReason: bucket.reason,
       ...(params.cleanGradeBNote ? { gradeBReasonNote: params.cleanGradeBNote } : {}),
+      ...(cleanCustomLabel ? { gradeBCustomReasonLabel: cleanCustomLabel } : {}),
       needsTailorFaultAdjustment: isTailorFault,
       grossPayRp: computePieceRateGrossRp({
         roleCategory: 'sewing',
@@ -214,14 +248,15 @@ export function splitButtoningGradeBSliceByReasons(
 }
 
 export function formatQcGradeBBreakdownLabel(
-  qc: Pick<QcInspection, 'gradeBReason' | 'gradeBReasonBreakdown'>,
+  qc: Pick<QcInspection, 'gradeBReason' | 'gradeBReasonBreakdown' | 'gradeBCustomReasonLabel'>,
 ): string | null {
+  const labelOf = (r: GradeBReasonCode) => formatGradeBReasonText(r, qc.gradeBCustomReasonLabel);
   if (qc.gradeBReasonBreakdown) {
     const entries = GRADE_B_ALL_REASONS.map((r) => ({ reason: r, qty: qc.gradeBReasonBreakdown?.[r] ?? 0 })).filter((e) => e.qty > 0);
-    if (entries.length >= 2) return entries.map((e) => `${GRADE_B_REASON_LABELS[e.reason]}: ${e.qty} Pcs`).join(' • ');
-    if (entries.length === 1) return GRADE_B_REASON_LABELS[entries[0].reason];
+    if (entries.length >= 2) return entries.map((e) => `${labelOf(e.reason)}: ${e.qty} Pcs`).join(' • ');
+    if (entries.length === 1) return labelOf(entries[0].reason);
   }
-  return qc.gradeBReason ? GRADE_B_REASON_LABELS[qc.gradeBReason] : null;
+  return qc.gradeBReason ? labelOf(qc.gradeBReason) : null;
 }
 
 export function buildPayrollGradeBBenchmarkHint(
@@ -229,7 +264,9 @@ export function buildPayrollGradeBBenchmarkHint(
   settings?: Pick<CompanySettings, 'gradeBTailorFaultReductionPct' | 'gradeBNonFaultReductionPct' | 'gradeBButtonReductionPct'>,
 ): string | null {
   if (row.gradeAttributed !== 'B') return null;
-  const reasonText = row.gradeBReason ? GRADE_B_REASON_LABELS[row.gradeBReason] : 'Alasan belum tercatat';
+  const reasonText = row.gradeBReason
+    ? formatGradeBReasonText(row.gradeBReason, row.gradeBCustomReasonLabel)
+    : 'Alasan belum tercatat';
   const tailorPct = settings?.gradeBTailorFaultReductionPct ?? 20;
   const nonFaultPct = settings?.gradeBNonFaultReductionPct ?? 0;
   const btnPct = settings?.gradeBButtonReductionPct ?? 10;
