@@ -1423,13 +1423,18 @@ nav[aria-label="Navigasi Modul"] {
 
   .alora-topnav-action {
     height: 2.5rem;
-    width: 2.5rem;
   }
 
   .alora-topnav-tab {
     min-height: 2.5rem;
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .alora-topnav-action {
+    width: 2.5rem;
   }
 }
 

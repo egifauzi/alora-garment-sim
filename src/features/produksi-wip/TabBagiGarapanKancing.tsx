@@ -79,7 +79,11 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   const [sewSizeDraft, setSewSizeDraft] = useState<SizeCountMap>({});
   const [sewNotes, setSewNotes] = useState<string>('');
   const [confirmSewOpen, setConfirmSewOpen] = useState(false);
-  const [transferSource, setTransferSource] = useState<SewingAssignment | null>(null);
+  const [transferSourceId, setTransferSourceId] = useState<string | null>(null);
+  const transferSource = useMemo(
+    () => (transferSourceId ? sewingAssignments.find((s) => s.id === transferSourceId) ?? null : null),
+    [sewingAssignments, transferSourceId]
+  );
   const [quickSampleAssignment, setQuickSampleAssignment] = useState<SewingAssignment | null>(null);
   const [buttoningJumpSeq, setButtoningJumpSeq] = useState(0);
   const buttoningJumpRef = useRef<HTMLElement | null>(null);
@@ -108,9 +112,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   }, [activeTailors, sewWorkerId]);
 
   useEffect(() => {
-    if (transferSource && !sewingAssignments.some((s) => s.id === transferSource.id)) setTransferSource(null);
+    if (transferSourceId && !sewingAssignments.some((s) => s.id === transferSourceId)) setTransferSourceId(null);
     if (quickSampleAssignment && !sewingAssignments.some((s) => s.id === quickSampleAssignment.id)) setQuickSampleAssignment(null);
-  }, [sewingAssignments, transferSource, quickSampleAssignment]);
+  }, [sewingAssignments, transferSourceId, quickSampleAssignment]);
 
   const currentSpkMotif = useMemo(
     () => activeSewingMotifs.find((m) => m.id === selectedSpkMotifId) ?? activeSewingMotifs[0],
@@ -299,8 +303,10 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   value={sewSizeDraft}
                   disabled={!canWrite || remainingSewingQuota <= 0 || isSubmitting}
                   onChange={setSewSizeDraft}
-                  onFillAll={() =>
-                    setSewSizeDraft(buildFillAllSizeBreakdown(activeSizes, quotaBySize.bySize, remainingSewingQuota))
+                  onFillAll={
+                    quotaBySize.untypedAssignedTotal === 0 || activeSizes.length <= 1
+                      ? () => setSewSizeDraft(buildFillAllSizeBreakdown(activeSizes, quotaBySize.bySize, remainingSewingQuota))
+                      : undefined
                   }
                   fillAllLabel={`Isi Semua (${remainingSewingQuota})`}
                 />
@@ -336,7 +342,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       <SewingAssignmentsCard
         canWrite={canWrite} spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs}
         workers={workers} sewingAssignments={sewingAssignments} qcInspections={qcInspections}
-        qcInProcessLogs={qcInProcessLogs} onOpenTransfer={setTransferSource} onOpenQuickSampling={setQuickSampleAssignment}
+        qcInProcessLogs={qcInProcessLogs} onOpenTransfer={(sa) => setTransferSourceId(sa.id)} onOpenQuickSampling={setQuickSampleAssignment}
       />
 
       <QcInProcessSamplingCard
@@ -356,8 +362,8 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       {canWrite && (
         <OperGarapanModal
           sourceAssignment={transferSource} workers={workers} spks={spks} spkMotifs={spkMotifs}
-          fabricMotifs={fabricMotifs} qcInspections={qcInspections} onTransferSewing={onTransferSewing}
-          onFeedback={onFeedback} afterServerConfirm={afterServerConfirm} onClose={() => setTransferSource(null)}
+          fabricMotifs={fabricMotifs} sewingAssignments={sewingAssignments} qcInspections={qcInspections} onTransferSewing={onTransferSewing}
+          onFeedback={onFeedback} afterServerConfirm={afterServerConfirm} onClose={() => setTransferSourceId(null)}
         />
       )}
 

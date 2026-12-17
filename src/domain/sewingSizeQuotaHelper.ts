@@ -31,7 +31,7 @@ function posInt(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
-function hasPositiveSizeBreakdown(map?: SizeCountMap): boolean {
+export function hasPositiveSizeBreakdown(map?: SizeCountMap): boolean {
   if (!map) return false;
   return GARMENT_SIZE_ORDER.some((sz) => posInt(map[sz]) > 0);
 }
@@ -206,11 +206,30 @@ export function validateSewingSizeBreakdownRequest(params: {
   };
 }
 
+export function getUntypedTransferCapsBySize(
+  spkMotif: Pick<SpkMotifItem, 'id' | 'sizeCutBreakdown'>,
+  sewingAssignments: readonly SewingAssignment[],
+  totalTransferable: number,
+): SizeCountMap {
+  const safeTotal = posInt(totalTransferable);
+  const out: SizeCountMap = {};
+  if (safeTotal <= 0) return out;
+  const typedAssigned = getTypedAssignedBySizeOnMotif(spkMotif.id, sewingAssignments);
+  for (const sz of GARMENT_SIZE_ORDER) {
+    const cutQty = posInt(spkMotif.sizeCutBreakdown?.[sz]);
+    const cap = Math.min(safeTotal, Math.max(0, cutQty - (typedAssigned[sz] ?? 0)));
+    if (cap > 0) out[sz] = cap;
+  }
+  return out;
+}
+
 export function validateSewingTransferSizeBreakdownRequest(params: {
   sourceAssignment: SewingAssignment;
   qcInspections: readonly QcInspection[];
   transferPcs: number;
   transferSizeBreakdown: SizeCountMap;
+  spkMotif?: SpkMotifItem;
+  sewingAssignments?: readonly SewingAssignment[];
 }): ActionResult<{ normalized: SizeCountMap; total: number }> {
   const norm = normalizePositiveSizeBreakdown(params.transferSizeBreakdown);
   if (!norm.ok) return { ok: false, message: norm.message };
@@ -241,6 +260,22 @@ export function validateSewingTransferSizeBreakdownRequest(params: {
         return {
           ok: false,
           message: `Jumlah oper ukuran ${sz} (${reqSz} Pcs) melebihi sisa ukuran ${sz} penjahit asal (${availSz} Pcs).`,
+        };
+      }
+    }
+  } else if (params.spkMotif && params.sewingAssignments) {
+    const untypedCaps = getUntypedTransferCapsBySize(
+      params.spkMotif,
+      params.sewingAssignments,
+      transferable.totalTransferable,
+    );
+    for (const sz of GARMENT_SIZE_ORDER) {
+      const reqSz = norm.bySize[sz] ?? 0;
+      const capSz = untypedCaps[sz] ?? 0;
+      if (reqSz > capSz) {
+        return {
+          ok: false,
+          message: `Jumlah oper ukuran ${sz} (${reqSz} Pcs) melebihi sisa kuota potong ukuran ${sz} (${capSz} Pcs).`,
         };
       }
     }

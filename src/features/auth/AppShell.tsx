@@ -308,7 +308,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 lg:hidden"
           >
             <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium text-[#334155]">
-              <span className="min-w-0 truncate">Alora Garment SIM</span>
+              <span className="min-w-0 truncate">{companySettings.companyName} SIM</span>
               <FooterGuideButton onClick={() => setGuideOpen(true)} />
             </div>
           </footer>

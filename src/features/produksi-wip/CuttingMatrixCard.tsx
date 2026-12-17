@@ -50,6 +50,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   pendingConfirmMotifRef.current = pendingConfirmMotif;
   const isSubmittingRef = useRef(isSubmitting);
   isSubmittingRef.current = isSubmitting;
+  const confirmInFlightRef = useRef(false);
 
   const isSpkLocked = isCuttingMatrixLockedSpk(activeSpk);
   const lockedMotifIds = useMemo(
@@ -96,7 +97,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   }, [activeSpk?.id]);
 
   useEffect(() => {
+    confirmInFlightRef.current = false;
+  }, [pendingConfirmMotif]);
+
+  useEffect(() => {
     if (pendingConfirmMotif && lockedMotifIds.has(pendingConfirmMotif.id)) {
+      pendingConfirmMotifRef.current = null;
       setPendingConfirmMotif(null);
     }
   }, [lockedMotifIds, pendingConfirmMotif]);
@@ -145,20 +151,39 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
     if (!canWrite || lockedMotifIds.has(sm.id) || isMotifSavedLocked(sm.id)) return;
     const draft = drafts[sm.id] ?? { sizes: sm.sizeCutBreakdown, permakMetersAdded: 0 };
     if (!isCuttingDraftDirty(draft, sm)) return;
+    confirmInFlightRef.current = false;
+    pendingConfirmMotifRef.current = sm;
     clearSubmitError();
     setPendingConfirmMotif(sm);
   };
 
   const handleConfirmSaveCutting = () => {
-    if (!pendingConfirmMotif || lockedMotifIds.has(pendingConfirmMotif.id)) return;
+    if (
+      !pendingConfirmMotif ||
+      pendingConfirmMotifRef.current?.id !== pendingConfirmMotif.id ||
+      lockedMotifIds.has(pendingConfirmMotif.id) ||
+      confirmInFlightRef.current
+    ) {
+      return;
+    }
     const targetMotifId = pendingConfirmMotif.id;
     const draft = drafts[targetMotifId];
-    if (!draft) {
+    const latestSm = motifsInSpk.find((m) => m.id === targetMotifId);
+    if (!draft || !latestSm || !isCuttingDraftDirty(draft, latestSm)) {
+      dirtyMotifIdsRef.current.delete(targetMotifId);
+      setEditingMotifIds((prev) => {
+        if (!prev.has(targetMotifId)) return prev;
+        const next = new Set(prev);
+        next.delete(targetMotifId);
+        return next;
+      });
       clearSubmitError();
+      pendingConfirmMotifRef.current = null;
       setPendingConfirmMotif(null);
       return;
     }
-    runConfirmedMutation({
+    confirmInFlightRef.current = true;
+    const started = runConfirmedMutation({
       mutate: () =>
         onSaveCuttingBreakdown({
           spkMotifId: targetMotifId,
@@ -177,11 +202,16 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
           const current = prev[targetMotifId] ?? draft;
           return { ...prev, [targetMotifId]: { ...current, permakMetersAdded: 0 } };
         });
+        pendingConfirmMotifRef.current = null;
         setPendingConfirmMotif(null);
         onFeedback({ ok: true, text: res.message });
       },
-      onRejected: (msg) => onFeedback({ ok: false, text: msg }),
+      onRejected: (msg) => {
+        confirmInFlightRef.current = false;
+        onFeedback({ ok: false, text: msg });
+      },
     });
+    if (!started) confirmInFlightRef.current = false;
   };
 
   const cuttingWarnings = useMemo(
@@ -286,6 +316,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
                 canWrite={canWrite}
                 visibleSizes={visibleSizes}
                 isSubmitting={isSubmitting}
+                inMultiColumnGrid={rows.length > 1}
                 onUpdateSizeQty={updateSizeQty}
                 onUpdatePermakMeters={updatePermakMeters}
                 onStartEdit={handleStartEdit}
@@ -317,7 +348,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
           details={confirmDetails} warnings={cuttingWarnings}
           isSubmitting={isSubmitting} errorMessage={submitError}
           onConfirm={handleConfirmSaveCutting}
-          onCancel={() => { if (isSubmitting) return; clearSubmitError(); setPendingConfirmMotif(null); }}
+          onCancel={() => { if (isSubmitting) return; confirmInFlightRef.current = false; pendingConfirmMotifRef.current = null; clearSubmitError(); setPendingConfirmMotif(null); }}
         />
       )}
     </div>

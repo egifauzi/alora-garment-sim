@@ -5,20 +5,20 @@ import { computePieceRateBaseRp, computePieceRateGrossRp } from '../../domain/pa
 import {
   buildPayrollGradeBBenchmarkHint,
   buildPayrollZeroAdjustmentCaption,
+  formatGradeBReasonText,
   formatPayrollGradeBReasonNote,
   isTailorFaultAdjusted,
   isTailorFaultPendingAdjustment,
 } from '../../domain/qcGradeBHelper';
 import { findFirstRevealableField } from '../../hooks/useFormRevealAndFocus';
-import {
-  GRADE_B_REASON_LABELS,
-  type CompanySettings,
-  type FabricMotif,
-  type MasterModel,
-  type PieceRateLedgerRow,
-  type ProductionSpk,
-  type SpkMotifItem,
-  type UserProfile,
+import type {
+  CompanySettings,
+  FabricMotif,
+  MasterModel,
+  PieceRateLedgerRow,
+  ProductionSpk,
+  SpkMotifItem,
+  UserProfile,
 } from '../../types';
 import { formatDateWib, formatRp } from '../../utils/formatters';
 
@@ -122,8 +122,10 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
         const displayGradeBNote = formatPayrollGradeBReasonNote(row);
         const gradeBReasonLabel =
           row.gradeAttributed === 'B' && row.gradeBReason
-            ? GRADE_B_REASON_LABELS[row.gradeBReason]
+            ? formatGradeBReasonText(row.gradeBReason, row.gradeBCustomReasonLabel)
             : null;
+        const customTailorFaultLabel =
+          row.gradeBReason === 'lainnya' ? row.gradeBCustomReasonLabel?.trim() || null : null;
         const benchmarkHint = isEditing ? buildPayrollGradeBBenchmarkHint(row, companySettings) : null;
         const zeroAdjCaption = !isEditing ? buildPayrollZeroAdjustmentCaption(row) : null;
         const previewGross = isEditing
@@ -174,6 +176,9 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                       >
                         Perlu penyesuaian — kesalahan penjahit
                       </span>
+                      {customTailorFaultLabel && (
+                        <div className="mt-0.5 text-xs font-medium text-alora-danger-ink">Alasan: {customTailorFaultLabel}</div>
+                      )}
                       {displayGradeBNote && (
                         <div className="mt-0.5 text-xs text-alora-danger-ink">
                           {displayGradeBNote}
@@ -188,6 +193,9 @@ export const WorkerMobileLedgerCards: React.FC<WorkerMobileLedgerCardsProps> = (
                       >
                         Sudah dikoreksi — kesalahan penjahit
                       </span>
+                      {customTailorFaultLabel && (
+                        <div className="mt-0.5 text-xs font-medium text-[#334155]">Alasan: {customTailorFaultLabel}</div>
+                      )}
                       {displayGradeBNote && (
                         <div className="mt-0.5 text-xs text-[#334155]">
                           {displayGradeBNote}

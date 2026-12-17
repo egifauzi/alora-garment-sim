@@ -25,6 +25,7 @@ export interface CuttingMatrixMobileCardProps {
   canWrite: boolean;
   visibleSizes: readonly GarmentSize[];
   isSubmitting: boolean;
+  inMultiColumnGrid?: boolean;
   onUpdateSizeQty: (spkMotifId: string, size: GarmentSize, val: number) => void;
   onUpdatePermakMeters: (spkMotifId: string, val: number) => void;
   onStartEdit: (sm: SpkMotifItem) => void;
@@ -37,6 +38,7 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
   canWrite,
   visibleSizes,
   isSubmitting,
+  inMultiColumnGrid = false,
   onUpdateSizeQty,
   onUpdatePermakMeters,
   onStartEdit,
@@ -50,7 +52,7 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
   const rowDisabled = !canWrite || rowLocked || isSavedLocked;
 
   return (
-    <div className="space-y-3 rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs">
+    <div className="min-w-0 space-y-3 rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <EntityThumbnail
@@ -92,7 +94,7 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
 
       {canWrite ? (
         <>
-          <div className={isSavedLocked ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-2'}>
+          <div className={isSavedLocked ? 'grid grid-cols-2 gap-2' : inMultiColumnGrid ? 'grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1' : 'grid grid-cols-1 gap-2 sm:grid-cols-2'}>
             {visibleSizes.map((sz) => (
               <div
                 key={sz}
@@ -117,7 +119,7 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
               </div>
             ))}
           </div>
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+          <div className={inMultiColumnGrid ? 'flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between md:flex-col md:items-stretch' : 'flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between'}>
             <div className="flex-1 space-y-1">
               <label htmlFor={`cut-mobile-permak-${sm.id}`} className="block text-xs font-semibold text-[#14171A]">
                 + Tambah Sisa Permak (m)
@@ -130,7 +132,7 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
                 allowDecimal
                 step={0.5}
                 min={0}
-                showStepper
+                showStepper={!isSavedLocked}
                 disabled={rowDisabled}
                 ariaLabel="Tambah Sisa Permak (m)"
                 inputClassName="rounded-xl text-xs font-bold text-[#14171A]"

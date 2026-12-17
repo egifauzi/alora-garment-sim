@@ -48,9 +48,6 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
   const remainingGradeASlot = Math.max(0, fillableGradeA - totalGradeA);
   const permakExceeded = totalRework > 0 && permakMetersUsed > permakBalanceMeters + 1e-6;
   const hasFgOutput = totalGradeA + totalGradeB > 0;
-  const xlGridCols = isMultiSize
-    ? 'xl:grid-cols-[112px_repeat(4,minmax(0,1fr))]'
-    : 'xl:grid-cols-[64px_repeat(4,minmax(0,1fr))]';
 
   return (
     <div className="space-y-3.5">
@@ -93,10 +90,6 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
           ) : null}
         </div>
 
-        <div className={`hidden xl:grid ${xlGridCols} xl:gap-2 border-b border-alora-gold/40 bg-alora-navy px-3 py-2 text-xs font-semibold text-white`}>
-          <span>Ukuran</span><span>Grade A</span><span>Grade B</span><span>Rework</span><span>Reject</span>
-        </div>
-
         <div className="divide-y divide-alora-border">
           {activeSizes.map((sz, idx) => {
             const cell = matrix[sz] ?? { gradeA: 0, gradeB: 0, rework: 0, reject: 0 };
@@ -114,18 +107,18 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             const rejectId = `final-qc-size-${slug}-reject`;
 
             return (
-              <div key={sz} className={`space-y-2.5 p-3 xl:grid ${xlGridCols} xl:items-center xl:gap-2 xl:space-y-0`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 xl:block">
-                  <div className="flex items-center gap-2 xl:block">
+              <div key={sz} className="space-y-2.5 p-2.5 sm:p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <span className="inline-flex items-center rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-bold tracking-[0.02em] tabular-nums text-alora-navy">
                       {sz}
                     </span>
-                    <div className="flex items-center gap-2 text-xs tabular-nums xl:mt-1 xl:block">
+                    <div className="flex items-center gap-2 text-xs tabular-nums">
                       {hasTailorRemaining ? (
-                        <span className="font-semibold text-alora-navy xl:block">Sisa {tailorRemQty}</span>
+                        <span className="font-semibold text-alora-navy">Sisa {tailorRemQty}</span>
                       ) : null}
                       {cutQty > 0 ? (
-                        <span className="text-[#526071] xl:block">Potong {cutQty}</span>
+                        <span className="text-[#526071]">Potong {cutQty}</span>
                       ) : null}
                     </div>
                   </div>
@@ -134,16 +127,16 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                       type="button"
                       disabled={disabled || rowFillable <= 0}
                       onClick={() => onFillSizeGradeA?.(sz, rowFillable)}
-                      className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-success-border bg-white px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45 xl:mt-1.5 xl:w-full xl:px-2"
+                      className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-success-border bg-white px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       + Isi Sisa ({rowFillable})
                     </button>
                   ) : null}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 xl:contents">
-                  <div>
-                    <label htmlFor={gradeAId} className="mb-1 block text-xs font-semibold text-alora-success-ink xl:sr-only">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  <div className="min-w-0">
+                    <label htmlFor={gradeAId} className="mb-1 block text-xs font-semibold text-alora-success-ink">
                       Grade A ({sz})
                     </label>
                     <NumericInput
@@ -153,8 +146,8 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                       inputClassName="rounded-xl border-alora-success-border font-bold text-[#14171A]"
                     />
                   </div>
-                  <div>
-                    <label htmlFor={gradeBId} className="mb-1 block text-xs font-semibold text-alora-warning-ink xl:sr-only">
+                  <div className="min-w-0">
+                    <label htmlFor={gradeBId} className="mb-1 block text-xs font-semibold text-alora-warning-ink">
                       Grade B ({sz})
                     </label>
                     <NumericInput
@@ -164,8 +157,8 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                       inputClassName="rounded-xl border-alora-border-strong font-bold text-[#14171A]"
                     />
                   </div>
-                  <div>
-                    <label htmlFor={reworkId} className="mb-1 block text-xs font-semibold text-[#14171A] xl:sr-only">
+                  <div className="min-w-0">
+                    <label htmlFor={reworkId} className="mb-1 block text-xs font-semibold text-[#14171A]">
                       Rework ({sz})
                     </label>
                     <NumericInput
@@ -175,8 +168,8 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                       inputClassName="rounded-xl font-bold text-[#14171A]"
                     />
                   </div>
-                  <div>
-                    <label htmlFor={rejectId} className="mb-1 block text-xs font-semibold text-alora-danger-ink xl:sr-only">
+                  <div className="min-w-0">
+                    <label htmlFor={rejectId} className="mb-1 block text-xs font-semibold text-alora-danger-ink">
                       Reject ({sz})
                     </label>
                     <NumericInput
@@ -244,7 +237,7 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             <AtelierChoiceCard mode="radio" selected={fgTrackingMode === 'batch'} onSelect={() => onChangeFgTrackingMode('batch')} disabled={!canWrite} label="Per-Batch per Ukuran" subtitle="1 label QR master per ukuran & grade" className="min-h-14" />
             <AtelierChoiceCard mode="radio" selected={fgTrackingMode === 'per_pcs'} onSelect={() => onChangeFgTrackingMode('per_pcs')} disabled={!canWrite} label="Per-Pcs Polybag" subtitle="QR unik tiap pcs per ukuran & grade" className="min-h-14" />
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="alora-odd-last-full-all grid grid-cols-1 gap-3 sm:grid-cols-2">
             {totalGradeA > 0 ? (
               <div>
                 <label htmlFor="final-qc-rack-a" className="mb-1 block text-xs font-semibold text-[#14171A]">Rak Grade A</label>

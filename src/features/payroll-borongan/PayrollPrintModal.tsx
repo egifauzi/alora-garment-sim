@@ -6,15 +6,14 @@ import {
   computePieceRateBaseRp,
   resolveWorkerEffectiveAdjustmentRp,
 } from '../../domain/payrollEngine';
-import { formatPayrollGradeBReasonNote } from '../../domain/qcGradeBHelper';
-import {
-  GRADE_B_REASON_LABELS,
-  type CompanySettings,
-  type MasterModel,
-  type PayrollRangeSummary,
-  type ProductionSpk,
-  type UserProfile,
-  type WorkerPayrollSummary,
+import { formatGradeBReasonText, formatPayrollGradeBReasonNote } from '../../domain/qcGradeBHelper';
+import type {
+  CompanySettings,
+  MasterModel,
+  PayrollRangeSummary,
+  ProductionSpk,
+  UserProfile,
+  WorkerPayrollSummary,
 } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 import {
@@ -140,7 +139,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                   new Set(
                     worker.rows
                       .filter((r) => r.gradeAttributed === 'B')
-                      .map((r) => (r.gradeBReason ? GRADE_B_REASON_LABELS[r.gradeBReason] : 'Alasan belum tercatat'))
+                      .map((r) => (r.gradeBReason ? formatGradeBReasonText(r.gradeBReason, r.gradeBCustomReasonLabel) : 'Alasan belum tercatat'))
                   )
                 );
 
@@ -282,7 +281,7 @@ export const PayrollPrintModal: React.FC<PayrollPrintModalProps> = ({
                         const gradeBReasonLabel =
                           r.gradeAttributed === 'B'
                             ? r.gradeBReason
-                              ? GRADE_B_REASON_LABELS[r.gradeBReason]
+                              ? formatGradeBReasonText(r.gradeBReason, r.gradeBCustomReasonLabel)
                               : 'Alasan belum tercatat'
                             : null;
 

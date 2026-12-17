@@ -13,6 +13,7 @@ import type {
 import { formatSizeCountsCompact, getActiveSpkMotifSizes } from '../../domain/qcSizeAndReworkEngine';
 import {
   getTransferableAssignmentSizeBreakdown,
+  getUntypedTransferCapsBySize,
   validateSewingTransferSizeBreakdownRequest,
   type SizeCountMap,
 } from '../../domain/sewingSizeQuotaHelper';
@@ -28,6 +29,7 @@ export interface OperGarapanModalProps {
   spks: ProductionSpk[];
   spkMotifs: SpkMotifItem[];
   fabricMotifs: FabricMotif[];
+  sewingAssignments?: readonly SewingAssignment[];
   qcInspections: QcInspection[];
   onTransferSewing: (params: {
     sourceAssignmentId: string;
@@ -47,6 +49,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   spks,
   spkMotifs,
   fabricMotifs,
+  sewingAssignments,
   qcInspections,
   onTransferSewing,
   onFeedback,
@@ -56,11 +59,15 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(afterServerConfirm);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const tailors = workers.filter(
-    (w) =>
-      w.isActive &&
-      (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon') &&
-      w.id !== sourceAssignment?.workerId
+  const tailors = useMemo(
+    () =>
+      workers.filter(
+        (w) =>
+          w.isActive &&
+          (w.workerType === 'penjahit_internal' || w.workerType === 'cmt_maklon') &&
+          w.id !== sourceAssignment?.workerId,
+      ),
+    [workers, sourceAssignment?.workerId],
   );
 
   const sm = sourceAssignment ? spkMotifs.find((m) => m.id === sourceAssignment.spkMotifId) : undefined;
@@ -73,7 +80,13 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
     [sourceAssignment, qcInspections],
   );
   const maxTransferable = transferable.totalTransferable;
-  const capsBySize = transferable.hasTypedBreakdown ? transferable.bySize : undefined;
+  const capsBySize = useMemo(() => {
+    if (transferable.hasTypedBreakdown) return transferable.bySize;
+    if (sm && sewingAssignments) {
+      return getUntypedTransferCapsBySize(sm, sewingAssignments, maxTransferable);
+    }
+    return undefined;
+  }, [transferable, sm, sewingAssignments, maxTransferable]);
 
   const [targetWorkerId, setTargetWorkerId] = useState<string>('');
   const [transferSizeDraft, setTransferSizeDraft] = useState<SizeCountMap>({});
@@ -101,13 +114,17 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
 
   useEffect(() => {
     if (sourceAssignment) {
-      setTargetWorkerId((prev) => (tailors.some((t) => t.id === prev) ? prev : tailors[0]?.id ?? ''));
       setTransferSizeDraft({});
       setNotes('Oper sisa garapan');
       setConfirmOpen(false);
       clearSubmitError();
     }
-  }, [sourceAssignment?.id, workers.length, clearSubmitError]);
+  }, [sourceAssignment?.id, clearSubmitError]);
+
+  useEffect(() => {
+    if (!sourceAssignment) return;
+    setTargetWorkerId((prev) => (tailors.some((t) => t.id === prev) ? prev : tailors[0]?.id ?? ''));
+  }, [sourceAssignment?.id, tailors]);
 
   if (!sourceAssignment) return null;
 
@@ -177,6 +194,8 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
                 qcInspections,
                 transferPcs: totalSelected,
                 transferSizeBreakdown: draftSummary.normalized,
+                spkMotif: sm,
+                sewingAssignments,
               });
               if (!check.ok) {
                 onFeedback({ ok: false, text: check.message });

@@ -51,13 +51,6 @@ export const EMPTY_FINAL_QC_DRAFT: FinalQcDraft = {
   notes: '',
 };
 
-export const GRADE_B_REASON_ORDER: readonly GradeBReasonCode[] = [
-  'habis_bahan',
-  'kesalahan_penjahit',
-  'cacat_kain_supplier',
-  'rework',
-];
-
 export const GRADE_B_FIELDS = [
   { key: 'cacatKainPcs', code: 'cacat_kain_supplier', id: 'final-qc-gradeb-cacat-kain', name: 'gradeBCacatKainPcs', label: 'Cacat Kain Supplier (Pcs)', short: 'Cacat Kain Supplier', aria: 'Grade B Cacat Kain Supplier (Pcs)', danger: false },
   { key: 'habisBahanPcs', code: 'habis_bahan', id: 'final-qc-gradeb-habis-bahan', name: 'gradeBHabisBahanPcs', label: 'Habis Bahan / Permak Habis (Pcs)', short: 'Habis Bahan / Permak Habis', aria: 'Grade B Habis Bahan atau Permak Habis (Pcs)', danger: false },
@@ -229,6 +222,17 @@ export function buildSingleReasonGradeBPatch(
     kesalahanPenjahitPcs: reason === 'kesalahan_penjahit' ? safeQty : 0,
     lainnyaPcs: reason === 'lainnya' ? safeQty : 0,
   });
+}
+
+export function buildClearedGradeBDraftPatch(draft: FinalQcDraft): Partial<FinalQcDraft> {
+  return {
+    ...buildSingleReasonGradeBPatch(draft, '', 0),
+    gradeBCustomReasonLabel: '',
+    gradeBCustomIsTailorFault: false,
+    gradeBSplitMode: false,
+    gradeBReason: 'cacat_kain_supplier',
+    gradeBReasonTouched: false,
+  };
 }
 
 function resolveDraftGradeBLabel(d: FinalQcDraft, eff: EffectiveGradeBDraftCounts): string {

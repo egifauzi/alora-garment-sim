@@ -25,7 +25,7 @@ import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
 import {
-  buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, buildRecordQcMatrixPayload,
+  buildClearedGradeBDraftPatch, buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, buildRecordQcMatrixPayload,
   computeResolvesReworkBySize, EMPTY_FINAL_QC_DRAFT, evaluateMatrixQcValidation,
   QcGradeBAndRejectSection, resolveEffectiveGradeBDraftCounts, type FinalQcDraft,
 } from './QcGradeBAndRejectSection';
@@ -97,8 +97,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   useFormRevealAndFocus({ targetRef: qcFormRef, revealSeq: qcFormRevealSeq, firstFieldSelector: 'input[aria-label="Lolos Grade A (Pcs)"]' });
   const selectedEntry = useMemo(() => inspectableRows.find((r) => r.assignment.id === selectedAssignmentId) ?? inspectableRows[0], [inspectableRows, selectedAssignmentId]);
   const clearSavedNotice = () => { if (inlineSavedSummary) setInlineSavedSummary(null); if (lastSavedLabelMotifId) setLastSavedLabelMotifId(null); if (lastGeneratedBatchIds.length > 0) setLastGeneratedBatchIds([]); };
-  const patchDraft = (patch: Partial<FinalQcDraft>) => { clearSavedNotice(); setDraft((prev) => ({ ...prev, ...patch })); };
-  const resetDraftInputs = () => { setSizeMatrix(createEmptyQcSizeMatrix()); setDraft(EMPTY_FINAL_QC_DRAFT); setSelectedBtnAssignmentId(''); setEvidencePhotos([]); setShowEvidenceError(false); setDraftSeq((s) => s + 1); setDraftNonce(createCollisionSafeNonce()); };
+  const patchDraftSilent = (patch: Partial<FinalQcDraft>) => { setDraft((prev) => ({ ...prev, ...patch })); };
+  const patchDraft = (patch: Partial<FinalQcDraft>) => { clearSavedNotice(); patchDraftSilent(patch); };
+  const resetDraftInputs = () => { setDraft(EMPTY_FINAL_QC_DRAFT); setSizeMatrix(createEmptyQcSizeMatrix()); setSelectedBtnAssignmentId(''); setEvidencePhotos([]); setShowEvidenceError(false); setDraftSeq((s) => s + 1); setDraftNonce(createCollisionSafeNonce()); };
   const selectAssignmentRow = (assignmentId: string, spkMotifId?: string, enterRework = false) => {
     setSelectedAssignmentId(assignmentId); setReworkModeAssignmentId(enterRework ? assignmentId : null);
     if (spkMotifId) { lastExternalMotifRef.current = spkMotifId; onSelectSpkMotifId?.(spkMotifId); }
@@ -193,7 +194,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
   const handleConfirmQc = () => {
     if (!activeSa || gradeBIncomplete || gradeBCustomLabelMissing) return;
-    const summaryDraft: FinalQcDraft = { ...draft, passedGradeAPcs: totalGradeA, reworkSeamPcs: totalRework > 0 && effectivePermakMeters <= 0 ? totalRework : 0, reworkPanelPcs: totalRework > 0 && effectivePermakMeters > 0 ? totalRework : 0, permakMetersUsed: effectivePermakMeters, gradeBKainPcs: totalGradeB === 0 ? 0 : effGradeB.gradeBKainPcs, gradeBJahitPcs: totalGradeB === 0 ? 0 : effGradeB.gradeBJahitPcs, gradeBReason: effGradeB.primaryReason, rejectTailorPcs: totalReject };
+    const summaryDraft: FinalQcDraft = { ...draft, ...(totalGradeB === 0 ? buildClearedGradeBDraftPatch(draft) : {}), passedGradeAPcs: totalGradeA, reworkSeamPcs: totalRework > 0 && effectivePermakMeters <= 0 ? totalRework : 0, reworkPanelPcs: totalRework > 0 && effectivePermakMeters > 0 ? totalRework : 0, permakMetersUsed: effectivePermakMeters, gradeBKainPcs: totalGradeB === 0 ? 0 : effGradeB.gradeBKainPcs, gradeBJahitPcs: totalGradeB === 0 ? 0 : effGradeB.gradeBJahitPcs, gradeBReason: totalGradeB === 0 ? 'cacat_kain_supplier' : effGradeB.primaryReason, rejectTailorPcs: totalReject };
     const summary = buildFinalQcSavedSummary(summaryDraft, uninspectedCap);
     const savedHasOutput = totalGradeA + totalGradeB + totalReject > 0;
     const savedMotifId = activeSa.spkMotifId;
@@ -236,7 +237,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         <QcQueueSidebar
           canWrite={canWrite} rows={inspectableRows} selectedId={activeSa?.id}
           spks={spks} spkMotifs={spkMotifs} models={models} fabricMotifs={fabricMotifs} workers={workers}
-          qcInProcessLogs={qcInProcessLogs}
+          qcInProcessLogs={qcInProcessLogs} qcInspections={qcInspections}
           onSelect={(id) => selectAssignmentRow(id, inspectableRows.find((r) => r.assignment.id === id)?.assignment.spkMotifId)}
           onJumpToForm={() => setQcFormRevealSeq((s) => s + 1)}
         />
@@ -322,7 +323,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 />
 
                 <QcGradeBAndRejectSection
-                  canWrite={canWrite} uninspectedCap={uninspectedCap} draft={draft} onPatchDraft={patchDraft}
+                  canWrite={canWrite} uninspectedCap={uninspectedCap} draft={draft} onPatchDraft={patchDraft} onSilentPatchDraft={patchDraftSilent}
                   totalGradeBFromMatrix={totalGradeB} totalRejectFromMatrix={totalReject}
                   rejectStorageLocation={rejectStorageLocation} onChangeRejectStorageLocation={setRejectStorageLocation}
                 />

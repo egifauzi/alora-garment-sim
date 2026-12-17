@@ -1,7 +1,7 @@
-import { formatSizeCountsCompact } from '../domain/qcSizeAndReworkEngine';
+import { formatSizeCountsCompact, GARMENT_SIZE_ORDER } from '../domain/qcSizeAndReworkEngine';
 import { validateButtoningQuota, validateSewingAssignment, validateSewingTransfer } from '../domain/quotaGuards';
 import {
-  incrementSizeBreakdown, validateCuttingBreakdownAgainstTypedSewing,
+  hasPositiveSizeBreakdown, incrementSizeBreakdown, validateCuttingBreakdownAgainstTypedSewing,
   validateSewingSizeBreakdownRequest, validateSewingTransferSizeBreakdownRequest,
 } from '../domain/sewingSizeQuotaHelper';
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
@@ -104,6 +104,9 @@ export function applySaveCuttingBreakdown(
   }
   const typedCutCheck = validateCuttingBreakdownAgainstTypedSewing(sm.id, sanitizedBreakdown, state.sewingAssignments);
   if (!typedCutCheck.ok) return { ok: false, message: typedCutCheck.message };
+  if (permakMeters === 0 && GARMENT_SIZE_ORDER.every((sz) => (sanitizedBreakdown[sz] ?? 0) === (sm.sizeCutBreakdown[sz] ?? 0))) {
+    return { ok: true, message: 'Tidak ada perubahan pada realisasi potong.', data: state };
+  }
 
   const now = new Date().toISOString();
   const nextSpkMotifs = state.spkMotifs.map((item) =>
@@ -307,8 +310,16 @@ export function applyTransferSewingWork(
 
   const check = validateSewingTransfer({ sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs });
   if (!check.ok) return { ok: false, message: check.message };
+  const srcIsTyped = hasPositiveSizeBreakdown(src.sizeBreakdown);
+  if (srcIsTyped && !params.transferSizeBreakdown) {
+    return { ok: false, message: 'Rincian ukuran wajib diisi saat mengoper garapan yang sudah tercatat per ukuran.' };
+  }
+  const sm = state.spkMotifs.find((m) => m.id === src.spkMotifId);
   const sizeCheck = params.transferSizeBreakdown
-    ? validateSewingTransferSizeBreakdownRequest({ sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs, transferSizeBreakdown: params.transferSizeBreakdown })
+    ? validateSewingTransferSizeBreakdownRequest({
+        sourceAssignment: src, qcInspections: state.qcInspections, transferPcs: params.transferPcs,
+        transferSizeBreakdown: params.transferSizeBreakdown, spkMotif: sm, sewingAssignments: state.sewingAssignments,
+      })
     : null;
   if (sizeCheck && !sizeCheck.ok) return { ok: false, message: sizeCheck.message };
   const normalizedSizes = sizeCheck?.data?.normalized;
@@ -325,7 +336,7 @@ export function applyTransferSewingWork(
     notes: params.notes || 'Oper sisa garapan',
     assignedAt: new Date().toISOString(),
   };
-  const nextReturnedSizes = normalizedSizes && src.sizeBreakdown
+  const nextReturnedSizes = normalizedSizes && srcIsTyped
     ? incrementSizeBreakdown(src.returnedSizeBreakdown, normalizedSizes)
     : src.returnedSizeBreakdown;
   const nextSewing = state.sewingAssignments

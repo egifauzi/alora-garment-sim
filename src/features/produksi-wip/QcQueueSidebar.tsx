@@ -4,6 +4,7 @@ import type {
   MasterModel,
   ProductionSpk,
   QcInProcessLog,
+  QcInspection,
   SewingAssignment,
   SpkMotifItem,
   Worker,
@@ -18,7 +19,7 @@ import {
 } from '../../components/shared';
 import { formatDateWib } from '../../utils/formatters';
 import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
-import { getNetAssignmentSizeBreakdown } from '../../domain/sewingSizeQuotaHelper';
+import { getRemainingAssignmentQcBySize } from '../../domain/sewingSizeQuotaHelper';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -51,6 +52,7 @@ export interface QcQueueSidebarProps {
   fabricMotifs: FabricMotif[];
   workers: Worker[];
   qcInProcessLogs?: QcInProcessLog[];
+  qcInspections?: readonly QcInspection[];
   initialQuery?: string;
   onSelect: (assignmentId: string) => void;
   onJumpToForm?: () => void;
@@ -66,6 +68,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
   fabricMotifs,
   workers,
   qcInProcessLogs = [],
+  qcInspections = [],
   initialQuery = '',
   onSelect,
   onJumpToForm,
@@ -188,7 +191,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                 : undefined;
               const wrk = workerMap.get(assignment.workerId);
               const inProcessDefects = defectCountByAssignmentMap.get(assignment.id) ?? 0;
-              const netSizeLabel = formatSizeCountsCompact(getNetAssignmentSizeBreakdown(assignment));
+              const remainingSizeLabel = formatSizeCountsCompact(getRemainingAssignmentQcBySize(assignment, qcInspections));
               const isSelected = assignment.id === selectedId;
               const rowContent = (
                 <>
@@ -220,10 +223,10 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                           : 'Tanpa Kancing'}
                         {!canWrite ? ` • ${formatDateWib(assignment.assignedAt)}` : ''}
                       </div>
-                      {netSizeLabel ? (
+                      {remainingSizeLabel ? (
                         <div className="mt-1">
                           <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums text-alora-navy">
-                            {netSizeLabel}
+                            {remainingSizeLabel}
                           </span>
                         </div>
                       ) : null}

@@ -3,6 +3,7 @@ import { AlertOctagon } from 'lucide-react';
 import { AloraSelect, MarqueeTextInput, NumericInput, StatusBadge, type AloraSelectOption } from '../../components/shared';
 import type { GradeBReasonCode } from '../../types';
 import {
+  buildClearedGradeBDraftPatch,
   buildGradeBDraftPatch,
   buildSingleReasonGradeBPatch,
   GRADE_B_FIELDS,
@@ -18,6 +19,7 @@ export interface QcGradeBAndRejectSectionProps {
   uninspectedCap: number;
   draft: FinalQcDraft;
   onPatchDraft: (patch: Partial<FinalQcDraft>) => void;
+  onSilentPatchDraft?: (patch: Partial<FinalQcDraft>) => void;
   totalGradeBFromMatrix?: number;
   totalRejectFromMatrix?: number;
   rejectStorageLocation?: string;
@@ -41,6 +43,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
   uninspectedCap,
   draft,
   onPatchDraft,
+  onSilentPatchDraft,
   totalGradeBFromMatrix,
   totalRejectFromMatrix,
   rejectStorageLocation = 'BP-REJECT-01',
@@ -57,27 +60,43 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
     eff.activeReasons.length === 1 ? eff.activeReasons[0] : '';
   const customIsTailor = draft.gradeBCustomIsTailorFault === true;
 
+  const hasStaleGradeB =
+    eff.totalGradeB > 0 ||
+    Boolean(draft.gradeBSplitMode) ||
+    Boolean(draft.gradeBCustomReasonLabel) ||
+    draft.gradeBCustomIsTailorFault === true;
+
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const onPatchDraftRef = useRef(onPatchDraft);
   onPatchDraftRef.current = onPatchDraft;
+  const onSilentPatchDraftRef = useRef(onSilentPatchDraft);
+  onSilentPatchDraftRef.current = onSilentPatchDraft;
 
   useEffect(() => {
-    if (!isMatrixMode || targetGradeB <= 0) return;
+    if (!isMatrixMode) return;
+    const applyAutoPatch = onSilentPatchDraftRef.current ?? onPatchDraftRef.current;
+    if (targetGradeB <= 0) {
+      if (hasStaleGradeB) {
+        applyAutoPatch(buildClearedGradeBDraftPatch(draftRef.current));
+      }
+      return;
+    }
     if (targetGradeB === 1 && (draft.gradeBSplitMode || eff.activeReasons.length >= 2)) {
       const keep = eff.activeReasons.length === 1 ? eff.activeReasons[0] : '';
-      onPatchDraftRef.current({
-        ...buildSingleReasonGradeBPatch(draftRef.current, keep, 1),
-        gradeBSplitMode: false,
-      });
+      applyAutoPatch(
+        keep
+          ? { ...buildSingleReasonGradeBPatch(draftRef.current, keep, 1), gradeBSplitMode: false }
+          : buildClearedGradeBDraftPatch(draftRef.current),
+      );
       return;
     }
     if (!isSplitMode && eff.activeReasons.length === 1 && eff.totalGradeB !== targetGradeB) {
-      onPatchDraftRef.current(
+      applyAutoPatch(
         buildSingleReasonGradeBPatch(draftRef.current, eff.activeReasons[0], targetGradeB),
       );
     }
-  }, [isMatrixMode, targetGradeB, isSplitMode, draft.gradeBSplitMode, eff.activeReasons.length, eff.activeReasons[0], eff.totalGradeB]);
+  }, [isMatrixMode, targetGradeB, isSplitMode, hasStaleGradeB, draft.gradeBSplitMode, eff.activeReasons.length, eff.activeReasons[0], eff.totalGradeB]);
 
   const renderGradeBField = (f: (typeof GRADE_B_FIELDS)[number], maxVal: number) => (
     <div key={f.id}>
@@ -188,7 +207,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
               </div>
             ) : (
               <div className="space-y-2.5">
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="alora-odd-last-full-all grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {GRADE_B_FIELDS.map((f) => renderGradeBField(f, targetGradeB))}
                 </div>
                 {canWrite ? (

@@ -104,7 +104,7 @@ export function applyRecordQcInspection(
 
   const cleanCustomLabel = params.gradeBCustomReasonLabel?.trim() || undefined;
   const customIsTailorFault = Boolean(params.gradeBCustomIsTailorFault);
-  let resolvedGradeB = resolveQcGradeBBuckets({
+  const resolvedGradeB = resolveQcGradeBBuckets({
     gradeBKainPcs: params.gradeBKainPcs, gradeBJahitPcs: params.gradeBJahitPcs,
     gradeBReason: params.gradeBReason, gradeBReasonBreakdown: params.gradeBReasonBreakdown,
     gradeBCustomIsTailorFault: customIsTailorFault,
@@ -115,10 +115,9 @@ export function applyRecordQcInspection(
       params.gradeBReasonBreakdown && GRADE_B_ALL_REASONS.some((c) => params.gradeBReasonBreakdown?.[c] !== undefined),
     );
     if (matrixAgg.totalGradeB > 0 && !hasExplicitBreakdown && params.gradeBKainPcs === 0 && params.gradeBJahitPcs === 0) {
-      resolvedGradeB = resolveQcGradeBBuckets({
-        gradeBKainPcs: matrixAgg.totalGradeB, gradeBJahitPcs: 0, gradeBReason: 'cacat_kain_supplier',
-      });
-    } else if (resolvedGradeB.totalGradeB !== matrixAgg.totalGradeB) {
+      return { ok: false, message: 'Pilih alasan Grade B terlebih dahulu.' };
+    }
+    if (resolvedGradeB.totalGradeB !== matrixAgg.totalGradeB) {
       return {
         ok: false,
         message: `Total rincian alasan Grade B (${resolvedGradeB.totalGradeB} Pcs) harus sama dengan total Grade B matriks ukuran (${matrixAgg.totalGradeB} Pcs).`,
