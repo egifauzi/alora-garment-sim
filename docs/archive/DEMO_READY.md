@@ -1,3 +1,5 @@
+> **ARSIP — DOKUMEN LAMA (2026-12-17).** Dokumen ini tidak lagi menjadi acuan operasional aktif. Gunakan panduan di dalam aplikasi (tombol `? Panduan`) dan `AKUN_LOGIN_DAN_DEV.md`.
+
 # DEMO & GO-LIVE READINESS — Alora Garment SIM
 
 _Status per 2026-12-06 (mandat kesiapan demo G). Dokumen ini adalah paket "demo-ready": apa yang sudah siap hari ini, dan persisnya apa yang masih kurang untuk demo LIVE dengan data Supabase._

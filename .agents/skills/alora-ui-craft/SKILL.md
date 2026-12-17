@@ -32,6 +32,6 @@ Use ONLY the semantic optical classes defined in `src/index.css` (which include 
 Forbidden: purple/violet/fuchsia/neon gradients, arbitrary raw glass on white cards, emojis in `.tsx`, or developer jargon in visible UI labels.
 
 ## Operational UX Rules
-1. **Concise Indonesian Copywriting**: Use natural Indonesian factory terminology (`Meja Gelar`, `Karantina Retur`, `Cadangan Permak`, `Proses Kancing`, `Tempat Uap`).
+1. **Concise Indonesian Copywriting**: Use natural Indonesian factory terminology (`Meja Gelar`, `Rak Retur`, `Cadangan Permak`, `Proses Kancing`, `Tempat Uap`).
 2. **Financial Masking**: Always gate Rupiah prices, HPP, valuation, financial insights, and payroll behind `canViewFinancials(currentUser)`.
 3. **Destructive & State-Transition Guard**: Single-click state mutations require `ConfirmDialog`. All mobile touch targets must maintain comfortable tap height (`min-h-10` / `min-h-11`).
