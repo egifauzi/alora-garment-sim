@@ -182,7 +182,7 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
   describe('F-QA7-01 human-readable status labels with zero raw snake_case leaks', () => {
     it('formats every SupplierReturnStatus and FabricRollStatus cleanly', () => {
       const sjCases: Array<[SupplierReturnStatus, string]> = [
-        ['karantina_retur', 'Karantina Retur'],
+        ['karantina_retur', 'Di Rak Retur'],
         ['dikirim_ke_supplier', 'Dikirim ke Supplier'],
         ['selesai_retur', 'Selesai Retur'],
       ];
@@ -195,7 +195,8 @@ describe('Musyawarah 05 — Master Consistency, Enum Labels & Shared UI Guards',
         ['in_stock', 'Tersedia di Rak'],
         ['issued_to_cutting', 'Di Meja Cutting'],
         ['consumed_in_spk', 'Terpakai SPK'],
-        ['karantina_retur', 'Karantina Retur'],
+        ['menunggu_terima_retur', 'Menunggu Dijemput (Retur)'],
+        ['karantina_retur', 'Di Rak Retur (Siap SJ)'],
         ['dikirim_ke_supplier', 'Dikirim ke Supplier'],
         ['selesai_retur', 'Selesai Retur'],
       ];

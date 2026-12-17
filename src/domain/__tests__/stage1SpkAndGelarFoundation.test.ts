@@ -183,20 +183,35 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
     }).data!;
     state = spkTarget.next;
 
-    state = applyScanOutRollsToSpk(state, gudang, spkSrc.spk.id, grn.rolls.slice(0, 4).map((r) => r.qrCode)).data!.next;
+    state = applyScanOutRollsToSpk(state, gudang, spkSrc.spk.id, grn.rolls.slice(0, 3).map((r) => r.qrCode)).data!.next;
+    state = applyScanOutRollsToSpk(state, gudang, spkTarget.spk.id, [grn.rolls[3].qrCode]).data!.next;
+
+    // Q1=A rejects both redirect_to_spk and hold_on_floor
+    expect(
+      applySubmitGelarBatchInspection(state, produksi, {
+        spkId: spkSrc.spk.id,
+        items: [{ rollId: grn.rolls[2].id, disposition: 'redirect_to_spk', targetSpkId: spkTarget.spk.id, reason: 'Alih SPK' }],
+      }).ok
+    ).toBe(false);
+    expect(
+      applySubmitGelarBatchInspection(state, produksi, {
+        spkId: spkSrc.spk.id,
+        items: [{ rollId: grn.rolls[2].id, disposition: 'hold_on_floor', holdReason: 'Tahan' }],
+      }).ok
+    ).toBe(false);
+
     const batchRes = applySubmitGelarBatchInspection(state, produksi, {
       spkId: spkSrc.spk.id,
       items: [
         { rollId: grn.rolls[0].id, disposition: 'defective_return_supplier', defectReason: 'Bolong tenun' },
         { rollId: grn.rolls[1].id, disposition: 'return_to_rack', returnReason: 'Kembali utuh' },
-        { rollId: grn.rolls[2].id, disposition: 'redirect_to_spk', targetSpkId: spkTarget.spk.id, reason: 'Alih SPK urgent' },
-        { rollId: grn.rolls[3].id, disposition: 'hold_on_floor', holdReason: 'Tunggu roll pengganti' },
       ],
     });
     expect([batchRes.ok, batchRes.data?.paused]).toEqual([true, true]);
     state = batchRes.data!.next;
     assertZeroDrift(state);
     expect(state.spks.find((s) => s.id === spkSrc.spk.id)?.status).toBe('ditunda_kain_cacat');
+    expect(state.fabricRolls.find((r) => r.id === grn.rolls[0].id)?.status).toBe('menunggu_terima_retur');
 
     const rolesToSeePaused: UserRole[] = ['koordinator_produksi', 'admin_gudang', 'admin_produksi', 'owner'];
     for (const role of rolesToSeePaused) {
@@ -210,7 +225,11 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
       expect(cards.some((c) => c.id === 'ins-spk-ditunda-cacat' && c.severity === 'warning')).toBe(true);
     }
 
-    expect(applyScanInFabricRolls(state, gudang, [grn.rolls[2].qrCode], 'RAK-G2', { entryType: 'return_from_gelar' }).ok).toBe(false);
+    // Scan 2: defective roll into BP-RETUR-01, good roll back to RAK-G2
+    const returIn = applyScanInFabricRolls(state, gudang, [grn.rolls[0].qrCode], 'BP-RETUR-01', { entryType: 'return_defective_gelar' });
+    expect(returIn.ok).toBe(true);
+    state = returIn.data!.next;
+    expect(state.fabricRolls.find((r) => r.id === grn.rolls[0].id)?.status).toBe('karantina_retur');
     const okScanIn = applyScanInFabricRolls(state, gudang, [grn.rolls[1].qrCode], 'RAK-G2', { entryType: 'return_from_gelar' });
     expect(okScanIn.ok).toBe(true);
     state = okScanIn.data!.next;
@@ -219,12 +238,12 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
     });
     assertZeroDrift(state);
 
-    state = applyScanOutRollsToSpk(state, gudang, spkSrc.spk.id, [grn.rolls[3].qrCode, grn.rolls[4].qrCode]).data!.next;
+    state = applyScanOutRollsToSpk(state, gudang, spkSrc.spk.id, [grn.rolls[4].qrCode]).data!.next;
     expect(state.spks.find((s) => s.id === spkSrc.spk.id)?.status).toBe('cutting');
     assertZeroDrift(state);
 
     state = applyFlagDefectiveRollAtCutting(state, produksi, {
-      qrCode: grn.rolls[2].qrCode, yardReturned: 120, defectReason: 'Luntur pinggir',
+      qrCode: grn.rolls[3].qrCode, yardReturned: 120, defectReason: 'Luntur pinggir',
     }).data!.next;
     expect(state.spks.find((s) => s.id === spkTarget.spk.id)?.status).toBe('ditunda_kain_cacat');
     state = applyResumePausedSpk(state, koord, { spkId: spkTarget.spk.id }).data!.next;
@@ -307,7 +326,12 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
       expect(r.rollHistory?.map((h) => h.action)).toEqual(['grn', 'scan_in_supplier', 'scan_out_spk', 'gelar_return_to_rack', 'scan_in_from_gelar']);
     }
 
+    // D4: scanning out replacement only for motif 1 keeps ditunda_kain_cacat while motif 2 ('mtf-polka-navy') has 0 rolls
     state = applyScanOutRollsToSpk(state, gudang, spkId, [grn.rolls[3].qrCode]).data!.next;
+    assertZeroDrift(state);
+    expect(state.spks.find((s) => s.id === spkId)?.status).toBe('ditunda_kain_cacat');
+    const polkaRoll = state.fabricRolls.find((r) => r.motifId === 'mtf-polka-navy' && r.status === 'in_stock')!;
+    state = applyScanOutRollsToSpk(state, gudang, spkId, [polkaRoll.qrCode]).data!.next;
     assertZeroDrift(state);
     expect(state.spks.find((s) => s.id === spkId)?.status).toBe('cutting');
 

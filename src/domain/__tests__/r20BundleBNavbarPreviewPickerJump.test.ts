@@ -290,14 +290,14 @@ describe('R20 Bundle B — Responsive Navbar, Single Motif Preview, Deduplicated
       { ...baseRoll, id: 'r-mz-recv', qrCode: 'ALR-R-910001', motifId: mtf005.id, status: 'pending_scan_in' as const, rackLocation: 'AREA-TERIMA' },
       { ...baseRoll, id: 'r-mz-rack', qrCode: 'ALR-R-910002', motifId: mtf005.id, status: 'in_stock' as const, rackLocation: 'RAK-A1' },
       { ...baseRoll, id: 'r-mz-cut', qrCode: 'ALR-R-910003', motifId: mtf005.id, status: 'issued_to_cutting' as const, rackLocation: 'RAK-A1' },
-      { ...baseRoll, id: 'r-mz-kar', qrCode: 'ALR-R-910004', motifId: mtf005.id, status: 'karantina_retur' as const, rackLocation: 'KARANTINA-RETUR' },
+      { ...baseRoll, id: 'r-mz-kar', qrCode: 'ALR-R-910004', motifId: mtf005.id, status: 'karantina_retur' as const, rackLocation: 'BP-RETUR-01' },
     ];
     const dirItems = buildWarehouseDirectoryItems({
       fabricTypes: kaya.fabricTypes, fabricMotifs: [mtf005], fabricRolls: multiZoneRolls,
       remnantPermakStocks: kaya.remnantPermakStocks, fgBatches: [], fgUnits: [],
       inventoryItems: [], models: [], spks: [], spkMotifs: [],
     });
-    expect(dirItems[0].rackSummary).toBe('AREA-TERIMA, RAK-A1, Di Meja Cutting, Karantina Retur');
+    expect(dirItems[0].rackSummary).toBe('AREA-TERIMA, RAK-A1, Di Meja Cutting, Rak Retur');
 
     for (const viewStyle of ['list', 'grid'] as const) {
       const viewHtml = renderToStaticMarkup(
@@ -309,7 +309,7 @@ describe('R20 Bundle B — Responsive Navbar, Single Motif Preview, Deduplicated
           onPreviewItem: () => undefined,
         }),
       );
-      expect(viewHtml).toContain('AREA-TERIMA, RAK-A1, Di Meja Cutting, Karantina Retur');
+      expect(viewHtml).toContain('AREA-TERIMA, RAK-A1, Di Meja Cutting, Rak Retur');
       expect(viewHtml).toContain('data-text-marquee-active=');
     }
 
@@ -327,7 +327,7 @@ describe('R20 Bundle B — Responsive Navbar, Single Motif Preview, Deduplicated
     expect(motifGridHtml).toContain('data-text-marquee-active=');
 
     const marqueeSpanHtml = renderToStaticMarkup(
-      React.createElement(OverflowMarqueeText, { text: 'AREA-TERIMA, RAK-A1, Di Meja Cutting, Karantina Retur' }),
+      React.createElement(OverflowMarqueeText, { text: 'AREA-TERIMA, RAK-A1, Di Meja Cutting, Rak Retur' }),
     );
     expect(marqueeSpanHtml).toContain('data-text-marquee-active=');
 

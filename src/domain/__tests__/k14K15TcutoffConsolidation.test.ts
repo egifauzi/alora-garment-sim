@@ -200,6 +200,11 @@ describe('Follow-Up Consolidation — K-14 Simplified Total, K-15 Companion Thum
     }
     expect(renderAsRole(state, 'owner', React.createElement(DashboardPage))).toContain('Nilai dikeluarkan dari buku:');
 
+    // Scan 2: Admin Gudang receives defective rolls into BP-RETUR-01 before creating SJ Retur
+    state = applyScanInFabricRolls(state, gudang, [grn.rolls[0].qrCode, grn.rolls[1].qrCode], 'BP-RETUR-01', {
+      entryType: 'return_defective_gelar',
+    }).data!.next;
+
     // Physical SJ1 closed with 'no_settlement' (Rp 0) + SJ2 closed with 'refund' (Rp 2.500.000 cash-in)
     const sj1 = applyCreateSuratJalanRetur(state, gudang, {
       supplierName: 'PT Supplier K14',

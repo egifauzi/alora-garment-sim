@@ -81,7 +81,8 @@ function renderWithRole(state: AloraDataset, role: UserRole, el: React.ReactElem
 function assertAllBpRacks(state: AloraDataset): void {
   const bad: string[] = [];
   for (const r of state.fabricRolls) {
-    if (r.rackLocation !== 'AREA-TERIMA' && !r.rackLocation.startsWith('BP-')) bad.push(`roll:${r.qrCode}:${r.rackLocation}`);
+    const isFloorPickup = r.status === 'menunggu_terima_retur' && r.rackLocation === 'RUANG-PRODUKSI';
+    if (!isFloorPickup && r.rackLocation !== 'AREA-TERIMA' && !r.rackLocation.startsWith('BP-')) bad.push(`roll:${r.qrCode}:${r.rackLocation}`);
   }
   for (const b of state.fgBatches) if (!b.rackLocation.startsWith('BP-')) bad.push(`fg:${b.batchQr}:${b.rackLocation}`);
   for (const i of state.inventoryItems) if (i.rackLocation && !i.rackLocation.startsWith('BP-')) bad.push(`inv:${i.skuCode}:${i.rackLocation}`);
@@ -127,8 +128,8 @@ describe('R26.5 Visit Showcase Readiness, 1-Warehouse Mode, 7 Fixes & Blank E2E'
       'completed', 'cutting', 'ditunda_kain_cacat', 'in_progress', 'partial_warehouse', 'planned',
     ]);
     expect([...new Set(kaya.fabricRolls.map((r) => r.status))].sort()).toEqual([
-      'consumed_in_spk', 'dikirim_ke_supplier', 'ditahan_meja_gelar', 'in_stock',
-      'issued_to_cutting', 'karantina_retur', 'menunggu_kembali_rak', 'pending_scan_in', 'selesai_retur',
+      'consumed_in_spk', 'dikirim_ke_supplier', 'in_stock',
+      'issued_to_cutting', 'karantina_retur', 'menunggu_kembali_rak', 'menunggu_terima_retur', 'pending_scan_in', 'selesai_retur',
     ]);
     expect(kaya.suratJalanReturs.some((s) => s.settlementType === 'refund')).toBe(true);
     expect([...new Set(kaya.rejectRecords.map((r) => r.dispositionStatus))].sort()).toEqual(['di_karantina', 'dialihkan_majun_bs']);

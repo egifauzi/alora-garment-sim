@@ -245,12 +245,13 @@ describe('Paket Sepaket B4 — Dataset Ringkas & Dataset Demo Kaya', () => {
     expect(countRoll('in_stock')).toBe(15);
     expect(countRoll('issued_to_cutting')).toBe(8);
     expect(countRoll('consumed_in_spk')).toBe(7);
-    expect(countRoll('karantina_retur')).toBe(4);
-    expect(countRoll('menunggu_kembali_rak')).toBe(1);
-    expect(countRoll('ditahan_meja_gelar')).toBe(1);
+    expect(countRoll('karantina_retur')).toBe(3);
+    expect(countRoll('menunggu_terima_retur')).toBe(1);
+    expect(countRoll('menunggu_kembali_rak')).toBe(2);
+    expect(countRoll('ditahan_meja_gelar')).toBe(0);
     expect(
       kaya.fabricRolls.filter((r) => r.status === 'karantina_retur' && !r.sjReturId)
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(
       kaya.fabricRolls.filter((r) => r.status === 'karantina_retur' && Boolean(r.sjReturId))
     ).toHaveLength(1);

@@ -325,15 +325,18 @@ describe('S4 Gate 2 Challenger Adversarial Probes (F-20..F-23, E2, R2)', () => {
     expect(mobileTapViolations, 'Updated S4 mobile buttons with <44px tap target (min-h-8/min-h-9)').toEqual([]);
   });
 
-  it('F-23 & R2 preservation probe: wholeSystemFlowData untouched, jargon-free audit, cameraErrorHelper, GoLive 6 SQL strings, Ringkas/Kaya Rp 0', async () => {
-    const [fs, path, url, cp] = await Promise.all([
+  it('F-23 & R2 preservation probe: wholeSystemFlowData R27 clean copy (zero Karantina/jargon + kamus tab), jargon-free audit, cameraErrorHelper, GoLive 6 SQL strings, Ringkas/Kaya Rp 0', async () => {
+    const [fs, path, url] = await Promise.all([
       importBuiltin<NodeFs>('node:fs'), importBuiltin<NodePath>('node:path'),
-      importBuiltin<NodeUrl>('node:url'), importBuiltin<NodeCp>('node:child_process'),
+      importBuiltin<NodeUrl>('node:url'),
     ]);
     const srcRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '../..');
-    const repoRoot = path.resolve(srcRoot, '..');
 
-    expect(cp.execSync('git diff 7a34768 -- src/features/dashboard/wholeSystemFlowData.ts', { cwd: repoRoot, encoding: 'utf8' }).trim()).toBe('');
+    // R27 intentionally updated wholeSystemFlowData.ts to remove "Karantina" & developer jargon, update BP-* rack examples, and add the 'kamus' tab.
+    const flowDataSrc = fs.readFileSync(path.join(srcRoot, 'features/dashboard/wholeSystemFlowData.ts'), 'utf8');
+    expect(flowDataSrc).toContain("'kamus'");
+    expect(flowDataSrc).not.toMatch(/karantina/i);
+    expect(flowDataSrc).not.toMatch(/extra_capabilities|titik_kancing|return_from_spk/);
 
     const seed = createInitialAloraState();
     const audit = auditGoLiveSecurityReadiness({

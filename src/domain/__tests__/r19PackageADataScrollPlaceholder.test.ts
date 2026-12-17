@@ -146,8 +146,12 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
       .toEqual({ currentLocation: 'Di Meja Cutting', historyLabel: 'Asal RAK-C2', isAtWarehouseRack: false });
     expect(resolveActualFabricRollLocation({ status: 'pending_scan_in', rackLocation: 'AREA-TERIMA' }))
       .toEqual({ currentLocation: 'AREA-TERIMA', historyLabel: undefined, isAtWarehouseRack: false });
+    expect(resolveActualFabricRollLocation({ status: 'menunggu_terima_retur', rackLocation: 'RUANG-PRODUKSI' }))
+      .toEqual({ currentLocation: 'Ruang Produksi (Menunggu Dijemput)', historyLabel: undefined, isAtWarehouseRack: false });
+    expect(resolveActualFabricRollLocation({ status: 'karantina_retur', rackLocation: 'BP-RETUR-01' }))
+      .toEqual({ currentLocation: 'Rak Retur (BP-RETUR-01)', historyLabel: undefined, isAtWarehouseRack: false });
     expect(resolveActualFabricRollLocation({ status: 'karantina_retur', rackLocation: 'RAK-B1' }))
-      .toEqual({ currentLocation: 'Karantina Retur', historyLabel: 'Asal RAK-B1', isAtWarehouseRack: false });
+      .toEqual({ currentLocation: 'Rak Retur Supplier', historyLabel: 'Asal RAK-B1', isAtWarehouseRack: false });
     expect(resolveActualFabricRollLocation({ status: 'dikirim_ke_supplier', rackLocation: 'KARANTINA-RETUR' }))
       .toEqual({ currentLocation: 'Dikirim ke Supplier', historyLabel: undefined, isAtWarehouseRack: false });
     expect(resolveActualFgBatchLocation({ status: 'pending_scan_in', rackLocation: 'FG-GRADE-B' }))

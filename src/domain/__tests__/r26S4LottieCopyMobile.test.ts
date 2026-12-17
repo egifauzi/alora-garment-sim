@@ -310,7 +310,7 @@ describe('S4 Acceptance & Regression Suite (F-20, F-21, F-22, E2, F-23, R2)', ()
     });
     expect(JSON.stringify(modalCopy)).not.toContain('file kosong');
 
-    const { fs, path, cp, srcRoot, repoRoot } = await getNodePaths();
+    const { fs, path, srcRoot } = await getNodePaths();
     for (const rel of [
       'features/finance-hpp/PendingRollPriceAndPrintPanel.tsx', 'features/finance-hpp/PendingAccessoryPricePanel.tsx',
       'features/finance-hpp/RollPriceCorrectionModal.tsx', 'features/aksesoris/InventorySetPriceFields.tsx',
@@ -319,7 +319,11 @@ describe('S4 Acceptance & Regression Suite (F-20, F-21, F-22, E2, F-23, R2)', ()
       expect(fs.readFileSync(path.join(srcRoot, rel), 'utf8')).not.toContain('Selisih Rp 0');
     }
     expect(fs.readFileSync(path.join(srcRoot, 'features/auth/AppShell.tsx'), 'utf8')).not.toContain('browser ini');
-    expect(cp.execSync('git diff 7a34768 -- src/features/dashboard/wholeSystemFlowData.ts', { cwd: repoRoot, encoding: 'utf8' }).trim()).toBe('');
+    // R27 intentionally replaced "Karantina" & developer jargon with plain factory copy + added 'kamus' tab in wholeSystemFlowData.ts.
+    const flowDataSrc = fs.readFileSync(path.join(srcRoot, 'features/dashboard/wholeSystemFlowData.ts'), 'utf8');
+    expect(flowDataSrc).toContain("'kamus'");
+    expect(flowDataSrc).not.toMatch(/karantina/i);
+    expect(flowDataSrc).not.toMatch(/extra_capabilities|titik_kancing|return_from_spk/);
 
     const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
     let fontMonoTsxLines = 0;

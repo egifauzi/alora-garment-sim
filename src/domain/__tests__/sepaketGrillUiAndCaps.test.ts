@@ -262,9 +262,9 @@ describe('Sepaket Grill UI & Caps Remediation Suite (D-03, D-05, D-07b, D-08a..e
         initialKarantinaSearch: 'MotifTidakAda999', initialSjSearch: 'SjTidakAda999',
       }),
     );
-    expect(returFilteredEmptyHtml).toContain('Tidak Ada Roll Karantina yang Cocok');
+    expect(returFilteredEmptyHtml).toContain('Tidak Ada Roll di Rak Retur yang Cocok');
     expect(returFilteredEmptyHtml).toContain('Tidak Ada Surat Jalan yang Cocok');
-    expect(returFilteredEmptyHtml).not.toContain('Tidak ada roll dalam Karantina Retur saat ini.');
+    expect(returFilteredEmptyHtml).not.toContain('Tidak ada roll dalam Rak Retur saat ini.');
 
     const returConfirmHiddenHtml = renderWithStoreUser(
       kaya,

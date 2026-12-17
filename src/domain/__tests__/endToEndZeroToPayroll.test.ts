@@ -153,7 +153,7 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
     expect(scanOutRes.ok).toBe(true);
     state = scanOutRes.data!.next;
 
-    // 6. Exception-Scan Partial Reject Roll at Cutting (25 yd cut, 85 yd returned) -> SJ Retur -> Selesai Retur
+    // 6. Exception-Scan Partial Reject Roll at Cutting (25 yd cut, 85 yd returned) -> Scan 2 BP-RETUR-01 -> SJ Retur -> Selesai Retur
     const rejectRes = applyFlagDefectiveRollAtCutting(state, produksi, {
       qrCode: m1Rolls[1].qrCode,
       yardReturned: 85,
@@ -161,7 +161,14 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
     });
     expect(rejectRes.ok).toBe(true);
     expect(rejectRes.data!.roll.yardUsedInSpk).toBe(25);
+    expect(rejectRes.data!.roll.status).toBe('menunggu_terima_retur');
     state = rejectRes.data!.next;
+
+    const returInRes = applyScanInFabricRolls(state, gudang, [m1Rolls[1].qrCode], 'BP-RETUR-01', {
+      entryType: 'return_defective_gelar',
+    });
+    expect(returInRes.ok).toBe(true);
+    state = returInRes.data!.next;
 
     const sjRes = applyCreateSuratJalanRetur(state, gudang, {
       supplierName: 'PT Tekstil Jaya',

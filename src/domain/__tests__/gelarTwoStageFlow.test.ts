@@ -99,10 +99,24 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
     expect(pausedSpk.status).toBe('ditunda_kain_cacat');
     expect(pausedSpk.pauseReason).toContain('warna pudar');
     expect(state.fabricRolls.find((r) => r.id === rolls[0].id)).toMatchObject({
-      status: 'karantina_retur', rackLocation: 'KARANTINA-RETUR', yardReturned: 100, yardUsedInSpk: 0,
+      status: 'menunggu_terima_retur', rackLocation: 'RUANG-PRODUKSI', yardReturned: 100, yardUsedInSpk: 0,
     });
     expect(state.fabricRolls.find((r) => r.id === rolls[1].id)).toMatchObject({
       status: 'menunggu_kembali_rak', previousSpkIdBeforeReturn: spk1.id, returnToRackReason: DEFAULT_RETURN_TO_RACK_NOTE,
+    });
+
+    // Scan 2: defective roll into BP-RETUR-01 (stock rack rejected)
+    expect(
+      applyScanInFabricRolls(state, gudang, [rolls[0].qrCode], 'RAK-E2', { entryType: 'return_defective_gelar' }).ok
+    ).toBe(false);
+    const returIn = applyScanInFabricRolls(state, gudang, [rolls[0].qrCode], 'BP-RETUR-01', {
+      entryType: 'return_defective_gelar',
+    });
+    expect(returIn.ok).toBe(true);
+    state = returIn.data!.next;
+    assertZeroDrift(state);
+    expect(state.fabricRolls.find((r) => r.id === rolls[0].id)).toMatchObject({
+      status: 'karantina_retur', rackLocation: 'BP-RETUR-01',
     });
 
     const stage2 = applyScanInFabricRolls(state, gudang, [rolls[1].qrCode], 'RAK-E2', {
@@ -117,42 +131,51 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
     expect(returnedRoll.rollHistory?.some((h) => h.action === 'scan_in_from_gelar' && h.receivingLocation === 'Ruang Produksi')).toBe(true);
   });
 
-  it('(5) enforces 3 dispositions, redirect over-target guard, floor pickup by another SPK & Rp 0 drift', () => {
+  it('(5) enforces 2 dispositions (Q1=A rejects redirect & hold), over-target guard, floor pickup by another SPK & Rp 0 drift', () => {
     let { state, gudang, produksi, rolls, spk1, spk2 } = setupMultiRollScenario();
+
+    // Q1=A rejects redirect_to_spk and hold_on_floor
+    expect(
+      applySubmitGelarBatchInspection(state, produksi, {
+        spkId: spk1.id,
+        items: [{ rollId: rolls[2].id, disposition: 'redirect_to_spk', targetSpkId: spk2.id, reason: 'Prioritas kirim' }],
+      }).ok
+    ).toBe(false);
+    expect(
+      applySubmitGelarBatchInspection(state, produksi, {
+        spkId: spk1.id,
+        items: [{ rollId: rolls[3].id, disposition: 'hold_on_floor', holdReason: 'Tunggu pengganti' }],
+      }).ok
+    ).toBe(false);
 
     const batch = applySubmitGelarBatchInspection(state, produksi, {
       spkId: spk1.id,
       items: [
         { rollId: rolls[0].id, disposition: 'defective_return_supplier', defectReason: 'bolong' },
         { rollId: rolls[1].id, disposition: 'return_to_rack', returnReason: DEFAULT_RETURN_TO_RACK_NOTE },
-        { rollId: rolls[2].id, disposition: 'redirect_to_spk', targetSpkId: spk2.id, reason: 'Prioritas kirim' },
-        { rollId: rolls[3].id, disposition: 'hold_on_floor', holdReason: 'Tunggu pengganti' },
       ],
     });
     expect(batch.ok).toBe(true);
     state = batch.data!.next;
     assertZeroDrift(state);
 
-    // Redirected roll cannot be accepted as return_from_gelar in Stage 2
+    // Defective roll awaiting pickup cannot be accepted as return_from_gelar in Stage 2
     expect(
-      applyScanInFabricRolls(state, gudang, [rolls[2].qrCode], 'RAK-E1', {
+      applyScanInFabricRolls(state, gudang, [rolls[0].qrCode], 'RAK-E1', {
         entryType: 'return_from_gelar', receivingLocation: 'Ruang Produksi',
       }).ok
     ).toBe(false);
 
-    // Floor roll pickup (menunggu_kembali_rak & ditahan_meja_gelar) directly into SPK2
+    // Floor roll pickup (menunggu_kembali_rak) directly into SPK2
     const motifMap = new Map(state.fabricMotifs.map((m) => [m.id, m]));
     const selectableOut = buildScanOutSelectableItems(state.fabricRolls, new Set([rolls[1].motifId]), motifMap);
     expect(selectableOut.some((it) => it.qrCode === rolls[1].qrCode && it.subtitle?.includes('Di Ruang Produksi — Siap Scan Ulang'))).toBe(true);
-    expect(selectableOut.some((it) => it.qrCode === rolls[3].qrCode && it.subtitle?.includes('Di Ruang Produksi — Siap Scan Ulang'))).toBe(true);
 
-    // Picking up 1 floor roll meets spk2 target=2 (already has rolls[2] redirected)
-    state = applyScanOutRollsToSpk(state, gudang, spk2.id, [rolls[3].qrCode]).data!.next;
+    // Scanning rolls[4] + rolls[1] meets spk2 target=2, then rolls[5] triggers over-target guard unless confirmed with reason
+    state = applyScanOutRollsToSpk(state, gudang, spk2.id, [rolls[4].qrCode, rolls[1].qrCode]).data!.next;
     assertZeroDrift(state);
-
-    // Picking up another floor roll into spk2 triggers over-target guard unless confirmed with reason
-    expect(applyScanOutRollsToSpk(state, gudang, spk2.id, [rolls[1].qrCode]).ok).toBe(false);
-    const overConfirmed = applyScanOutRollsToSpk(state, gudang, spk2.id, [rolls[1].qrCode], {
+    expect(applyScanOutRollsToSpk(state, gudang, spk2.id, [rolls[5].qrCode]).ok).toBe(false);
+    const overConfirmed = applyScanOutRollsToSpk(state, gudang, spk2.id, [rolls[5].qrCode], {
       allowOverTarget: true, overTargetReason: 'Tambahan cadangan motif',
     });
     expect(overConfirmed.ok).toBe(true);
@@ -216,7 +239,6 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
       items: [
         { rollId: rolls[0].id, disposition: 'defective_return_supplier', defectReason: 'belang' },
         { rollId: rolls[1].id, disposition: 'return_to_rack', returnReason: DEFAULT_RETURN_TO_RACK_NOTE },
-        { rollId: rolls[3].id, disposition: 'hold_on_floor', holdReason: 'Tahan di ruang produksi' },
       ],
     }).data!.next;
 
@@ -236,12 +258,12 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
         onMarkWasteSold: noopOk, onFeedback: () => undefined,
       })
     );
-    expect(cuttingHtml).toContain('Scan Hasil Gelar (2 Tahap)');
-    expect(cuttingHtml).toContain('Scan Kain Reject / Cacat');
+    expect(cuttingHtml).toContain('Catat Kain Cacat / Kembalikan Roll');
+    expect(cuttingHtml).not.toContain('Scan Hasil Gelar (2 Tahap)');
+    expect(cuttingHtml).not.toContain('Scan Kain Reject / Cacat');
     expect(cuttingHtml).toContain('Ditunda (Kain Cacat)');
     expect(cuttingHtml).toContain('Ditunda (0 hari)');
     expect(cuttingHtml).toContain('Menunggu Diterima Kembali di Rak');
-    expect(cuttingHtml).toContain('Ditahan di Ruang Produksi');
     expect(cuttingHtml).not.toContain(spk2.spkCode);
 
     const modalHtml = renderToStaticMarkup(
@@ -252,7 +274,6 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
         onFeedback: () => undefined, onClose: () => undefined,
       })
     );
-    expect(modalHtml).toContain('Aturan Resmi Pengembalian Roll ke Rak (4 Syarat)');
     expect(modalHtml).not.toContain('>Bagus<');
 
     const cardHtml = renderToStaticMarkup(
@@ -264,10 +285,10 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
         onChange: () => undefined, onRemove: () => undefined,
       })
     );
-    expect(cardHtml).toContain('Cacat — siapkan retur ke supplier');
-    expect(cardHtml).toContain('Dikembalikan ke Rak');
-    expect(cardHtml).toContain('Alihkan ke SPK Lain');
-    expect(cardHtml).toContain('Tahan Sementara di Ruang Produksi');
+    expect(cardHtml).toContain('Cacat — Retur ke Supplier');
+    expect(cardHtml).toContain('Bagus — Kembalikan ke Rak Gudang');
+    expect(cardHtml).not.toContain('Alihkan ke SPK Lain');
+    expect(cardHtml).not.toContain('Tahan Sementara di Ruang Produksi');
     expect(cardHtml).toContain('warna pudar');
     expect(cardHtml).toContain('noda oli');
 
@@ -283,8 +304,9 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
         onChangeRackTarget: () => undefined, onOpenScanIn: () => undefined,
       })
     );
-    expect(scanInReturnHtml).toContain('Terima barang dari supplier');
-    expect(scanInReturnHtml).toContain('Pengembalian dari meja gelar (motif lain satu SPK cacat)');
+    expect(scanInReturnHtml).toContain('Terima Kain Baru dari Supplier');
+    expect(scanInReturnHtml).toContain('Terima Roll Bagus dari Meja Gelar');
+    expect(scanInReturnHtml).toContain('Terima Roll Cacat dari Meja Gelar (Retur)');
     expect(scanInReturnHtml).toContain('id="fabric-scan-in-receiving-loc"');
     expect(scanInReturnHtml).toContain('Ruang Produksi');
     expect(scanInReturnHtml).toContain(DEFAULT_RETURN_TO_RACK_NOTE);
@@ -299,7 +321,7 @@ describe('Package 2 — Two-Stage Gelar Defect Scan, 3 Dispositions, Stage 2 Ret
     expect(buildScanInSelectableItems(returnRolls, motifMap, spkMap, 'return_from_gelar')[0]?.subtitle).toContain(spk1.spkCode);
 
     const scanTabHtml = renderWithStore(state, gudang, React.createElement(FabricScanSpkTab, { canWrite: true, onNotify: () => undefined }));
-    expect(scanTabHtml).toContain('Pengembalian dari meja gelar (motif lain satu SPK cacat)');
+    expect(scanTabHtml).toContain('Terima Roll Bagus dari Meja Gelar');
     state = applyScanInFabricRolls(state, gudang, [rolls[1].qrCode], 'RAK-E1', {
       entryType: 'return_from_gelar', receivingLocation: 'Ruang Produksi',
     }).data!.next;

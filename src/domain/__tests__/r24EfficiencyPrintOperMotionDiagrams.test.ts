@@ -231,7 +231,7 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
         onRecordSteamHandover: okRes, onPrintThermalLabels: noop, onFeedback: noop,
       }));
       const idxHistory = steamHtml.indexOf('Batch Serah Terima Gudang Jadi');
-      const idxReject = steamHtml.indexOf('Karantina &amp; Disposisi Reject Fisik');
+      const idxReject = steamHtml.indexOf('Area Reject &amp; Disposisi Fisik');
       const idxLegacyDetails = steamHtml.indexOf('Penerbitan Label Manual Susulan');
       expect(idxHistory).toBeGreaterThan(-1);
       expect(idxReject).toBeGreaterThan(idxHistory);

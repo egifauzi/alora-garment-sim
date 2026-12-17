@@ -22,6 +22,7 @@ import { buildRoleWorkspaceHome } from '../roleWorkspaceBlueprint';
 import {
   computePerMotifReadyForSteamPcs,
   computeSpkActiveWipPcs,
+  isRollAwaitingReturPickup,
   isRollAwaitingSjRetur,
   isRollPendingWarehouseScanIn,
   isRollUsableForSpk,
@@ -30,12 +31,14 @@ import { deriveSpkStatus } from '../spkStatusDerivation';
 import { calculateFactoryValuation, getReconciledAssetDisplayBuckets } from '../valuationEngine';
 
 describe('Batch 5 — Floor Quotas, SPK Reject Completion, Unified Badges, Dynamic Hero & Period Analytics', () => {
-  it('1. unifies usable SPK roll, Karantina awaiting SJ & per-motif steam remainder helpers', () => {
+  it('1. unifies usable SPK roll, Rak Retur awaiting SJ & per-motif steam remainder helpers', () => {
     const kaya = createRichDemoAloraState();
+    const awaitingPickup = kaya.fabricRolls.filter(isRollAwaitingReturPickup);
     const awaitingSj = kaya.fabricRolls.filter(isRollAwaitingSjRetur);
     const pendingIn = kaya.fabricRolls.filter(isRollPendingWarehouseScanIn);
-    expect(awaitingSj.length).toBe(3);
-    expect(pendingIn.length).toBe(8);
+    expect(awaitingPickup.length).toBe(1);
+    expect(awaitingSj.length).toBe(2);
+    expect(pendingIn.length).toBe(9);
     expect(isRollUsableForSpk({ status: 'karantina_retur', yardUsedInSpk: 0 })).toBe(false);
     expect(isRollUsableForSpk({ status: 'karantina_retur', yardUsedInSpk: 30 })).toBe(true);
     expect(isRollUsableForSpk({ status: 'issued_to_cutting', yardUsedInSpk: 0 })).toBe(true);
