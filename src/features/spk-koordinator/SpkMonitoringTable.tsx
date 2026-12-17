@@ -166,8 +166,8 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
               <option value="completed">Selesai</option>
               <option value="cancelled">Batal</option>
             </AloraSelect>
-            <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold ${urgentOnly ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink' : 'border-alora-border-strong bg-white text-[#14171A]'}`}>
-              <input type="checkbox" name="spkUrgentOnly" checked={urgentOnly} onChange={(e) => setUrgentOnly(e.target.checked)} className="h-4 w-4 accent-[#0B1D3A]" />
+            <label htmlFor="spk-monitoring-urgent-only" className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold ${urgentOnly ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink' : 'border-alora-border-strong bg-white text-[#14171A]'}`}>
+              <input id="spk-monitoring-urgent-only" type="checkbox" name="spkUrgentOnly" checked={urgentOnly} onChange={(e) => setUrgentOnly(e.target.checked)} className="h-4 w-4 accent-[#0B1D3A]" />
               Hanya Urgent
             </label>
           </>
