@@ -237,7 +237,7 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
     expect(Math.abs(kVal.conservationDriftExactRp)).toBe(0);
   });
 
-  it('#23: All 3 Gudang Jadi tables unify to overflow-y-auto md:overflow-x-auto and CSS releases <768px traps while chaining desktop scroll', async () => {
+  it('#23: All 3 Gudang Jadi tables unify to lg:overflow-y-auto lg:overflow-x-auto and CSS releases mobile traps while chaining desktop scroll', async () => {
     const kaya = createRichDemoAloraState();
     const scanInHtml = renderAsRole(
       kaya, 'kaya', 'admin_gudang',
@@ -261,7 +261,7 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
       React.createElement(FgCustomerReturnTab, { canWrite: true, onNotify: () => undefined }),
     );
     for (const html of [scanInHtml, outboundHtml, returnHtml]) {
-      expect(html).toContain('md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto');
+      expect(html).toContain('lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto');
       expect(html).not.toContain('max-h-[65vh] overflow-auto');
     }
 

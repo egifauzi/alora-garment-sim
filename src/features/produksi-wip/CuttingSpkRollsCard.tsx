@@ -130,8 +130,8 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-64 overflow-y-auto md:max-h-80 md:overflow-x-auto">
-            <div className="divide-y divide-alora-border md:hidden">
+          <div className="max-h-64 overflow-y-auto lg:max-h-80 lg:overflow-x-auto">
+            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleRolls.map((r) => {
                 const mtf = fabricMotifs.find((m) => m.id === r.motifId);
                 const loc = resolveActualFabricRollLocation(r);
@@ -143,7 +143,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                   r.status === 'selesai_retur';
 
                 return (
-                  <div key={r.id} className="flex items-center justify-between gap-3 p-4 text-xs">
+                  <div key={r.id} className="flex min-w-0 items-center justify-between gap-3 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <EntityThumbnail
                         src={mtf?.photoUrl}
@@ -208,7 +208,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
               })}
             </div>
 
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

@@ -337,9 +337,9 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
             </div>
           ) : (
             <>
-              <div className="divide-y divide-alora-border md:hidden">
+              <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
                 {channelStats.map((ch) => (
-                  <div key={ch.channel} className="space-y-1.5 p-4 text-xs">
+                  <div key={ch.channel} className="min-w-0 space-y-1.5 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                     <div className="flex items-center justify-between font-bold text-[#14171A]">
                       <span>{ch.channel}</span>
                       <span className="tabular-nums">
@@ -353,7 +353,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                   </div>
                 ))}
               </div>
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full border-collapse text-left alora-type-table tabular-nums">
                   <thead>
                     <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

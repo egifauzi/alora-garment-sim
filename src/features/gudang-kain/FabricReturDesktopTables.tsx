@@ -38,7 +38,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
   isFiltered = false,
   onToggleRoll,
 }) => (
-  <div className="hidden md:block">
+  <div className="hidden lg:block">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead className="sticky top-0 z-10 bg-alora-navy">
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
@@ -183,7 +183,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   const showActionColumn = resolvedCanPrintA4 || canWrite || resolvedCanSettle;
 
   return (
-    <div className="hidden md:block">
+    <div className="hidden lg:block">
       <table className="w-full border-collapse text-left alora-type-table tabular-nums">
         <thead className="sticky top-0 z-10 bg-alora-navy">
           <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

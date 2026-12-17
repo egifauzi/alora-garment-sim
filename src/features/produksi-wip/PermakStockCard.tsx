@@ -187,10 +187,10 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="max-h-64 overflow-y-auto md:max-h-80 md:overflow-x-auto">
-            <div className="divide-y divide-alora-border md:hidden">
+          <div className="max-h-64 overflow-y-auto lg:max-h-80 lg:overflow-x-auto">
+            <div className="grid grid-cols-1 max-sm:divide-y max-sm:divide-alora-border sm:grid-cols-2 sm:gap-3 sm:p-3.5 lg:hidden">
               {visibleMotifRows.map(({ motif: m, balanceMeters: bal }) => (
-                <div key={m.id} className="flex items-center justify-between gap-2 px-4 py-3 text-xs">
+                <div key={m.id} className="flex min-w-0 items-center justify-between gap-2 px-4 py-3 text-xs sm:rounded-xl sm:border sm:border-alora-border sm:bg-white sm:p-3.5">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <EntityThumbnail
                       src={m.photoUrl}
@@ -218,7 +218,7 @@ export const PermakStockCard: React.FC<PermakStockCardProps> = ({
               ))}
             </div>
 
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">

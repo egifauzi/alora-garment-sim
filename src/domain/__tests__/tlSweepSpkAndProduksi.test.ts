@@ -259,8 +259,8 @@ describe('Wave 2 Pattern Sweep — spk-koordinator & produksi-wip (Family A + B 
         onMarkWasteSold: noopOk, onFeedback: noopFeedback,
       }),
     );
-    const desktopSplit = wasteHtml.indexOf('hidden md:block');
-    const mobileWaste = wasteHtml.slice(wasteHtml.indexOf('md:hidden'), desktopSplit);
+    const desktopSplit = wasteHtml.indexOf('hidden lg:block');
+    const mobileWaste = wasteHtml.slice(wasteHtml.indexOf('lg:hidden'), desktopSplit);
     const desktopWaste = wasteHtml.slice(desktopSplit);
     expect(mobileWaste).toContain('<img');
     expect(mobileWaste).toContain('>MJN<');

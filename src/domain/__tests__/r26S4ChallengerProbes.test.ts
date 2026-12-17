@@ -315,7 +315,7 @@ describe('S4 Gate 2 Challenger Adversarial Probes (F-20..F-23, E2, R2)', () => {
       let desktopOnly = false;
       for (let i = 0; i < lines.length; i += 1) {
         const line = lines[i];
-        if (line.includes('hidden md:block')) desktopOnly = true;
+        if (/\bhidden\b[^"'\n]*\b(?:md|lg):block\b/.test(line)) desktopOnly = true;
         const isDesktopBranch = line.includes("? '") && line.includes("'min-h-9'");
         if (!desktopOnly && !isDesktopBranch && /(?<![a-z0-9:-])min-h-[89]\b/.test(line)) {
           mobileTapViolations.push(`${rel}:${i + 1}`);

@@ -102,7 +102,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
           </h2>
           <p className="alora-type-caption mt-0.5">
             {showTariffs
-              ? 'Spesifikasi fisik model, titik kancing & tarif upah per model (baca saja)'
+              ? 'Spesifikasi fisik model, titik kancing & tarif upah per model (pantauan Owner)'
               : 'Spesifikasi fisik model, foto sampel & titik kancing'}
           </p>
         </div>
@@ -145,12 +145,12 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
             </div>
           ) : (
             <>
-              <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
-                <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
+              <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
+                <div className="grid grid-cols-1 gap-3 p-3.5 md:grid-cols-2 lg:hidden">
                   {visibleModels.map((m) => (
                     <div
                       key={m.id}
-                      className={`space-y-2.5 rounded-xl border border-alora-border p-3.5 ${
+                      className={`min-w-0 space-y-2.5 rounded-xl border border-alora-border p-3.5 ${
                         showTariffs ? 'bg-white' : 'bg-alora-linen'
                       }`}
                     >
@@ -170,7 +170,9 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                                 label={CLOSURE_LABEL[m.closureType]}
                                 tone={m.closureType === 'button' ? 'navy' : 'neutral'}
                               />
-                              <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" />
+                              {m.closureType === 'button' && m.titikKancing > 0 && (
+                                <StatusBadge label={`${m.titikKancing} Titik`} tone="gold" />
+                              )}
                               {(hasSpkContext || (motifMetaByModelId.get(m.id)?.stack.length ?? 0) > 0) && (
                                 <MotifSwatchStrip
                                   items={motifMetaByModelId.get(m.id)?.stack ?? []}
@@ -223,7 +225,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                   ))}
                 </div>
 
-                <div className="hidden md:block">
+                <div className="hidden lg:block">
                   <table className="w-full border-collapse text-left alora-type-table">
                     <thead className="sticky top-0 z-10 bg-alora-navy">
                       <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
@@ -277,7 +279,11 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                             />
                           </td>
                           <td className="px-5 py-3 text-right font-bold tabular-nums text-[#14171A]">
-                            {m.titikKancing} Titik
+                            {m.closureType === 'button' && m.titikKancing > 0 ? (
+                              `${m.titikKancing} Titik`
+                            ) : (
+                              <span className="text-[#526071]">—</span>
+                            )}
                           </td>
                           {showTariffs && (
                             <>

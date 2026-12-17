@@ -337,7 +337,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
         </div>
       ) : (
         <>
-          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
+          <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
             <FabricStockMobileCards
               rolls={visibleRolls}
               warehouses={warehouses}

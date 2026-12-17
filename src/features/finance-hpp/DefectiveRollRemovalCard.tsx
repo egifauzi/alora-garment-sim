@@ -60,11 +60,11 @@ export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> =
       </div>
     ) : (
       <>
-        <div className="space-y-2.5 p-4 md:hidden">
+        <div className="grid grid-cols-1 gap-2.5 p-3.5 md:grid-cols-2 lg:hidden">
           {events.map((ev) => (
             <div
               key={ev.rollId}
-              className="space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs"
+              className="min-w-0 space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -91,7 +91,7 @@ export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> =
           ))}
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden overflow-x-auto lg:block">
           <table className="alora-type-table w-full border-collapse text-left tabular-nums">
             <thead>
               <tr className="border-b border-alora-gold/30 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
