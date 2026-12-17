@@ -56,7 +56,7 @@ export function summarizeRollWarehouseDistribution(
   }
   if (transitCount > 0) parts.push({ label: 'Transit Gudang', count: transitCount, kind: 'transit' });
   if (spkCount > 0) parts.push({ label: 'Produksi SPK', count: spkCount, kind: 'spk' });
-  if (quarantineCount > 0) parts.push({ label: 'Karantina / Retur', count: quarantineCount, kind: 'quarantine' });
+  if (quarantineCount > 0) parts.push({ label: 'Rak Retur', count: quarantineCount, kind: 'quarantine' });
 
   const summaryText = parts.map((p) => `${p.label}: ${p.count}`).join(' • ');
   return { parts, summaryText };

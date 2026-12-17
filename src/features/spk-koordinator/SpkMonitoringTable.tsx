@@ -186,7 +186,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
         <>
           <div className="md:max-h-[65vh] md:overflow-y-auto">
             {/* Mobile Card List (< md) — Recessed Warm Stone tray with independent SPK cards */}
-            <div className="space-y-3.5 bg-alora-stone/85 p-3.5 md:hidden">
+            <div className="space-y-3.5 bg-alora-stone/85 p-2 sm:p-3.5 md:hidden">
               {visibleRows.map(({ spk, model, motifs, totals }, rowIdx) => {
                 const isOpen = mobileExpandedSpkIds[spk.id] ?? rowIdx === 0;
                 const badge = SPK_MONITORING_STATUS_BADGE[spk.status];
@@ -201,7 +201,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                   <div
                     key={spk.id}
                     data-spk-card={spk.spkCode}
-                    className={`space-y-3 overflow-hidden rounded-2xl border border-alora-border-strong border-l-4 ${SPK_MONITORING_STATUS_BORDER[spk.status]} bg-white p-3.5 shadow-sm`}
+                    className={`space-y-3 overflow-hidden rounded-2xl border border-alora-border-strong border-l-4 ${SPK_MONITORING_STATUS_BORDER[spk.status]} bg-white p-2.5 shadow-sm sm:p-3.5`}
                   >
                     <button
                       type="button"
@@ -309,9 +309,9 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
                     )}
 
                     {isOpen && (
-                      <div className="space-y-2 border-l-2 border-alora-gold/80 pl-2.5">
+                      <div className="space-y-2 border-l-2 border-alora-gold/80 pl-2 sm:pl-2.5">
                         {motifs.map((m) => (
-                          <div key={m.spkMotif.id} className="rounded-xl border border-alora-border bg-alora-linen/75 p-3 text-xs">
+                          <div key={m.spkMotif.id} className="rounded-xl border border-alora-border bg-alora-linen/75 p-2.5 text-xs sm:p-3">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2">
                                 <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />

@@ -297,16 +297,16 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55">
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={!canWrite || entries.length === 0 || isSubmitting}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold tabular-nums sm:px-5 text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <CheckCircle2 className="h-4 w-4 text-alora-gold-light" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-alora-gold-light" />
                 <span>Simpan Hasil Gelar ({entries.length} Roll)</span>
               </button>
             </div>
@@ -361,7 +361,7 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
         title="Konfirmasi Simpan Hasil Gelar?"
         description={
           counts.defective > 0
-            ? `${activeSpk.spkCode} akan ditandai Ditunda (Kain Cacat) dan roll cacat dipindahkan ke Karantina Retur.`
+            ? `${activeSpk.spkCode} akan ditandai Ditunda (Kain Cacat) dan roll cacat dipindahkan ke Rak Retur.`
             : `Perubahan status ${entries.length} roll pada ${activeSpk.spkCode} akan dicatat ke riwayat roll.`
         }
         confirmLabel="Simpan Hasil Gelar"

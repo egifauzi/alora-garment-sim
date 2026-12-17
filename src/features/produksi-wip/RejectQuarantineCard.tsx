@@ -104,7 +104,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
 
   const filterSlot = rejectRecords.length > 0 ? (
     <div className="flex flex-wrap items-center gap-1.5">
-      {([['all', 'Semua'], ['di_karantina', 'Di Karantina'], ['resolved', 'Selesai Disposisi']] as const).map(([key, label]) => (
+      {([['all', 'Semua'], ['di_karantina', 'Di Area Reject'], ['resolved', 'Selesai Disposisi']] as const).map(([key, label]) => (
         <button
           key={key} type="button"
           onClick={() => { setStatusFilter(key); dispatchList({ type: 'query', query: listState.query }); }}
@@ -124,11 +124,11 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
         <div className="flex items-center gap-2">
           <AlertOctagon className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
           <div>
-            <h3 className="alora-type-subheading">Karantina &amp; Disposisi Reject Fisik ({rejectRecords.length})</h3>
+            <h3 className="alora-type-subheading">Area Reject &amp; Disposisi Fisik ({rejectRecords.length})</h3>
             <p className="alora-type-caption">Pencatatan lokasi fisik &amp; tindak lanjut barang Reject (terpisah dari stok Gudang Jadi).</p>
           </div>
         </div>
-        <StatusBadge label={quarantineCount > 0 ? `${quarantineCount} Di Karantina` : '0 Di Karantina'} tone={quarantineCount > 0 ? 'danger' : 'success'} />
+        <StatusBadge label={quarantineCount > 0 ? `${quarantineCount} Di Area Reject` : '0 Di Area Reject'} tone={quarantineCount > 0 ? 'danger' : 'success'} />
       </div>
 
       {canEdit && editingRecord ? (
@@ -168,12 +168,12 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
 
       <ListSearchBar
         value={listState.query} onChange={(query) => dispatchList({ type: 'query', query })}
-        placeholder="Cari kode reject, SPK, penjahit, lokasi, atau status..." ariaLabel="Cari data karantina reject"
+        placeholder="Cari kode reject, SPK, penjahit, lokasi, atau status..." ariaLabel="Cari data area reject"
         shownCount={enrichedRows.length} totalCount={rejectRecords.length} unitLabel="Reject" filterSlot={filterSlot}
       />
 
       {rejectRecords.length === 0 ? (
-        <div className="p-4"><EmptyState title="Belum ada barang Reject di karantina." description="Hasil Final QC yang masuk kategori Reject akan tercatat lokasi fisik & disposisinya di sini." /></div>
+        <div className="p-4"><EmptyState title="Belum ada barang Reject di area reject." description="Hasil Final QC yang masuk kategori Reject akan tercatat lokasi fisik & disposisinya di sini." /></div>
       ) : enrichedRows.length === 0 ? (
         <div className="p-4"><EmptyState title="Tidak ada catatan Reject yang cocok." description="Ubah filter status atau bersihkan kata kunci pencarian." /></div>
       ) : (

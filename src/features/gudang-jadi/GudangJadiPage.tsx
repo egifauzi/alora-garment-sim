@@ -170,11 +170,11 @@ export const GudangJadiPage: React.FC = () => {
           </div>
         </div>
         {canWrite && (
-          <div className="grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:self-center">
+          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:shrink-0 sm:self-center">
             <button
               type="button"
               onClick={() => { setSubTab('scan_masuk_uap'); setFocusScanInSeq((seq) => seq + 1); }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 sm:px-3.5 py-2 text-[0.6875rem] sm:text-xs font-semibold text-[#14171A] hover:bg-white"
             >
               <QrCode className="h-4 w-4 shrink-0 text-alora-navy" />
               <span className="sm:hidden">Scan Masuk FG</span>
@@ -183,7 +183,7 @@ export const GudangJadiPage: React.FC = () => {
             <button
               type="button"
               onClick={() => { setSubTab('pengiriman'); setFocusOutboundSeq((seq) => seq + 1); }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 sm:px-4 py-2 text-[0.6875rem] sm:text-xs font-semibold text-white hover:bg-alora-navy-light"
             >
               <Truck className="h-4 w-4 shrink-0 text-alora-gold" />
               <span className="sm:hidden">Form Pengiriman</span>

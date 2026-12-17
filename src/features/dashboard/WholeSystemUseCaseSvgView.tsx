@@ -225,7 +225,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
           <span>Garis solid kiri: interaksi akun login di dalam SIM Alora Garment</span>
           <span>Garis putus-putus kanan: serah terima fisik &amp; bukti dokumen mitra Non-User</span>
-          <span>Catatan: Admin Gudang dapat diberi akses Inventory via extra_capabilities</span>
+          <span>Catatan: Admin Gudang dapat diberi akses Inventory via akses tambahan</span>
         </div>
       </div>
     );
@@ -285,7 +285,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
                 Kartu Wewenang, Input, Output &amp; Bukti Fisik: {selectedActor ? selectedActor.name : selectedCase?.title}
               </h4>
             </div>
-            <button type="button" onClick={() => setSelectedId(null)} className="min-h-9 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
+            <button type="button" onClick={() => setSelectedId(null)} className="min-h-11 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
               Reset Sorotan
             </button>
           </div>
@@ -301,7 +301,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-semibold text-alora-muted">Terhubung dengan:</span>
               {relatedItems.map((item) => (
-                <button key={item.id} type="button" onClick={() => setSelectedId(item.id)} className="min-h-8 rounded-full border border-alora-border bg-white px-2.5 py-0.5 text-xs font-medium text-[#14171A] hover:border-alora-gold">
+                <button key={item.id} type="button" onClick={() => setSelectedId(item.id)} className="min-h-11 rounded-full border border-alora-border bg-white px-2.5 py-0.5 text-xs font-medium text-[#14171A] hover:border-alora-gold">
                   {item.label}{item.note ? ` (${item.note})` : ''}
                 </button>
               ))}

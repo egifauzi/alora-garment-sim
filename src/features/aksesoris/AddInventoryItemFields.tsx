@@ -134,6 +134,14 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
         </div>
       </div>
 
+      <p
+        data-testid="inventory-category-guide"
+        className="rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs leading-relaxed text-[#334155]"
+      >
+        <span className="font-semibold text-alora-navy">Panduan kategori. </span>
+        Aksesoris: kancing, resleting, benang, karet, kain keras, size label • Kemasan: hangtag, woven label, polybag, karung • Sparepart: jarum, oli, sekoci, pisau potong (bukan ATK).
+      </p>
+
       <div>
         <label htmlFor="inv-item-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
           Nama Barang

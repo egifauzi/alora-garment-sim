@@ -80,7 +80,7 @@ export function getCuttingMatrixLockNote(
   }
   if (spk.status === 'ditunda_kain_cacat') {
     return hasEditableMotif
-      ? 'Sebagian roll SPK ini dikarantina karena cacat. Motif tanpa roll aktif dikunci, sedangkan motif dengan roll layak pakai tetap dapat dicatat.'
+      ? 'Sebagian roll SPK ini ditahan di rak retur karena cacat. Motif tanpa roll aktif dikunci, sedangkan motif dengan roll layak pakai tetap dapat dicatat.'
       : 'SPK sedang ditunda karena kain cacat dan belum ada roll layak pakai. Realisasi potong dikunci hingga roll pengganti tersedia.';
   }
   return null;

@@ -230,7 +230,7 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
             />
             <div className="mt-1.5 flex items-center justify-between text-xs tabular-nums text-[#334155]">
               <span>Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
-              <span className="font-semibold text-alora-danger">Karantina: {entry.yardReturned} yd</span>
+              <span className="font-semibold text-alora-danger">Rak Retur: {entry.yardReturned} yd</span>
             </div>
           </div>
 

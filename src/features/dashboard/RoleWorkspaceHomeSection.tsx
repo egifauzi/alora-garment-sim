@@ -97,7 +97,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             <div
               className={
                 hasQuickJump
-                  ? 'alora-odd-last-full grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
+                  ? 'alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
                   : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
               }
             >
@@ -107,7 +107,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                   data-testid="jump-warehouse-spk-monitor"
                   aria-controls={spkMonitorQuickJump.targetId}
                   onClick={spkMonitorQuickJump.onJump}
-                  className="alora-glass-dark alora-glass-dark-interactive inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold text-alora-linen sm:w-auto sm:gap-2 sm:px-3.5"
+                  className="alora-glass-dark alora-glass-dark-interactive inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[0.6875rem] font-semibold text-alora-linen sm:w-auto sm:gap-2 sm:px-3.5 sm:text-xs"
                 >
                   <ClipboardList className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
                   <span className="sm:hidden">Monitor SPK ({spkMonitorQuickJump.spkCount})</span>
@@ -127,7 +127,7 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
                       model.heroPrimaryAction!.targetIntent,
                     )
                   }
-                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/60 bg-alora-gold px-2.5 py-2 text-xs font-bold text-alora-navy-dark transition-colors hover:bg-alora-gold-light sm:gap-2 sm:px-4 ${
+                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/60 bg-alora-gold px-2 py-2 text-[0.6875rem] font-bold text-alora-navy-dark transition-colors hover:bg-alora-gold-light sm:gap-2 sm:px-4 sm:text-xs ${
                     hasQuickJump ? 'w-full sm:w-auto' : ''
                   }`}
                 >

@@ -36,7 +36,7 @@ export const FABRIC_STATUS_META: Record<
   consumed_in_spk: { label: 'Terpakai SPK', tone: 'neutral' },
   menunggu_kembali_rak: { label: 'Menunggu Diterima Kembali di Rak', tone: 'warning' },
   ditahan_meja_gelar: { label: 'Ditahan di Ruang Produksi', tone: 'gold' },
-  karantina_retur: { label: 'Karantina Retur', tone: 'danger' },
+  karantina_retur: { label: 'Di Rak Retur', tone: 'danger' },
   dikirim_ke_supplier: { label: 'Dikirim ke Supplier', tone: 'gold' },
   selesai_retur: { label: 'Selesai Retur', tone: 'neutral' },
   in_transit_warehouse: { label: 'Transit Antar Gudang', tone: 'warning' },
@@ -46,7 +46,7 @@ export const SJ_RETUR_STATUS_META: Record<
   SupplierReturnStatus,
   { label: string; tone: BadgeTone }
 > = {
-  karantina_retur: { label: 'Karantina Retur', tone: 'danger' },
+  karantina_retur: { label: 'Di Rak Retur', tone: 'danger' },
   dikirim_ke_supplier: { label: 'Dikirim ke Supplier', tone: 'warning' },
   selesai_retur: { label: 'Selesai Retur', tone: 'success' },
 };
@@ -130,7 +130,7 @@ export function describeFabricRollState(
     case 'ditahan_meja_gelar':
       return `Roll ${roll.qrCode} sedang ditahan utuh di Ruang Produksi.`;
     case 'karantina_retur':
-      return `Roll ${roll.qrCode} berada di Karantina Retur${spkCode ? ` (${spkCode})` : ''}${sjNumber ? ` — ${sjNumber}` : ''}.`;
+      return `Roll ${roll.qrCode} berada di Rak Retur${spkCode ? ` (${spkCode})` : ''}${sjNumber ? ` — ${sjNumber}` : ''}.`;
     case 'dikirim_ke_supplier':
       return `Roll ${roll.qrCode} sedang dikirim ke supplier (${sjNumber ?? roll.supplierName}).`;
     case 'selesai_retur':

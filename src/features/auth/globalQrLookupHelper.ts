@@ -50,7 +50,7 @@ const ROLL_STATUS_ID: Record<FabricRollStatus, string> = {
   consumed_in_spk: 'Selesai Cutting',
   menunggu_kembali_rak: 'Menunggu Diterima Kembali di Rak',
   ditahan_meja_gelar: 'Ditahan di Ruang Produksi',
-  karantina_retur: 'Karantina Retur',
+  karantina_retur: 'Rak Retur',
   dikirim_ke_supplier: 'Dikirim ke Supplier',
   selesai_retur: 'Selesai Retur',
   in_transit_warehouse: 'Transit Antar Gudang',

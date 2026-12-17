@@ -328,10 +328,10 @@ export const WarehouseTransferModal: React.FC<WarehouseTransferModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
-                <button type="button" disabled={busy} onClick={handleCloseSafe} className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-stone disabled:opacity-45">Batal</button>
-                <button type="submit" disabled={busy || activeSites.length < 2 || fromSites.length === 0} className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
-                  <ArrowLeftRight className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:flex-row sm:items-center sm:justify-end sm:px-5">
+                <button type="button" disabled={busy} onClick={handleCloseSafe} className="min-h-11 sm:min-h-10 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-stone disabled:opacity-45">Batal</button>
+                <button type="submit" disabled={busy || activeSites.length < 2 || fromSites.length === 0} className="inline-flex min-h-11 min-w-0 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" aria-hidden="true" />
                   <span>{busy ? 'Menyimpan...' : draft.mode === 'instant' ? 'Langsung Diterima' : 'Terbitkan Surat Jalan Transfer'}</span>
                 </button>
               </div>

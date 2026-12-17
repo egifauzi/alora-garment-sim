@@ -228,19 +228,19 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
               />
             </div>
 
-            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 pt-1 sm:flex sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleSafeClose}
-                className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
+                className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="min-h-11 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
+                className="min-h-11 min-w-0 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55 sm:px-4"
               >
                 Lanjut Konfirmasi
               </button>

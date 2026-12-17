@@ -31,7 +31,7 @@ function getRollStatusText(r: FabricRoll): string {
     r.status === 'dikirim_ke_supplier' ||
     r.status === 'selesai_retur'
   ) {
-    return 'Karantina Retur';
+    return 'Di Rak Retur';
   }
   if (r.status === 'menunggu_kembali_rak') {
     return 'Menunggu Diterima Kembali di Rak';
@@ -179,7 +179,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
                       {isRetur ? (
-                        <StatusBadge label="Karantina Retur" tone="danger" />
+                        <StatusBadge label="Di Rak Retur" tone="danger" />
                       ) : r.status === 'menunggu_kembali_rak' ? (
                         <StatusBadge label="Menunggu Diterima Kembali di Rak" tone="warning" />
                       ) : r.status === 'ditahan_meja_gelar' ? (
@@ -271,7 +271,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                         <td className="px-4 py-2.5">
                           {isRetur ? (
                             <div>
-                              <StatusBadge label="Karantina Retur" tone="danger" />
+                              <StatusBadge label="Di Rak Retur" tone="danger" />
                               {r.defectReason && (
                                 <div className="mt-0.5 text-xs text-alora-danger">
                                   {r.defectReason}

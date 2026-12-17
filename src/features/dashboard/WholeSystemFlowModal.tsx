@@ -17,6 +17,7 @@ import {
   type GuideTabId,
   type PhaseFilter,
 } from './wholeSystemFlowData';
+import { CodeGlossarySection } from './CodeGlossarySection';
 import { WholeSystemFlowSvgView } from './WholeSystemFlowSvgView';
 import { WholeSystemUseCaseSvgView } from './WholeSystemUseCaseSvgView';
 
@@ -30,6 +31,7 @@ const TABS: ReadonlyArray<{ id: GuideTabId; label: string; icon: React.Component
   { id: 'usecase', label: 'Diagram Use Case', icon: Network },
   { id: 'peran', label: '6 Peran User & 4 Pihak Non-User', icon: Users },
   { id: 'kasus', label: '5 Skenario Kasus Lapangan', icon: GitBranch },
+  { id: 'kamus', label: 'Kamus Kode', icon: BookOpen },
 ];
 
 export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open, onClose }) => {
@@ -204,6 +206,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
             )}
 
             {activeTab === 'usecase' && <WholeSystemUseCaseSvgView />}
+            {activeTab === 'kamus' && <CodeGlossarySection />}
 
             {activeTab === 'peran' && (
               <div className="space-y-5">

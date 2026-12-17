@@ -165,19 +165,19 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
           </div>
         )}
 
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             disabled={submitting}
             onClick={onCancel}
-            className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:opacity-60"
+            className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:opacity-60"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`min-h-11 min-w-0 rounded-xl px-3 py-2 text-xs font-semibold text-white sm:px-4 disabled:cursor-not-allowed disabled:opacity-60 ${
               isDanger ? 'bg-alora-danger hover:bg-alora-danger-hover' : 'bg-alora-navy hover:bg-alora-navy-light'
             }`}
           >

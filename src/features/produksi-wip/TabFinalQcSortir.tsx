@@ -387,7 +387,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
       {canWrite ? (
         <ConfirmDialog
           open={confirmQcOpen} title="Simpan Hasil Final QC?"
-          description="Grade A dan Grade B otomatis dibuatkan batch label QR per ukuran untuk scan masuk Gudang Jadi. Rework kembali ke penjahit, sedangkan Reject dicatat di karantina fisik terpisah."
+          description="Grade A dan Grade B otomatis dibuatkan batch label QR per ukuran untuk scan masuk Gudang Jadi. Rework kembali ke penjahit, sedangkan Reject dicatat di area reject fisik terpisah."
           details={confirmDetails} isSubmitting={isSubmitting} errorMessage={submitError}
           onConfirm={handleConfirmQc} onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmQcOpen(false); }}
         />

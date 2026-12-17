@@ -199,7 +199,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
           className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Retur Roll Cacat ke Karantina"
+          aria-label="Retur Roll Cacat ke Rak Retur"
         >
           <div
             ref={dialogRef}
@@ -209,7 +209,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
             <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-danger-hover px-4 py-3 text-white sm:px-5">
               <div className="flex items-center gap-2">
                 <AlertOctagon className="h-4 w-4 shrink-0 text-alora-warning-on-dark" />
-                <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Retur Roll Cacat ke Karantina</h3>
+                <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Retur Roll Cacat ke Rak Retur</h3>
               </div>
               <button
                 type="button"
@@ -281,7 +281,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                 />
                 <div className="mt-2 flex items-center justify-between rounded-xl border border-alora-border bg-alora-stone px-3 py-2 text-xs tabular-nums">
                   <span className="text-[#334155]">Terpakai SPK: <strong className="text-[#14171A]">{yardUsedPreview} yd</strong></span>
-                  <span className="font-bold text-alora-danger">Karantina: {Number(yardReturned || 0)} yd</span>
+                  <span className="font-bold text-alora-danger">Rak Retur: {Number(yardReturned || 0)} yd</span>
                 </div>
               </div>
 
@@ -333,7 +333,7 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                   disabled={!canWrite || isSubmitting}
                   className="min-h-11 rounded-xl bg-alora-danger px-5 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45"
                 >
-                  Pindahkan ke Karantina
+                  Pindahkan ke Rak Retur
                 </button>
               </div>
             </form>
@@ -344,9 +344,9 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
       <ConfirmDialog
         open={confirmOpen}
         variant="danger"
-        title="Pindahkan ke Karantina Retur?"
+        title="Pindahkan ke Rak Retur?"
         description="Roll cacat masuk antrean Surat Jalan Retur Supplier di Gudang Kain."
-        confirmLabel="Konfirmasi Karantina"
+        confirmLabel="Konfirmasi Rak Retur"
         details={
           selectedRoll
             ? [

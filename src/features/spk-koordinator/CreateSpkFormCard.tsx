@@ -206,19 +206,19 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
           <h2 className="alora-type-subheading">Buat SPK Baru — Cutting Multi-Motif</h2>
         </div>
         {canWrite ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
             <button
               type="button"
               onClick={onOpenNewModelModal}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-2 text-[0.6875rem] sm:px-3.5 sm:text-xs font-semibold text-alora-navy hover:bg-alora-stone"
             >
-              <Plus className="h-3.5 w-3.5" /> Model Baru
+              <Plus className="h-3.5 w-3.5 shrink-0" /> Model Baru
             </button>
             {onCancel && (
               <button
                 type="button"
                 onClick={onCancel}
-                className="inline-flex min-h-11 items-center rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-stone"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] sm:px-3.5 sm:text-xs font-semibold text-[#334155] hover:bg-alora-stone"
               >
                 Tutup Form
               </button>

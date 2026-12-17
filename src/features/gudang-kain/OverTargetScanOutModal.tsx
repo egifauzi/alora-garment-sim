@@ -155,19 +155,19 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-alora-border bg-white px-5 py-3.5 sm:flex-row sm:justify-end">
+          <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-alora-border bg-white px-4 py-3.5 sm:flex sm:flex-row sm:px-5 sm:justify-end">
             <button
               type="button"
               disabled={busy}
               onClick={handleCancelSafe}
-              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-11 sm:min-h-10 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
             >
               Batalkan
             </button>
             <button
               type="submit"
               disabled={!trimmedReason || busy}
-              className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-11 min-w-0 sm:min-h-10 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:px-4"
             >
               {busy ? 'Menyimpan...' : `Konfirmasi Keluar Ekstra (${rollCount} Roll)`}
             </button>

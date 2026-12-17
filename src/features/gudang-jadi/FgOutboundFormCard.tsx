@@ -333,21 +333,21 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   </strong>{' '}
                   di batch ini. Scan fisik polybag atau kirim seluruh sisa batch.
                 </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:flex-row">
                   <button
                     type="button"
                     onClick={onOpenScanner}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:px-4"
                   >
-                    <QrCode className="h-4 w-4 text-alora-gold" />
+                    <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
                     <span>Scan QR Polybag</span>
                   </button>
                   <button
                     type="button"
                     onClick={onFullRemainingClearance}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy sm:px-4"
                   >
-                    <CheckSquare className="h-4 w-4 text-alora-success" />
+                    <CheckSquare className="h-4 w-4 shrink-0 text-alora-success" />
                     <span>
                       Kirim 100% Sisa ({inStockUnitsForSelected.length} Pcs)
                     </span>

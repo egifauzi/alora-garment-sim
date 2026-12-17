@@ -58,13 +58,13 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
               <EmptyState
                 title={
                   isFiltered
-                    ? 'Tidak Ada Roll Karantina yang Cocok'
-                    : 'Tidak ada roll dalam Karantina Retur saat ini.'
+                    ? 'Tidak Ada Roll di Rak Retur yang Cocok'
+                    : 'Tidak ada roll dalam Rak Retur saat ini.'
                 }
                 description={
                   isFiltered
-                    ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan roll karantina yang tersedia.'
-                    : 'Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar karantina ini.'
+                    ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan roll di rak retur yang tersedia.'
+                    : 'Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar rak retur ini.'
                 }
               />
             </td>
@@ -212,7 +212,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     isFiltered
                       ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan dokumen Surat Jalan Retur.'
                       : canWrite
-                        ? 'Pilih roll pada Karantina Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier.'
+                        ? 'Pilih roll pada Rak Retur untuk menerbitkan dokumen Surat Jalan Retur Supplier.'
                         : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
                   }
                 />

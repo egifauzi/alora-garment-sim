@@ -11,6 +11,7 @@ import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import { useBrowserChromeSync } from './browserChromeSync';
+import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevFloatingPanel } from './DevFloatingPanel';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
 import { loadTabModule, preloadTabModules } from './moduleRegistry';
@@ -46,6 +47,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   } = useAloraStore();
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [shimmerSeq, setShimmerSeq] = useState(0);
   const [syncPulseSeq, setSyncPulseSeq] = useState(0);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -146,6 +148,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         onSelectTab={navigateToTab}
         onPrefetchTab={handlePrefetchTab}
         onOpenQuickQr={() => setQuickQrOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
         onLogout={logout}
       />
 
@@ -254,6 +257,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </main>
 
       <GlobalQrQuickModal open={quickQrOpen} onClose={() => setQuickQrOpen(false)} />
+      <WholeSystemFlowModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       {isCloudLedgerActive && (!isDevToolsEnabled || !isDevSession) && (
         <footer
           aria-label="Status Data Server Tersambung"

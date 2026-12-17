@@ -142,13 +142,13 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Section 1: Karantina Retur */}
+      {/* Section 1: Rak Retur */}
       <div className="overflow-clip rounded-2xl border border-alora-border bg-white shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="alora-type-subheading">
-                Karantina Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
+                Kain Cacat dari Meja Cutting ({karantinaRolls.length} Roll)
               </h3>
               {showMultiWh && warehouseFilter && warehouseFilter !== 'ALL' ? (
                 <StatusBadge label={formatWarehouseCodeAndName(warehouseFilter, warehouses)} tone="navy" size="sm" />
@@ -157,7 +157,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             <p className="alora-type-caption mt-0.5">
               {canWrite
                 ? 'Pilih roll dari supplier yang sama untuk menerbitkan Surat Jalan Retur.'
-                : 'Daftar roll cacat yang dikarantina menunggu Surat Jalan Retur Supplier.'}
+                : 'Daftar roll cacat yang ditahan di rak retur menunggu Surat Jalan Retur Supplier.'}
             </p>
           </div>
           {canWrite ? (
@@ -197,7 +197,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             setKarantinaLimit(GUDANG_LIST_PAGE_STEP);
           }}
           placeholder="Cari kode QR roll, motif, supplier, atau alasan cacat..."
-          ariaLabel="Cari roll karantina retur"
+          ariaLabel="Cari roll di rak retur"
           shownCount={filteredKarantinaRolls.length}
           totalCount={karantinaRolls.length}
           unitLabel="Roll"
@@ -247,7 +247,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             Daftar Surat Jalan Retur Supplier ({suratJalanReturs.length})
           </h3>
           <p className="alora-type-caption mt-0.5">
-            Karantina Retur → Tahap 1 Gudang (Selesai Dikirim) → Tahap 2 Finance (Selesai Penyelesaian) → Selesai Retur
+            Rak Retur → Tahap 1 Gudang (Selesai Dikirim) → Tahap 2 Finance (Selesai Penyelesaian) → Selesai Retur
           </p>
         </div>
 
@@ -310,7 +310,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
           <ConfirmDialog
             open={confirmCreateOpen}
             title="Terbitkan & Cetak Surat Jalan Retur"
-            description="Surat Jalan Retur akan diterbitkan pada status Karantina Retur dan siap dilanjutkan ke Tahap 1 pengiriman oleh Admin Gudang."
+            description="Surat Jalan Retur akan diterbitkan pada status Rak Retur dan siap dilanjutkan ke Tahap 1 pengiriman oleh Admin Gudang."
             confirmLabel="Buat & Cetak A4"
             details={[
               { label: 'Tujuan Supplier', value: lockedSupplier ?? '-' },

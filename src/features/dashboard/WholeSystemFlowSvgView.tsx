@@ -52,7 +52,7 @@ const QUICK_PICKS: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'fn-cacat', label: 'Roll Cacat' },
   { id: 'fn-08', label: '08 Final QC' },
   { id: 'fn-rework', label: 'Loop Rework' },
-  { id: 'fn-reject', label: 'Karantina Reject' },
+  { id: 'fn-reject', label: 'Area Reject' },
   { id: 'fn-fin-val', label: 'Valuasi Rp 0' },
 ];
 
@@ -245,7 +245,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
           <span>Garis solid: alur utama SIM</span>
           <span>Garis putus-putus: serah terima Non-User / sinkronisasi paralel</span>
-          <span>Merah: Karantina Retur &amp; Reject</span>
+          <span>Merah: Rak Retur &amp; Reject</span>
           <span>Amber: Roll Utuh &amp; Loop Rework (0 upah ganda)</span>
           <span>Navy-Emas: Jalur Keuangan &amp; Valuasi Selisih Rp 0</span>
         </div>
@@ -320,7 +320,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
           <span className="text-xs text-alora-muted">Pilih node pada diagram atau sorot cepat titik cabang penting:</span>
           <div className="flex flex-wrap gap-1.5">
             {QUICK_PICKS.map((pick) => (
-              <button key={pick.id} type="button" onClick={() => { const found = FLOW_SVG_NODES.find((n) => n.id === pick.id); if (found) handleSelectNode(found); }} className="min-h-9 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
+              <button key={pick.id} type="button" onClick={() => { const found = FLOW_SVG_NODES.find((n) => n.id === pick.id); if (found) handleSelectNode(found); }} className="min-h-11 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
                 {pick.label}
               </button>
             ))}

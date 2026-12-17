@@ -173,20 +173,20 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
   return (
     <div
       data-spk-edit-panel={spk.spkCode}
-      className="space-y-3 rounded-xl border border-alora-border bg-alora-linen/80 p-3.5 text-xs"
+      className="space-y-3 rounded-xl border border-alora-border bg-alora-linen/80 p-2.5 text-xs sm:p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-display text-xs font-semibold text-alora-navy">
           Kelola Motif &amp; Target SPK
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
           <button
             type="button"
             disabled={availableMotifOptions.length === 0 || !onAddMotifToSpk || anySubmitting}
             onClick={handleOpenAddForm}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-1.5 text-[0.6875rem] font-semibold sm:px-3 sm:text-xs text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Tambah Motif
           </button>
           <button
@@ -198,9 +198,9 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
               setCancelFormOpen((prev) => !prev);
               setCancelSeq((s) => s + 1);
             }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-semibold sm:px-3 sm:text-xs text-alora-danger hover:bg-alora-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Batalkan SPK
           </button>
         </div>

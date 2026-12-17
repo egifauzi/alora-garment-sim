@@ -373,19 +373,19 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
         </div>
 
         {mode === 'staged_batch' ? (
-          <div className="flex flex-col-reverse gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <button
               type="button" disabled={busy} onClick={handleCloseSafe}
-              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-11 sm:min-h-10 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
             >
               Batal
             </button>
             <button
               type="button" disabled={!canCommit || busy}
               onClick={() => handleCommitCodes(stagedRef.current.map((s) => s.qrCode))}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 min-w-0 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3 sm:px-4 py-2 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Check className="h-4 w-4" />
+              <Check className="h-4 w-4 shrink-0" />
               {busy ? 'Menyimpan...' : `Konfirmasi Batch (${staged.length})`}
             </button>
           </div>

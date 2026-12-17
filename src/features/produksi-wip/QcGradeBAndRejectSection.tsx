@@ -164,7 +164,7 @@ export function buildMatrixQcConfirmDetails(params: {
   ];
   if (summary.totalGradeB > 0) rows.push({ label: 'Grade B', value: `${summary.totalGradeB} Pcs (${formatSizeCountsCompact(summary.gradeBBySize)})` });
   if (summary.totalRework > 0) rows.push({ label: 'Rework ke Penjahit', value: `${summary.totalRework} Pcs (${formatSizeCountsCompact(summary.reworkBySize)})${permakMetersUsed > 0 ? ` • Permak ${formatQty(permakMetersUsed, 'm')}` : ''}` });
-  if (summary.totalReject > 0) rows.push({ label: 'Reject (Karantina Fisik)', value: `${summary.totalReject} Pcs (${formatSizeCountsCompact(summary.rejectBySize)}) • ${rejectStorageLocation.trim().toUpperCase() || 'BP-REJECT-01'}` });
+  if (summary.totalReject > 0) rows.push({ label: 'Reject (Area Reject Fisik)', value: `${summary.totalReject} Pcs (${formatSizeCountsCompact(summary.rejectBySize)}) • ${rejectStorageLocation.trim().toUpperCase() || 'BP-REJECT-01'}` });
   if (summary.totalGradeA + summary.totalGradeB > 0) {
     const rackA = fgRackLocation.trim().toUpperCase() || 'BP-FG-A1';
     const rackB = gradeBRackLocation.trim().toUpperCase() || 'BP-FG-GRADE-B';
@@ -255,7 +255,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
               <div className="flex items-center gap-1.5"><AlertOctagon className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" /><span className="text-xs font-bold text-alora-danger-ink">Reject</span></div>
               <span className="rounded-md border border-alora-danger-border bg-alora-danger-badge px-2 py-0.5 text-xs font-semibold tabular-nums text-alora-danger-ink">{targetReject} Pcs Reject</span>
             </div>
-            <p className="text-xs text-[#334155]">Barang tidak layak jual • Tidak masuk stok Gudang Jadi • Dicatat terpisah di karantina fisik.</p>
+            <p className="text-xs text-[#334155]">Barang tidak layak jual • Tidak masuk stok Gudang Jadi • Dicatat terpisah di area reject fisik.</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="final-qc-reject-location" className="mb-1 block text-xs font-semibold text-[#14171A]">Lokasi Simpan Fisik Reject</label>

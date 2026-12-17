@@ -222,13 +222,13 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
             </div>
 
             {hasCardActions ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="alora-odd-last-full grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {batch.trackingMode === 'batch' ? (
                   canPrintQr ? (
                     <button
                       type="button"
                       onClick={() => onPrintBatch(batch)}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                      className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 sm:px-3 text-xs font-semibold text-[#14171A]"
                     >
                       <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                       <span>Cetak QR</span>
@@ -240,7 +240,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                       <button
                         type="button"
                         onClick={() => onPrintUnits(batch, batchUnits)}
-                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                        className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 sm:px-3 text-xs font-semibold text-[#14171A]"
                       >
                         <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                         <span>Cetak QR ({batchUnits.length})</span>
@@ -249,7 +249,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                     <button
                       type="button"
                       onClick={() => onToggleInspect(batch.id)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-alora-border bg-alora-linen px-3 py-2 text-xs font-semibold text-[#334155]"
+                      className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl border border-alora-border bg-alora-linen px-2 py-2 sm:px-3 text-xs font-semibold text-[#334155]"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       <span>Rincian</span>
@@ -261,9 +261,9 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenScanIn(batch)}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white"
+                    className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 sm:px-3.5 text-xs font-semibold text-white"
                   >
-                    <QrCode className="h-4 w-4 text-alora-gold" />
+                    <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
                     <span>Scan Masuk</span>
                   </button>
                 ) : null}
@@ -274,11 +274,11 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                     onClick={() => onStartOutbound(batch.id)}
                     className={
                       needsScanIn
-                        ? 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy'
-                        : 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white'
+                        ? 'inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 sm:px-3.5 py-2 text-xs font-semibold text-alora-navy'
+                        : 'inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 sm:px-3.5 text-xs font-semibold text-white'
                     }
                   >
-                    <Truck className={`h-4 w-4 ${needsScanIn ? 'text-alora-navy' : 'text-alora-gold'}`} />
+                    <Truck className={`h-4 w-4 shrink-0 ${needsScanIn ? 'text-alora-navy' : 'text-alora-gold'}`} />
                     <span>Kirim</span>
                   </button>
                 ) : null}

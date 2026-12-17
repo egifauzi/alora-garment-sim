@@ -154,11 +154,11 @@ export const GudangKainPage: React.FC = () => {
             </button>
           ) : null}
           {canWrite && (
-            <div className="grid w-full grid-cols-1 min-[390px]:grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanOutSeq((seq) => seq + 1); }}
-                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 sm:px-3.5 py-2 text-[0.6875rem] sm:text-xs font-semibold text-[#14171A] hover:bg-white"
               >
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-alora-navy" />
                 <span className="sm:hidden">Scan Keluar SPK</span>
@@ -167,7 +167,7 @@ export const GudangKainPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanPanelSeq((seq) => seq + 1); }}
-                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 sm:px-4 py-2 text-[0.6875rem] sm:text-xs font-semibold text-white hover:bg-alora-navy-light"
               >
                 <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
                 <span className="sm:hidden">Panel Scan Roll</span>
@@ -204,7 +204,7 @@ export const GudangKainPage: React.FC = () => {
           onClick={() => showSpkRackTab ? jumpToKainSubTab('scan_spk') : jumpToKainSubTab('stok_masuk', { statusFilter: 'pending_scan_in', viewStyle: 'list', lowStockOnly: false })}
         />
         <MetricCard
-          label="Karantina Retur"
+          label="Di Rak Retur"
           value={`${stats.karantinaCount} Roll`}
           sublabel={`${formatQty(stats.karantinaYards, 'Yard')} menunggu SJ retur`}
           accent={stats.karantinaCount > 0 ? 'danger' : 'emerald'}

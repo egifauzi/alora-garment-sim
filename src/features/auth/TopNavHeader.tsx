@@ -14,6 +14,7 @@ import {
   getEffectiveAllowedTabs,
   hasRoleCapability,
 } from '../../utils/formatters';
+import { TopNavGuideButton } from './TopNavGuideButton';
 
 interface TopNavHeaderProps {
   currentUser: UserProfile;
@@ -24,6 +25,7 @@ interface TopNavHeaderProps {
   onSelectTab: (tab: NavTabId) => void;
   onPrefetchTab?: (tab: NavTabId) => void;
   onOpenQuickQr: () => void;
+  onOpenGuide?: () => void;
   onLogout: () => void;
 }
 
@@ -62,6 +64,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
   onSelectTab,
   onPrefetchTab,
   onOpenQuickQr,
+  onOpenGuide,
   onLogout,
 }) => {
   const roleSpec = ROLE_PERMISSIONS[currentUser.role];
@@ -145,7 +148,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
             />
             <div
               data-testid="topbar-brand-text-stack"
-              className="flex min-h-8 min-w-0 flex-col justify-center sm:min-h-9"
+              className="flex min-h-[2rem] min-w-0 flex-col justify-center sm:min-h-[2.25rem]"
             >
               <div
                 className="alora-brand-wordmark whitespace-nowrap text-[0.875rem] font-semibold uppercase leading-[0.85] tracking-[0.08em] text-white sm:text-[1.25rem] sm:tracking-[0.14em]"
@@ -175,6 +178,8 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
                 <span className="hidden lg:inline">Scan QR Cepat</span>
               </button>
             )}
+
+            {onOpenGuide && <TopNavGuideButton onClick={onOpenGuide} />}
 
             {isOwner && (
               <button

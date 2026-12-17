@@ -99,7 +99,7 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
   const activeError = targetError ?? targetMut.submitError;
 
   return (
-    <div className="rounded-xl border border-alora-border bg-white px-3 py-2.5">
+    <div className="rounded-xl border border-alora-border bg-white px-2.5 py-2.5 sm:px-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <EntityThumbnail
@@ -118,14 +118,14 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
           {lock.canEditTarget && !editing && (
             <button
               type="button"
               onClick={handleStartEdit}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+              className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:px-2.5 sm:text-xs"
             >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Ubah Target
             </button>
           )}
@@ -135,15 +135,15 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
               type="button"
               disabled={!canRemoveAction || targetMut.isSubmitting}
               onClick={() => onRequestRemove(motif)}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:opacity-45"
+              className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:opacity-45 sm:px-2.5 sm:text-xs"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Hapus Motif
             </button>
           ) : (
             <span
               data-motif-lock={motif.motifCode}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-medium text-[#334155]"
+              className="col-span-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-medium text-[#334155]"
             >
               <Lock className="h-3.5 w-3.5 shrink-0 text-alora-muted" aria-hidden="true" />
               <span>{lock.lockReason ?? 'Terkunci'}</span>

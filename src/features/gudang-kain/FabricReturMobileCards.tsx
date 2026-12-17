@@ -76,12 +76,12 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
         <EmptyState
           title={
             isFiltered
-              ? 'Tidak Ada Roll Karantina yang Cocok'
-              : 'Tidak ada roll dalam Karantina Retur saat ini.'
+              ? 'Tidak Ada Roll di Rak Retur yang Cocok'
+              : 'Tidak ada roll dalam Rak Retur saat ini.'
           }
           description={
             isFiltered
-              ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan roll karantina yang tersedia.'
+              ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan roll di rak retur yang tersedia.'
               : 'Roll cacat yang ditandai di Meja Gelar Cutting akan masuk daftar ini.'
           }
         />
@@ -221,7 +221,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
             isFiltered
               ? 'Ubah atau bersihkan kata kunci pencarian untuk menampilkan dokumen Surat Jalan Retur.'
               : canWrite
-                ? 'Pilih roll pada Karantina Retur untuk menerbitkan Surat Jalan Retur Supplier.'
+                ? 'Pilih roll pada Rak Retur untuk menerbitkan Surat Jalan Retur Supplier.'
                 : 'Belum ada dokumen Surat Jalan Retur Supplier yang tercatat.'
           }
         />
@@ -317,14 +317,14 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
             ) : null}
 
             {(resolvedCanPrintA4 || showShipBtn || showSettleBtn) ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="alora-odd-last-full grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {resolvedCanPrintA4 ? (
                   <button
                     type="button"
                     onClick={() => onPrint(sj)}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                    className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold leading-tight text-[#14171A] sm:px-3 sm:text-xs"
                   >
-                    <Printer className="h-3.5 w-3.5 text-alora-navy" />
+                    <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
                     <span>Surat Jalan A4</span>
                   </button>
                 ) : null}
@@ -332,9 +332,9 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                   <button
                     type="button"
                     onClick={() => onShip(sj)}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                    className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold leading-tight text-white hover:bg-alora-navy-light sm:px-3 sm:text-xs"
                   >
-                    <Truck className="h-3.5 w-3.5 text-alora-gold-light" />
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
                     <span>Selesai Dikirim</span>
                   </button>
                 ) : null}
@@ -342,9 +342,9 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
                   <button
                     type="button"
                     onClick={() => onSettle(sj)}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-success px-3 py-2 text-xs font-semibold text-white hover:bg-alora-success-hover"
+                    className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-alora-success px-2 py-2 text-[0.6875rem] font-semibold leading-tight text-white hover:bg-alora-success-hover sm:px-3 sm:text-xs"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>Selesai Penyelesaian</span>
                   </button>
                 ) : null}
