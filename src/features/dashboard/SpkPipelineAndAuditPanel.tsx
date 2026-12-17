@@ -164,31 +164,29 @@ export const SpkPipelineAndAuditPanel: React.FC<SpkPipelineAndAuditPanelProps> =
                   data-spk-card={row.spk.spkCode}
                   className={`space-y-2.5 overflow-hidden rounded-2xl border border-alora-border-strong border-l-4 ${SPK_STATUS_ACCENT[row.spk.status]} bg-white p-3.5 shadow-sm`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <EntityThumbnail
-                        src={row.samplePhotoUrl}
-                        fallbackSrc={row.swatchStack[0]?.src}
-                        secondaryItems={row.swatchStack}
-                        alt={row.modelName}
-                        fallbackCode={row.modelCode ?? row.spk.spkCode}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <div className="font-mono text-xs font-bold break-words text-alora-navy">{row.spk.spkCode}</div>
-                        <div className="break-words text-sm font-bold text-[#14171A]">
-                          {row.modelName}{' '}
-                          <span className="text-xs font-normal tabular-nums text-[#334155]">
-                            ({row.motifCount} motif • {row.rollsOut} roll)
-                          </span>
-                        </div>
+                  <div className="flex items-start gap-2.5">
+                    <EntityThumbnail
+                      src={row.samplePhotoUrl}
+                      fallbackSrc={row.swatchStack[0]?.src}
+                      secondaryItems={row.swatchStack}
+                      alt={row.modelName}
+                      fallbackCode={row.modelCode ?? row.spk.spkCode}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs font-bold text-alora-navy">{row.spk.spkCode}</span>
+                        <StatusBadge label={row.statusSpec.label} tone={row.statusSpec.tone} />
+                        {row.pausedDaysBadge && (
+                          <StatusBadge label={row.pausedDaysBadge} tone="warning" size="sm" />
+                        )}
                       </div>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-end gap-1">
-                      <StatusBadge label={row.statusSpec.label} tone={row.statusSpec.tone} />
-                      {row.pausedDaysBadge && (
-                        <StatusBadge label={row.pausedDaysBadge} tone="warning" size="sm" />
-                      )}
+                      <div className="mt-1 break-words text-sm font-bold text-[#14171A]">
+                        {row.modelName}{' '}
+                        <span className="text-xs font-normal tabular-nums text-[#334155]">
+                          ({row.motifCount} motif • {row.rollsOut} roll)
+                        </span>
+                      </div>
                     </div>
                   </div>
                   {row.pauseReason && (

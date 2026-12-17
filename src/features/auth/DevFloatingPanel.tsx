@@ -11,16 +11,13 @@ import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDia
 import { DevFlowGuideSection } from './DevFlowGuideSection';
 import { DevSafeModeNotice } from './DevSafeModeNotice';
 import { DevShowcaseModulesSection } from './DevShowcaseModulesSection';
+import { FooterGuideButton } from './FooterGuideButton';
 
-const DEV_ROLES: UserRole[] = [
-  'owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory',
-];
+const DEV_ROLES: UserRole[] = ['owner', 'admin_finance', 'koordinator_produksi', 'admin_gudang', 'admin_produksi', 'admin_inventory'];
 
-export interface DevFloatingPanelProps {
-  defaultOpen?: boolean;
-}
+export interface DevFloatingPanelProps { defaultOpen?: boolean; onOpenGuide?: () => void; }
 
-export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen = false }) => {
+export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen = false, onOpenGuide }) => {
   const {
     isDevToolsEnabled, isDevSession, currentUser, simulationPreset,
     isCloudLedgerActive, cloudVersion, cloudResetEpoch,
@@ -36,20 +33,15 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   useModalDialogA11y({
-    open: isDevToolsEnabled && isDevSession && open,
-    containerRef: panelRef,
-    onClose: () => setOpen(false),
-    locked: confirmAction !== null || flowGuideOpen,
-    trapFocus: false,
-    skipAutoFocus: true,
+    open: isDevToolsEnabled && isDevSession && open, containerRef: panelRef,
+    onClose: () => setOpen(false), locked: confirmAction !== null || flowGuideOpen,
+    trapFocus: false, skipAutoFocus: true,
   });
 
   if (!isDevToolsEnabled || !isDevSession) return null;
 
   const roleLabel = currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-';
-  const datasetLabel = simulationPreset === 'ringkas'
-    ? 'Sedang (Ringkas)'
-    : simulationPreset === 'kaya' ? 'Besar (Demo Kaya)' : 'Kosong';
+  const datasetLabel = simulationPreset === 'ringkas' ? 'Sedang (Ringkas)' : simulationPreset === 'kaya' ? 'Besar (Demo Kaya)' : 'Kosong';
 
   return (
     <>
@@ -263,9 +255,12 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
             ) : (
               <span className="min-w-0 truncate text-xs font-medium text-[#334155]">Mode Simulasi DEV • Aktif: {roleLabel}</span>
             )}
-            <button type="button" aria-label="Buka Panel Kendali DEV" onClick={() => setOpen(true)} className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-1.5 text-xs font-bold tracking-wide text-alora-gold-light shadow-sm hover:bg-alora-navy-light">
-              <Terminal className="h-3.5 w-3.5" /><span>DEV</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {onOpenGuide && <FooterGuideButton onClick={onOpenGuide} />}
+              <button type="button" aria-label="Buka Panel Kendali DEV" onClick={() => setOpen(true)} className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-1.5 text-xs font-bold tracking-wide text-alora-gold-light shadow-sm hover:bg-alora-navy-light">
+                <Terminal className="h-3.5 w-3.5" /><span>DEV</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

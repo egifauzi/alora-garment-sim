@@ -30,9 +30,32 @@ export interface ExecutiveAssetBannerProps {
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
 }
 
+export function computeReconciledSharePercents(
+  values: readonly number[],
+  total: number,
+): string[] {
+  const safeValues = values.map((v) => Math.max(0, Number.isFinite(v) ? v : 0));
+  const sum = safeValues.reduce((acc, v) => acc + v, 0);
+  if (!Number.isFinite(total) || total <= 0 || sum <= 0) {
+    return values.map(() => '0%');
+  }
+  const exact = safeValues.map((v) => (v / sum) * 100);
+  const floors = exact.map((e) => Math.floor(e));
+  const remainder = 100 - floors.reduce((acc, f) => acc + f, 0);
+  const order = exact
+    .map((e, idx) => ({ idx, frac: e - floors[idx], val: safeValues[idx] }))
+    .sort((a, b) => (b.frac !== a.frac ? b.frac - a.frac : b.val !== a.val ? b.val - a.val : a.idx - b.idx));
+  for (let i = 0; i < remainder && i < order.length; i += 1) {
+    floors[order[i].idx] += 1;
+  }
+  return floors.map((f) => `${f}%`);
+}
+
 export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => {
-  const pct = (val: number) =>
-    p.totalFactoryAssetRp <= 0 ? '0%' : `${Math.round((val / p.totalFactoryAssetRp) * 100)}%`;
+  const [fabricShare, accShare, wipShare, fgShare] = computeReconciledSharePercents(
+    [p.fabricAssetRp, p.accAssetRp, p.wipAssetRp, p.fgAssetRp],
+    p.totalFactoryAssetRp,
+  );
 
   const totalValuedRolls = p.valuedFabricRollCount ?? p.readyRollCount;
   const totalValuedYards = p.valuedFabricYards ?? p.readyYards;
@@ -60,7 +83,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
     {
       title: '1. Aset Kain Gudang',
       amountRp: p.fabricAssetRp,
-      share: pct(p.fabricAssetRp),
+      share: fabricShare,
       subtext: fabricSubtext,
       shareClass: 'text-alora-gold-light',
       subClass: 'text-[#E6DEC8]',
@@ -70,7 +93,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
     {
       title: '2. Aksesoris & Part',
       amountRp: p.accAssetRp,
-      share: pct(p.accAssetRp),
+      share: accShare,
       subtext: `${p.inventoryCount} item aksesoris, kemasan & jarum`,
       shareClass: 'text-alora-gold-light',
       subClass: 'text-[#E6DEC8]',
@@ -80,7 +103,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
     {
       title: '3. WIP & Transit Produksi',
       amountRp: p.wipAssetRp,
-      share: pct(p.wipAssetRp),
+      share: wipShare,
       subtext: wipSubtext,
       shareClass: 'text-alora-gold-light',
       subClass: 'text-[#E6DEC8]',
@@ -90,7 +113,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
     {
       title: '4. Barang Jadi Ready',
       amountRp: p.fgAssetRp,
-      share: pct(p.fgAssetRp),
+      share: fgShare,
       subtext: `${p.fgGradeA} Grade A • ${p.fgGradeB} Grade B`,
       shareClass: 'text-alora-success-on-dark',
       subClass: 'text-alora-success-on-dark',
@@ -210,7 +233,7 @@ export const ExecutiveAssetBanner: React.FC<ExecutiveAssetBannerProps> = (p) => 
             <button
               type="button"
               onClick={() => p.onNavigateTab('laporan_valuasi', { subTab: 'rekonsiliasi_aset' })}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-alora-danger-on-dark/50 bg-alora-danger/30 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-alora-danger/45"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-danger-on-dark/50 bg-alora-danger/30 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-alora-danger/45"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-danger-on-dark" />
               <span>Selisih Hitungan Potong</span>

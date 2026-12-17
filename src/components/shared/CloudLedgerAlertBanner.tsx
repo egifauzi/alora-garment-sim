@@ -93,7 +93,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
           : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           {isDanger ? (
             <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-alora-danger" aria-hidden="true" />
@@ -145,7 +145,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
       {redactedSummary && (
         <div
           data-testid="cloud-ledger-unsaved-summary"
-          className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-xs text-[#14171A] ${
+          className={`mt-3 flex flex-col gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-xs text-[#14171A] sm:flex-row sm:items-center sm:justify-between ${
             isDanger ? 'border-alora-danger-border/70' : 'border-alora-warning-border/80'
           }`}
         >
@@ -156,7 +156,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy transition-colors hover:bg-alora-stone"
+            className="inline-flex min-h-11 shrink-0 self-start items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy transition-colors hover:bg-alora-stone sm:self-auto"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-alora-success" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{copied ? 'Tersalin' : 'Salin Catatan'}</span>

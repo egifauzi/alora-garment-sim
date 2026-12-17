@@ -373,7 +373,7 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
             { label: 'Kode Model', value: modelCode.trim().toUpperCase() },
             { label: 'Nama Model', value: modelName.trim() },
             { label: 'Bukaan', value: CLOSURE_LABEL[closureType] },
-            { label: 'Titik Kancing', value: `${closureType === 'button' ? titikKancing : 0} Titik` },
+            ...(closureType === 'button' ? [{ label: 'Titik Kancing', value: `${titikKancing} Titik` }] : []),
           ]}
           isSubmitting={isConfirming}
           errorMessage={submitError}

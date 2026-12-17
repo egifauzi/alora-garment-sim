@@ -155,11 +155,17 @@ export const SpkMonitoringMobileCard: React.FC<SpkMonitoringMobileCardProps> = (
       <div className="space-y-2 border-l-2 border-alora-gold/80 pl-2 sm:pl-2.5">
         {motifs.map((m) => (
           <div key={m.spkMotif.id} className="rounded-xl border border-alora-border bg-alora-linen/75 p-2.5 text-xs sm:p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-1.5">
+              <div className="flex min-w-0 items-start gap-2">
                 <EntityThumbnail src={m.motifPhotoUrl} alt={m.motifLabel} fallbackCode={m.motifCode} size="xs" />
-                <span className="min-w-0 break-words leading-snug font-semibold text-[#14171A]">{m.motifLabel}</span>
-                {m.spkMotif.droppedAt ? <StatusBadge label="Dibatalkan (Retur Penuh)" tone="neutral" size="sm" /> : null}
+                <div className="min-w-0">
+                  <div className="min-w-0 break-words leading-snug font-semibold text-[#14171A]">{m.motifLabel}</div>
+                  {m.spkMotif.droppedAt ? (
+                    <div className="mt-1">
+                      <StatusBadge label="Dibatalkan (Retur Penuh)" tone="neutral" size="sm" />
+                    </div>
+                  ) : null}
+                </div>
               </div>
               <span className="shrink-0 font-mono text-xs text-[#334155]">{m.motifCode}</span>
             </div>

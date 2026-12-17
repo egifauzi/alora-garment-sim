@@ -358,7 +358,9 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
         details={[
           { label: 'Model Pakaian', value: selectedModel ? `${selectedModel.modelCode} — ${selectedModel.modelName}` : '-' },
           ...(showMultiWh ? [{ label: 'Lokasi Produksi SPK', value: formatSpkWarehouseCodeName(warehouseId, warehouses) }] : []),
-          { label: 'Titik Kancing', value: `${resolveSpkTitikFloor(selectedModel, titikKancing)} Titik` },
+          ...(resolveSpkTitikFloor(selectedModel, titikKancing) > 0
+            ? [{ label: 'Titik Kancing', value: `${resolveSpkTitikFloor(selectedModel, titikKancing)} Titik` }]
+            : []),
           { label: 'Target Produksi', value: `${motifRows.length} Motif (${totalTargetRolls} Roll)` },
           ...(isUrgent ? [{ label: 'Prioritas', value: 'Urgent / PO Khusus' }] : []),
         ]}

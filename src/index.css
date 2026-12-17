@@ -918,11 +918,38 @@ input.alora-marquee-input-active::placeholder {
   }
 }
 
+/* #23 Short phone-landscape nested-scroll release (812x375, 844x390) */
+@media (max-height: 500px) and (orientation: landscape) {
+  main :is(
+    .max-h-\[65vh\],
+    .md\:max-h-\[65vh\],
+    .lg\:max-h-\[65vh\],
+    .max-h-\[60vh\],
+    .max-h-96,
+    .max-h-80,
+    .max-h-72,
+    .max-h-64,
+    .max-h-60,
+    .max-h-56,
+    .max-h-48,
+    .max-h-44,
+    .max-h-40,
+    .max-h-36,
+    .max-h-\[460px\],
+    .md\:max-h-80,
+    .lg\:max-h-\[460px\]
+  ):not(.alora-modal-enter *, .alora-select-popover *, [role="dialog"] *) {
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+}
+
 /* #23 Desktop scroll-chaining — in-page scrollboxes chain cleanly to page at top/bottom boundary, while modals/popovers contain scroll */
 @media (min-width: 768px) {
   main :is(
     .max-h-\[65vh\],
     .md\:max-h-\[65vh\],
+    .lg\:max-h-\[65vh\],
     .max-h-\[60vh\],
     .max-h-96,
     .max-h-80,
@@ -1456,6 +1483,22 @@ nav[aria-label="Navigasi Modul"] {
 
 .alora-login-card {
   max-width: 76rem;
+}
+
+/* R28: Compact 360px..374px topbar spacing so Owner 3-button bar leaves wordmark unclipped */
+@media (max-width: 374px) {
+  .alora-topnav-brand-lockup .alora-brand-wordmark {
+    font-size: 0.78125rem;
+    letter-spacing: 0.045em;
+  }
+
+  .alora-topnav-utility-pills {
+    gap: 0.25rem;
+  }
+
+  .alora-topnav-action {
+    width: 2.5rem;
+  }
 }
 
 /* NEW-29: Ultra-compact 320px..359px (iPhone SE) zero-overflow & zero-clipping guard */

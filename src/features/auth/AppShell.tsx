@@ -13,6 +13,7 @@ import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import { useBrowserChromeSync } from './browserChromeSync';
 import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevFloatingPanel } from './DevFloatingPanel';
+import { FooterGuideButton } from './FooterGuideButton';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
 import { loadTabModule, preloadTabModules } from './moduleRegistry';
 import { cleanupModuleTransition } from './moduleTransition';
@@ -168,7 +169,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           <div
             role="alert"
             data-testid="storage-quota-alert-banner"
-            className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-4 py-3 text-xs text-alora-danger-ink shadow-2xs"
+            className="flex flex-col gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-4 py-3 text-xs text-alora-danger-ink shadow-2xs sm:flex-row sm:items-start sm:justify-between sm:gap-3"
           >
             <div className="flex min-w-0 flex-1 items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
@@ -183,7 +184,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               type="button"
               onClick={dismissStorageQuotaAlert}
               aria-label="Tutup peringatan memori perangkat penuh"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge"
+              className="inline-flex min-h-11 shrink-0 self-start items-center gap-1 rounded-lg border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge sm:self-auto"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Tutup</span>
@@ -194,7 +195,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           <div
             role="alert"
             data-testid="module-load-error-banner"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink shadow-2xs"
+            className="flex flex-col gap-2.5 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
           >
             <div className="flex min-w-0 flex-1 items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" aria-hidden="true" />
@@ -202,7 +203,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 Gagal memuat tampilan modul yang dipilih. Periksa koneksi jaringan atau coba muat ulang.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigateToTab(moduleLoadErrorTab)}
@@ -267,39 +268,53 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       <GlobalQrQuickModal open={quickQrOpen} onClose={() => setQuickQrOpen(false)} />
       <WholeSystemFlowModal open={guideOpen} onClose={() => setGuideOpen(false)} />
-      {isCloudLedgerActive && (!isDevToolsEnabled || !isDevSession) && (
-        <footer
-          aria-label="Status Data Server Tersambung"
-          data-testid="cloud-ledger-live-footer"
-          data-cloud-status={cloudStatus}
-          className={`alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 transition-colors ${
-            syncPulseSeq > 0 ? 'alora-confirm-flash' : ''
-          }`.trim()}
-        >
-          <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
-            <span className="inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 shrink-0 rounded-full ${
-                  cloudStatus === 'saving'
-                    ? 'animate-pulse bg-alora-gold'
+      {(!isDevToolsEnabled || !isDevSession) && (
+        isCloudLedgerActive ? (
+          <footer
+            aria-label="Status Data Server Tersambung"
+            data-testid="cloud-ledger-live-footer"
+            data-cloud-status={cloudStatus}
+            className={`alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 transition-colors ${
+              syncPulseSeq > 0 ? 'alora-confirm-flash' : ''
+            }`.trim()}
+          >
+            <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    cloudStatus === 'saving'
+                      ? 'animate-pulse bg-alora-gold'
+                      : cloudStatus === 'booting'
+                        ? 'animate-pulse bg-alora-info'
+                        : 'bg-alora-success'
+                  }`}
+                />
+                <span className="min-w-0 truncate">
+                  {cloudStatus === 'saving'
+                    ? 'Menyimpan perubahan ke server...'
                     : cloudStatus === 'booting'
-                      ? 'animate-pulse bg-alora-info'
-                      : 'bg-alora-success'
-                }`}
-              />
-              <span>
-                {cloudStatus === 'saving'
-                  ? 'Menyimpan perubahan ke server...'
-                  : cloudStatus === 'booting'
-                    ? 'Menghubungkan ke server data pabrik...'
-                    : `Data Server Tersambung • Versi #${cloudVersion}`}
+                      ? 'Menghubungkan ke server data pabrik...'
+                      : `Data Server Tersambung • Versi #${cloudVersion}`}
+                </span>
               </span>
-            </span>
-          </div>
-        </footer>
+              <FooterGuideButton onClick={() => setGuideOpen(true)} />
+            </div>
+          </footer>
+        ) : (
+          <footer
+            aria-label="Informasi Aplikasi Alora Garment"
+            data-testid="app-status-footer"
+            className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 lg:hidden"
+          >
+            <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium text-[#334155]">
+              <span className="min-w-0 truncate">Alora Garment SIM</span>
+              <FooterGuideButton onClick={() => setGuideOpen(true)} />
+            </div>
+          </footer>
+        )
       )}
-      <DevFloatingPanel />
+      <DevFloatingPanel onOpenGuide={() => setGuideOpen(true)} />
     </div>
   );
 };
