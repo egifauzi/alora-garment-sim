@@ -53,7 +53,7 @@ export const CodeGlossarySection: React.FC = () => {
               <h3 className="font-display text-sm font-semibold text-alora-navy">{group.label}</h3>
               <p className="text-xs text-[#334155]">{group.hint}</p>
             </div>
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className="alora-odd-last-full-all grid gap-2 md:grid-cols-2">
               {group.entries.map((entry) => (
                 <li key={entry.code} className="rounded-xl border border-alora-border bg-white p-3 shadow-2xs">
                   <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 font-mono text-xs font-bold text-alora-navy">

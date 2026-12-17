@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, BookOpen, CheckCircle2, Download, GitBranch, Layers, Network, Printer, Shield, Users, X } from 'lucide-react';
+import { ArrowDown, BookOpen, CheckCircle2, Download, Network, Printer, Shield, Users, X } from 'lucide-react';
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -18,6 +18,7 @@ import {
   type PhaseFilter,
 } from './wholeSystemFlowData';
 import { CodeGlossarySection } from './CodeGlossarySection';
+import { WholeSystemFlowTabBar } from './WholeSystemFlowTabBar';
 import { WholeSystemFlowSvgView } from './WholeSystemFlowSvgView';
 import { WholeSystemUseCaseSvgView } from './WholeSystemUseCaseSvgView';
 
@@ -25,14 +26,6 @@ export interface WholeSystemFlowModalProps {
   open: boolean;
   onClose: () => void;
 }
-
-const TABS: ReadonlyArray<{ id: GuideTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'alur', label: 'Alur 12 Tahap (Hulu - Hilir)', icon: Layers },
-  { id: 'usecase', label: 'Diagram Use Case', icon: Network },
-  { id: 'peran', label: '6 Peran User & 4 Pihak Non-User', icon: Users },
-  { id: 'kasus', label: '5 Skenario Kasus Lapangan', icon: GitBranch },
-  { id: 'kamus', label: 'Kamus Kode', icon: BookOpen },
-];
 
 export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open, onClose }) => {
   const optionalStore = useOptionalAloraStore();
@@ -110,14 +103,14 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                 data-testid="flow-guide-download-pdf-btn"
                 onClick={() => void handleDownloadPdf()}
                 disabled={pdfState === 'busy'}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold bg-alora-gold px-3 py-2 text-xs font-semibold text-alora-navy-dark hover:bg-alora-gold-light disabled:opacity-60"
+                className="hidden min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold bg-alora-gold px-3 py-2 text-xs font-semibold text-alora-navy-dark hover:bg-alora-gold-light disabled:opacity-60 sm:inline-flex"
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">{pdfLabel}</span>
                 <span className="sm:hidden">{pdfState === 'done' ? 'Diunduh' : 'PDF'}</span>
               </button>
               {canPrintA4 && (
-                <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold/55 bg-alora-gold/20 px-3 py-2 text-xs font-semibold text-alora-gold-light hover:bg-alora-gold/30">
+                <button type="button" onClick={() => setPrintA4Open(true)} className="hidden min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold/55 bg-alora-gold/20 px-3 py-2 text-xs font-semibold text-alora-gold-light hover:bg-alora-gold/30 sm:inline-flex">
                   <Printer className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">Cetak Diagram A4</span>
                   <span className="sm:hidden">Cetak A4</span>
@@ -129,26 +122,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
             </div>
           </div>
 
-          <div role="tablist" aria-label="Bagian panduan alur sistem" className="flex flex-wrap gap-2 border-b border-alora-border bg-alora-linen px-4 py-2.5 sm:px-6">
-            {TABS.map(({ id, label, icon: Icon }) => {
-              const selected = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setActiveTab(id)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-                    selected ? 'border-alora-navy bg-alora-navy text-white shadow-2xs' : 'border-alora-border bg-white text-[#14171A] hover:border-alora-gold'
-                  }`}
-                >
-                  <Icon className={`h-3.5 w-3.5 shrink-0 ${selected ? 'text-alora-gold-light' : 'text-alora-gold-ink'}`} />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <WholeSystemFlowTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
 
           <div className="flex-1 overflow-y-auto bg-alora-stone/55 p-4 sm:p-6">
             {activeTab === 'alur' && (
@@ -298,18 +272,18 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-6">
             <span className="text-xs text-alora-muted">Zona waktu WIB (Asia/Jakarta) • Konservasi buku besar Selisih Rp 0</span>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="alora-odd-last-full grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={() => void handleDownloadPdf()}
                 disabled={pdfState === 'busy'}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-alora-gold-ink hover:bg-alora-gold/30 disabled:opacity-60"
+                className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-alora-gold-ink hover:bg-alora-gold/30 disabled:opacity-60"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{pdfLabel}</span>
               </button>
               {canPrintA4 && (
-                <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy/25 bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:border-alora-gold">
+                <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-navy/25 bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:border-alora-gold">
                   <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />
                   <span>Cetak Diagram A4</span>
                 </button>
