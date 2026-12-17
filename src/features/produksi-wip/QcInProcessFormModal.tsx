@@ -208,8 +208,8 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
 
   return (
     <div className="alora-scrim-frost fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl">
-        <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
+      <div ref={dialogRef} tabIndex={-1} className="alora-modal-enter flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white p-0 shadow-xl focus:outline-none sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2">
             <ClipboardCheck className="h-4 w-4 shrink-0 text-alora-gold" />
             <h3 id={titleId} className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Catat Sampling QC In-Process</h3>
@@ -219,7 +219,8 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 p-4 sm:p-5">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5">
           {submitError ? (
             <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink">
               {submitError}
@@ -275,7 +276,7 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
                     {QUICK_SAMPLE_SIZES.map((qty) => (
                       <button
                         key={qty} type="button" onClick={() => handleSampledChange(qty)}
-                        className={`inline-flex min-h-9 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
+                        className={`inline-flex min-h-11 sm:min-h-9 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
                           sampledPcs === qty ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
                         }`}
                       >
@@ -307,7 +308,7 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {QUICK_DEFECT_TAGS.map((tag) => (
-                    <button key={tag} type="button" onClick={() => handleAppendDefectTag(tag)} className="inline-flex min-h-8 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-medium text-[#14171A] hover:bg-alora-stone">
+                    <button key={tag} type="button" onClick={() => handleAppendDefectTag(tag)} className="inline-flex min-h-11 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-medium text-[#14171A] hover:bg-alora-stone">
                       + {tag}
                     </button>
                   ))}
@@ -333,9 +334,11 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
             <textarea id="qcip-notes" name="qcipNotes" autoComplete="off" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Cek kerah & keliman bawah 5 pcs sampel..." className="w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55">Batal</button>
-            <button type="submit" disabled={qtyInvalid || isSubmitting} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">{isSubmitting ? 'Menyimpan...' : 'Simpan Sampling QC'}</button>
+          </div>
+
+          <div className="alora-modal-sticky-footer grid shrink-0 grid-cols-2 gap-1.5 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:w-auto sm:justify-end sm:gap-2 sm:px-5">
+            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55 sm:px-4 sm:text-xs">Batal</button>
+            <button type="submit" disabled={qtyInvalid || isSubmitting} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-xs">{isSubmitting ? 'Menyimpan...' : 'Simpan Sampling QC'}</button>
           </div>
         </form>
       </div>

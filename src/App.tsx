@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useState } from 'react';
 import { CloudLedgerAlertBanner } from './components/shared';
+import { loadSplashScreenSafe } from './components/splash/loadSplashScreenSafe';
 import { AppShell } from './features/auth/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { getLoadedModule } from './features/auth/moduleRegistry';
@@ -9,7 +10,7 @@ import { AloraStoreProvider, useAloraStore } from './store/useAloraStore';
 import type { NavTabId } from './types';
 import { getEffectiveAllowedTabs } from './utils/formatters';
 
-const AloraSplashScreen = lazy(() => import('./components/splash/AloraSplashScreen'));
+const AloraSplashScreen = lazy(loadSplashScreenSafe);
 
 const AuthenticatedRouter: React.FC = () => {
   const {

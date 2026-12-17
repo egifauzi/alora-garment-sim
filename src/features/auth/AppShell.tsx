@@ -9,13 +9,14 @@ import { AppErrorBoundary } from '../../components/shared/AppErrorBoundary';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { NavTabId } from '../../types';
+import { isChunkLoadError, tryOneShotChunkReload } from '../../utils/chunkPreloadRecovery';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import { useBrowserChromeSync } from './browserChromeSync';
 import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevFloatingPanel } from './DevFloatingPanel';
 import { FooterGuideButton } from './FooterGuideButton';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
-import { loadTabModule, preloadTabModules } from './moduleRegistry';
+import { loadTabModule, preloadTabModules, retryLoadTabModule } from './moduleRegistry';
 import { cleanupModuleTransition } from './moduleTransition';
 import { PageTransitionStage } from './PageTransitionStage';
 import { TopNavHeader } from './TopNavHeader';
@@ -52,6 +53,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const [quickQrOpen, setQuickQrOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [moduleRetryNonce, setModuleRetryNonce] = useState(0);
+  const [retryErrorTab, setRetryErrorTab] = useState<NavTabId | null>(null);
   const [shimmerSeq, setShimmerSeq] = useState(0);
   const [syncPulseSeq, setSyncPulseSeq] = useState(0);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -143,6 +146,24 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     void loadTabModule(tab).catch(() => undefined);
   }, []);
 
+  const handleRetryModule = useCallback((targetTab: NavTabId) => {
+    dismissModuleLoadError();
+    setRetryErrorTab(null);
+    setModuleRetryNonce((n) => n + 1);
+    void retryLoadTabModule(targetTab)
+      .then(() => {
+        setModuleRetryNonce((n) => n + 1);
+        navigateToTab(targetTab);
+      })
+      .catch((err: unknown) => {
+        console.error('[AloraModuleRetry] Gagal memuat ulang modul:', targetTab, err);
+        if (isChunkLoadError(err) && tryOneShotChunkReload('module-retry', err)) return;
+        setRetryErrorTab(targetTab);
+      });
+  }, [dismissModuleLoadError, navigateToTab]);
+
+  const activeErrorTab = moduleLoadErrorTab ?? retryErrorTab;
+
   if (!currentUser) return null;
 
   return (
@@ -191,7 +212,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </button>
           </div>
         )}
-        {moduleLoadErrorTab && (
+        {activeErrorTab && (
           <div
             role="alert"
             data-testid="module-load-error-banner"
@@ -206,7 +227,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => navigateToTab(moduleLoadErrorTab)}
+                onClick={() => handleRetryModule(activeErrorTab)}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light"
               >
                 <RotateCcw className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
@@ -221,7 +242,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </button>
               <button
                 type="button"
-                onClick={dismissModuleLoadError}
+                onClick={() => { dismissModuleLoadError(); setRetryErrorTab(null); }}
                 aria-label="Tutup peringatan gagal memuat modul"
                 className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-alora-warning-border bg-white text-alora-warning-ink hover:bg-alora-warning-badge"
               >
@@ -258,10 +279,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         >
           <AppErrorBoundary
             scope="module"
-            resetKey={`${activeTab}-${datasetEpoch}`}
-            onReset={() => navigateToTab(activeTab)}
+            resetKey={`${activeTab}-${datasetEpoch}-${moduleRetryNonce}`}
+            onReset={() => handleRetryModule(activeTab)}
           >
-            {children}
+            <React.Fragment key={moduleRetryNonce}>{children}</React.Fragment>
           </AppErrorBoundary>
         </PageTransitionStage>
       </main>

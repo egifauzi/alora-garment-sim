@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Download } from 'lucide-react';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
 import { downloadFlowGuidePdfDocument } from '../../utils/flowGuidePdfBuilder';
 
 export interface DevFlowGuideSectionProps {
@@ -7,6 +8,7 @@ export interface DevFlowGuideSectionProps {
 }
 
 export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpenFlowGuide }) => {
+  const store = useOptionalAloraStore();
   const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done'>('idle');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -18,7 +20,10 @@ export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpen
     if (pdfState === 'busy') return;
     setPdfState('busy');
     try {
-      await downloadFlowGuidePdfDocument();
+      await downloadFlowGuidePdfDocument({
+        enablePayrollModule: store?.companySettings.enablePayrollModule === true,
+        enableMultiWarehouse: store?.companySettings.enableMultiWarehouse === true,
+      });
       setPdfState('done');
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setPdfState('idle'), 2400);

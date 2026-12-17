@@ -148,7 +148,7 @@ export function canViewFinancials(roleOrUser: UserRole | UserProfile | null): bo
 }
 
 export function canViewWasteMajunNominal(user: UserProfile | null): boolean {
-  return canViewFinancials(user) || hasRoleCapability(user, 'admin_produksi');
+  return canViewFinancials(user);
 }
 
 export function getEffectiveAllowedTabs(

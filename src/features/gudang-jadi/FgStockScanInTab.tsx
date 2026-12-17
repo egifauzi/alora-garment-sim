@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PackageCheck } from 'lucide-react';
+import { PackageCheck, QrCode } from 'lucide-react';
 import { AloraSelect, ListLoadMoreBar, ScannerModal, StatusBadge } from '../../components/shared';
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
@@ -280,7 +280,19 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
                 </AloraSelect>
               </div>
             ) : null}
-            <StatusBadge label="Scan QR Masuk Rak" tone="navy" />
+            {firstPendingBatch ? (
+              <button
+                type="button"
+                data-testid="fg-header-scan-in-btn"
+                onClick={() => handleOpenScanIn(firstPendingBatch)}
+                className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-alora-navy-light"
+              >
+                <QrCode className="h-4 w-4 shrink-0 text-alora-gold-light" aria-hidden="true" />
+                <span>Scan QR Masuk Rak</span>
+              </button>
+            ) : (
+              <StatusBadge label="Semua Batch Sudah Masuk Rak" tone="success" />
+            )}
           </div>
         </div>
       ) : null}

@@ -203,19 +203,19 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
               })}
             </div>
 
-            <div className="hidden lg:block">
+            <div className="hidden lg:block lg:overflow-x-auto">
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                    <th className="px-4 py-2.5">Tanggal</th>
-                    <th className="px-4 py-2.5">Waktu</th>
-                    <th className="px-4 py-2.5">SPK &amp; Motif</th>
-                    <th className="px-4 py-2.5">Penjahit</th>
-                    <th className="px-4 py-2.5 text-right">Grade A</th>
-                    <th className="px-4 py-2.5 text-right">Rework (Tanpa / Pakai Kain Permak)</th>
-                    <th className="px-4 py-2.5 text-right">Grade B (Kain / Jahit)</th>
-                    <th className="px-4 py-2.5 text-right">Reject</th>
-                    <th className="px-4 py-2.5">Catatan</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">Tanggal</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">Waktu</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">SPK &amp; Motif</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">Penjahit</th>
+                    <th className="px-2.5 xl:px-4 py-2.5 text-right">Grade A</th>
+                    <th className="px-2.5 xl:px-4 py-2.5 text-right">Rework (Tanpa / Pakai Kain Permak)</th>
+                    <th className="px-2.5 xl:px-4 py-2.5 text-right">Grade B (Kain / Jahit)</th>
+                    <th className="px-2.5 xl:px-4 py-2.5 text-right">Reject</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">Catatan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-alora-border">
@@ -234,8 +234,8 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
 
                     return (
                       <tr key={q.id} className="hover:bg-alora-linen">
-                        <LogTimestampCells iso={q.inspectedAt} className="px-4 py-2.5" />
-                        <td className="px-4 py-2.5">
+                        <LogTimestampCells iso={q.inspectedAt} className="px-2.5 xl:px-4 py-2.5" />
+                        <td className="px-2.5 xl:px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
                             <EntityThumbnail
                               src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
@@ -253,15 +253,15 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-[#14171A]">{wrk?.fullName ?? '-'}</td>
-                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-alora-success">
+                        <td className="px-2.5 xl:px-4 py-2.5 text-[#14171A]">{wrk?.fullName ?? '-'}</td>
+                        <td className="px-2.5 xl:px-4 py-2.5 text-right font-bold tabular-nums text-alora-success">
                           {q.passedGradeAPcs}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-alora-warning-ink">
+                        <td className="px-2.5 xl:px-4 py-2.5 text-right tabular-nums text-alora-warning-ink">
                           {q.reworkSeamPcs} / {q.reworkPanelPcs}{' '}
                           {q.permakMetersUsed > 0 ? `(${formatQty(q.permakMetersUsed, 'm')})` : ''}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">
+                        <td className="px-2.5 xl:px-4 py-2.5 text-right tabular-nums">
                           <div className="font-semibold text-alora-danger">
                             {q.gradeBKainPcs} / {q.gradeBJahitPcs}
                           </div>
@@ -272,7 +272,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">
+                        <td className="px-2.5 xl:px-4 py-2.5 text-right tabular-nums">
                           {rejectPcs > 0 ? (
                             <div className="inline-flex flex-col items-end gap-0.5">
                               <StatusBadge label={`Reject ${rejectPcs} Pcs`} tone="danger" size="sm" />
@@ -286,7 +286,7 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                             <span className="text-[#526071]">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-[#334155]">
+                        <td className="px-2.5 xl:px-4 py-2.5 text-[#334155]">
                           <div>{q.notes || '—'}</div>
                           <QcEvidenceThumbnails photos={q.evidencePhotos} title={`Foto Bukti QC ${spk?.spkCode ?? ''}`.trim()} className="mt-1" />
                         </td>

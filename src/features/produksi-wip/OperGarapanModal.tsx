@@ -167,9 +167,9 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
         <div
           ref={dialogRef}
           tabIndex={-1}
-          className="alora-modal-enter max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+          className="alora-modal-enter flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white p-0 shadow-xl focus:outline-none sm:rounded-2xl"
         >
-          <div className="flex items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
+          <div className="flex shrink-0 items-center justify-between gap-2 rounded-t-2xl border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
             <div className="flex items-center gap-2">
               <ArrowRightLeft className="h-4 w-4 shrink-0 text-alora-gold" />
               <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.015em] text-white">Oper Sisa Garapan</h3>
@@ -204,8 +204,9 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
               clearSubmitError();
               setConfirmOpen(true);
             }}
-            className="space-y-3.5 p-4 sm:p-5"
+            className="flex min-h-0 flex-1 flex-col"
           >
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5">
           <div className="flex items-center justify-between gap-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs">
             <div className="flex min-w-0 items-center gap-2.5">
               <EntityThumbnail
@@ -282,7 +283,9 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 pt-2 sm:flex sm:justify-end sm:gap-2">
+          </div>
+
+          <div className="alora-modal-sticky-footer grid shrink-0 grid-cols-2 gap-1.5 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex sm:w-auto sm:justify-end sm:gap-2 sm:px-5">
             <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55 sm:px-4 sm:text-xs">
               Batal
             </button>

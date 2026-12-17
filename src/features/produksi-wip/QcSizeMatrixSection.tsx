@@ -84,8 +84,10 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
               <span>Isi Sisa ke Grade A ({remainingGradeASlot})</span>
             </button>
           ) : canWrite && uninspectedCap > 0 && isMultiSize ? (
-            <p className="text-xs text-[#334155]">
-              Isi sesuai fisik per ukuran, atau ketuk Isi Sisa pada baris ukuran.
+            <p className="text-xs font-medium tabular-nums text-[#334155]">
+              Kuota Grade A bersama:{' '}
+              <strong className="text-alora-navy">{remainingGradeASlot} Pcs</strong>{' '}
+              (dipakai bergantian antar ukuran).
             </p>
           ) : null}
         </div>
@@ -97,9 +99,11 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             const hasTailorRemaining = tailorRemainingBySize !== undefined;
             const tailorRemQty = hasTailorRemaining ? (tailorRemainingBySize[sz] ?? 0) : 0;
             const rowUsed = cell.gradeA + cell.gradeB + cell.rework + cell.reject;
+            const tailorRowRem = Math.max(0, tailorRemQty - rowUsed);
             const rowFillable = hasTailorRemaining
-              ? Math.min(remainingGradeASlot, Math.max(0, tailorRemQty - rowUsed))
+              ? Math.min(remainingGradeASlot, tailorRowRem)
               : remainingGradeASlot;
+            const isSharedCap = !hasTailorRemaining || tailorRowRem > remainingGradeASlot;
             const slug = sz.toLowerCase();
             const gradeAId = idx === 0 ? 'final-qc-grade-a' : `final-qc-size-${slug}-grade-a`;
             const gradeBId = `final-qc-size-${slug}-grade-b`;
@@ -129,7 +133,9 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                       onClick={() => onFillSizeGradeA?.(sz, rowFillable)}
                       className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-success-border bg-white px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      + Isi Sisa ({rowFillable})
+                      {isSharedCap
+                        ? `+ Isi ${sz} (maks ${rowFillable} kuota bersama)`
+                        : `+ Isi Sisa ${sz} (${rowFillable} dr kuota ${remainingGradeASlot})`}
                     </button>
                   ) : null}
                 </div>

@@ -172,10 +172,10 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     expect(canViewFinancials(boostedGudang)).toBe(true);
     expect(canViewFinancials({ ...finance, isActive: false })).toBe(false);
 
-    // Majun nominal visibility: Owner, Finance, and Admin Produksi ONLY
+    // Majun nominal visibility: Owner and Finance ONLY (R28.1 masks Rp for Admin Produksi on floor)
     expect(canViewWasteMajunNominal(owner)).toBe(true);
     expect(canViewWasteMajunNominal(finance)).toBe(true);
-    expect(canViewWasteMajunNominal(prod)).toBe(true);
+    expect(canViewWasteMajunNominal(prod)).toBe(false);
     expect(canViewWasteMajunNominal(koord)).toBe(false);
     expect(canViewWasteMajunNominal(gudang)).toBe(false);
     expect(canViewWasteMajunNominal(inv)).toBe(false);
@@ -184,7 +184,7 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
     expect(soldWaste).toBeDefined();
     const expectedWasteRp = formatRp(soldWaste!.soldAmountRp!);
 
-    // Admin Produksi sees actual Rp figure (NOT masked) in WasteMajunCard
+    // Admin Produksi does NOT see Rp column or nominal figure in WasteMajunCard
     const prodWasteHtml = renderToStaticMarkup(
       React.createElement(WasteMajunCard, {
         canWrite: true,
@@ -196,9 +196,9 @@ describe('Phase 1 Role Workspaces — Zero Mode Labels, Executive Home, Gudang S
         onFeedback: () => undefined,
       }),
     );
-    expect(prodWasteHtml).toContain('Nilai Jual');
-    expect(prodWasteHtml).not.toContain('Rp •••••');
-    expect(prodWasteHtml).toContain(expectedWasteRp);
+    expect(prodWasteHtml).not.toContain('Nilai Jual');
+    expect(prodWasteHtml).not.toContain('Rp');
+    expect(prodWasteHtml).not.toContain(expectedWasteRp);
 
     // Koordinator Produksi does NOT see Majun Rp column
     const koordWasteHtml = renderToStaticMarkup(

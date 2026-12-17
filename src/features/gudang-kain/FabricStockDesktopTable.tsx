@@ -43,20 +43,20 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
   const store = useOptionalAloraStore();
   const showWh = store ? isMultiWarehouseEnabled(store.companySettings) : true;
   return (
-  <div className="hidden lg:block">
+  <div className="hidden lg:block lg:overflow-x-auto">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead className="sticky top-0 z-10 bg-alora-navy">
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-          <th className="py-3 px-4">Kode QR &amp; Tgl</th>
-          <th className="py-3 px-4">Motif &amp; Bahan</th>
-          <th className="py-3 px-4">Lokasi &amp; Supplier</th>
-          <th className="py-3 px-4 text-right">Panjang Roll</th>
+          <th className="py-3 px-2.5 xl:px-4">Kode QR &amp; Tgl</th>
+          <th className="py-3 px-2.5 xl:px-4">Motif &amp; Bahan</th>
+          <th className="py-3 px-2.5 xl:px-4">Lokasi &amp; Supplier</th>
+          <th className="py-3 px-2.5 xl:px-4 text-right">Panjang Roll</th>
           {showFinancials ? (
-            <th className="py-3 px-4 text-right">Harga / Yard</th>
+            <th className="py-3 px-2.5 xl:px-4 text-right">Harga / Yard</th>
           ) : null}
-          <th className="py-3 px-4">Status</th>
+          <th className="py-3 px-2.5 xl:px-4">Status</th>
           {canPrintQr ? (
-            <th className="py-3 px-4 text-right">Cetak QR</th>
+            <th className="py-3 px-2.5 xl:px-4 text-right">Cetak QR</th>
           ) : null}
         </tr>
       </thead>
@@ -83,7 +83,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
 
             return (
               <tr key={roll.id} className="hover:bg-alora-linen">
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-4">
                   <div className="alora-code-mono text-xs font-bold text-[#14171A]">
                     {roll.qrCode}
                   </div>
@@ -92,7 +92,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                   </div>
                   <FabricAgeBadge roll={roll} className="mt-1" />
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-4">
                   <div className="flex items-center gap-2.5">
                     <EntityThumbnail
                       src={motif?.photoUrl}
@@ -110,7 +110,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                     </div>
                   </div>
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-4">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="alora-code-mono text-xs font-bold text-alora-navy">
                       {loc.currentLocation}
@@ -138,7 +138,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                     </div>
                   ) : null}
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className="py-3 px-2.5 xl:px-4 text-right">
                   <div className="text-sm font-bold text-[#14171A]">
                     {formatQty(roll.yardInitial, 'Yd')}
                   </div>
@@ -152,7 +152,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                   ) : null}
                 </td>
                 {showFinancials ? (
-                  <td className="py-3 px-4 text-right font-semibold text-[#14171A]">
+                  <td className="py-3 px-2.5 xl:px-4 text-right font-semibold text-[#14171A]">
                     {roll.priceStatus === 'pending_finance' ? (
                       <StatusBadge label="Menunggu Nota" tone="warning" />
                     ) : (
@@ -167,7 +167,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                     )}
                   </td>
                 ) : null}
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-4">
                   <StatusBadge label={meta.label} tone={meta.tone} />
                   {linkedSpk ? (
                     <div className="alora-code-mono mt-1 text-xs text-[#334155]">
@@ -186,7 +186,7 @@ export const FabricStockDesktopTable: React.FC<FabricStockDesktopTableProps> = (
                   ) : null}
                 </td>
                 {canPrintQr ? (
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3 px-2.5 xl:px-4 text-right">
                     <button
                       type="button"
                       onClick={() => onPrintRoll(roll, motif)}

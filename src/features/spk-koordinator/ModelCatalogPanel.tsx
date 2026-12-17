@@ -102,7 +102,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
           </h2>
           <p className="alora-type-caption mt-0.5">
             {showTariffs
-              ? 'Spesifikasi fisik model, titik kancing & tarif upah per model (pantauan Owner)'
+              ? 'Spesifikasi fisik model, titik kancing & tarif upah per model'
               : 'Spesifikasi fisik model, foto sampel & titik kancing'}
           </p>
         </div>
@@ -225,32 +225,32 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                   ))}
                 </div>
 
-                <div className="hidden lg:block">
+                <div className="hidden lg:block lg:overflow-x-auto">
                   <table className="w-full border-collapse text-left alora-type-table">
                     <thead className="sticky top-0 z-10 bg-alora-navy">
                       <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                        <th className="px-5 py-3">Kode</th>
-                        <th className="px-5 py-3">Nama Model</th>
-                        <th className="px-5 py-3">Kategori</th>
-                        <th className="px-5 py-3">Bukaan</th>
-                        <th className="px-5 py-3 text-right">Titik Kancing</th>
+                        <th className="px-3 xl:px-4 py-3">Kode</th>
+                        <th className="px-3 xl:px-4 py-3">Nama Model</th>
+                        <th className="px-3 xl:px-4 py-3">Kategori</th>
+                        <th className="px-3 xl:px-4 py-3">Bukaan</th>
+                        <th className="px-3 xl:px-4 py-3 text-right">Titik Kancing</th>
                         {showTariffs && (
                           <>
-                            <th className="px-5 py-3 text-right">Jahit / CMT</th>
-                            <th className="px-5 py-3 text-right">Kancing / Titik</th>
-                            <th className="px-5 py-3 text-right">Harga Jual</th>
+                            <th className="px-3 xl:px-4 py-3 text-right">Jahit / CMT</th>
+                            <th className="px-3 xl:px-4 py-3 text-right">Kancing / Titik</th>
+                            <th className="px-3 xl:px-4 py-3 text-right">Harga Jual</th>
                           </>
                         )}
-                        {canWrite && <th className="px-5 py-3 text-right">Aksi</th>}
+                        {canWrite && <th className="px-3 xl:px-4 py-3 text-right">Aksi</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-alora-border bg-white">
                       {visibleModels.map((m) => (
                         <tr key={m.id} className="hover:bg-alora-linen">
-                          <td className="px-5 py-3 font-mono text-xs font-bold tabular-nums text-alora-navy">
+                          <td className="whitespace-nowrap px-3 xl:px-4 py-3 font-mono text-xs font-bold tabular-nums text-alora-navy">
                             {m.modelCode}
                           </td>
-                          <td className="px-5 py-3">
+                          <td className="px-3 xl:px-4 py-3">
                             <div className="flex items-center gap-2.5">
                               <EntityThumbnail
                                 src={m.samplePhotoUrl}
@@ -271,14 +271,14 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                               </div>
                             </div>
                           </td>
-                          <td className="px-5 py-3 text-[#334155]">{m.category}</td>
-                          <td className="px-5 py-3">
+                          <td className="px-3 xl:px-4 py-3 text-[#334155]">{m.category}</td>
+                          <td className="px-3 xl:px-4 py-3">
                             <StatusBadge
                               label={CLOSURE_LABEL[m.closureType]}
                               tone={m.closureType === 'button' ? 'navy' : 'neutral'}
                             />
                           </td>
-                          <td className="px-5 py-3 text-right font-bold tabular-nums text-[#14171A]">
+                          <td className="px-3 xl:px-4 py-3 text-right font-bold tabular-nums text-[#14171A]">
                             {m.closureType === 'button' && m.titikKancing > 0 ? (
                               `${m.titikKancing} Titik`
                             ) : (
@@ -287,7 +287,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                           </td>
                           {showTariffs && (
                             <>
-                              <td className="px-5 py-3 text-right tabular-nums">
+                              <td className="px-3 xl:px-4 py-3 text-right tabular-nums">
                                 <div className="font-semibold text-[#14171A]">
                                   {formatRp(m.sewingRateRp, currentUser)}
                                 </div>
@@ -298,7 +298,7 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                                   <div className="text-xs text-alora-muted">Estimasi Cutting / pcs {formatRp(m.cuttingRateRp ?? 0, currentUser)}</div>
                                 )}
                               </td>
-                              <td className="px-5 py-3 text-right tabular-nums">
+                              <td className="px-3 xl:px-4 py-3 text-right tabular-nums">
                                 {m.closureType === 'button' && m.titikKancing > 0 ? (
                                   <>
                                     <div className="font-medium text-[#14171A]">
@@ -311,13 +311,13 @@ export const ModelCatalogPanel: React.FC<ModelCatalogPanelProps> = ({
                                   <span className="text-[#526071]">—</span>
                                 )}
                               </td>
-                              <td className="px-5 py-3 text-right font-semibold tabular-nums text-alora-gold-ink">
+                              <td className="px-3 xl:px-4 py-3 text-right font-semibold tabular-nums text-alora-gold-ink">
                                 {formatRp(m.sellingPriceEstimateRp, currentUser)}
                               </td>
                             </>
                           )}
                           {canWrite && (
-                            <td className="px-5 py-3 text-right">
+                            <td className="px-3 xl:px-4 py-3 text-right">
                               <button
                                 type="button"
                                 onClick={() => onEditModel(m)}

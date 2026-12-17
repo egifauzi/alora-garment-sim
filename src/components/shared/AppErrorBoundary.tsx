@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { isChunkLoadError, tryOneShotChunkReload } from '../../utils/chunkPreloadRecovery';
 
 export interface AppErrorBoundaryProps {
   scope?: 'app' | 'module';
@@ -14,18 +15,30 @@ interface AppErrorBoundaryState {
 
 export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
   state: AppErrorBoundaryState = { hasError: false };
+  private lastError: Error | null = null;
 
   static getDerivedStateFromError(): AppErrorBoundaryState {
     return { hasError: true };
   }
 
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
+    this.lastError = error;
+    console.error('[AloraErrorBoundary] Kendala tampilan tertangkap:', error, errorInfo);
+  }
+
   componentDidUpdate(prevProps: AppErrorBoundaryProps): void {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.lastError = null;
       this.setState({ hasError: false });
     }
   }
 
   private handleReset = (): void => {
+    const err = this.lastError;
+    if (isChunkLoadError(err) && tryOneShotChunkReload('AppErrorBoundary', err)) {
+      return;
+    }
+    this.lastError = null;
     this.setState({ hasError: false });
     this.props.onReset?.();
   };
@@ -61,10 +74,10 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
         </div>
         <div className="space-y-4 p-5">
           <p className="text-sm leading-relaxed text-[#334155]">{message}</p>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className={isModule ? 'grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:justify-center sm:gap-2.5' : 'flex items-center justify-center'}>
             {isModule && (
-              <button type="button" onClick={this.handleReset} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light">
-                <RotateCcw className="h-4 w-4 text-alora-gold-light" aria-hidden="true" />
+              <button type="button" onClick={this.handleReset} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-alora-linen hover:bg-alora-navy-light sm:gap-2 sm:px-4 sm:text-xs">
+                <RotateCcw className="h-3.5 w-3.5 shrink-0 text-alora-gold-light sm:h-4 sm:w-4" aria-hidden="true" />
                 <span>Coba Muat Ulang Modul</span>
               </button>
             )}
@@ -73,8 +86,8 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
               onClick={this.handleReloadPage}
               className={
                 isModule
-                  ? 'min-h-11 rounded-xl border border-alora-border-strong bg-alora-linen px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone'
-                  : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light'
+                  ? 'inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-alora-stone sm:px-4 sm:text-xs'
+                  : 'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light'
               }
             >
               {!isModule && <RotateCcw className="h-4 w-4 text-alora-gold-light" aria-hidden="true" />}

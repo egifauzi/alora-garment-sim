@@ -132,7 +132,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
   }, [resolution.hasActiveMatch, forceNewLot]);
 
   const totalYards = useMemo(
-    () => rollYards.reduce<number>((sum, y) => sum + (y !== null && Number.isFinite(y) ? y : 0), 0),
+    () => rollYards.reduce<number>((sum, y) => sum + (y !== null && Number.isFinite(y) && y > 0 ? y : 0), 0),
     [rollYards]
   );
 
@@ -153,9 +153,11 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
     if (!fabricTypeId) return onNotify(false, 'Pilih jenis bahan terlebih dahulu.');
     if (!motifName.trim()) return onNotify(false, 'Nama motif wajib diisi.');
     if (rollYards.length === 0) return onNotify(false, 'Tambahkan minimal 1 roll kain.');
-    const emptyIdx = rollYards.findIndex((y) => y === null || !Number.isFinite(y) || y <= 0);
-    if (emptyIdx !== -1) {
-      return onNotify(false, `Panjang yard untuk ${padRollNum(resolution.startRollNumber + emptyIdx)} belum diisi.`);
+    const badIdx = rollYards.findIndex((y) => y === null || !Number.isFinite(y) || y <= 0);
+    if (badIdx !== -1) {
+      const code = padRollNum(resolution.startRollNumber + badIdx);
+      const val = rollYards[badIdx];
+      return onNotify(false, val === null ? `Panjang yard untuk ${code} belum diisi.` : `Panjang yard untuk ${code} tidak valid (wajib lebih dari 0 Yard).`);
     }
     if (!effectivePendingFinance && pricePerYardRp <= 0) {
       return onNotify(false, 'Isi harga beli per yard atau centang Menunggu Nota.');

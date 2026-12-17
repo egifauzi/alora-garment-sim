@@ -241,8 +241,8 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                   name={`rollYard-${idx}`}
                   allowEmpty
                   allowDecimal
+                  allowNegative
                   step={0.5}
-                  min={0.5}
                   placeholder="cth: 100"
                   unitSuffix="Yd"
                   ariaLabel={`Panjang yard roll ${padRollNum(rollNo)}`}
@@ -253,8 +253,17 @@ export const FabricGrnRollEditor: React.FC<FabricGrnRollEditorProps> = ({
                       prev.map((item, i) => (i === idx ? next : item))
                     )
                   }
-                  inputClassName="min-h-11 px-2.5 py-2 text-sm font-bold text-[#14171A]"
+                  inputClassName={`min-h-11 px-2.5 py-2 text-sm font-bold ${
+                    yd !== null && yd <= 0
+                      ? 'border-alora-danger text-alora-danger'
+                      : 'text-[#14171A]'
+                  }`}
                 />
+                {yd !== null && yd <= 0 ? (
+                  <p role="alert" className="mt-1 text-[0.6875rem] font-medium text-alora-danger">
+                    Yard wajib lebih dari 0.
+                  </p>
+                ) : null}
               </div>
             </div>
           );

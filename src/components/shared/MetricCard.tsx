@@ -1,15 +1,6 @@
 import React from 'react';
 
-export type MetricCardAccent =
-  | 'navy'
-  | 'gold'
-  | 'emerald'
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'neutral'
-  | 'slate';
+export type MetricCardAccent = 'navy' | 'gold' | 'emerald' | 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'slate';
 
 export interface MetricCardProps {
   label: string;
@@ -60,10 +51,12 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     ? ' alora-metric-card-interactive cursor-pointer hover:bg-alora-linen/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alora-gold'
     : '';
 
+  const keepSingleLine = value.startsWith('Rp') || value.length <= 18;
+
   return (
     <div
       {...interactiveProps}
-      className={`alora-metric-card rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs transition-colors duration-150 hover:border-alora-border-strong sm:p-5 ${ACCENT_BAR[accent]}${interactiveClass} ${className}`}
+      className={`alora-metric-card rounded-xl border border-alora-border bg-white px-3 py-3.5 shadow-2xs transition-colors duration-150 hover:border-alora-border-strong sm:p-5 ${ACCENT_BAR[accent]}${interactiveClass} ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium tracking-[0.01em] text-alora-passive">
@@ -75,7 +68,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           </span>
         )}
       </div>
-      <div className="alora-type-kpi font-display mt-2 break-words tabular-nums text-[#14171A]">
+      <div className={`alora-type-kpi font-display mt-2 tabular-nums text-[#14171A] ${keepSingleLine ? 'whitespace-nowrap' : 'break-words'}`}>
         {value}
       </div>
       {sublabel && <div className="mt-1.5 text-xs font-normal text-alora-muted">{sublabel}</div>}

@@ -247,7 +247,8 @@ describe('Stage 1 — Packages 1 & 2 Foundation (SPK Motif Locks, Cancel/Pause &
     }).data!.next;
     expect(state.spks.find((s) => s.id === spkTarget.spk.id)?.status).toBe('ditunda_kain_cacat');
     state = applyResumePausedSpk(state, koord, { spkId: spkTarget.spk.id }).data!.next;
-    expect(state.spks.find((s) => s.id === spkTarget.spk.id)?.status).toBe('cutting');
+    // A-11: spkTarget returned its only 120 yd roll defective (0 usable rolls left), so resuming stays planned
+    expect(state.spks.find((s) => s.id === spkTarget.spk.id)?.status).toBe('planned');
 
     const smSrc = state.spkMotifs.find((m) => m.spkId === spkSrc.spk.id)!;
     state = applySaveCuttingBreakdown(state, produksi, {

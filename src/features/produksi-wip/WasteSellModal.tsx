@@ -136,7 +136,7 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
               </div>
               <div>
                 <label htmlFor="waste-sold-amount" className="mb-1 block text-xs font-semibold text-[#14171A]">
-                  Setoran Tunai ke Finance (Rp)
+                  Nominal Setoran Tunai ke Finance
                 </label>
                 <NumericInput
                   id="waste-sold-amount"
@@ -147,7 +147,7 @@ export const WasteSellModal: React.FC<WasteSellModalProps> = ({
                   step={500}
                   formatThousands
                   required
-                  ariaLabel="Setoran Tunai ke Finance (Rp)"
+                  ariaLabel="Nominal Setoran Tunai ke Finance"
                   inputClassName="rounded-xl font-bold text-[#14171A]"
                 />
               </div>

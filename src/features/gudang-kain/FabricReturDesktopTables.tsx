@@ -38,17 +38,17 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
   isFiltered = false,
   onToggleRoll,
 }) => (
-  <div className="hidden lg:block">
+  <div className="hidden lg:block lg:overflow-x-auto">
     <table className="w-full border-collapse text-left alora-type-table tabular-nums">
       <thead className="sticky top-0 z-10 bg-alora-navy">
         <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-          {canWrite ? <th className="w-12 py-3 px-4">Pilih</th> : null}
-          <th className="py-3 px-4">Kode Roll</th>
-          <th className="py-3 px-4">Motif &amp; Supplier</th>
-          <th className="py-3 px-4 text-right">Awal / Terpakai</th>
-          <th className="py-3 px-4 text-right">Yard Diretur</th>
-          {showFinancials ? <th className="py-3 px-4 text-right">Nilai Keluar Buku</th> : null}
-          <th className="py-3 px-4">Alasan Cacat</th>
+          {canWrite ? <th className="w-12 py-3 px-2.5 xl:px-3.5">Pilih</th> : null}
+          <th className="py-3 px-2.5 xl:px-3.5">Kode Roll</th>
+          <th className="py-3 px-2.5 xl:px-3.5">Motif &amp; Supplier</th>
+          <th className="py-3 px-2.5 xl:px-3.5 text-right">Awal / Terpakai</th>
+          <th className="py-3 px-2.5 xl:px-3.5 text-right">Yard Diretur</th>
+          {showFinancials ? <th className="py-3 px-2.5 xl:px-3.5 text-right">Nilai Keluar Buku</th> : null}
+          <th className="py-3 px-2.5 xl:px-3.5">Alasan Cacat</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-alora-border">
@@ -83,7 +83,7 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
             return (
               <tr key={roll.id} className="hover:bg-alora-linen">
                 {canWrite ? (
-                  <td className="py-3 px-4">
+                  <td className="py-3 px-2.5 xl:px-3.5">
                     <label htmlFor={checkboxId} className="sr-only">
                       Pilih roll {roll.qrCode}
                     </label>
@@ -98,14 +98,14 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
                     />
                   </td>
                 ) : null}
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-3.5">
                   <div className="font-mono text-xs font-bold text-[#14171A]">{roll.qrCode}</div>
                   <div className="text-xs text-[#334155]">
                     {padRollNum(roll.rollNumber)} •{' '}
                     {formatDateWib(roll.returnedAt ?? roll.receivedAt)}
                   </div>
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-3.5">
                   <div className="flex items-center gap-2.5">
                     <EntityThumbnail
                       src={motif?.photoUrl}
@@ -121,18 +121,18 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
                     </div>
                   </div>
                 </td>
-                <td className="py-3 px-4 text-right text-[#334155]">
+                <td className="py-3 px-2.5 xl:px-3.5 text-right text-[#334155]">
                   {formatQty(roll.yardInitial)} / {formatQty(roll.yardUsedInSpk)} Yd
                 </td>
-                <td className="py-3 px-4 text-right text-sm font-bold text-alora-danger">
+                <td className="py-3 px-2.5 xl:px-3.5 text-right text-sm font-bold text-alora-danger">
                   {formatQty(roll.yardReturned, 'Yd')}
                 </td>
                 {showFinancials ? (
-                  <td className="py-3 px-4 text-right font-semibold text-[#14171A]">
+                  <td className="py-3 px-2.5 xl:px-3.5 text-right font-semibold text-[#14171A]">
                     {formatRp(roll.yardReturned * roll.pricePerYardRp, currentUser)}
                   </td>
                 ) : null}
-                <td className="py-3 px-4 text-[#334155]">
+                <td className="py-3 px-2.5 xl:px-3.5 text-[#334155]">
                   {roll.defectReason || 'Cacat kain di meja gelar'}
                 </td>
               </tr>
@@ -183,19 +183,19 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
   const showActionColumn = resolvedCanPrintA4 || canWrite || resolvedCanSettle;
 
   return (
-    <div className="hidden lg:block">
+    <div className="hidden lg:block lg:overflow-x-auto">
       <table className="w-full border-collapse text-left alora-type-table tabular-nums">
         <thead className="sticky top-0 z-10 bg-alora-navy">
           <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-            <th className="py-3 px-4">No. Surat Jalan</th>
-            <th className="py-3 px-4">Tanggal</th>
-            <th className="py-3 px-4">Waktu</th>
-            <th className="py-3 px-4">Supplier</th>
-            <th className="py-3 px-4 text-right">Total Diretur</th>
-            {showFinancials ? <th className="py-3 px-4 text-right">Catatan Kas / Fisik</th> : null}
-            <th className="py-3 px-4">Tahapan &amp; Penyelesaian</th>
-            <th className="py-3 px-4">Status</th>
-            {showActionColumn ? <th className="py-3 px-4 text-right">Aksi</th> : null}
+            <th className="py-3 px-2.5 xl:px-3.5">No. Surat Jalan</th>
+            <th className="py-3 px-2.5 xl:px-3.5">Tanggal</th>
+            <th className="py-3 px-2.5 xl:px-3.5">Waktu</th>
+            <th className="py-3 px-2.5 xl:px-3.5">Supplier</th>
+            <th className="py-3 px-2.5 xl:px-3.5 text-right">Total Diretur</th>
+            {showFinancials ? <th className="py-3 px-2.5 xl:px-3.5 text-right">Catatan Kas / Fisik</th> : null}
+            <th className="py-3 px-2.5 xl:px-3.5">Tahapan &amp; Penyelesaian</th>
+            <th className="py-3 px-2.5 xl:px-3.5">Status</th>
+            {showActionColumn ? <th className="py-3 px-2.5 xl:px-3.5 text-right">Aksi</th> : null}
           </tr>
         </thead>
         <tbody className="divide-y divide-alora-border">
@@ -237,7 +237,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
 
             return (
               <tr key={sj.id} className="hover:bg-alora-linen">
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-3.5">
                   <div className="flex items-center gap-2.5">
                     {firstMotif ? (
                       <div className="flex shrink-0 items-center gap-1">
@@ -259,22 +259,22 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     </div>
                   </div>
                 </td>
-                <LogTimestampCells iso={sj.shippedAt ?? sj.createdAt} className="py-3 px-4" />
-                <td className="py-3 px-4">
+                <LogTimestampCells iso={sj.shippedAt ?? sj.createdAt} className="py-3 px-2.5 xl:px-3.5" />
+                <td className="py-3 px-2.5 xl:px-3.5">
                   <div className="font-semibold text-[#14171A]">{sj.supplierName}</div>
                   {sj.notes ? <div className="text-xs text-[#334155]">{sj.notes}</div> : null}
                 </td>
-                <td className="py-3 px-4 text-right font-bold text-[#14171A]">
+                <td className="py-3 px-2.5 xl:px-3.5 text-right font-bold text-[#14171A]">
                   {sj.rollIds.length} Roll • {formatQty(yards, 'Yd')}
                 </td>
                 {showFinancials ? (
-                  <td className="py-3 px-4 text-right font-semibold text-[#14171A]">
+                  <td className="py-3 px-2.5 xl:px-3.5 text-right font-semibold text-[#14171A]">
                     {sj.settlementType === 'refund' && sj.settlementAmountRp > 0
                       ? `Uang Masuk: ${formatRp(sj.settlementAmountRp, currentUser)}`
                       : 'Dokumen Fisik'}
                   </td>
                 ) : null}
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-3.5">
                   <div className="font-medium text-[#14171A]">
                     {SETTLEMENT_LABELS[sj.settlementType]}
                   </div>
@@ -283,17 +283,17 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                     <StatusBadge wrap label={stages.finance.summary} tone={stages.finance.tone} size="sm" />
                   </div>
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3 px-2.5 xl:px-3.5">
                   <StatusBadge label={stMeta.label} tone={stMeta.tone} />
                 </td>
                 {showActionColumn ? (
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3 px-2.5 xl:px-3.5 text-right">
                     <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                       {resolvedCanPrintA4 ? (
                         <button
                           type="button"
                           onClick={() => onPrint(sj)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                         >
                           <Printer className="h-3.5 w-3.5 text-alora-navy" />
                           <span>Cetak A4</span>
@@ -303,7 +303,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onShip(sj)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
                         >
                           <Truck className="h-3.5 w-3.5 text-alora-gold-light" />
                           <span>Selesai Dikirim</span>
@@ -313,7 +313,7 @@ export const SjReturDesktopTable: React.FC<SjReturDesktopTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onSettle(sj)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-alora-success px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-alora-success px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Selesai Penyelesaian</span>

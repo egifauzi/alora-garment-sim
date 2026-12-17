@@ -5,6 +5,7 @@ export interface CodeGlossaryEntry {
   readonly group: CodeGlossaryGroup;
   readonly meaning: string;
   readonly example: string;
+  readonly requiresMultiWarehouse?: boolean;
 }
 
 export const CODE_GLOSSARY_GROUPS: ReadonlyArray<{ id: CodeGlossaryGroup; label: string; hint: string }> = [
@@ -20,9 +21,9 @@ export const CODE_GLOSSARY: ReadonlyArray<CodeGlossaryEntry> = [
   { code: 'ALR-R', group: 'qr', meaning: 'QR satu roll kain (R = Roll). Dibuat otomatis saat Admin Gudang menerima kain (GRN).', example: 'ALR-R-001001: roll nomor 1 motif Polka Navy dari kiriman supplier.' },
   { code: 'ALR-B', group: 'qr', meaning: 'QR satu batch barang jadi (B = Batch) yang lolos Final QC, dipindai saat masuk Gudang Jadi dan saat dikirim.', example: 'ALR-B-00012: 1 batch Melisa Oneset ukuran M Grade A isi 24 pcs.' },
   { code: 'BP', group: 'istilah', meaning: 'Bojong Parang, gudang & pabrik utama Alora Garment. Dipakai sebagai awalan kode rak di sana.', example: 'BP-A1 berarti rak A1 di Bojong Parang.' },
-  { code: 'SMB', group: 'istilah', meaning: 'Sambong, gudang kedua. Stok dipindah antar gudang memakai surat jalan transfer.', example: 'WH-SMB adalah kode gudang Sambong di pilihan lokasi.' },
+  { code: 'SMB', group: 'istilah', meaning: 'Sambong, gudang kedua. Stok dipindah antar gudang memakai surat jalan transfer.', example: 'WH-SMB adalah kode gudang Sambong di pilihan lokasi.', requiresMultiWarehouse: true },
   { code: 'SJR', group: 'dokumen', meaning: 'Surat Jalan Retur: dokumen pengembalian roll kain cacat ke supplier. Dibuat Admin Gudang, lalu diselesaikan Admin Finance.', example: 'SJR-ALR-0001: 2 roll cacat dikirim balik ke supplier.' },
-  { code: 'SJ-TRF', group: 'dokumen', meaning: 'Surat Jalan Transfer: dokumen pindah stok antar gudang. Kodenya bisa dipindai di penerima.', example: 'SJ-TRF dari Bojong Parang ke Sambong, 10 roll kain.' },
+  { code: 'SJ-TRF', group: 'dokumen', meaning: 'Surat Jalan Transfer: dokumen pindah stok antar gudang. Kodenya bisa dipindai di penerima.', example: 'SJ-TRF dari Bojong Parang ke Sambong, 10 roll kain.', requiresMultiWarehouse: true },
   { code: 'SPK', group: 'dokumen', meaning: 'Surat Perintah Kerja: perintah produksi satu model dengan satu atau banyak motif. Dibuat Koordinator Produksi.', example: 'SPK-2612-001: Melisa Oneset, 3 motif, target 12 roll.' },
   { code: 'MDL', group: 'master', meaning: 'Kode Model pakaian di master (bentuk baju yang diproduksi).', example: 'MDL-MLS: Melisa Oneset Kancing. MDL-LLA: Lala Gamis Busui Resleting.' },
   { code: 'MTF', group: 'master', meaning: 'Kode Motif kain di master (corak/warna kain).', example: 'MTF-POLKA-NAVY: kain polka dasar navy.' },

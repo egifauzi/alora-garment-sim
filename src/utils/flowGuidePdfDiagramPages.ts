@@ -1,14 +1,5 @@
-import {
-  FLOW_SVG_EDGES,
-  FLOW_SVG_NODES,
-  UC_CASES,
-  UC_LINKS,
-  UC_NON_USER_ACTORS,
-  UC_USER_ACTORS,
-  type FlowNodeTone,
-  type FlowSvgEdge,
-  type UcGroup,
-} from '../features/dashboard/wholeSystemFlowData';
+import type { FlowNodeTone, FlowSvgEdge, UcGroup } from '../features/dashboard/wholeSystemFlowData';
+import type { ResolvedFlowGuideDataset } from '../features/dashboard/wholeSystemFlowFilter';
 import {
   A4_LANDSCAPE_H,
   A4_LANDSCAPE_W,
@@ -88,7 +79,7 @@ function drawStickFigure(page: PdfVectorPage, cx: number, cy: number, stroke: st
   page.line(cx, cy + 3.2, cx + 4.2, cy + 10, { stroke, lineWidth: 1.0 });
 }
 
-export function buildFlowDiagramPdfPage(): PdfVectorPage {
+export function buildFlowDiagramPdfPage(data: ResolvedFlowGuideDataset): PdfVectorPage {
   const page = createFramedFlowPdfPage(
     1,
     'ALORA GARMENT - Panduan Alur Sistem Lengkap',
@@ -107,7 +98,7 @@ export function buildFlowDiagramPdfPage(): PdfVectorPage {
     page.text(b.label, tx(b.x + 14), ty(b.y + 19), { size: 6.8, bold: true, color: b.ink });
   }
 
-  for (const edge of FLOW_SVG_EDGES) {
+  for (const edge of data.flowEdges) {
     const pts = parseSvgPolyline(edge.path).map(([x, y]) => [tx(x), ty(y)] as const);
     page.polylineArrow(pts, {
       stroke: EDGE_COLORS[edge.tone], lineWidth: 1.05, dash: edge.dashed ? [3.2, 2.2] : undefined, arrowSize: 4.2,
@@ -121,7 +112,7 @@ export function buildFlowDiagramPdfPage(): PdfVectorPage {
     }
   }
 
-  for (const node of FLOW_SVG_NODES) {
+  for (const node of data.flowNodes) {
     const t = NODE_TONES[node.tone];
     const nx = tx(node.x);
     const ny = ty(node.y);
@@ -153,7 +144,7 @@ export function buildFlowDiagramPdfPage(): PdfVectorPage {
   return page;
 }
 
-export function buildUseCaseDiagramPdfPage(): PdfVectorPage {
+export function buildUseCaseDiagramPdfPage(data: ResolvedFlowGuideDataset): PdfVectorPage {
   const page = createFramedFlowPdfPage(
     2,
     'ALORA GARMENT - Diagram Use Case Sistem',
@@ -178,9 +169,9 @@ export function buildUseCaseDiagramPdfPage(): PdfVectorPage {
     page.rectFillStroke(tx(336), ty(band.y), 448 * sx, band.h * sy, { fill: band.fill, stroke: band.stroke, lineWidth: 0.6, radius: 5 });
   }
 
-  const actorMap = new Map([...UC_USER_ACTORS, ...UC_NON_USER_ACTORS].map((a) => [a.id, a]));
-  const caseMap = new Map(UC_CASES.map((c) => [c.id, c]));
-  for (const link of UC_LINKS) {
+  const actorMap = new Map([...data.ucUserActors, ...data.ucNonUserActors].map((a) => [a.id, a]));
+  const caseMap = new Map(data.ucCases.map((c) => [c.id, c]));
+  for (const link of data.ucLinks) {
     const actor = actorMap.get(link.actorId);
     const uc = caseMap.get(link.caseId);
     if (!actor || !uc) continue;
@@ -193,7 +184,7 @@ export function buildUseCaseDiagramPdfPage(): PdfVectorPage {
     page.cubicCurve(x1, y1, cx, y1, cx, y2, x2, y2, { stroke: isUser ? '#526071' : '#7A5326', lineWidth: 0.85, dash: isUser ? undefined : [3.2, 2.2] });
   }
 
-  for (const actor of UC_USER_ACTORS) {
+  for (const actor of data.ucUserActors) {
     const ax = tx(18);
     const ay = ty(actor.y);
     page.rectFillStroke(ax, ay, 238 * sx, 88 * sy, { fill: '#FFFFFF', stroke: actor.canSeeRp ? '#B5895A' : '#0B1D3A', lineWidth: 0.9, radius: 6 });
@@ -206,7 +197,7 @@ export function buildUseCaseDiagramPdfPage(): PdfVectorPage {
     page.circle(tx(256), ty(actor.y + 44), 2, { fill: actor.canSeeRp ? '#B5895A' : '#0B1D3A' });
   }
 
-  for (const uc of UC_CASES) {
+  for (const uc of data.ucCases) {
     const ux = tx(348);
     const uy = ty(uc.y);
     const uw = 424 * sx;
@@ -220,7 +211,7 @@ export function buildUseCaseDiagramPdfPage(): PdfVectorPage {
     page.circle(ux + uw, uy + uh / 2, 1.8, { fill: '#7A5326' });
   }
 
-  for (const partner of UC_NON_USER_ACTORS) {
+  for (const partner of data.ucNonUserActors) {
     const px = tx(864);
     const py = ty(partner.y);
     const ph = 112 * sy;
@@ -234,7 +225,7 @@ export function buildUseCaseDiagramPdfPage(): PdfVectorPage {
   }
 
   page.text(
-    'Garis solid kiri: interaksi akun login SIM | Garis putus-putus kanan: serah terima fisik Non-User | Pill Emas: 100% Rp | Admin Gudang bisa diberi extra_capabilities Inventory',
+    'Garis solid kiri: interaksi akun login SIM | Garis putus-putus kanan: serah terima fisik Non-User | Pill Emas: 100% Rp | Admin Gudang bisa diberi akses tambahan Inventory',
     A4_LANDSCAPE_W / 2,
     556,
     { size: 6.7, color: '#334155', align: 'center' },

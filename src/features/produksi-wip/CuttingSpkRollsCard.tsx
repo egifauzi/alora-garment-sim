@@ -26,23 +26,56 @@ export interface CuttingSpkRollsCardProps {
 }
 
 function getRollStatusText(r: FabricRoll): string {
-  if (
-    r.status === 'karantina_retur' ||
-    r.status === 'dikirim_ke_supplier' ||
-    r.status === 'selesai_retur'
-  ) {
-    return 'Di Rak Retur';
+  if (r.status === 'menunggu_terima_retur') return 'Menunggu Dijemput (Retur)';
+  if (r.status === 'karantina_retur') return 'Di Rak Retur';
+  if (r.status === 'dikirim_ke_supplier') return 'Dikirim Retur ke Supplier';
+  if (r.status === 'selesai_retur') return 'Retur Selesai';
+  if (r.status === 'menunggu_kembali_rak') return 'Menunggu Diterima Kembali di Rak';
+  if (r.status === 'ditahan_meja_gelar') return 'Ditahan di Ruang Produksi';
+  if (r.status === 'issued_to_cutting') return 'Kain Oke (Meja Gelar)';
+  return 'Kain Oke (Tergelar)';
+}
+
+function renderRollOutcomeBadge(r: FabricRoll, align: 'left' | 'right'): React.ReactNode {
+  const noteClass =
+    align === 'right' ? 'mt-0.5 max-w-44 text-right text-xs' : 'mt-0.5 text-xs';
+  const wrapClass = align === 'right' ? 'flex flex-col items-end' : '';
+  const defectNote = r.defectReason ? (
+    <div className={`${noteClass} text-alora-danger`}>{r.defectReason}</div>
+  ) : null;
+
+  if (r.status === 'menunggu_terima_retur') {
+    return <div className={wrapClass}><StatusBadge label="Menunggu Dijemput (Retur)" tone="danger" />{defectNote}</div>;
+  }
+  if (r.status === 'karantina_retur') {
+    return <div className={wrapClass}><StatusBadge label="Di Rak Retur" tone="danger" />{defectNote}</div>;
+  }
+  if (r.status === 'dikirim_ke_supplier') {
+    return <div className={wrapClass}><StatusBadge label="Dikirim Retur ke Supplier" tone="warning" />{defectNote}</div>;
+  }
+  if (r.status === 'selesai_retur') {
+    return <div className={wrapClass}><StatusBadge label="Retur Selesai" tone="neutral" />{defectNote}</div>;
   }
   if (r.status === 'menunggu_kembali_rak') {
-    return 'Menunggu Diterima Kembali di Rak';
+    return (
+      <div className={wrapClass}>
+        <StatusBadge label="Menunggu Diterima Kembali di Rak" tone="warning" />
+        {r.returnToRackReason ? <div className={`${noteClass} text-[#526071]`}>{r.returnToRackReason}</div> : null}
+      </div>
+    );
   }
   if (r.status === 'ditahan_meja_gelar') {
-    return 'Ditahan di Ruang Produksi';
+    return (
+      <div className={wrapClass}>
+        <StatusBadge label="Ditahan di Ruang Produksi" tone="gold" />
+        {r.returnToRackReason ? <div className={`${noteClass} text-[#526071]`}>{r.returnToRackReason}</div> : null}
+      </div>
+    );
   }
   if (r.status === 'issued_to_cutting') {
-    return 'Kain Oke (Meja Gelar)';
+    return <StatusBadge label={align === 'right' ? 'Kain Oke' : 'Kain Oke (Meja Gelar)'} tone={align === 'right' ? 'success' : 'warning'} />;
   }
-  return 'Kain Oke (Tergelar)';
+  return <StatusBadge label={align === 'right' ? 'Kain Oke' : 'Kain Oke (Tergelar)'} tone="success" />;
 }
 
 export function shouldResetCuttingRollsOnSpkChange(
@@ -137,10 +170,6 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                 const loc = resolveActualFabricRollLocation(r);
                 const canFlag =
                   r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk';
-                const isRetur =
-                  r.status === 'karantina_retur' ||
-                  r.status === 'dikirim_ke_supplier' ||
-                  r.status === 'selesai_retur';
 
                 return (
                   <div key={r.id} className="flex min-w-0 items-center justify-between gap-3 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
@@ -177,22 +206,8 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      {isRetur ? (
-                        <StatusBadge label="Di Rak Retur" tone="danger" />
-                      ) : r.status === 'menunggu_kembali_rak' ? (
-                        <StatusBadge label="Menunggu Diterima Kembali di Rak" tone="warning" />
-                      ) : r.status === 'ditahan_meja_gelar' ? (
-                        <StatusBadge label="Ditahan di Ruang Produksi" tone="gold" />
-                      ) : (
-                        <StatusBadge label="Kain Oke" tone="success" />
-                      )}
-                      {r.returnToRackReason &&
-                      (r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar') ? (
-                        <div className="max-w-44 text-right text-xs text-[#526071]">
-                          {r.returnToRackReason}
-                        </div>
-                      ) : null}
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      {renderRollOutcomeBadge(r, 'right')}
                       {canWrite && canFlag && (
                         <button
                           type="button"
@@ -227,10 +242,6 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                     const loc = resolveActualFabricRollLocation(r);
                     const canFlag =
                       r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk';
-                    const isRetur =
-                      r.status === 'karantina_retur' ||
-                      r.status === 'dikirim_ke_supplier' ||
-                      r.status === 'selesai_retur';
                     return (
                       <tr key={r.id} className="hover:bg-alora-linen">
                         <td className="px-4 py-2.5 tabular-nums text-[#14171A]">
@@ -269,38 +280,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
                           )}
                         </td>
                         <td className="px-4 py-2.5">
-                          {isRetur ? (
-                            <div>
-                              <StatusBadge label="Di Rak Retur" tone="danger" />
-                              {r.defectReason && (
-                                <div className="mt-0.5 text-xs text-alora-danger">
-                                  {r.defectReason}
-                                </div>
-                              )}
-                            </div>
-                          ) : r.status === 'menunggu_kembali_rak' ? (
-                            <div>
-                              <StatusBadge label="Menunggu Diterima Kembali di Rak" tone="warning" />
-                              {r.returnToRackReason && (
-                                <div className="mt-0.5 text-xs text-[#526071]">
-                                  {r.returnToRackReason}
-                                </div>
-                              )}
-                            </div>
-                          ) : r.status === 'ditahan_meja_gelar' ? (
-                            <div>
-                              <StatusBadge label="Ditahan di Ruang Produksi" tone="gold" />
-                              {r.returnToRackReason && (
-                                <div className="mt-0.5 text-xs text-[#526071]">
-                                  {r.returnToRackReason}
-                                </div>
-                              )}
-                            </div>
-                          ) : r.status === 'issued_to_cutting' ? (
-                            <StatusBadge label="Kain Oke (Meja Gelar)" tone="warning" />
-                          ) : (
-                            <StatusBadge label="Kain Oke (Tergelar)" tone="success" />
-                          )}
+                          {renderRollOutcomeBadge(r, 'left')}
                         </td>
                         {canWrite && (
                           <td className="px-4 py-2.5 text-right">

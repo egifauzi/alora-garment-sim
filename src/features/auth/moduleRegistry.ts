@@ -62,6 +62,14 @@ export function loadTabModule(tab: NavTabId): Promise<ModulePageComponent> {
   return promise;
 }
 
+export function retryLoadTabModule(tab: NavTabId): Promise<ModulePageComponent> {
+  if (tab !== 'dashboard') {
+    delete resolvedCache[tab];
+  }
+  delete inflightLoads[tab];
+  return loadTabModule(tab);
+}
+
 export function preloadTabModules(tabs: ReadonlyArray<NavTabId>): () => void {
   if (typeof window === 'undefined') return () => undefined;
 

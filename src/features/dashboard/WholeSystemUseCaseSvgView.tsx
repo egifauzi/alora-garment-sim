@@ -1,17 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
-import {
-  UC_CASES,
-  UC_LINKS,
-  UC_NON_USER_ACTORS,
-  UC_USER_ACTORS,
-  type UcActor,
-  type UcCase,
-  type UcGroup,
-} from './wholeSystemFlowData';
+import type { UcActor, UcCase, UcGroup } from './wholeSystemFlowData';
+import { resolveFlowGuideDataset, type FlowGuideFeatureFlags } from './wholeSystemFlowFilter';
 
 export interface WholeSystemUseCaseSvgViewProps {
   printMode?: boolean;
+  guideFlags?: FlowGuideFeatureFlags;
 }
 
 const GROUP_BANDS: ReadonlyArray<{ group: UcGroup; y: number; h: number; fill: string; stroke: string }> = [
@@ -49,13 +43,14 @@ function renderStickIcon(cx: number, cy: number, stroke: string, dashed?: boolea
   );
 }
 
-export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps> = ({ printMode = false }) => {
+export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps> = ({ printMode = false, guideFlags }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zoomDetail, setZoomDetail] = useState(false);
+  const { ucUserActors, ucNonUserActors, ucCases, ucLinks } = useMemo(() => resolveFlowGuideDataset(guideFlags), [guideFlags?.enablePayrollModule, guideFlags?.enableMultiWarehouse]);
 
-  const allActors = useMemo<readonly UcActor[]>(() => [...UC_USER_ACTORS, ...UC_NON_USER_ACTORS], []);
+  const allActors = useMemo<readonly UcActor[]>(() => [...ucUserActors, ...ucNonUserActors], [ucUserActors, ucNonUserActors]);
   const actorMap = useMemo(() => new Map(allActors.map((a) => [a.id, a])), [allActors]);
-  const caseMap = useMemo(() => new Map(UC_CASES.map((c) => [c.id, c])), []);
+  const caseMap = useMemo(() => new Map(ucCases.map((c) => [c.id, c])), [ucCases]);
   const activeSelection = printMode ? null : selectedId;
 
   const { relatedIds, relatedLinkIds } = useMemo(() => {
@@ -63,7 +58,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
     const linkSet = new Set<string>();
     if (!activeSelection) return { relatedIds: nodeSet, relatedLinkIds: linkSet };
     nodeSet.add(activeSelection);
-    for (const link of UC_LINKS) {
+    for (const link of ucLinks) {
       if (link.actorId === activeSelection || link.caseId === activeSelection) {
         linkSet.add(link.id);
         nodeSet.add(link.actorId);
@@ -71,7 +66,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
       }
     }
     return { relatedIds: nodeSet, relatedLinkIds: linkSet };
-  }, [activeSelection]);
+  }, [activeSelection, ucLinks]);
 
   const toggleSelect = (id: string): void => {
     if (!printMode) setSelectedId((prev) => (prev === id ? null : id));
@@ -82,7 +77,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
 
   const relatedItems = useMemo(() => {
     if (!activeSelection) return [];
-    return UC_LINKS.filter((l) => l.actorId === activeSelection || l.caseId === activeSelection).map((l) => {
+    return ucLinks.filter((l) => l.actorId === activeSelection || l.caseId === activeSelection).map((l) => {
       if (l.actorId === activeSelection) {
         const target = caseMap.get(l.caseId);
         return { id: l.caseId, label: target ? `${target.code} ${target.title}` : l.caseId, note: l.note };
@@ -90,7 +85,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
       const target = actorMap.get(l.actorId);
       return { id: l.actorId, label: target ? `${target.name} (${target.pill})` : l.actorId, note: l.note };
     });
-  }, [activeSelection, actorMap, caseMap]);
+  }, [activeSelection, actorMap, caseMap, ucLinks]);
 
   const bindInteractive = (id: string, label: string) =>
     printMode
@@ -137,7 +132,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         <rect key={band.group} x="336" y={band.y} width="448" height={band.h} rx="10" fill={band.fill} stroke={band.stroke} strokeWidth="1" />
       ))}
 
-      {UC_LINKS.map((link) => {
+      {ucLinks.map((link) => {
         const actor = actorMap.get(link.actorId);
         const uc = caseMap.get(link.caseId);
         if (!actor || !uc) return null;
@@ -155,7 +150,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         );
       })}
 
-      {UC_USER_ACTORS.map((actor) => {
+      {ucUserActors.map((actor) => {
         const isSelected = activeSelection === actor.id;
         const isRelated = !activeSelection || relatedIds.has(actor.id);
         const subLines = wrapTwoLines(actor.subtitle, 28);
@@ -176,7 +171,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         );
       })}
 
-      {UC_CASES.map((uc: UcCase) => {
+      {ucCases.map((uc: UcCase) => {
         const isSelected = activeSelection === uc.id;
         const isRelated = !activeSelection || relatedIds.has(uc.id);
         const badge = GROUP_BADGE[uc.group];
@@ -193,7 +188,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         );
       })}
 
-      {UC_NON_USER_ACTORS.map((partner) => {
+      {ucNonUserActors.map((partner) => {
         const isSelected = activeSelection === partner.id;
         const isRelated = !activeSelection || relatedIds.has(partner.id);
         const nameLines = wrapTwoLines(partner.name, 22);

@@ -351,8 +351,9 @@ describe('R28: Per-Size Sewing/Oper, Cutting Auto-Lock, Per-Size QC Fill & Custo
       }),
     );
     expect(multiHtml).not.toContain('Isi Sisa ke Grade A');
-    expect(multiHtml).toContain('+ Isi Sisa (5)');
-    expect(multiHtml).toContain('+ Isi Sisa (7)');
+    expect(multiHtml).toContain('+ Isi Sisa S (5 dr kuota 12)');
+    expect(multiHtml).toContain('+ Isi Sisa M (7 dr kuota 12)');
+    expect(multiHtml).toContain('Kuota Grade A bersama:');
     expect(multiHtml).toContain('Jatah penjahit (sisa QC):');
 
     const singleHtml = renderToStaticMarkup(

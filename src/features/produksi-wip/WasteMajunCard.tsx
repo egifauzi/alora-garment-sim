@@ -284,16 +284,16 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
               })}
             </div>
 
-            <div className="hidden lg:block">
+            <div className="hidden lg:block lg:overflow-x-auto">
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
-                    <th className="px-4 py-2.5">Tanggal</th>
-                    <th className="px-4 py-2.5">SPK / Catatan</th>
-                    <th className="px-4 py-2.5 text-right">Berat</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    {showFinancialColumn && <th className="px-4 py-2.5 text-right">Nilai Jual</th>}
-                    {canWrite && <th className="px-4 py-2.5 text-right">Aksi</th>}
+                    <th className="px-2.5 xl:px-4 py-2.5">Tanggal</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">SPK / Catatan</th>
+                    <th className="px-2.5 xl:px-4 py-2.5 text-right">Berat</th>
+                    <th className="px-2.5 xl:px-4 py-2.5">Status</th>
+                    {showFinancialColumn && <th className="px-2.5 xl:px-4 py-2.5 text-right">Nilai Jual</th>}
+                    {canWrite && <th className="px-2.5 xl:px-4 py-2.5 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-alora-border">
@@ -302,10 +302,10 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                     const mdl = spk ? models?.find((m) => m.id === spk.modelId) : undefined;
                     return (
                       <tr key={w.id} className="hover:bg-alora-linen">
-                        <td className="px-4 py-2.5 tabular-nums text-[#334155]">
+                        <td className="px-2.5 xl:px-4 py-2.5 tabular-nums text-[#334155]">
                           {formatDateWib(w.createdAt)}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-2.5 xl:px-4 py-2.5">
                           <div className="flex items-center gap-2">
                             <EntityThumbnail
                               src={mdl?.samplePhotoUrl}
@@ -323,10 +323,10 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
+                        <td className="px-2.5 xl:px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
                           {formatQty(w.weightKg, 'Kg')}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-2.5 xl:px-4 py-2.5">
                           {w.status === 'sold' ? (
                             <StatusBadge label={`Terjual (${w.soldDate ?? '-'})`} tone="success" />
                           ) : (
@@ -334,12 +334,12 @@ export const WasteMajunCard: React.FC<WasteMajunCardProps> = ({
                           )}
                         </td>
                         {showFinancialColumn && (
-                          <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#14171A]">
+                          <td className="px-2.5 xl:px-4 py-2.5 text-right font-semibold tabular-nums text-[#14171A]">
                             {w.status === 'sold' ? formatRp(w.soldAmountRp) : '—'}
                           </td>
                         )}
                         {canWrite && (
-                          <td className="px-4 py-2.5 text-right">
+                          <td className="px-2.5 xl:px-4 py-2.5 text-right">
                             {w.status === 'stored' ? (
                               <button
                                 type="button"

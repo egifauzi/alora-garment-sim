@@ -1,20 +1,19 @@
 import React, { useId, useMemo, useState } from 'react';
 import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
-import {
-  FLOW_STAGES,
-  FLOW_SVG_EDGES,
-  FLOW_SVG_NODES,
-  type FlowNodeTone,
-  type FlowSvgEdge,
-  type FlowSvgNode,
-  type PhaseFilter,
+import type {
+  FlowNodeTone,
+  FlowSvgEdge,
+  FlowSvgNode,
+  PhaseFilter,
 } from './wholeSystemFlowData';
+import { resolveFlowGuideDataset, type FlowGuideFeatureFlags } from './wholeSystemFlowFilter';
 
 export interface WholeSystemFlowSvgViewProps {
   phaseFilter?: PhaseFilter;
   selectedStageNum?: string | null;
   onSelectStageNum?: (stageNum: string | null) => void;
   printMode?: boolean;
+  guideFlags?: FlowGuideFeatureFlags;
 }
 
 interface NodeStyleTokens {
@@ -93,33 +92,35 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
   selectedStageNum = null,
   onSelectStageNum,
   printMode = false,
+  guideFlags,
 }) => {
   const uid = useId().replace(/:/g, '');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [zoomDetail, setZoomDetail] = useState(false);
+  const { stages, flowNodes, flowEdges } = useMemo(() => resolveFlowGuideDataset(guideFlags), [guideFlags?.enablePayrollModule, guideFlags?.enableMultiWarehouse]);
 
   const effectiveNodeId = useMemo(() => {
     if (printMode) return null;
     if (selectedNodeId) {
-      const picked = FLOW_SVG_NODES.find((n) => n.id === selectedNodeId);
+      const picked = flowNodes.find((n) => n.id === selectedNodeId);
       if (picked && (!selectedStageNum || picked.stageNum === selectedStageNum)) return picked.id;
     }
-    if (selectedStageNum) return FLOW_SVG_NODES.find((n) => n.stageNum === selectedStageNum)?.id ?? null;
+    if (selectedStageNum) return flowNodes.find((n) => n.stageNum === selectedStageNum)?.id ?? null;
     return null;
-  }, [printMode, selectedNodeId, selectedStageNum]);
+  }, [printMode, selectedNodeId, selectedStageNum, flowNodes]);
 
-  const selectedNode = useMemo(() => FLOW_SVG_NODES.find((n) => n.id === effectiveNodeId) ?? null, [effectiveNodeId]);
+  const selectedNode = useMemo(() => flowNodes.find((n) => n.id === effectiveNodeId) ?? null, [effectiveNodeId, flowNodes]);
 
   const connectedNodeIds = useMemo(() => {
     const set = new Set<string>();
     if (!effectiveNodeId) return set;
     set.add(effectiveNodeId);
-    for (const edge of FLOW_SVG_EDGES) {
+    for (const edge of flowEdges) {
       if (edge.from === effectiveNodeId) set.add(edge.to);
       if (edge.to === effectiveNodeId) set.add(edge.from);
     }
     return set;
-  }, [effectiveNodeId]);
+  }, [effectiveNodeId, flowEdges]);
 
   const handleSelectNode = (node: FlowSvgNode): void => {
     if (printMode) return;
@@ -132,7 +133,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
     }
   };
 
-  const selectedStage = selectedNode ? FLOW_STAGES.find((s) => s[0] === selectedNode.stageNum) ?? null : null;
+  const selectedStage = selectedNode ? stages.find((s) => s[0] === selectedNode.stageNum) ?? null : null;
   const isPhaseMatch = (phase: FlowSvgNode['phase']): boolean => printMode || phaseFilter === 'semua' || phase === phaseFilter;
 
   const svgContent = (
@@ -169,9 +170,9 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         );
       })}
 
-      {FLOW_SVG_EDGES.map((edge) => {
-        const fromNode = FLOW_SVG_NODES.find((n) => n.id === edge.from);
-        const toNode = FLOW_SVG_NODES.find((n) => n.id === edge.to);
+      {flowEdges.map((edge) => {
+        const fromNode = flowNodes.find((n) => n.id === edge.from);
+        const toNode = flowNodes.find((n) => n.id === edge.to);
         const edgeMatches = (fromNode ? isPhaseMatch(fromNode.phase) : true) || (toNode ? isPhaseMatch(toNode.phase) : true);
         const isConnected = effectiveNodeId ? edge.from === effectiveNodeId || edge.to === effectiveNodeId : false;
         const opacity = !edgeMatches ? 0.18 : effectiveNodeId ? (isConnected ? 1 : 0.22) : 0.92;
@@ -189,7 +190,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         );
       })}
 
-      {FLOW_SVG_NODES.map((node) => {
+      {flowNodes.map((node) => {
         const tokens = NODE_TONES[node.tone];
         const isSelected = effectiveNodeId === node.id;
         const isRelated = effectiveNodeId ? connectedNodeIds.has(node.id) : true;
@@ -320,7 +321,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
           <span className="text-xs text-alora-muted">Pilih node pada diagram atau sorot cepat titik cabang penting:</span>
           <div className="flex flex-wrap gap-1.5">
             {QUICK_PICKS.map((pick) => (
-              <button key={pick.id} type="button" onClick={() => { const found = FLOW_SVG_NODES.find((n) => n.id === pick.id); if (found) handleSelectNode(found); }} className="min-h-11 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
+              <button key={pick.id} type="button" onClick={() => { const found = flowNodes.find((n) => n.id === pick.id); if (found) handleSelectNode(found); }} className="min-h-11 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
                 {pick.label}
               </button>
             ))}

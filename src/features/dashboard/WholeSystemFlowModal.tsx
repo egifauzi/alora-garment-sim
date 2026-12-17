@@ -9,14 +9,11 @@ import {
   downloadFlowGuidePdfDocument,
 } from '../../utils/flowGuidePdfBuilder';
 import {
-  FIELD_CASES,
-  FLOW_STAGES,
-  NON_USER_PARTIES,
   PHASE_FILTERS,
-  SYSTEM_ROLES,
   type GuideTabId,
   type PhaseFilter,
 } from './wholeSystemFlowData';
+import { resolveFlowGuideDataset, type FlowGuideFeatureFlags } from './wholeSystemFlowFilter';
 import { CodeGlossarySection } from './CodeGlossarySection';
 import { WholeSystemFlowTabBar } from './WholeSystemFlowTabBar';
 import { WholeSystemFlowSvgView } from './WholeSystemFlowSvgView';
@@ -41,13 +38,18 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   useModalDialogA11y({ open, containerRef: dialogRef, onClose });
   if (!open) return null;
 
-  const visibleStages = phaseFilter === 'semua' ? FLOW_STAGES : FLOW_STAGES.filter((s) => s[1] === phaseFilter);
+  const guideFlags: FlowGuideFeatureFlags = {
+    enablePayrollModule: optionalStore?.companySettings.enablePayrollModule === true,
+    enableMultiWarehouse: optionalStore?.companySettings.enableMultiWarehouse === true,
+  };
+  const guideData = resolveFlowGuideDataset(guideFlags);
+  const visibleStages = phaseFilter === 'semua' ? guideData.stages : guideData.stages.filter((s) => s[1] === phaseFilter);
   const canPrintA4 = optionalStore !== null;
   const pdfLabel = pdfState === 'busy' ? 'Mengunduh PDF...' : pdfState === 'done' ? 'PDF Diunduh' : 'Unduh Dokumen PDF';
 
   const buildFlowGuideFileSync = (): File | null => {
     if (typeof File === 'undefined') return null;
-    const bytes = buildWholeSystemFlowGuidePdfBytes();
+    const bytes = buildWholeSystemFlowGuidePdfBytes(guideFlags);
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);
     return new File([copy], FLOW_GUIDE_PDF_FILENAME, { type: 'application/pdf' });
@@ -57,7 +59,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
     if (pdfState === 'busy') return;
     setPdfState('busy');
     try {
-      await downloadFlowGuidePdfDocument();
+      await downloadFlowGuidePdfDocument(guideFlags);
       setPdfState('done');
       if (pdfTimerRef.current !== null) clearTimeout(pdfTimerRef.current);
       pdfTimerRef.current = setTimeout(() => setPdfState('idle'), 2400);
@@ -69,7 +71,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   const handleSelectStageNum = (stageNum: string | null): void => {
     setSelectedStageNum(stageNum);
     if (!stageNum || phaseFilter === 'semua') return;
-    const match = FLOW_STAGES.find((row) => row[0] === stageNum);
+    const match = guideData.stages.find((row) => row[0] === stageNum);
     if (match && match[1] !== phaseFilter) setPhaseFilter('semua');
   };
 
@@ -85,7 +87,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
           aria-modal="true"
           aria-label="Panduan Alur Sistem Lengkap Alora Garment"
           tabIndex={-1}
-          className="alora-modal-enter flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl"
+          className="alora-modal-enter flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white p-0 shadow-xl sm:rounded-2xl"
         >
           <div className="flex items-start justify-between gap-2 border-b border-alora-gold/25 bg-alora-navy px-4 py-3 text-white sm:gap-3 sm:px-6 sm:py-3.5">
             <div className="min-w-0 flex-1">
@@ -138,7 +140,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                   </div>
                 </div>
 
-                <WholeSystemFlowSvgView phaseFilter={phaseFilter} selectedStageNum={selectedStageNum} onSelectStageNum={handleSelectStageNum} />
+                <WholeSystemFlowSvgView phaseFilter={phaseFilter} selectedStageNum={selectedStageNum} onSelectStageNum={handleSelectStageNum} guideFlags={guideFlags} />
 
                 <div className="space-y-1.5">
                   {visibleStages.map(([num, , phaseLabel, title, actor, input, output, branch], idx) => {
@@ -179,7 +181,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
               </div>
             )}
 
-            {activeTab === 'usecase' && <WholeSystemUseCaseSvgView />}
+            {activeTab === 'usecase' && <WholeSystemUseCaseSvgView guideFlags={guideFlags} />}
             {activeTab === 'kamus' && <CodeGlossarySection />}
 
             {activeTab === 'peran' && (
@@ -204,7 +206,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                     <span className="text-xs text-alora-muted">Privasi nominal Rupiah dipisahkan ketat per peran</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {SYSTEM_ROLES.map(([role, canSeeRp, rpLabel, modules, scope]) => (
+                    {guideData.roles.map(([role, canSeeRp, rpLabel, modules, scope]) => (
                       <article key={role} className="rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h4 className="font-display text-sm font-bold text-[#14171A]">{role}</h4>
@@ -228,7 +230,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                     <span className="text-xs text-alora-muted">Serah terima dicatat penuh oleh pengguna penghubung</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {NON_USER_PARTIES.map(([party, bridge, interaction, evidence]) => (
+                    {guideData.nonUserParties.map(([party, bridge, interaction, evidence]) => (
                       <article key={party} className="rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs">
                         <h4 className="font-display text-sm font-bold text-[#14171A]">{party}</h4>
                         <div className="mt-1.5 text-xs font-semibold text-alora-gold-ink">Penghubung: {bridge}</div>
@@ -245,7 +247,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
 
             {activeTab === 'kasus' && (
               <div className="space-y-3">
-                {FIELD_CASES.map(([num, tag, title, situation, steps, outcome]) => (
+                {guideData.fieldCases.map(([num, tag, title, situation, steps, outcome]) => (
                   <article key={num} className="rounded-xl border border-alora-border bg-white p-4 shadow-2xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -270,7 +272,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-6">
+          <div className="alora-modal-sticky-footer flex flex-wrap items-center justify-between gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-6">
             <span className="text-xs text-alora-muted">Zona waktu WIB (Asia/Jakarta) • Konservasi buku besar Selisih Rp 0</span>
             <div className="alora-odd-last-full grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
               <button
@@ -312,13 +314,13 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
               <h4 className="mb-2 border-b border-alora-border pb-1 text-xs font-bold uppercase tracking-wide text-[#0B1D3A]">
                 1. Diagram Alur Sistem Lengkap (Supplier hingga Marketplace)
               </h4>
-              <WholeSystemFlowSvgView printMode />
+              <WholeSystemFlowSvgView printMode guideFlags={guideFlags} />
             </section>
             <section className="break-inside-avoid pt-2">
               <h4 className="mb-2 border-b border-alora-border pb-1 text-xs font-bold uppercase tracking-wide text-[#0B1D3A]">
                 2. Diagram Use Case (6 Aktor Login &amp; 4 Mitra Fisik Non-User)
               </h4>
-              <WholeSystemUseCaseSvgView printMode />
+              <WholeSystemUseCaseSvgView printMode guideFlags={guideFlags} />
             </section>
             <section className="break-inside-avoid pt-2">
               <h4 className="mb-2 border-b border-alora-border pb-1 text-xs font-bold uppercase tracking-wide text-[#0B1D3A]">
@@ -334,7 +336,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                   </tr>
                 </thead>
                 <tbody>
-                  {SYSTEM_ROLES.map(([role, , rpLabel, , scope]) => (
+                  {guideData.roles.map(([role, , rpLabel, , scope]) => (
                     <tr key={role}>
                       <td className="border border-alora-border px-2 py-1 font-semibold">{role}</td>
                       <td className="border border-alora-border px-2 py-1">{rpLabel}</td>
@@ -353,7 +355,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                   </tr>
                 </thead>
                 <tbody>
-                  {NON_USER_PARTIES.map(([party, bridge, , evidence]) => (
+                  {guideData.nonUserParties.map(([party, bridge, , evidence]) => (
                     <tr key={party}>
                       <td className="border border-alora-border px-2 py-1 font-semibold">{party}</td>
                       <td className="border border-alora-border px-2 py-1">{bridge}</td>

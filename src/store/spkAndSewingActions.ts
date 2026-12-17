@@ -217,7 +217,7 @@ export function applyWasteAndPermakHelpers(
   if (!target) return { ok: false, message: 'Data karung Waste/Majun tidak ditemukan.' };
   if (target.status === 'sold') return { ok: false, message: 'Karung Waste/Majun ini sudah tercatat terjual.' };
   if (!action.soldDate || !Number.isFinite(action.soldAmountRp) || action.soldAmountRp <= 0) {
-    return { ok: false, message: 'Tanggal terjual dan nominal Rupiah (> 0) harus valid.' };
+    return { ok: false, message: 'Tanggal terjual dan nominal setoran (> 0) harus valid.' };
   }
   const log = makeAuditLog(actor, 'WASTE_SOLD', 'waste_logs', target.id, `Penjualan Waste/Majun ${target.weightKg} Kg tgl ${action.soldDate}`);
   return {

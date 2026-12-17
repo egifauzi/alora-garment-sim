@@ -770,10 +770,10 @@ input[type="number"] {
 
   .alora-type-kpi {
     font-family: var(--font-display);
-    font-size: 1.25rem;
+    font-size: clamp(0.875rem, 3.8vw, 1.0625rem);
     line-height: 1.2;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
     font-size-adjust: from-font;
@@ -786,6 +786,7 @@ input[type="number"] {
 
     .alora-type-kpi {
       font-size: 1.5rem;
+      letter-spacing: -0.02em;
     }
   }
 
@@ -1440,6 +1441,16 @@ nav[aria-label="Navigasi Modul"] {
 
 .alora-bottom-bar-clearance {
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 639px) {
+  .alora-scrim-frost.items-end > .alora-modal-enter:not(.p-0) {
+    padding-bottom: max(1rem, calc(1rem + env(safe-area-inset-bottom, 0px)));
+  }
+
+  .alora-modal-sticky-footer {
+    padding-bottom: max(0.75rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
+  }
 }
 
 .alora-shell-container {

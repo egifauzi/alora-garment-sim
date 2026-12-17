@@ -104,10 +104,18 @@ export function deriveSpkStatus(
   if (totalCutPcs > 0 || spk.status === 'in_progress') {
     return 'in_progress';
   }
-  if (fabricRolls.some((r) => r.spkId === spk.id) || spk.status === 'cutting') {
+  if (hasUsableRollForSpk(spk.id, fabricRolls) || spk.status === 'cutting') {
     return 'cutting';
   }
   return 'planned';
+}
+
+export function hasUsableRollForSpk(spkId: string, fabricRolls: readonly FabricRoll[]): boolean {
+  return fabricRolls.some(
+    (r) =>
+      r.spkId === spkId &&
+      (r.status === 'issued_to_cutting' || r.status === 'consumed_in_spk' || r.yardUsedInSpk > 0)
+  );
 }
 
 export function syncSpkStatuses(state: AloraDataset, nowIso?: string): AloraDataset {

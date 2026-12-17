@@ -1,9 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { MarqueeTextInput } from '../../components/shared';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled } from '../../types';
 import { CODE_GLOSSARY, CODE_GLOSSARY_GROUPS } from './codeGlossaryData';
 
 export const CodeGlossarySection: React.FC = () => {
+  const store = useOptionalAloraStore();
+  const showMultiWh = store ? isMultiWarehouseEnabled(store.companySettings) : false;
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
 
@@ -13,12 +17,13 @@ export const CodeGlossarySection: React.FC = () => {
         ...group,
         entries: CODE_GLOSSARY.filter(
           (entry) =>
+            (showMultiWh || !entry.requiresMultiWarehouse) &&
             entry.group === group.id &&
             (needle.length === 0 ||
               `${entry.code} ${entry.meaning} ${entry.example}`.toLowerCase().includes(needle)),
         ),
       })).filter((group) => group.entries.length > 0),
-    [needle],
+    [needle, showMultiWh],
   );
 
   return (

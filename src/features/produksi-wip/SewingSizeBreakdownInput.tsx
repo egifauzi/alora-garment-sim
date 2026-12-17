@@ -100,17 +100,17 @@ export const SewingSizeBreakdownInput: React.FC<SewingSizeBreakdownInputProps> =
                   isOverSize ? 'border-alora-danger-border' : 'border-alora-border'
                 } ${isSingle ? 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between' : 'space-y-2'}`}
               >
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <label
                       htmlFor={inputId}
-                      className="inline-flex min-w-10 shrink-0 items-center justify-center rounded-md border border-alora-border-strong bg-alora-navy px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-white"
+                      className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-md border border-alora-border-strong bg-alora-navy px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-white"
                     >
                       {sz}
                     </label>
                     {capsBySize !== undefined ? (
                       <span
-                        className={`truncate text-xs font-medium tabular-nums ${
+                        className={`whitespace-nowrap text-[0.6875rem] font-semibold tabular-nums ${
                           isOverSize ? 'text-alora-danger-ink' : 'text-[#334155]'
                         }`}
                       >
@@ -124,7 +124,7 @@ export const SewingSizeBreakdownInput: React.FC<SewingSizeBreakdownInputProps> =
                       onClick={() => handleSizeChange(sz, quickMax)}
                       disabled={disabled || quickMax <= 0 || current === quickMax}
                       aria-label={`Isi maksimal ukuran ${sz}`}
-                      className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-2 py-0.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       Maks
                     </button>

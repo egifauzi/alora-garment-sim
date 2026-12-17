@@ -1,10 +1,9 @@
 import { detectIosStandaloneWebApp } from '../components/shared/AloraPrintPortal';
 import {
-  FIELD_CASES,
-  FLOW_STAGES,
-  NON_USER_PARTIES,
-  SYSTEM_ROLES,
-} from '../features/dashboard/wholeSystemFlowData';
+  resolveFlowGuideDataset,
+  type FlowGuideFeatureFlags,
+  type ResolvedFlowGuideDataset,
+} from '../features/dashboard/wholeSystemFlowFilter';
 import {
   buildFlowDiagramPdfPage,
   buildUseCaseDiagramPdfPage,
@@ -18,11 +17,11 @@ import {
 
 export const FLOW_GUIDE_PDF_FILENAME = 'Panduan_Alur_Sistem_Alora_Garment.pdf';
 
-function buildPage3StagesDetail(): PdfVectorPage {
+function buildPage3StagesDetail(data: ResolvedFlowGuideDataset): PdfVectorPage {
   const page = createFramedFlowPdfPage(
     3,
     'ALORA GARMENT - Rincian Operasional 12 Tahap',
-    'Detail Pelaku, Input, Output & Cabang Operasional (Tahap 01 s/d 12) dari Hulu Kain hingga Payroll Zero-Leak',
+    data.stage3PdfSubtitle,
   );
   const colW = 391;
   const colGap = 12;
@@ -31,7 +30,7 @@ function buildPage3StagesDetail(): PdfVectorPage {
   const startX = 24;
   const startY = 56;
 
-  FLOW_STAGES.forEach(([num, , phaseLabel, title, actor, input, output, branch], idx) => {
+  data.stages.forEach(([num, , phaseLabel, title, actor, input, output, branch], idx) => {
     const col = idx < 6 ? 0 : 1;
     const row = idx % 6;
     const x = startX + col * (colW + colGap);
@@ -60,7 +59,7 @@ function buildPage3StagesDetail(): PdfVectorPage {
   return page;
 }
 
-function buildPage4RolesAndPartners(): PdfVectorPage {
+function buildPage4RolesAndPartners(data: ResolvedFlowGuideDataset): PdfVectorPage {
   const page = createFramedFlowPdfPage(
     4,
     'ALORA GARMENT - Matriks 6 Peran Pengguna & 4 Mitra Fisik',
@@ -71,7 +70,7 @@ function buildPage4RolesAndPartners(): PdfVectorPage {
   const startX = 24;
 
   page.text('1. Enam Peran Pengguna Sistem (Akun Login SIM & Privasi Nominal Rupiah)', startX, 68, { size: 9, bold: true, color: '#0B1D3A' });
-  SYSTEM_ROLES.forEach(([role, canSeeRp, rpLabel, modules, scope], idx) => {
+  data.roles.forEach(([role, canSeeRp, rpLabel, modules, scope], idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const x = startX + col * (colW + colGap);
@@ -90,7 +89,7 @@ function buildPage4RolesAndPartners(): PdfVectorPage {
   });
 
   page.text('2. Empat Mitra Fisik Non-Pengguna (Tanpa Login - Dicatat Penghubung SIM)', startX, 349, { size: 9, bold: true, color: '#7A5326' });
-  NON_USER_PARTIES.forEach(([party, bridge, interaction, evidence], idx) => {
+  data.nonUserParties.forEach(([party, bridge, interaction, evidence], idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const x = startX + col * (colW + colGap);
@@ -107,7 +106,7 @@ function buildPage4RolesAndPartners(): PdfVectorPage {
   return page;
 }
 
-function buildPage5FieldCases(): PdfVectorPage {
+function buildPage5FieldCases(data: ResolvedFlowGuideDataset): PdfVectorPage {
   const page = createFramedFlowPdfPage(
     5,
     'ALORA GARMENT - 5 Skenario Kasus Lapangan & Konservasi Selisih Rp 0',
@@ -118,7 +117,7 @@ function buildPage5FieldCases(): PdfVectorPage {
   const cardH = 95;
   const gap = 6.5;
 
-  FIELD_CASES.forEach(([num, tag, title, situation, steps, outcome], idx) => {
+  data.fieldCases.forEach(([num, tag, title, situation, steps, outcome], idx) => {
     const y = 56 + idx * (cardH + gap);
     page.rectFillStroke(startX, y, cardW, cardH, { fill: '#FFFFFF', stroke: '#C8C1B2', lineWidth: 0.8, radius: 5 });
     page.rectFillStroke(startX, y, cardW, 18, { fill: '#F5F3EC', stroke: '#C8C1B2', lineWidth: 0.5, radius: 4 });
@@ -150,21 +149,22 @@ function buildPage5FieldCases(): PdfVectorPage {
   return page;
 }
 
-export function buildWholeSystemFlowGuidePdfBytes(): Uint8Array {
+export function buildWholeSystemFlowGuidePdfBytes(flags?: FlowGuideFeatureFlags): Uint8Array {
+  const data = resolveFlowGuideDataset(flags);
   return buildVectorPdf14(
     [
-      buildFlowDiagramPdfPage(),
-      buildUseCaseDiagramPdfPage(),
-      buildPage3StagesDetail(),
-      buildPage4RolesAndPartners(),
-      buildPage5FieldCases(),
+      buildFlowDiagramPdfPage(data),
+      buildUseCaseDiagramPdfPage(data),
+      buildPage3StagesDetail(data),
+      buildPage4RolesAndPartners(data),
+      buildPage5FieldCases(data),
     ],
     'ALORA GARMENT - Panduan Alur Sistem Lengkap',
   );
 }
 
-export async function downloadFlowGuidePdfDocument(): Promise<{ method: 'download' | 'share'; filename: string }> {
-  const bytes = buildWholeSystemFlowGuidePdfBytes();
+export async function downloadFlowGuidePdfDocument(flags?: FlowGuideFeatureFlags): Promise<{ method: 'download' | 'share'; filename: string }> {
+  const bytes = buildWholeSystemFlowGuidePdfBytes(flags);
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   const filename = FLOW_GUIDE_PDF_FILENAME;

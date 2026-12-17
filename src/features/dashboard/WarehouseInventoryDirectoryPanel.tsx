@@ -15,6 +15,7 @@ import {
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type NavIntent, type NavTabId } from '../../types';
 import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
+import { computeWarehouseDirectoryCounts } from './warehouseDirectoryCounts';
 
 const DIRECTORY_PAGE_STEP = 25;
 
@@ -34,7 +35,7 @@ export interface WarehouseInventoryDirectoryPanelProps {
 
 export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirectoryPanelProps> = ({
   allowedTabs,
-  scopedLowStockIds,
+  scopedLowStockIds: _scopedLowStockIds,
   onNavigateTab,
   jumpRequest,
   sectionRef,
@@ -116,76 +117,32 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     return rawDirectoryItems.filter((item) => item.warehouseIds.some((id) => allowedSet.has(id)));
   }, [rawDirectoryItems, allowedIds, multiWh]);
 
-  const isScopedLowStock = useMemo(() => {
-    const canAlertKain = allowedTabs.includes('gudang_kain');
-    const canAlertAcc = allowedTabs.includes('aksesoris_sparepart');
-    return (item: WarehouseDirectoryItem): boolean => {
-      if (!item.isLowStock) return false;
-      if (scopedLowStockIds) {
-        return scopedLowStockIds.has(item.id) || scopedLowStockIds.has(item.code);
-      }
-      if (item.category === 'kain') return canAlertKain;
-      if (item.category === 'aksesoris') return canAlertAcc;
-      return false;
-    };
-  }, [allowedTabs, scopedLowStockIds]);
+  const {
+    warehouseScopedTotal,
+    warehouseScopedLowStock,
+    warehouseCounts,
+    categoryTabs,
+    statusTabs,
+  } = useMemo(
+    () => computeWarehouseDirectoryCounts(allItems, { multiWh, warehouseId, category }),
+    [allItems, multiWh, warehouseId, category],
+  );
 
-  const counts = useMemo(() => {
-    let kain = 0;
-    let barangJadi = 0;
-    let aksesoris = 0;
-    let model = 0;
-    let lowStock = 0;
-    let safeStock = 0;
-    for (const item of allItems) {
-      if (item.category === 'kain') kain += 1;
-      else if (item.category === 'barang_jadi') barangJadi += 1;
-      else if (item.category === 'aksesoris') aksesoris += 1;
-      else model += 1;
-      if (isScopedLowStock(item)) lowStock += 1;
-      if (!item.isLowStock) safeStock += 1;
-    }
-    return { kain, barangJadi, aksesoris, model, lowStock, safeStock };
-  }, [allItems, isScopedLowStock]);
-
-  const warehouseCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const item of allItems) {
-      for (const whId of item.warehouseIds) {
-        map.set(whId, (map.get(whId) ?? 0) + 1);
-      }
-    }
-    return map;
-  }, [allItems]);
-
-  const filteredItems = useMemo(() => {
-    const base = filterWarehouseDirectoryItems(allItems, {
-      category,
-      stockStatus: stockStatus === 'minimum' ? 'all' : stockStatus,
-      query,
-      warehouseId: multiWh ? warehouseId : 'all',
-    });
-    return stockStatus === 'minimum' ? base.filter(isScopedLowStock) : base;
-  }, [allItems, category, stockStatus, query, warehouseId, multiWh, isScopedLowStock]);
+  const filteredItems = useMemo(
+    () =>
+      filterWarehouseDirectoryItems(allItems, {
+        category,
+        stockStatus,
+        query,
+        warehouseId: multiWh ? warehouseId : 'all',
+      }),
+    [allItems, category, stockStatus, query, warehouseId, multiWh],
+  );
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleLimit),
     [filteredItems, visibleLimit],
   );
-
-  const categoryTabs: Array<{ id: DirectoryCategory; label: string; count: number }> = [
-    { id: 'all', label: 'Semua', count: allItems.length },
-    { id: 'kain', label: 'Kain & Motif', count: counts.kain },
-    { id: 'barang_jadi', label: 'Barang Jadi', count: counts.barangJadi },
-    { id: 'aksesoris', label: 'Aksesoris & Part', count: counts.aksesoris },
-    { id: 'model', label: 'Model', count: counts.model },
-  ];
-
-  const statusTabs: Array<{ id: DirectoryStockStatus; label: string; count: number }> = [
-    { id: 'all', label: 'Semua status', count: allItems.length },
-    { id: 'aman', label: 'Persediaan aman', count: counts.safeStock },
-    { id: 'minimum', label: 'Stok minimum', count: counts.lowStock },
-  ];
 
   const handleSelectStockStatus = (next: DirectoryStockStatus) => {
     setStockStatus(next);
@@ -233,7 +190,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           >
             <span>Semua Persediaan</span>
             <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${stockStatus === 'all' ? 'bg-white/20 text-alora-gold-light' : 'bg-alora-linen text-alora-navy'}`}>
-              {allItems.length}
+              {warehouseScopedTotal}
             </span>
           </button>
 
@@ -247,7 +204,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Stok Menipis</span>
             <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${stockStatus === 'minimum' ? 'bg-white/20 text-white' : 'bg-white/80 text-alora-warning-ink'}`}>
-              {counts.lowStock}
+              {warehouseScopedLowStock}
             </span>
           </button>
         </div>
@@ -335,7 +292,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           />
 
           <div className="flex items-center justify-between gap-2 sm:justify-end">
-            <StatusBadge label={`${filteredItems.length} / ${allItems.length} Item`} tone="neutral" size="sm" />
+            <StatusBadge label={`${filteredItems.length} / ${warehouseScopedTotal} Item`} tone="neutral" size="sm" />
             <div role="group" aria-label="Tampilan direktori gudang" className="inline-flex rounded-xl border border-alora-border-strong bg-white p-0.5">
               <button
                 type="button" data-testid="directory-view-list" aria-pressed={viewStyle === 'list'}

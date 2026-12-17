@@ -251,7 +251,7 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
             <StatusBadge label={selectedSpk && showMultiWh ? `${activeSpks.length} SPK • ${resolveWarehouseCode(selectedSpk.warehouseId, warehouses)}` : `${activeSpks.length} SPK Aktif`} tone="navy" />
           </div>
 
-          <div className="flex-1 space-y-4 p-5">
+          <div className="min-w-0 flex-1 space-y-4 p-5">
             {activeSpks.length === 0 ? (
               <EmptyState
                 title="Belum ada SPK aktif untuk distribusi kain."
@@ -259,12 +259,12 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
               />
             ) : (
               <>
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
-                  <div className="flex-1">
+                <div className="min-w-0 space-y-2.5">
+                  <div className="min-w-0">
                     <label htmlFor="alora-scan-out-spk" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
                       Pilih SPK Produksi
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <AloraSelect
                         id="alora-scan-out-spk"
                         aria-label="Pilih SPK Produksi"
@@ -282,9 +282,9 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                           onClick={() => setSpkPreviewOpen(true)}
                           aria-label={`Pratinjau motif ${selectedSpk.spkCode}`}
                           title="Pratinjau motif & model SPK"
-                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 text-xs font-semibold text-alora-navy hover:bg-white"
+                          className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-3 text-xs font-semibold text-alora-navy hover:bg-white"
                         >
-                          <ZoomIn className="h-4 w-4 text-alora-gold-ink" aria-hidden="true" />
+                          <ZoomIn className="h-4 w-4 shrink-0 text-alora-gold-ink" aria-hidden="true" />
                           <span className="hidden sm:inline">Motif</span>
                         </button>
                       ) : null}
@@ -296,11 +296,11 @@ export const FabricScanSpkTab: React.FC<FabricScanSpkTabProps> = ({
                       onClick={() => setScanOutOpen(true)}
                       className={
                         allSelectedSpkTargetsMet
-                          ? 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
-                          : 'inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light'
+                          ? 'inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
+                          : 'inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light'
                       }
                     >
-                      <QrCode className={allSelectedSpkTargetsMet ? 'h-4 w-4 text-alora-gold-ink' : 'h-4 w-4 text-alora-gold'} />
+                      <QrCode className={allSelectedSpkTargetsMet ? 'h-4 w-4 shrink-0 text-alora-gold-ink' : 'h-4 w-4 shrink-0 text-alora-gold-light'} />
                       <span>{allSelectedSpkTargetsMet ? 'Tambah Roll Ekstra' : `Scan ke ${selectedSpk.spkCode}`}</span>
                     </button>
                   ) : null}
