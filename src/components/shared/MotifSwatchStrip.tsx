@@ -185,7 +185,7 @@ export const MotifSwatchStrip: React.FC<MotifSwatchStripProps> = ({
           ) : null}
         </span>
       ) : null}
-      {label ? <span className={`shrink-0 ${labelClassName}`.trim()}>{label}</span> : null}
+      {label ? <span className={`shrink-0 max-sm:shrink max-sm:min-w-0 ${labelClassName}`.trim()}>{label}</span> : null}
     </>
   );
 

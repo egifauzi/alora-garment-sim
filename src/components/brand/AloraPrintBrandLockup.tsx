@@ -9,6 +9,7 @@ export interface AloraPrintBrandLockupProps {
   address?: string;
   phone?: string;
   className?: string;
+  wordmarkFontSizePt?: number;
 }
 
 export const BRAND_WORDMARK_FONT_FAMILY =
@@ -29,14 +30,18 @@ export const AloraPrintBrandLockup: React.FC<AloraPrintBrandLockupProps> = ({
   address,
   phone,
   className = '',
+  wordmarkFontSizePt,
 }) => {
   if (variant === 'thermal') {
+    const thermalWordmarkStyle = wordmarkFontSizePt
+      ? { ...BRAND_WORDMARK_STYLE, fontSize: `${wordmarkFontSizePt}pt` }
+      : BRAND_WORDMARK_STYLE;
     return (
       <div className={`flex min-w-0 flex-1 items-center gap-1 ${className}`.trim()}>
         <AloraLogo variant="monochrome" size="xs" showWordmark={false} />
         <span
           className="alora-brand-wordmark min-w-0 break-words text-[0.5rem] font-semibold leading-tight tracking-[0.13em] text-black uppercase"
-          style={BRAND_WORDMARK_STYLE}
+          style={thermalWordmarkStyle}
         >
           {companyName}
         </span>

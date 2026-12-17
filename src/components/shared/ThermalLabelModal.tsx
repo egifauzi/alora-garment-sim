@@ -114,7 +114,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
   const resolvedCompanyName =
     (companyName ?? optionalStore?.companySettings.companyName ?? 'ALORA GARMENT').trim() || 'ALORA GARMENT';
   const fileBaseName = `${resolvedCompanyName}-Thermal-${preset}-${items.length}`;
-  const resolvedItems = items.map((item) => ({ item, layout: computeThermalItemLayout(item, preset) }));
+  const resolvedItems = items.map((item) => ({ item, layout: computeThermalItemLayout(item, preset, resolvedCompanyName) }));
   const showCompact40x30Note = resolvedItems.some((entry) => entry.layout.showCompact40x30Note);
 
   const thermalPageCss = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0mm; }
@@ -175,7 +175,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
         className="alora-thermal-label-sheet box-border flex shrink-0 flex-col overflow-hidden border border-black bg-white text-black shadow-2xs print:border-none print:shadow-none"
       >
         <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-black pb-0.5">
-          <AloraPrintBrandLockup variant="thermal" companyName={resolvedCompanyName} />
+          <AloraPrintBrandLockup variant="thermal" companyName={resolvedCompanyName} wordmarkFontSizePt={itemLayout.wordmarkPt < 6 ? itemLayout.wordmarkPt : undefined} />
           {item.metaRight && (
             <span className="shrink-0 whitespace-nowrap font-mono font-bold leading-none" style={{ fontSize: `${itemLayout.metaRightPt}pt` }}>
               {item.metaRight}

@@ -14,9 +14,17 @@ export interface PlaceholderOverflowState {
 
 export function computeMarqueeTiming(overflowPx: number): { shiftPx: number; durationSec: number } {
   const safeOverflow = Math.max(0, Math.ceil(overflowPx));
-  const shiftPx = -(safeOverflow + 8);
+  const shiftPx = -(safeOverflow + 12);
   const durationSec = Number(Math.max(5.5, Math.min(12.5, safeOverflow / 22 + 3.8)).toFixed(2));
   return { shiftPx, durationSec };
+}
+
+export function prefersReducedMotion(): boolean {
+  return Boolean(
+    typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)')?.matches,
+  );
 }
 
 export function usePlaceholderOverflow(
@@ -32,15 +40,33 @@ export function usePlaceholderOverflow(
     durationSec: 7,
   });
 
+  const [reducedMotion, setReducedMotion] = useState(false);
+
   useIsoLayoutEffect(() => {
-    if (typeof window === 'undefined' || !text || text.trim().length === 0) {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const sync = () => setReducedMotion(Boolean(mq.matches));
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    if (typeof mq.addListener === 'function') {
+      mq.addListener(sync);
+      return () => mq.removeListener?.(sync);
+    }
+  }, []);
+
+  useIsoLayoutEffect(() => {
+    if (typeof window === 'undefined' || reducedMotion || prefersReducedMotion() || !text || text.trim().length === 0) {
       setMetrics((prev) => (prev.overflowing ? { overflowing: false, shiftPx: 0, durationSec: 7 } : prev));
       return;
     }
 
     let cancelled = false;
     const measure = () => {
-      if (cancelled) return;
+      if (cancelled || prefersReducedMotion()) return;
       const vp = viewportRef.current;
       const txt = measureRef.current;
       if (!vp || !txt) return;
@@ -75,7 +101,7 @@ export function usePlaceholderOverflow(
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [text]);
+  }, [text, reducedMotion]);
 
   const overlayVisible = Boolean(text && metrics.overflowing && value.length === 0 && !focused);
   return {

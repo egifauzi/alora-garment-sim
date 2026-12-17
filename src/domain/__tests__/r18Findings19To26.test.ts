@@ -285,7 +285,7 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
 
   it('#25: OverflowMarqueePlaceholder wires marquee gliding with single reduced-motion guard', async () => {
     const timing = computeMarqueeTiming(96);
-    expect(timing.shiftPx).toBe(-104);
+    expect(timing.shiftPx).toBe(-108);
     expect(timing.durationSec).toBeGreaterThanOrEqual(5.5);
 
     const searchHtml = renderToStaticMarkup(

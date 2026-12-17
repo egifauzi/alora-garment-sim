@@ -134,7 +134,7 @@
     transition-timing-function: var(--ease-out-atelier);
   }
 
-  button:not(:disabled):active {
+  button:not(:disabled):not(.alora-card-overlay-btn):active {
     transform: scale(0.98);
   }
 }
@@ -1784,7 +1784,8 @@ html[data-alora-pull-navy="true"] body {
     box-shadow: none !important;
   }
 
-  .alora-marquee-track {
+  .alora-marquee-track,
+  .alora-marquee-host > span {
     white-space: normal !important;
     max-width: 100% !important;
     line-height: 1.15 !important;

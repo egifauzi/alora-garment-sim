@@ -136,7 +136,7 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
                 onClick={() => onToggleMotifFilter(motif.id)}
                 aria-pressed={isSelected}
                 aria-controls="alora-fabric-stock-table"
-                className="alora-card-overlay-btn block w-full min-w-0 rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
+                className="alora-card-overlay-btn block w-full min-w-0 rounded-xl text-left after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus:outline-none"
               >
                 <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                   <OverflowMarqueeText

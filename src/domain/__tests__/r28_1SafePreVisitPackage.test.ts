@@ -123,7 +123,7 @@ describe('R28.1 Safe Pre-Visit Package (12 approved items + baseline lock)', () 
     expect(scanHtml).toContain('w-full items-center justify-center gap-2 whitespace-nowrap');
 
     const kpiHtml = renderToStaticMarkup(
-      React.createElement(MetricCard, { label: 'Total Aset', value: 'Rp 106.412.819' }),
+      React.createElement(MetricCard, { label: 'Total Aset', value: 'Rp 104.020.519' }),
     );
     expect(kpiHtml).toContain('whitespace-nowrap');
     expect(kpiHtml).not.toContain('break-words');

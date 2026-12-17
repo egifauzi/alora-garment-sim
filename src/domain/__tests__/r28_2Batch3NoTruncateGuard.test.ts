@@ -67,7 +67,7 @@ function stripCommentsPreserveLines(source: string): string {
 // Permanent empty allowlist: zero raw truncate / line-clamp-* allowed across src/features and src/components.
 const ALLOWED_FILES = new Set<string>();
 
-const FORBIDDEN_TRUNCATE_RE = /\btruncate\b|\bline-clamp-[0-9]+\b|\btext-ellipsis\b|\boverflow-ellipsis\b|webkit-line-clamp|WebkitLineClamp/;
+const FORBIDDEN_TRUNCATE_RE = /\btruncate\b|\bline-clamp-(?:[0-9]+\b|\[)|\btext-ellipsis\b|\boverflow-ellipsis\b|webkit-line-clamp|WebkitLineClamp|textOverflow:\s*['"]ellipsis['"]/;
 
 describe('R28.2 Batch 3B — Global Anti-Truncate Guard & OverflowMarqueeText Contract', () => {
   it('1. enforces zero truncate / line-clamp-* / ellipsis utility classes across src/features and src/components', async () => {
@@ -93,9 +93,9 @@ describe('R28.2 Batch 3B — Global Anti-Truncate Guard & OverflowMarqueeText Co
   });
 
   it('2. computes clamped marquee timing and renders OverflowMarqueeText statically & naturally sized by default', () => {
-    expect(computeMarqueeTiming(0)).toEqual({ shiftPx: -8, durationSec: 5.5 });
-    expect(computeMarqueeTiming(-15)).toEqual({ shiftPx: -8, durationSec: 5.5 });
-    expect(computeMarqueeTiming(96)).toEqual({ shiftPx: -104, durationSec: 8.16 });
+    expect(computeMarqueeTiming(0)).toEqual({ shiftPx: -12, durationSec: 5.5 });
+    expect(computeMarqueeTiming(-15)).toEqual({ shiftPx: -12, durationSec: 5.5 });
+    expect(computeMarqueeTiming(96)).toEqual({ shiftPx: -108, durationSec: 8.16 });
     expect(computeMarqueeTiming(600).durationSec).toBe(12.5);
 
     const btnLabelHtml = renderToStaticMarkup(
@@ -197,6 +197,7 @@ describe('R28.2 Batch 3B — Global Anti-Truncate Guard & OverflowMarqueeText Co
 
     const reducedBlock = css.slice(reducedStart, printStart);
     expect(reducedBlock).toContain('.alora-marquee-track');
+    expect(reducedBlock).toContain('.alora-marquee-host > span');
     expect(reducedBlock).toContain('white-space: normal !important;');
     expect(reducedBlock).toContain('-webkit-mask-image: none !important;');
     expect(reducedBlock).toContain('mask-image: none !important;');

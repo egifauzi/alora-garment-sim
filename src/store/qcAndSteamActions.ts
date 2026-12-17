@@ -10,6 +10,7 @@ import {
   normalizeSizeCounts, validateQcSizeMatrix, validateReworkResolution, type QcSizeMatrixSummary,
 } from '../domain/qcSizeAndReworkEngine';
 import { validateQcInspectionInput, validateSteamInput } from '../domain/quotaGuards';
+import { validateSizeBreakdownMatchesMotifMode } from '../domain/sewingSizeQuotaCore';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { validateSpkActorWarehouseAccess } from '../domain/warehouseAccessGuards';
 import type {
@@ -18,7 +19,7 @@ import type {
   RemnantPermakStock, SteamEntry, UserProfile,
 } from '../types';
 import { hasRoleCapability } from '../utils/formatters';
-import { isAllSizeOnlyBreakdown } from '../utils/sizeBreakdownFormatters';
+import { hasSizedBreakdownValues, isAllSizeOnlyBreakdown } from '../utils/sizeBreakdownFormatters';
 import { allocateNextFgBatchQr, allocateNextFgUnitQrs, createUniqueEntityId } from '../utils/idGenerator';
 import { makeAuditLog } from './fabricActions';
 import { createRejectInventoryRecord, sanitizeQcEvidencePhotos } from './rejectDispositionActions';
@@ -92,12 +93,16 @@ export function applyRecordQcInspection(
     if (!matrixCheck.ok) return { ok: false, message: matrixCheck.message };
     matrixAgg = aggregateQcSizeMatrix(params.sizeMatrix);
     cleanSizeMatrix = {};
+    const matrixTotals: Partial<Record<GarmentSize, number>> = {};
     for (const sz of GARMENT_SIZE_ORDER) {
       const c = params.sizeMatrix[sz];
-      if (c && (c.gradeA > 0 || c.gradeB > 0 || c.rework > 0 || c.reject > 0)) {
-        cleanSizeMatrix[sz] = { gradeA: c.gradeA, gradeB: c.gradeB, rework: c.rework, reject: c.reject };
-      }
+      const sum = c ? c.gradeA + c.gradeB + c.rework + c.reject : 0;
+      if (!c || sum <= 0) continue;
+      cleanSizeMatrix[sz] = { gradeA: c.gradeA, gradeB: c.gradeB, rework: c.rework, reject: c.reject };
+      matrixTotals[sz] = sum;
     }
+    const modeCheck = validateSizeBreakdownMatchesMotifMode(sm.sizeCutBreakdown, matrixTotals);
+    if (!modeCheck.ok) return { ok: false, message: modeCheck.message };
   }
 
   const resolvedReworkInput = normalizeSizeCounts(params.resolvesReworkBySize);
@@ -363,6 +368,9 @@ export function applyRecordSteamHandover(
   });
   if (!check.ok) return { ok: false, message: check.message };
 
+  const isAllOnly = isAllSizeOnlyBreakdown(sm.sizeCutBreakdown);
+  if (isAllOnly && params.sizeLabel !== undefined && params.sizeLabel !== 'ALL') return { ok: false, message: 'Motif ini memakai mode All Size (1 ukuran), tidak dapat memilih label ukuran lain.' };
+  if (hasSizedBreakdownValues(sm.sizeCutBreakdown) && params.sizeLabel === 'ALL') return { ok: false, message: 'Motif ini memakai mode Seri S–XL, tidak dapat memilih label All Size.' };
   const now = new Date().toISOString();
   const steam: SteamEntry = {
     id: createUniqueEntityId('stm', new Set(state.steamEntries.map((s) => s.id))),
@@ -370,7 +378,7 @@ export function applyRecordSteamHandover(
   };
   const { batch, units } = allocateFgBatchAndUnits(state.fgBatches, state.fgUnits, {
     spkId: sm.spkId, spkMotifId: sm.id, grade: 'A', trackingMode: params.trackingMode,
-    sizeLabel: params.sizeLabel ?? (isAllSizeOnlyBreakdown(sm.sizeCutBreakdown) ? 'ALL' : 'MIX'), rackLocation: params.rackLocation?.trim() || 'BP-FG-A1',
+    sizeLabel: params.sizeLabel ?? (isAllOnly ? 'ALL' : 'MIX'), rackLocation: params.rackLocation?.trim() || 'BP-FG-A1',
     warehouseId: whCheck.data.id,
     qtyPcs: params.steamedPcs, nowIso: now,
   });

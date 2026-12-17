@@ -37,7 +37,7 @@ export const WarehouseDirectoryMobileRow: React.FC<WarehouseDirectoryMobileRowPr
       type="button"
       aria-label={`Buka detail ${item.name}`}
       onClick={() => onPreviewItem(item)}
-      className="alora-card-overlay-btn shrink-0 self-start rounded-lg pt-0.5 after:absolute after:inset-0 focus:outline-none md:after:rounded-xl"
+      className="alora-card-overlay-btn shrink-0 self-start rounded-lg pt-0.5 after:absolute after:inset-0 after:z-[1] focus:outline-none md:after:rounded-xl"
     >
       <EntityThumbnail
         src={item.photoUrl}

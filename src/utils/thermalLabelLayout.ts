@@ -61,6 +61,7 @@ export interface AutoFitThermalTextParams {
   subMin: number;
   hardMinFont: number;
   sectionGap: number;
+  paragraphGap?: number;
   measure: ThermalTextMeasureFn;
 }
 
@@ -86,6 +87,8 @@ export interface ComputedThermalItemLayout {
   qrMm: number;
   qrPx: number;
   metaRightPt: number;
+  wordmarkPt: number;
+  headerReserveMm: number;
   codePt: number;
   titlePt: number;
   subPt: number;
@@ -321,13 +324,15 @@ export function autoFitThermalTextLayout(params: AutoFitThermalTextParams): Auto
 
     const qrLines = safeQr ? wrapTextWithoutEllipsis(safeQr, textWidth, (seg) => measure(seg, codeSize, 'mono-bold')) : [];
     const titleLines = cleanTitle ? wrapTextWithoutEllipsis(cleanTitle, textWidth, (seg) => measure(seg, titleSize, 'sans-bold')) : [];
-    const subLines = subtitleParagraphs.flatMap((para) =>
+    const subParaLines = subtitleParagraphs.map((para) =>
       wrapTextWithoutEllipsis(para, textWidth, (seg) => measure(seg, subSize, 'mono-semi')),
     );
+    const subLines = subParaLines.flat();
+    const paraGapH = Math.max(0, subParaLines.filter((l) => l.length > 0).length - 1) * (params.paragraphGap ?? 0);
 
     const qrH = qrLines.length * codeSize * lineHeight;
     const titleH = titleLines.length > 0 ? (qrH > 0 ? sGap : 0) + titleLines.length * titleSize * lineHeight : 0;
-    const subH = subLines.length > 0 ? (qrH + titleH > 0 ? sGap : 0) + subLines.length * subSize * lineHeight : 0;
+    const subH = subLines.length > 0 ? (qrH + titleH > 0 ? sGap : 0) + subLines.length * subSize * lineHeight + paraGapH : 0;
     const totalHeight = qrH + titleH + subH;
     const fits = totalHeight <= bodyHeight;
     const hitMinFloor = subSize < subMin || titleSize < titleMin || codeSize < codeMin;
@@ -343,41 +348,38 @@ export function autoFitThermalTextLayout(params: AutoFitThermalTextParams): Auto
 export function computeThermalItemLayout(
   item: ThermalLabelItem,
   preset: ThermalLabelPreset,
+  companyName = 'ALORA GARMENT',
 ): ComputedThermalItemLayout {
   const presetSpec = THERMAL_PRESET_SPECS[preset] ?? THERMAL_PRESET_SPECS['50x30'];
   const safeQr = normalizeQrPayload(item.qrCode);
   const subtitleParagraphs = resolveThermalSubtitleParagraphs(item);
   const innerWidthPt = (presetSpec.widthMm - presetSpec.padXmm * 2) * PT_PER_MM;
-  const bodyHeightPt = (presetSpec.heightMm - presetSpec.padYmm * 2 - presetSpec.headerReserveMm) * PT_PER_MM * 0.9;
   const metaText = (item.metaRight ?? '').trim();
+  const metaMaxW = innerWidthPt * 0.44;
   const metaRightPt = metaText
-    ? fitSingleLineFontSize(metaText, innerWidthPt * 0.44, presetSpec.metaStartPt, presetSpec.metaMinPt, 'mono-bold', estimateThermalTextWidth)
+    ? fitSingleLineFontSize(metaText, metaMaxW, presetSpec.metaStartPt, presetSpec.metaMinPt, 'mono-bold', estimateThermalTextWidth)
     : presetSpec.metaStartPt;
+  const metaRenderedPt = metaText ? Math.min(metaMaxW, estimateThermalTextWidth(metaText, metaRightPt, 'mono-bold')) : 0;
+  const brandText = (companyName.trim() || 'ALORA GARMENT').toUpperCase();
+  const brandMaxPt = Math.max(24, innerWidthPt - 16.5 - (metaRenderedPt > 0 ? metaRenderedPt + 3 : 0));
+  const measureBrand: ThermalTextMeasureFn = (seg, sz) => estimateThermalTextWidth(seg, sz, 'sans-bold') * 1.18;
+  const wordmarkPt = fitSingleLineFontSize(brandText, brandMaxPt, 6, preset === '40x30' ? 3.2 : 3.6, 'sans-bold', measureBrand);
+  const brandLines = wrapTextWithoutEllipsis(brandText, brandMaxPt, (seg) => measureBrand(seg, wordmarkPt, 'sans-bold')).length;
+  const headerReserveMm = Math.round(Math.max(presetSpec.headerReserveMm, Math.min(presetSpec.heightMm * 0.36, (Math.max(13.5, brandLines * wordmarkPt * 1.25) + 4) / PT_PER_MM)) * 100) / 100;
+  const bodyHeightPt = (presetSpec.heightMm - presetSpec.padYmm * 2 - headerReserveMm) * PT_PER_MM * 0.9;
 
   const fit = autoFitThermalTextLayout({
-    safeQr,
-    title: item.title,
-    subtitleParagraphs,
-    bodyWidth: innerWidthPt * 0.95,
-    bodyHeight: bodyHeightPt,
-    qrStart: presetSpec.qrStartMm * PT_PER_MM,
-    qrMin: presetSpec.qrMinMm * PT_PER_MM,
-    gap: presetSpec.gapMm * PT_PER_MM,
-    codeStart: presetSpec.codeStartPt,
-    titleStart: presetSpec.titleStartPt,
-    subStart: presetSpec.subStartPt,
-    codeMin: presetSpec.codeMinPt,
-    titleMin: presetSpec.titleMinPt,
-    subMin: presetSpec.subMinPt,
-    hardMinFont: 3.1,
-    sectionGap: preset === '100x50' ? 2.4 : preset === '60x40' ? 1.8 : 1.3,
-    measure: estimateThermalTextWidth,
+    safeQr, title: item.title, subtitleParagraphs, bodyWidth: innerWidthPt * 0.95, bodyHeight: bodyHeightPt,
+    qrStart: presetSpec.qrStartMm * PT_PER_MM, qrMin: presetSpec.qrMinMm * PT_PER_MM, gap: presetSpec.gapMm * PT_PER_MM,
+    codeStart: presetSpec.codeStartPt, titleStart: presetSpec.titleStartPt, subStart: presetSpec.subStartPt,
+    codeMin: presetSpec.codeMinPt, titleMin: presetSpec.titleMinPt, subMin: presetSpec.subMinPt,
+    hardMinFont: 3.1, sectionGap: preset === '100x50' ? 2.4 : preset === '60x40' ? 1.8 : 1.3, paragraphGap: 0.4, measure: estimateThermalTextWidth,
   });
 
   const qrMm = Math.round((fit.qrSize / PT_PER_MM) * 100) / 100;
   return {
     safeQr, presetSpec, qrMm, qrPx: Math.max(32, Math.round(qrMm * CSS_PX_PER_MM)),
-    metaRightPt, codePt: fit.codeSize, titlePt: fit.titleSize, subPt: fit.subSize,
+    metaRightPt, wordmarkPt, headerReserveMm, codePt: fit.codeSize, titlePt: fit.titleSize, subPt: fit.subSize,
     lineHeight: fit.lineHeight, sectionGapPt: fit.sectionGap, subtitleParagraphs,
     hitMinFloor: fit.hitMinFloor, showCompact40x30Note: preset === '40x30' && fit.hitMinFloor,
   };

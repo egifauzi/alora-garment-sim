@@ -279,8 +279,8 @@ describe('Batch 1 — Security, Accessory Price Privacy, QC Draft Nonce & QR/ID 
 
       const kaya = createRichDemoAloraState();
       const kayaProd = kaya.users.find((u) => u.role === 'admin_produksi')!;
-      const stm1 = applyRecordSteamHandover(kaya, kayaProd, { spkMotifId: 'spkm-k005-champagne', steamedPcs: 2, trackingMode: 'per_pcs', sizeLabel: 'MIX', rackLocation: 'FG-C1' });
-      const stm2 = applyRecordSteamHandover(stm1.data!.next, kayaProd, { spkMotifId: 'spkm-k005-champagne', steamedPcs: 2, trackingMode: 'per_pcs', sizeLabel: 'MIX', rackLocation: 'FG-C1' });
+      const stm1 = applyRecordSteamHandover(kaya, kayaProd, { spkMotifId: 'spkm-k005-champagne', steamedPcs: 2, trackingMode: 'per_pcs', sizeLabel: 'ALL', rackLocation: 'FG-C1' });
+      const stm2 = applyRecordSteamHandover(stm1.data!.next, kayaProd, { spkMotifId: 'spkm-k005-champagne', steamedPcs: 2, trackingMode: 'per_pcs', sizeLabel: 'ALL', rackLocation: 'FG-C1' });
       expect(stm1.data!.batch.batchQr).toBe('ALR-B-00218');
       expect(stm2.data!.batch.batchQr).toBe('ALR-B-00219');
       expect(stm1.data!.batch.id).not.toBe(stm2.data!.batch.id);
