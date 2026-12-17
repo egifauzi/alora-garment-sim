@@ -317,7 +317,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
       </div>
 
       {viewStyle === 'grid' ? (
-        <div className="p-4">
+        <div className="p-2.5 sm:p-4">
           <FabricMotifSummaryGrid
             fabricMotifs={filteredMotifs}
             fabricRolls={warehouseScopedRolls}

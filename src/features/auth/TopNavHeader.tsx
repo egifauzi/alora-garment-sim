@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { AloraLogo } from '../../components/brand/AloraLogo';
 import { BRAND_WORDMARK_FONT_FAMILY } from '../../components/brand/AloraPrintBrandLockup';
-import { HorizontalScrollSlider } from '../../components/shared';
+import { HorizontalScrollSlider, OverflowMarqueeText } from '../../components/shared';
 import type { CompanySettings, MinStockAlert, NavTabId, UserProfile, UserRole } from '../../types';
 import {
   ROLE_DOMAIN_BADGE,
@@ -149,11 +149,13 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
               >
                 {companySettings.companyName}
               </div>
-              <div className="truncate pb-[0.0625rem] text-[0.6875rem] font-medium leading-none tracking-[0.045em] text-alora-gold-light md:hidden">
-                {roleSpec.shortBadge}
+              <div className="min-w-0 text-[0.6875rem] font-medium leading-none tracking-[0.045em] text-alora-gold-light md:hidden">
+                <OverflowMarqueeText text={roleSpec.shortBadge} className="pb-[0.0625rem]" />
               </div>
-              <div className="hidden truncate pb-[0.0625rem] text-[0.6875rem] font-medium leading-none tracking-[0.06em] text-alora-gold-light md:block">
-                Inventory &amp; Production System
+              <div className="hidden min-w-0 text-[0.6875rem] font-medium leading-none tracking-[0.06em] text-alora-gold-light md:block">
+                <OverflowMarqueeText text="Inventory & Production System" className="pb-[0.0625rem]">
+                  Inventory &amp; Production System
+                </OverflowMarqueeText>
               </div>
             </div>
           </button>

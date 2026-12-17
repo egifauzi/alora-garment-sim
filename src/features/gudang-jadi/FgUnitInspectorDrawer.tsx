@@ -6,6 +6,7 @@ import {
   ListLoadMoreBar,
   ListSearchBar,
   OverflowMarqueePlaceholder,
+  OverflowMarqueeText,
   StatusBadge,
   usePlaceholderOverflow,
 } from '../../components/shared';
@@ -286,9 +287,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
                 {units.length} Pcs)
               </div>
               {modelName || motifName ? (
-                <div className="alora-type-caption truncate">
-                  {[modelName, motifName].filter(Boolean).join(' • ')}
-                </div>
+                <OverflowMarqueeText text={[modelName, motifName].filter(Boolean).join(' • ')} className="alora-type-caption" />
               ) : null}
             </div>
           </div>
@@ -339,9 +338,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
                           size="xs"
                         />
                         <div className="min-w-0">
-                          <div className="truncate font-mono font-bold text-[#14171A]">
-                            {unit.unitQr}
-                          </div>
+                          <OverflowMarqueeText text={unit.unitQr} className="font-mono font-bold text-[#14171A]" />
                           <div className="text-xs text-[#334155]">
                             Ukuran {formatGarmentSizeDisplay(unit.sizeLabel)}
                           </div>

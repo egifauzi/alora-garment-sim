@@ -17,7 +17,7 @@ import {
   validateSewingTransferSizeBreakdownRequest,
   type SizeCountMap,
 } from '../../domain/sewingSizeQuotaHelper';
-import { AloraSelect, ConfirmDialog, EntityThumbnail } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EntityThumbnail, OverflowMarqueeText } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { SewingSizeBreakdownInput } from './SewingSizeBreakdownInput';
@@ -216,8 +216,13 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
                 fallbackCode={motif?.motifCode}
               />
               <div className="min-w-0">
-                <div className="truncate font-semibold text-[#14171A]">{srcWorker?.fullName ?? sourceAssignment.workerId}</div>
-                <div className="truncate text-[#334155]"><span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span> — {motif?.motifName ?? sm?.motifId}</div>
+                <OverflowMarqueeText text={srcWorker?.fullName ?? sourceAssignment.workerId} className="font-semibold text-[#14171A]" />
+                <OverflowMarqueeText
+                  text={`${spk?.spkCode ?? ''} — ${motif?.motifName ?? sm?.motifId ?? ''}`}
+                  className="text-[#334155]"
+                >
+                  <span className="font-mono font-semibold text-alora-navy">{spk?.spkCode}</span> — {motif?.motifName ?? sm?.motifId}
+                </OverflowMarqueeText>
               </div>
             </div>
             <span className="shrink-0 rounded-full bg-alora-navy px-2.5 py-1 text-xs font-bold tabular-nums text-white">

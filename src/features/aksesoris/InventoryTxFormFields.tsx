@@ -7,6 +7,7 @@ import {
   getInventoryCategoryIconUri,
   MarqueeTextInput,
   NumericInput,
+  OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
 import {
@@ -174,7 +175,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           size="md"
         />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-sm font-bold text-[#14171A]">{item.name}</div>
+          <OverflowMarqueeText text={item.name} className="font-display text-sm font-bold text-[#14171A]" />
           <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-[#334155]">
             <span className="alora-code-mono">{item.skuCode}</span>
             <span>

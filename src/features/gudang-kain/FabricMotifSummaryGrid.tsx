@@ -101,7 +101,7 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
 
   return (
     <>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,265px),1fr))] gap-3.5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,265px),1fr))] sm:gap-3.5">
         {fabricMotifs.map((motif) => {
           const { rollCount, totalYards } = getActiveMotifYards(motif.id, fabricRolls);
           const isLow = totalYards < motif.minStockYards;
@@ -119,10 +119,13 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
             hasActiveSearch,
           });
 
+          const showPrintButton = canPrintQr && motifActiveRolls.length > 0;
+          const printLabel = `Cetak QR (${motifActiveRolls.length})`;
+
           return (
             <div
               key={motif.id}
-              className={`alora-card-interactive relative rounded-2xl border bg-white p-4 shadow-2xs ${
+              className={`alora-card-interactive relative flex min-w-0 flex-col rounded-2xl border bg-white p-2.5 shadow-2xs sm:p-4 ${
                 isSelected
                   ? 'border-alora-navy ring-1 ring-alora-navy'
                   : 'border-alora-border hover:border-alora-border-strong'
@@ -133,35 +136,41 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
                 onClick={() => onToggleMotifFilter(motif.id)}
                 aria-pressed={isSelected}
                 aria-controls="alora-fabric-stock-table"
-                className="alora-card-overlay-btn block w-full rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
+                className="alora-card-overlay-btn block w-full min-w-0 rounded-xl text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="whitespace-nowrap font-mono text-xs font-bold text-alora-navy">
-                    {motif.motifCode}
-                  </span>
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                  <OverflowMarqueeText
+                    text={motif.motifCode}
+                    className="max-w-full font-mono text-[0.6875rem] font-bold text-alora-navy sm:w-auto sm:flex-initial sm:text-xs"
+                  />
                   <StatusBadge
                     label={isLow ? 'Stok Menipis' : 'Aman'}
                     tone={isLow ? 'danger' : 'success'}
                     size="sm"
-                    className="shrink-0"
+                    className="shrink-0 max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem]"
                   />
                 </div>
-                <div className="mt-2.5 flex min-w-0 items-center gap-3">
-                  <EntityThumbnail
-                    src={motif.photoUrl}
-                    alt={motif.motifName}
-                    fallbackCode={motif.motifCode}
-                    size="lg"
-                  />
+                <div className="mt-2 flex min-w-0 flex-col gap-2 sm:mt-2.5 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="flex w-full items-center justify-center rounded-xl border border-alora-border bg-alora-linen py-2 sm:w-auto sm:shrink-0 sm:rounded-lg sm:border-0 sm:bg-transparent sm:p-0">
+                    <EntityThumbnail
+                      src={motif.photoUrl}
+                      alt={motif.motifName}
+                      fallbackCode={motif.motifCode}
+                      size="lg"
+                      className="max-sm:h-14 max-sm:w-14 max-sm:[&>*:first-child]:h-full max-sm:[&>*:first-child]:w-full"
+                    />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-display text-sm font-bold text-[#14171A]">
-                      {motif.motifName}
-                    </div>
-                    <div className="truncate text-xs text-[#334155]">
-                      {motif.colorVariant}
-                    </div>
+                    <OverflowMarqueeText
+                      text={motif.motifName}
+                      className="font-display text-xs font-bold leading-snug text-[#14171A] sm:text-sm"
+                    />
+                    <OverflowMarqueeText
+                      text={motif.colorVariant}
+                      className="text-[0.6875rem] leading-snug text-[#334155] sm:text-xs"
+                    />
                     {racks.length > 0 ? (
-                      <div className="mt-1 inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-alora-navy">
+                      <div className="mt-1 inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-[0.02em] text-alora-navy sm:text-[0.6875rem]">
                         <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
                         <OverflowMarqueeText text={racks.join(', ')} />
                       </div>
@@ -173,41 +182,48 @@ export const FabricMotifSummaryGrid: React.FC<FabricMotifSummaryGridProps> = ({
               {filterContextNote ? (
                 <div
                   data-testid="motif-filter-context"
-                  className="mt-2.5 overflow-hidden rounded-lg border border-alora-border bg-alora-linen px-2 py-1 text-[0.6875rem] font-medium text-[#334155] tabular-nums"
+                  className="mt-2 overflow-hidden rounded-lg border border-alora-border bg-alora-linen px-1.5 py-1 text-[0.625rem] font-medium text-[#334155] tabular-nums sm:mt-2.5 sm:px-2 sm:text-[0.6875rem]"
                 >
                   <OverflowMarqueeText text={filterContextNote} />
                 </div>
               ) : null}
 
-              <div className="mt-2.5 flex items-end justify-between gap-2 border-t border-alora-border pt-2.5">
-                <div className="tabular-nums">
-                  <div className="font-display text-sm font-bold text-alora-navy">
-                    {rollCount} Roll • {formatQty(totalYards, 'Yd')}
+              <div className="mt-auto flex flex-col items-stretch gap-2 pt-2 sm:pt-2.5">
+                <div className="flex flex-col items-stretch gap-2 border-t border-alora-border pt-2 sm:flex-row sm:items-end sm:justify-between sm:pt-2.5">
+                  <div className="min-w-0 tabular-nums">
+                    <div className="font-display text-xs font-bold leading-snug text-alora-navy sm:text-sm">
+                      {rollCount} Roll • {formatQty(totalYards, 'Yd')}
+                    </div>
+                    <div className="text-[0.6875rem] text-[#334155] sm:text-xs">
+                      Min {formatQty(motif.minStockYards, 'Yd')}
+                    </div>
                   </div>
-                  <div className="text-xs text-[#334155]">
-                    Min {formatQty(motif.minStockYards, 'Yd')}
-                  </div>
-                </div>
-                <div className="relative z-10 flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-label={`Pratinjau motif ${motif.motifName}`}
-                    title="Perbesar motif"
-                    onClick={() => setPreviewMotif(motif)}
-                    className="inline-flex min-h-11 sm:min-h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-alora-border-strong bg-white text-alora-navy hover:bg-alora-linen"
-                  >
-                    <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
-                  </button>
-                  {canPrintQr && motifActiveRolls.length > 0 ? (
+                  <div className="relative z-10 flex items-center gap-1.5 sm:shrink-0">
                     <button
                       type="button"
-                      onClick={() => onPrintRolls(motifActiveRolls, motif)}
-                      className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-white"
+                      aria-label={`Pratinjau motif ${motif.motifName}`}
+                      title="Perbesar motif"
+                      onClick={() => setPreviewMotif(motif)}
+                      className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-alora-border-strong bg-white text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:min-h-10 sm:w-10 sm:shrink-0 sm:px-0 ${
+                        showPrintButton ? 'w-10 shrink-0' : 'w-full px-2'
+                      }`}
                     >
-                      <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" />
-                      <span>Cetak QR ({motifActiveRolls.length})</span>
+                      <ZoomIn className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+                      {!showPrintButton ? <span className="sm:hidden">Pratinjau</span> : null}
                     </button>
-                  ) : null}
+                    {showPrintButton ? (
+                      <button
+                        type="button"
+                        aria-label={`Cetak QR ${motif.motifName} (${motifActiveRolls.length} roll)`}
+                        title={printLabel}
+                        onClick={() => onPrintRolls(motifActiveRolls, motif)}
+                        className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-1 py-1.5 text-[0.625rem] font-semibold text-[#14171A] hover:bg-white min-[390px]:gap-1 min-[390px]:px-1.5 min-[390px]:text-[0.6875rem] sm:min-h-10 sm:flex-initial sm:shrink-0 sm:gap-1.5 sm:px-2.5 sm:text-xs"
+                      >
+                        <Printer className="h-3 w-3 shrink-0 text-alora-navy sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                        <OverflowMarqueeText text={printLabel} className="text-center sm:flex-none" />
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>

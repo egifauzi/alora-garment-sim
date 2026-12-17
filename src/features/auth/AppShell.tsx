@@ -4,6 +4,7 @@ import {
   AuditSyncAlertBanner,
   CloudLedgerAlertBanner,
   MobilePullToRefresh,
+  OverflowMarqueeText,
 } from '../../components/shared';
 import { AppErrorBoundary } from '../../components/shared/AppErrorBoundary';
 import { useAtelierChoreography } from '../../hooks/useAtelierChoreography';
@@ -311,13 +312,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                         : 'bg-alora-success'
                   }`}
                 />
-                <span className="min-w-0 truncate">
-                  {cloudStatus === 'saving'
-                    ? 'Menyimpan perubahan ke server...'
-                    : cloudStatus === 'booting'
-                      ? 'Menghubungkan ke server data pabrik...'
-                      : `Data Server Tersambung • Versi #${cloudVersion}`}
-                </span>
+                <OverflowMarqueeText
+                  text={
+                    cloudStatus === 'saving'
+                      ? 'Menyimpan perubahan ke server...'
+                      : cloudStatus === 'booting'
+                        ? 'Menghubungkan ke server data pabrik...'
+                        : `Data Server Tersambung • Versi #${cloudVersion}`
+                  }
+                />
               </span>
               <FooterGuideButton onClick={() => setGuideOpen(true)} />
             </div>
@@ -329,7 +332,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 lg:hidden"
           >
             <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium text-[#334155]">
-              <span className="min-w-0 truncate">{companySettings.companyName} SIM</span>
+              <OverflowMarqueeText text={`${companySettings.companyName} SIM`} />
               <FooterGuideButton onClick={() => setGuideOpen(true)} />
             </div>
           </footer>

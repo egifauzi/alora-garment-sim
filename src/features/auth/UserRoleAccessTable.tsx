@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, KeyRound, Pencil, Plus, Shield, UserPlus } from 'lucide-react';
-import { AloraSelect, ConfirmDialog, EmptyState, StatusBadge } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, OverflowMarqueeText, StatusBadge } from '../../components/shared';
 import { WEAK_DEMO_PINS } from '../../config/runtimeMode';
 import { reconcileAssignedAndDefaultWarehouse } from '../../domain/warehouseAccessGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
@@ -113,7 +113,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
             @{u.username}
           </span>
         )}
-        <span className="truncate">{u.email}</span>
+        <OverflowMarqueeText text={u.email} />
         {hasWeakTrialPin(u) && <StatusBadge label="PIN Bawaan" tone="warning" size="sm" />}
       </div>
     </div>

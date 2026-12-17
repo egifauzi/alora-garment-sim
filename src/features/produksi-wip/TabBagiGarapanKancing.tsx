@@ -11,7 +11,7 @@ import {
 } from '../../domain/sewingSizeQuotaHelper';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, buildSpkMotifSwatchStack } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, OverflowMarqueeText, buildSpkMotifSwatchStack } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { QcInProcessSamplingCard } from './QcInProcessSamplingCard';
@@ -191,7 +191,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
             <CircleDot className="h-3.5 w-3.5 shrink-0 text-alora-navy sm:h-4 sm:w-4" />{' '}
-            <span className="truncate">{canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'}</span>
+            <OverflowMarqueeText text={canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'} />
             {pendingButtoningPcs > 0 ? <span className="shrink-0 rounded-full bg-alora-navy px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums text-white sm:px-2">{pendingButtoningPcs}</span> : null}
           </button>
           <button
@@ -200,7 +200,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
             className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-white sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
             <Users className="h-3.5 w-3.5 shrink-0 text-alora-navy sm:h-4 sm:w-4" />{' '}
-            <span className="truncate">{canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}</span>
+            <OverflowMarqueeText text={canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`} />
           </button>
         </div>
       </div>
@@ -263,11 +263,14 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                         fallbackCode={currentModel?.modelCode ?? currentMotif?.motifCode} size="sm"
                       />
                       <div className="min-w-0 text-xs">
-                        <div className="truncate font-bold text-[#14171A]">{currentModel?.modelName ?? currentSpk?.spkCode ?? '-'}</div>
-                        <div className="truncate text-xs text-[#334155]">
+                        <OverflowMarqueeText text={currentModel?.modelName ?? currentSpk?.spkCode ?? '-'} className="font-bold text-[#14171A]" />
+                        <OverflowMarqueeText
+                          text={`${currentSpk?.spkCode ?? ''} • ${currentMotif ? `${currentMotif.motifName} (${currentMotif.colorVariant})` : currentSpkMotif.motifId}`}
+                          className="text-xs text-[#334155]"
+                        >
                           <span className="font-mono">{currentSpk?.spkCode}</span> •{' '}
                           {currentMotif ? `${currentMotif.motifName} (${currentMotif.colorVariant})` : currentSpkMotif.motifId}
-                        </div>
+                        </OverflowMarqueeText>
                       </div>
                     </div>
                   ) : null}

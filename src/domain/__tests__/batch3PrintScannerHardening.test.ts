@@ -64,7 +64,8 @@ describe('Batch 3 — Synchronous Print Portal, Dynamic Thermal Brand, Grade B N
       React.createElement(AloraPrintBrandLockup, { variant: 'thermal', companyName: 'CV Test Panjang' }),
     );
     expect(lockupHtml).toContain('min-w-0 flex-1');
-    expect(lockupHtml).toContain('truncate');
+    expect(lockupHtml).toContain('break-words');
+    expect(lockupHtml).not.toContain('truncate');
   });
 
   it('3. keeps clean GRADE A / GRADE B metadata and renders clean Cetak Label without steam or PDF/share clutter', () => {

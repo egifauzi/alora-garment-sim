@@ -111,7 +111,7 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
                 <h3 className="alora-type-subheading mt-2 break-words">
                   {card.title}
                 </h3>
-                <p className="alora-type-caption mt-1 line-clamp-2 break-words">
+                <p className="alora-type-caption mt-1 break-words">
                   {card.detail}
                 </p>
               </div>

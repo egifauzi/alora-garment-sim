@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { EntityThumbnail } from '../../components/shared';
+import { EntityThumbnail, OverflowMarqueeText } from '../../components/shared';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import type { OverTargetMotifDetail } from './spkScanOutHelper';
 
@@ -115,7 +115,7 @@ export const OverTargetScanOutModal: React.FC<OverTargetScanOutModalProps> = ({
                       fallbackCode={d.motifCode}
                     />
                     <div className="min-w-0">
-                      <div className="truncate font-semibold text-alora-warning-ink">{d.motifName}</div>
+                      <OverflowMarqueeText text={d.motifName} className="font-semibold text-alora-warning-ink" />
                       <div className="text-xs text-alora-warning-ink/80">
                         <span className="font-mono">{d.motifCode}</span>
                         {d.colorVariant ? ` • ${d.colorVariant}` : ''}

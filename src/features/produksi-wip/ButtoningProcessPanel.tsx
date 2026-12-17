@@ -9,7 +9,7 @@ import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import {
   AloraSelect, AtelierChoiceCard, ConfirmDialog, EmptyState, EntityThumbnail,
-  NumericInput, StatusBadge, buildSpkMotifSwatchStack, type AloraSelectOption,
+  NumericInput, OverflowMarqueeText, StatusBadge, buildSpkMotifSwatchStack, type AloraSelectOption,
 } from '../../components/shared';
 
 export { ButtoningTrackingTable } from './ButtoningTrackingTable';
@@ -266,15 +266,19 @@ export const ButtoningProcessPanel: React.FC<ButtoningProcessPanelProps> = ({
                     size="sm"
                   />
                   <div className="min-w-0 text-xs">
-                    <div className="truncate font-bold text-[#14171A]">
-                      {currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? '-'}
-                    </div>
-                    <div className="truncate text-xs text-[#334155]">
+                    <OverflowMarqueeText
+                      text={currentBtnModel?.modelName ?? currentBtnSpk?.spkCode ?? '-'}
+                      className="font-bold text-[#14171A]"
+                    />
+                    <OverflowMarqueeText
+                      text={`${currentBtnSpk?.spkCode ?? ''} • ${currentBtnMotifObj ? `${currentBtnMotifObj.motifName} (${currentBtnMotifObj.colorVariant})` : currentBtnMotif.motifId}`}
+                      className="text-xs text-[#334155]"
+                    >
                       <span className="font-mono">{currentBtnSpk?.spkCode}</span> •{' '}
                       {currentBtnMotifObj
                         ? `${currentBtnMotifObj.motifName} (${currentBtnMotifObj.colorVariant})`
                         : currentBtnMotif.motifId}
-                    </div>
+                    </OverflowMarqueeText>
                   </div>
                 </div>
               ) : null}

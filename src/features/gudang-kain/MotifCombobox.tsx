@@ -4,7 +4,7 @@ import { Check, ChevronDown, Plus, X, ZoomIn } from 'lucide-react';
 import {
   EntityThumbnail,
   ListLoadMoreBar,
-  OverflowMarqueePlaceholder,
+  OverflowMarqueePlaceholder, OverflowMarqueeText,
   SelectOptionThumb,
   StatusBadge,
   SwatchPreviewModal,
@@ -175,8 +175,8 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
         ) : (
           visibleGroups.map((group) => (
             <div key={group.fabricTypeId} role="group" aria-label={group.fabricTypeName} className="mb-1 last:mb-0">
-              <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-alora-linen px-2.5 py-1.5 text-xs font-semibold tracking-[0.01em] text-alora-navy">
-                <span className="truncate"><span className="font-mono">{group.fabricTypeCode}</span> — {group.fabricTypeName}</span>
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-lg bg-alora-linen px-2.5 py-1.5 text-xs font-semibold tracking-[0.01em] text-alora-navy">
+                <OverflowMarqueeText text={`${group.fabricTypeCode} — ${group.fabricTypeName}`}><span className="font-mono">{group.fabricTypeCode}</span> — {group.fabricTypeName}</OverflowMarqueeText>
                 <span className="shrink-0 font-semibold tabular-nums text-alora-passive">{group.totalGroupCount} motif</span>
               </div>
               <div className="mt-0.5 space-y-0.5">
@@ -205,10 +205,10 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
                         <div className="flex min-w-0 items-center gap-2.5">
                           <EntityThumbnail src={item.photoUrl} alt={item.motifName} fallbackCode={item.motifCode} size="sm" />
                           <div className="min-w-0">
-                            <div className="truncate font-semibold">{item.motifName}</div>
-                            <div className={`truncate text-xs ${isSelected ? 'text-alora-gold-muted' : 'text-alora-muted'}`}>
+                            <OverflowMarqueeText text={item.motifName} className="font-semibold" />
+                            <OverflowMarqueeText text={`${item.colorVariant} • ${item.motifCode}`} className={`text-xs ${isSelected ? 'text-alora-gold-muted' : 'text-alora-muted'}`}>
                               {item.colorVariant} • <span className="font-mono">{item.motifCode}</span>
-                            </div>
+                            </OverflowMarqueeText>
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -259,9 +259,9 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
                 highlightedIdx === visibleFlatItems.length ? 'bg-alora-stone text-alora-navy' : 'text-alora-navy hover:bg-alora-stone'
               }`}
             >
-              <span className="flex min-w-0 items-center gap-1.5 truncate">
+              <span className="flex min-w-0 items-center gap-1.5">
                 <Plus className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
-                <span className="truncate">Gunakan sebagai Motif Baru: &ldquo;{value.trim()}&rdquo;</span>
+                <OverflowMarqueeText text={`Gunakan sebagai Motif Baru: “${value.trim()}”`} />
               </span>
               <StatusBadge label="Motif Baru" tone="navy" size="sm" />
             </button>
@@ -361,7 +361,7 @@ export const MotifCombobox: React.FC<MotifComboboxProps> = ({
 
       {value.trim().length > 0 && selectedType ? (
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-alora-muted">
-          <span className="truncate font-medium text-[#14171A]">{value.trim()}</span>
+          <OverflowMarqueeText text={value.trim()} className="font-medium text-[#14171A]" />
           <span aria-hidden="true">•</span>
           <span className="rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
             {matchedItem ? matchedItem.fabricTypeName : selectedType.name}

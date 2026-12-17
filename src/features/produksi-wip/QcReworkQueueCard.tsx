@@ -15,6 +15,7 @@ import {
 import {
   buildSpkMotifSwatchStack,
   EntityThumbnail,
+  OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
 import { formatDateTimePartsWib } from '../../utils/formatters';
@@ -119,15 +120,19 @@ export const QcReworkQueueCard: React.FC<QcReworkQueueCardProps> = ({
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <div className="truncate font-semibold text-[#14171A]">
+                        <OverflowMarqueeText
+                          text={`${spk?.spkCode ?? item.spkId}${mdl?.modelName ? ` • ${mdl.modelName}` : ''}`}
+                          className="font-semibold text-[#14171A]"
+                        >
                           <span className="font-bold tracking-[0.02em] tabular-nums text-alora-navy">
                             {spk?.spkCode ?? item.spkId}
                           </span>
                           {mdl?.modelName ? ` • ${mdl.modelName}` : ''}
-                        </div>
-                        <div className="truncate text-[#334155]">
-                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : item.spkMotifId}
-                        </div>
+                        </OverflowMarqueeText>
+                        <OverflowMarqueeText
+                          text={mtf ? `${mtf.motifName} (${mtf.colorVariant})` : item.spkMotifId}
+                          className="text-[#334155]"
+                        />
                       </div>
                     </div>
                     <StatusBadge
@@ -164,7 +169,7 @@ export const QcReworkQueueCard: React.FC<QcReworkQueueCardProps> = ({
                   ) : null}
 
                   {item.latestNotes ? (
-                    <p className="line-clamp-2 text-xs text-[#334155]">
+                    <p className="break-words text-xs text-[#334155]">
                       Catatan: {item.latestNotes}
                     </p>
                   ) : null}

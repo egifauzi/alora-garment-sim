@@ -20,6 +20,7 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  OverflowMarqueeText,
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
@@ -190,9 +191,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                             <StatusBadge label={`Temuan QC: ${defectCount} Pcs`} tone="warning" size="sm" />
                           ) : null}
                         </div>
-                        <div className="truncate font-semibold text-[#14171A]">
-                          {worker?.fullName ?? sa.workerId}
-                        </div>
+                        <OverflowMarqueeText text={worker?.fullName ?? sa.workerId} className="font-semibold text-[#14171A]" />
                         <div className="text-[#334155]">
                           {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : sm?.motifId}
                         </div>

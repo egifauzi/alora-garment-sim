@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { Calendar, Save, X } from 'lucide-react';
-import { AloraSelect, EntityThumbnail, MarqueeTextInput, NumericInput } from '../../components/shared';
+import { AloraSelect, EntityThumbnail, MarqueeTextInput, NumericInput, OverflowMarqueeText } from '../../components/shared';
 import type { UpsertModelPayload } from '../../store/storeTypes';
 import type { ClosureType } from '../../types';
 
@@ -58,9 +58,10 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
               size="xs"
             />
           )}
-          <span className="truncate text-xs font-bold tracking-[0.01em] text-alora-navy">
-            {addingNew ? 'Tambah Model Pakaian Baru' : `Ubah Tarif: ${draft.modelName}`}
-          </span>
+          <OverflowMarqueeText
+            text={addingNew ? 'Tambah Model Pakaian Baru' : `Ubah Tarif: ${draft.modelName}`}
+            className="text-xs font-bold tracking-[0.01em] text-alora-navy"
+          />
         </div>
         <button
           type="button"

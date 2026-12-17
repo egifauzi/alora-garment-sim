@@ -13,7 +13,7 @@ import type { CreateWarehouseTransferPayload } from '../../store/storeTypes';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FinishedGoodsBatch, WarehouseTransferAssetKind, WarehouseTransferRecord } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { AloraSelect, ConfirmDialog, MarqueeTextInput, NumericInput, StatusBadge } from '../shared';
+import { AloraSelect, ConfirmDialog, MarqueeTextInput, NumericInput, OverflowMarqueeText, StatusBadge } from '../shared';
 import {
   buildTransferConfirmationDraft, createInitialTransferDraft, siteSupportsTransferKind,
   TRANSFER_KIND_TITLES, type TransferFormDraft, WarehouseTransferScannerBar,
@@ -238,7 +238,10 @@ export const WarehouseTransferModal: React.FC<WarehouseTransferModalProps> = ({
                               <input id={`wh-trf-roll-${roll.id}`} name="selectedRollIds" type="checkbox" checked={checked} onChange={() => patch({ selectedRollIds: checked ? draft.selectedRollIds.filter((id) => id !== roll.id) : [...draft.selectedRollIds, roll.id] })} className="h-4 w-4 rounded border-alora-border-strong" />
                               <div className="min-w-0">
                                 <div className="alora-code-mono font-bold tracking-wide text-[#14171A]">{roll.qrCode}</div>
-                                <div className="truncate text-[#334155]">{motif?.motifName ?? roll.motifId} ({motif?.colorVariant ?? 'Standar'}) • Rak {roll.rackLocation}</div>
+                                <OverflowMarqueeText
+                                  text={`${motif?.motifName ?? roll.motifId} (${motif?.colorVariant ?? 'Standar'}) • Rak ${roll.rackLocation}`}
+                                  className="text-[#334155]"
+                                />
                               </div>
                             </div>
                             <StatusBadge label={formatQty(roll.yardInitial, 'Yd')} tone={checked ? 'navy' : 'neutral'} size="sm" />
@@ -280,9 +283,9 @@ export const WarehouseTransferModal: React.FC<WarehouseTransferModalProps> = ({
                                 {selectedBatchUnits.map((u) => {
                                   const picked = draft.selectedUnitQrs.includes(u.unitQr);
                                   return (
-                                    <label key={u.id} htmlFor={`wh-trf-unit-${u.id}`} className={`flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-xs ${picked ? 'border-alora-navy bg-alora-linen font-semibold' : 'border-alora-border'}`}>
-                                      <input id={`wh-trf-unit-${u.id}`} name="fgUnitQrs" type="checkbox" checked={picked} onChange={() => patch({ selectedUnitQrs: picked ? draft.selectedUnitQrs.filter((x) => x !== u.unitQr) : draft.selectedUnitQrs.length < draft.fgQtyPcs ? [...draft.selectedUnitQrs, u.unitQr] : draft.selectedUnitQrs })} className="h-3.5 w-3.5" />
-                                      <span className="alora-code-mono truncate tracking-wide">{u.unitQr}</span>
+                                    <label key={u.id} htmlFor={`wh-trf-unit-${u.id}`} className={`flex min-w-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-xs ${picked ? 'border-alora-navy bg-alora-linen font-semibold' : 'border-alora-border'}`}>
+                                      <input id={`wh-trf-unit-${u.id}`} name="fgUnitQrs" type="checkbox" checked={picked} onChange={() => patch({ selectedUnitQrs: picked ? draft.selectedUnitQrs.filter((x) => x !== u.unitQr) : draft.selectedUnitQrs.length < draft.fgQtyPcs ? [...draft.selectedUnitQrs, u.unitQr] : draft.selectedUnitQrs })} className="h-3.5 w-3.5 shrink-0" />
+                                      <OverflowMarqueeText text={u.unitQr} className="alora-code-mono tracking-wide" />
                                     </label>
                                   );
                                 })}

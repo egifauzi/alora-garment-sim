@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ImagePlus, Settings2 } from 'lucide-react';
-import { AloraSelect, MarqueeTextInput, NumericInput, StatusBadge } from '../../components/shared';
+import { AloraSelect, MarqueeTextInput, NumericInput, OverflowMarqueeText, StatusBadge } from '../../components/shared';
 import type { FabricMotif, FabricRoll, FabricType, RepeatOrderResolution, WarehouseSite } from '../../types';
 import { padRollNum } from './fabricUiHelpers';
 import { MotifCombobox } from './MotifCombobox';
@@ -342,14 +342,14 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
 
           <div>
             <label htmlFor="grn-motif-photo" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Foto Motif Kain (Opsional)</label>
-            <div className="flex items-center gap-2.5">
-              <label htmlFor="grn-motif-photo" className="inline-flex min-h-11 sm:min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <label htmlFor="grn-motif-photo" className="inline-flex min-h-11 sm:min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-alora-navy hover:bg-white">
                 <ImagePlus className="h-4 w-4 text-alora-gold-ink" />
                 <span>Upload Foto</span>
                 <input id="grn-motif-photo" name="motifPhoto" type="file" accept="image/*" onChange={onPhotoUpload} className="hidden" />
               </label>
               {photoUrl ? <img src={photoUrl} alt="Motif" className="h-10 w-12 shrink-0 rounded-lg border border-alora-border object-cover" /> : null}
-              {photoMeta ? <span className="truncate text-xs tabular-nums text-[#334155]">{photoMeta}</span> : null}
+              {photoMeta ? <OverflowMarqueeText text={photoMeta} className="text-xs tabular-nums text-[#334155]" /> : null}
             </div>
           </div>
         </div>

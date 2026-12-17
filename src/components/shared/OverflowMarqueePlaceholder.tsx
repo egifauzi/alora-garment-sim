@@ -118,7 +118,9 @@ export const OverflowMarqueePlaceholder: React.FC<OverflowMarqueePlaceholderProp
       ref={state.viewportRef}
       aria-hidden="true"
       data-marquee-active={state.overlayVisible ? 'true' : 'false'}
-      className={`pointer-events-none absolute inset-y-0 ${leftInsetClass} ${rightInsetClass} flex items-center overflow-hidden ${className}`.trim()}
+      className={`pointer-events-none absolute inset-y-0 ${leftInsetClass} ${rightInsetClass} flex items-center overflow-hidden ${
+        state.overlayVisible ? 'alora-marquee-fade' : ''
+      } ${className}`.replace(/\s+/g, ' ').trim()}
     >
       <span
         ref={state.measureRef}
@@ -196,15 +198,22 @@ MarqueeTextInput.displayName = 'MarqueeTextInput';
 export interface OverflowMarqueeTextProps {
   text: string;
   className?: string;
+  children?: React.ReactNode;
+  textClassName?: string;
+  fadeEdges?: boolean;
 }
 
 /**
- * Calm inline overflow-gliding text for multi-location tags and operational context pills.
- * Stays 100% static when text fits; glides smoothly only when overflowing; wraps cleanly under prefers-reduced-motion.
+ * Calm inline overflow-gliding text for single-line labels, buttons, selects, and context pills.
+ * Stays 100% static and naturally sized when text fits; glides smoothly on the GPU only when
+ * overflowing; pauses on hover/focus; wraps cleanly under prefers-reduced-motion and print.
  */
 export const OverflowMarqueeText: React.FC<OverflowMarqueeTextProps> = ({
   text,
   className = '',
+  children,
+  textClassName = '',
+  fadeEdges = true,
 }) => {
   const marquee = usePlaceholderOverflow(text, '', false);
   const trackStyle = {
@@ -217,16 +226,18 @@ export const OverflowMarqueeText: React.FC<OverflowMarqueeTextProps> = ({
       ref={marquee.viewportRef}
       title={marquee.isOverflowing ? text : undefined}
       data-text-marquee-active={marquee.isOverflowing ? 'true' : 'false'}
-      className={`block min-w-0 flex-1 overflow-hidden ${className}`.trim()}
+      className={`alora-marquee-host block min-w-0 max-w-full overflow-hidden ${
+        marquee.isOverflowing && fadeEdges ? 'alora-marquee-fade' : ''
+      } ${className}`.replace(/\s+/g, ' ').trim()}
     >
       <span
         ref={marquee.measureRef}
         style={marquee.isOverflowing ? trackStyle : undefined}
-        className={`inline-block whitespace-nowrap ${
+        className={`inline-block max-w-none whitespace-nowrap align-top ${
           marquee.isOverflowing ? 'alora-marquee-track' : ''
-        }`.trim()}
+        } ${textClassName}`.replace(/\s+/g, ' ').trim()}
       >
-        {text}
+        {children ?? text}
       </span>
     </span>
   );

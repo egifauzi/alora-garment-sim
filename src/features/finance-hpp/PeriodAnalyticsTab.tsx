@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, BarChart3, Calendar, Coins, Recycle, RotateCcw, TrendingUp, Truck } from 'lucide-react';
 import {
-  EmptyState, EntityThumbnail, MetricCard, MotifSwatchStrip, StatusBadge, buildModelMotifSwatchStack,
+  EmptyState, EntityThumbnail, MetricCard, MotifSwatchStrip, OverflowMarqueeText, StatusBadge, buildModelMotifSwatchStack,
 } from '../../components/shared';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type {
@@ -297,7 +297,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <EntityThumbnail src={item.samplePhotoUrl} alt={item.modelName} fallbackCode={item.modelCode} size="sm" />
                         <div className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-semibold text-[#14171A]">{item.modelName}</span>
+                          <OverflowMarqueeText text={item.modelName} className="text-xs font-semibold text-[#14171A]" />
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs text-[#334155]">{item.modelCode}</span>
                             <MotifSwatchStrip items={item.motifStack} label={`${item.motifStack.length} Motif Terhubung`} className="text-[0.6875rem] text-[#334155]" />

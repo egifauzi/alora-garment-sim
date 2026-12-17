@@ -3,6 +3,7 @@ import {
   EmptyState,
   ListLoadMoreBar,
   ListSearchBar,
+  OverflowMarqueeText,
   SelectOptionThumb,
   StatusBadge,
   useFilterScopedLimit,
@@ -154,7 +155,7 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
                 <label
                   key={u.id}
                   htmlFor={unitInputId}
-                  className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                  className={`flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
                     checked
                       ? 'border-alora-navy bg-alora-gold-muted font-semibold text-alora-navy'
                       : 'border-alora-border bg-white font-medium text-[#14171A] hover:bg-alora-linen'
@@ -169,7 +170,7 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
                     className="h-4 w-4 shrink-0 rounded border-alora-border-strong"
                   />
                   <SelectOptionThumb option={unitOption} size="sm" />
-                  <span className="truncate font-mono">{u.unitQr}</span>
+                  <OverflowMarqueeText text={u.unitQr} className="font-mono" />
                   <span className="ml-auto shrink-0 text-[#334155]">({formatGarmentSizeDisplay(u.sizeLabel)})</span>
                 </label>
               );

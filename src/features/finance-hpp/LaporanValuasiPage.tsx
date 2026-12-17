@@ -189,7 +189,7 @@ export const LaporanValuasiPage: React.FC = () => {
         <MetricCard
           label="HPP Pesanan Terkirim"
           value={formatRp(displayBuckets.shippedCogsRp, currentUser)}
-          sublabel={isBalanced ? 'Rekonsiliasi: Selisih Rp 0' : 'Periksa selisih buku besar'}
+          sublabel={isBalanced ? 'Rekonsiliasi: Selisih Rp\u00A00' : 'Periksa selisih buku besar'}
           accent={isBalanced ? 'emerald' : 'danger'}
           icon={<Scale className="h-4 w-4" />}
           onClick={jumpToReconciliation}

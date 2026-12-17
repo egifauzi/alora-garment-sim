@@ -7,6 +7,7 @@ import {
   buildSpkMotifSwatchStack,
   MarqueeTextInput,
   NumericInput,
+  OverflowMarqueeText,
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
@@ -243,15 +244,16 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   size="md"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-bold text-[#14171A]">
-                    {selectedModel?.modelName ?? selectedBatch.spkId}
-                  </div>
-                  <div className="truncate text-xs text-[#334155]">
+                  <OverflowMarqueeText text={selectedModel?.modelName ?? selectedBatch.spkId} className="text-xs font-bold text-[#14171A]" />
+                  <OverflowMarqueeText
+                    text={`${selectedMotif ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})` : selectedBatch.spkMotifId} • Ukuran ${formatGarmentSizeDisplay(selectedBatch.sizeLabel)} • Rak ${selectedBatch.rackLocation}`}
+                    className="text-xs text-[#334155]"
+                  >
                     {selectedMotif
                       ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})`
                       : selectedBatch.spkMotifId}{' '}
                     • Ukuran {formatGarmentSizeDisplay(selectedBatch.sizeLabel)} • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
-                  </div>
+                  </OverflowMarqueeText>
                   {showWh || selectedSizeRef ? (
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                       {showWh ? (

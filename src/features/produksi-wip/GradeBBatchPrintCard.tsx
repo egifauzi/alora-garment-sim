@@ -17,6 +17,7 @@ import {
   ListSearchBar,
   LogTimestampCells,
   LogTimestampGrid,
+  OverflowMarqueeText,
   StatusBadge,
   type ThermalLabelItem,
 } from '../../components/shared';
@@ -213,10 +214,10 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
                           <StatusBadge label={batch.batchQr} tone="neutral" size="sm" mono />
                           <StatusBadge label={spk?.spkCode ?? batch.spkId} tone="navy" size="sm" mono />
                         </div>
-                        <div className="truncate font-semibold text-[#14171A]">
-                          {mdl?.modelName ? `${mdl.modelName} • ` : ''}
-                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId}
-                        </div>
+                        <OverflowMarqueeText
+                          text={`${mdl?.modelName ? `${mdl.modelName} • ` : ''}${mtf ? `${mtf.motifName} (${mtf.colorVariant})` : batch.spkMotifId}`}
+                          className="font-semibold text-[#14171A]"
+                        />
                       </div>
                     </div>
                     <span className="shrink-0 font-bold tabular-nums text-[#14171A]">

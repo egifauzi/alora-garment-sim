@@ -35,7 +35,7 @@ export const AloraPrintBrandLockup: React.FC<AloraPrintBrandLockupProps> = ({
       <div className={`flex min-w-0 flex-1 items-center gap-1 ${className}`.trim()}>
         <AloraLogo variant="monochrome" size="xs" showWordmark={false} />
         <span
-          className="alora-brand-wordmark truncate text-[0.5rem] font-semibold leading-none tracking-[0.13em] text-black uppercase"
+          className="alora-brand-wordmark min-w-0 break-words text-[0.5rem] font-semibold leading-tight tracking-[0.13em] text-black uppercase"
           style={BRAND_WORDMARK_STYLE}
         >
           {companyName}

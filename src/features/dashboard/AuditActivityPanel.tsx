@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, ChevronDown, ChevronUp } from 'lucide-react';
-import { EmptyState, LogTimestampGrid, StatusBadge } from '../../components/shared';
+import { EmptyState, LogTimestampGrid, OverflowMarqueeText, StatusBadge } from '../../components/shared';
 import {
   isStrictlyFinancialAuditEntry,
   redactFinancialAuditSummary,
@@ -97,7 +97,7 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
                   className="min-w-0 space-y-2 border-b border-alora-border px-4 py-3 transition-colors duration-150 hover:bg-alora-linen sm:px-5 lg:odd:border-r lg:last:border-r-0"
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold text-[#14171A]">{log.actorName}</span>
+                    <OverflowMarqueeText text={log.actorName} className="text-xs font-semibold text-[#14171A]" />
                     <StatusBadge
                       label={ROLE_PERMISSIONS[log.actorRole]?.shortBadge ?? log.actorRole}
                       tone="neutral"

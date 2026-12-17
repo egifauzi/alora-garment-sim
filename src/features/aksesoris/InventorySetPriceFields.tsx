@@ -4,6 +4,7 @@ import {
   getInventoryCategoryIconUri,
   MarqueeTextInput,
   NumericInput,
+  OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
 import type { InventoryItem, UserProfile, WarehouseSite } from '../../types';
@@ -51,7 +52,7 @@ export const InventorySetPriceFields: React.FC<InventorySetPriceFieldsProps> = (
           size="md"
         />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-sm font-bold text-[#14171A]">{item.name}</div>
+          <OverflowMarqueeText text={item.name} className="font-display text-sm font-bold text-[#14171A]" />
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs tabular-nums text-alora-muted">
             <StatusBadge label={item.skuCode} tone="neutral" size="sm" />
             <span>•</span>

@@ -19,6 +19,7 @@ import {
   ListSearchBar,
   LogTimestampCells,
   LogTimestampGrid,
+  OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
 import { QcInProcessFormModal } from './QcInProcessFormModal';
@@ -206,9 +207,10 @@ export const QcInProcessSamplingCard: React.FC<QcInProcessSamplingCardProps> = (
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge label={spk?.spkCode ?? entry.spkId} tone="navy" size="sm" mono />
-                        <span className="truncate font-semibold text-[#14171A]">
-                          {mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
-                        </span>
+                        <OverflowMarqueeText
+                          text={mtf ? `${mtf.motifName} (${mtf.colorVariant})` : entry.spkMotifId}
+                          className="font-semibold text-[#14171A]"
+                        />
                       </div>
                       <div className="text-[#334155]">
                         {wrk ? `${wrk.fullName} (${wrk.mandorGroup})` : 'Tanpa tautan penjahit'}

@@ -10,7 +10,7 @@ import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
 import {
   AloraSelect, buildSpkMotifSwatchStack, ConfirmDialog, EmptyState, EntityThumbnail,
   ListLoadMoreBar, ListSearchBar, LogTimestampCells, LogTimestampGrid, MarqueeTextInput,
-  StatusBadge, type BadgeTone,
+  OverflowMarqueeText, StatusBadge, type BadgeTone,
 } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import {
@@ -195,7 +195,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                           <StatusBadge label={rec.rejectCode} tone="danger" size="sm" mono />
                           <StatusBadge label={spk?.spkCode ?? rec.spkId} tone="navy" size="sm" mono />
                         </div>
-                        <div className="truncate text-[#334155]">{mtf?.motifName ?? rec.spkMotifId} • {wrk?.fullName ?? rec.workerId}</div>
+                        <OverflowMarqueeText text={`${mtf?.motifName ?? rec.spkMotifId} • ${wrk?.fullName ?? rec.workerId}`} className="text-[#334155]" />
                       </div>
                     </div>
                     <span className="shrink-0 font-bold tabular-nums text-[#14171A]">{rec.qtyPcs} Pcs</span>

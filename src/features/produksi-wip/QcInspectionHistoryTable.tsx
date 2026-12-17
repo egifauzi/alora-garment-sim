@@ -16,6 +16,7 @@ import {
   ListSearchBar,
   LogTimestampCells,
   LogTimestampGrid,
+  OverflowMarqueeText,
   StatusBadge,
   buildSpkMotifSwatchStack,
 } from '../../components/shared';
@@ -160,12 +161,15 @@ export const QcInspectionHistoryTable: React.FC<QcInspectionHistoryTableProps> =
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <div className="truncate font-semibold text-[#14171A]">
+                        <OverflowMarqueeText
+                          text={`${spk?.spkCode ?? ''} — ${mtf?.motifName ?? ''}`}
+                          className="font-semibold text-[#14171A]"
+                        >
                           <span className="font-mono font-bold text-alora-navy">
                             {spk?.spkCode}
                           </span>{' '}
                           — {mtf?.motifName}
-                        </div>
+                        </OverflowMarqueeText>
                         <div className="font-medium text-[#14171A]">
                           {wrk?.fullName ?? '-'}
                         </div>

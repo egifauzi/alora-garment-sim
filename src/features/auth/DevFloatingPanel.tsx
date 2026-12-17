@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Cloud, Play, RefreshCw, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
+import { OverflowMarqueeText } from '../../components/shared';
 import { SPLASH_TRANSITION_OPTIONS, setSplashTransitionEffect, useSplashTransitionEffect } from '../../components/splash/splashTransitionConfig';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { isDevSafeMode } from '../../config/runtimeMode';
@@ -218,7 +219,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
                               : 'border-white/15 bg-alora-navy-light text-[#E6DEC8] hover:border-alora-gold/50 hover:text-white'
                           }`}
                         >
-                          <span className="line-clamp-2">
+                          <span className="min-w-0 max-w-full break-words">
                             {option.label}
                             {option.isDefault ? ' (Default)' : ''}
                           </span>
@@ -249,11 +250,11 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
         <div className="alora-vt-dev alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2">
           <div className="alora-shell-container flex items-center justify-between gap-2">
             {isCloudLedgerActive ? (
-              <span data-cloud-ledger-live="true" className="min-w-0 truncate text-xs font-medium tabular-nums text-[#334155]">
-                Supabase Demo Live (v{cloudVersion}) • Dataset: {datasetLabel} • Aktif: {roleLabel}
+              <span data-cloud-ledger-live="true" className="min-w-0">
+                <OverflowMarqueeText text={`Supabase Demo Live (v${cloudVersion}) • Dataset: ${datasetLabel} • Aktif: ${roleLabel}`} className="text-xs font-medium tabular-nums text-[#334155]" />
               </span>
             ) : (
-              <span className="min-w-0 truncate text-xs font-medium text-[#334155]">Mode Simulasi DEV • Aktif: {roleLabel}</span>
+              <OverflowMarqueeText text={`Mode Simulasi DEV • Aktif: ${roleLabel}`} className="text-xs font-medium text-[#334155]" />
             )}
             <div className="flex shrink-0 items-center gap-1.5">
               {onOpenGuide && <FooterGuideButton onClick={onOpenGuide} />}

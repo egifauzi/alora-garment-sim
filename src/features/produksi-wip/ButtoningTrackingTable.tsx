@@ -16,6 +16,7 @@ import {
   EntityThumbnail,
   ListLoadMoreBar,
   ListSearchBar,
+  OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
 import {
@@ -174,16 +175,17 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
                           size="sm"
                         />
                         <div className="min-w-0">
-                          <div className="truncate font-semibold text-[#14171A]">
+                          <OverflowMarqueeText
+                            text={`${spk?.spkCode ?? ''} — ${mtf?.motifName ?? ''}`}
+                            className="font-semibold text-[#14171A]"
+                          >
                             <span className="font-mono font-bold text-alora-navy">
                               {spk?.spkCode}
                             </span>{' '}
                             — {mtf?.motifName}
-                          </div>
+                          </OverflowMarqueeText>
                           {mdl ? (
-                            <div className="truncate text-xs font-medium text-[#14171A]">
-                              {mdl.modelName}
-                            </div>
+                            <OverflowMarqueeText text={mdl.modelName} className="text-xs font-medium text-[#14171A]" />
                           ) : null}
                         </div>
                       </div>

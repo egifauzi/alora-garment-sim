@@ -6,6 +6,7 @@ import {
   EntityThumbnail,
   buildSpkMotifSwatchStack,
   NumericInput,
+  OverflowMarqueeText,
   StatusBadge,
   type AloraSelectOption,
 } from '../../components/shared';
@@ -232,16 +233,17 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-bold text-[#14171A]">
-                    {selModel?.modelName ?? selectedBatch.spkId}
-                  </div>
-                  <div className="truncate text-xs text-[#334155]">
+                  <OverflowMarqueeText text={selModel?.modelName ?? selectedBatch.spkId} className="text-xs font-bold text-[#14171A]" />
+                  <OverflowMarqueeText
+                    text={`${selectedBatch.batchQr} • ${selSpk?.spkCode ?? '-'} • ${selMotif ? `${selMotif.motifName} (${selMotif.colorVariant})` : selectedBatch.spkMotifId}`}
+                    className="text-xs text-[#334155]"
+                  >
                     <span className="font-mono">{selectedBatch.batchQr}</span> •{' '}
                     <span className="font-mono">{selSpk?.spkCode ?? '-'}</span> •{' '}
                     {selMotif
                       ? `${selMotif.motifName} (${selMotif.colorVariant})`
                       : selectedBatch.spkMotifId}
-                  </div>
+                  </OverflowMarqueeText>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-xs tabular-nums">

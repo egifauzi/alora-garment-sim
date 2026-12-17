@@ -17,7 +17,7 @@ import {
 } from './aloraSelectHelpers';
 import { AloraSelectOptionRow } from './AloraSelectOptionRow';
 import { ListLoadMoreBar } from './ListLoadMoreBar';
-import { OverflowMarqueePlaceholder, usePlaceholderOverflow } from './OverflowMarqueePlaceholder';
+import { OverflowMarqueePlaceholder, OverflowMarqueeText, usePlaceholderOverflow } from './OverflowMarqueePlaceholder';
 import { SelectOptionThumb } from './SelectOptionThumb';
 import { SwatchPreviewModal } from './SwatchPreviewModal';
 
@@ -326,9 +326,10 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
         {showTriggerThumb && selected ? (
           <SelectOptionThumb option={selected} size="sm" className="-my-0.5" />
         ) : null}
-        <span className={`min-w-0 flex-1 truncate ${selected ? '' : 'text-alora-passive'}`}>
-          {selected ? selected.label : placeholder}
-        </span>
+        <OverflowMarqueeText
+          text={selected ? selected.label : placeholder}
+          className={`flex-1 ${selected ? '' : 'text-alora-passive'}`}
+        />
         <ChevronDown className="alora-chevron h-4 w-4 shrink-0 text-alora-gold-ink" data-open={open ? 'true' : 'false'} aria-hidden="true" />
       </button>
 

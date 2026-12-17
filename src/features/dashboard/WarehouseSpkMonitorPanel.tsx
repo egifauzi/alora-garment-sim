@@ -3,6 +3,7 @@ import { ArrowRight, ClipboardList, PackageCheck, QrCode } from 'lucide-react';
 import {
   EmptyState,
   EntityThumbnail,
+  OverflowMarqueeText,
   StatusBadge,
   buildSpkMotifSwatchStack,
   type BadgeTone,
@@ -202,7 +203,7 @@ export const WarehouseSpkMonitorPanel: React.FC<WarehouseSpkMonitorPanelProps> =
                           size="xs"
                         />
                         <div className="min-w-0">
-                          <div className="truncate font-semibold text-[#14171A]">{m.motifName}</div>
+                          <OverflowMarqueeText text={m.motifName} className="font-semibold text-[#14171A]" />
                           <div className="text-[0.6875rem] tracking-[0.02em] tabular-nums text-[#334155]">
                             {m.motifCode}
                             {m.colorVariant ? ` • ${m.colorVariant}` : ''}

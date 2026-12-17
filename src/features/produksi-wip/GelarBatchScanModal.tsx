@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Info, QrCode, X } from 'lucide-react';
-import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, ScannerModal, StatusBadge } from '../../components/shared';
+import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, OverflowMarqueeText, ScannerModal, StatusBadge } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { playScanTone, primeScanAudio, useHidScanner } from '../../hooks/useHidScanner';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
@@ -243,8 +243,8 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                           <div className="flex min-w-0 items-center gap-2">
                             <EntityThumbnail src={motif?.photoUrl} alt={motif?.motifName ?? roll.motifId} fallbackCode={motif?.motifCode} size="sm" />
                             <div className="min-w-0">
-                              <div className="truncate font-bold tabular-nums text-[#14171A]">{roll.qrCode} ({padRollNum(roll.rollNumber)})</div>
-                              <div className="truncate text-xs text-[#334155]">{motif?.motifName ?? roll.motifId}</div>
+                              <OverflowMarqueeText text={`${roll.qrCode} (${padRollNum(roll.rollNumber)})`} className="font-bold tabular-nums text-[#14171A]" />
+                              <OverflowMarqueeText text={motif?.motifName ?? roll.motifId} className="text-xs text-[#334155]" />
                               {isGelarPartialReturnOnly(roll) ? <div className="text-xs font-semibold text-alora-warning-ink">{PARTIAL_RETURN_ONLY_BADGE}</div> : null}
                             </div>
                           </div>

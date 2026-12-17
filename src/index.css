@@ -845,16 +845,16 @@ thead.sticky th {
   background-color: var(--color-alora-navy);
 }
 
-/* #25 Smooth GPU-composited pause-glide marquee for overflowing mobile placeholders */
+/* #25 Smooth GPU-composited pause-glide marquee for overflowing placeholders and single-line labels */
 @keyframes aloraPlaceholderGlide {
   0%, 20% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   74%, 92% {
-    transform: translateX(var(--alora-marquee-shift, 0px));
+    transform: translate3d(var(--alora-marquee-shift, 0px), 0, 0);
   }
   100% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -868,9 +868,23 @@ thead.sticky th {
   line-height: 1.25rem;
 }
 
+.alora-marquee-host[data-text-marquee-active="true"] {
+  text-align: left;
+}
+
+.alora-marquee-fade {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 0.625rem), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 0.625rem), transparent 100%);
+}
+
 .alora-marquee-track {
   will-change: transform;
   animation: aloraPlaceholderGlide var(--alora-marquee-duration, 7s) ease-in-out infinite;
+}
+
+.alora-marquee-host:is(:hover, :focus, :focus-within) .alora-marquee-track,
+:is(button, a, [role="button"], label, select):is(:hover, :focus, :focus-within) .alora-marquee-track {
+  animation-play-state: paused;
 }
 
 input.alora-marquee-input-active::placeholder {
@@ -1772,7 +1786,14 @@ html[data-alora-pull-navy="true"] body {
 
   .alora-marquee-track {
     white-space: normal !important;
+    max-width: 100% !important;
     line-height: 1.15 !important;
+    will-change: auto !important;
+  }
+
+  .alora-marquee-fade {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 }
 
@@ -1854,6 +1875,28 @@ html[data-alora-pull-navy="true"] body {
   select {
     background-image: none !important;
     padding-right: 0.5rem !important;
+  }
+
+  .alora-marquee-track {
+    animation: none !important;
+    transform: none !important;
+    white-space: normal !important;
+    max-width: 100% !important;
+    will-change: auto !important;
+  }
+
+  .alora-marquee-host {
+    overflow: visible !important;
+  }
+
+  .alora-marquee-host > span {
+    white-space: normal !important;
+    max-width: 100% !important;
+  }
+
+  .alora-marquee-fade {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   .no-print {
