@@ -155,7 +155,8 @@ describe('R27 — Safe DEV Mode, Umur Kain, Foto Bukti QC, SPK Urgent, Tarif Cut
     expect(qcRes.ok).toBe(true);
     const next = qcRes.data!.next;
     expect(qcRes.data!.qc.evidencePhotos).toEqual(['data:image/jpeg;base64,EVIDENCE1']);
-    expect(next.rejectRecords[0].evidencePhotos).toEqual(['data:image/jpeg;base64,EVIDENCE1']);
+    expect(next.rejectRecords[0].qcInspectionId).toBe(qcRes.data!.qc.id);
+    expect(next.rejectRecords[0].evidencePhotos).toBeUndefined();
   });
 
   it('4. supports SPK isUrgent flag and optional Model cuttingRateRp (default 0, preserved on non-finance edit, Rp 0 drift)', () => {
@@ -270,6 +271,9 @@ describe('R27 — Safe DEV Mode, Umur Kain, Foto Bukti QC, SPK Urgent, Tarif Cut
     const mejaGelarSrc = fs.readFileSync(path.join(srcRoot, 'features/produksi-wip/TabMejaGelarCutting.tsx'), 'utf8');
     expect(mejaGelarSrc).toContain('Catat Kain Cacat / Kembalikan Roll');
     expect(mejaGelarSrc).not.toContain('Scan Hasil Gelar (2 Tahap)');
+    for (const utilRel of ['utils/flowGuidePdfDiagramPages.ts', 'utils/scanAudio.ts']) {
+      expect(fs.readFileSync(path.join(srcRoot, utilRel), 'utf8')).not.toMatch(/karantina/i);
+    }
     for (const folder of ['features', 'components']) {
       for (const file of collectTsFiles(fs, path, path.join(srcRoot, folder))) {
         const rel = path.relative(srcRoot, file).replace(/\\/g, '/');

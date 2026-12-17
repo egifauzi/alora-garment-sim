@@ -107,6 +107,21 @@ describe('R27 — Two-Step Retur Scan, Anti-Mix Rack Guards, Q1=A & D4 Drop Moti
     }).data!;
     expect(state.fabricRolls.find((r) => r.id === rollsA[1].id)?.status).toBe('consumed_in_spk');
 
+    // Consumed roll cannot be booked as 100% retur (only 0 < yardReturned < yardInitial allowed)
+    expect(
+      applySubmitGelarBatchInspection(state, produksi, {
+        spkId: spk.id,
+        items: [
+          {
+            rollId: rollsA[1].id,
+            disposition: 'defective_return_supplier',
+            yardReturned: rollsA[1].yardInitial,
+            defectReason: 'Retur penuh padahal sudah dipotong',
+          },
+        ],
+      }).ok
+    ).toBe(false);
+
     // Scan 1 full defective on issued_to_cutting (rollsB[0]) & partial defective on consumed_in_spk (rollsA[1])
     const scan1 = applySubmitGelarBatchInspection(state, produksi, {
       spkId: spk.id,
@@ -160,9 +175,12 @@ describe('R27 — Two-Step Retur Scan, Anti-Mix Rack Guards, Q1=A & D4 Drop Moti
     expect(
       applyScanInFabricRolls(state, produksi, [rollsB[0].qrCode], 'BP-RETUR-01', { entryType: 'return_defective_gelar' }).ok
     ).toBe(false);
-    // Stock rack BP-A1 rejected for defective roll
+    // Stock rack BP-A1 & area reject BP-REJECT-01 rejected for defective roll Scan 2
     expect(
       applyScanInFabricRolls(state, gudang, [rollsB[0].qrCode], 'BP-A1', { entryType: 'return_defective_gelar' }).ok
+    ).toBe(false);
+    expect(
+      applyScanInFabricRolls(state, gudang, [rollsB[0].qrCode], 'BP-REJECT-01', { entryType: 'return_defective_gelar' }).ok
     ).toBe(false);
     // Rack containing in_stock roll rejected even if named with RETUR
     const occupiedState: AloraDataset = {
@@ -275,8 +293,29 @@ describe('R27 — Two-Step Retur Scan, Anti-Mix Rack Guards, Q1=A & D4 Drop Moti
     state = applyScanOutRollsToSpk(state, gudang, spk.id, [rollsA[1].qrCode]).data!.next;
     expect(state.spks.find((s) => s.id === spk.id)?.status).toBe('ditunda_kain_cacat');
 
-    // Eligibility checks: non-koordinator blocked; Motif A cannot drop if it leaves <1 active motif; Motif B can drop
+    // Eligibility checks: non-koordinator blocked; cut > 0 or downstream sewing/QC blocks drop; Motif B can drop
     expect(applyDropReturnedSpkMotif(state, produksi, { spkId: spk.id, spkMotifId: smB.id }).ok).toBe(false);
+    const stateWithCutOnB: AloraDataset = {
+      ...state,
+      spkMotifs: state.spkMotifs.map((m) => (m.id === smB.id ? { ...m, totalCutPcs: 5 } : m)),
+    };
+    expect(applyDropReturnedSpkMotif(stateWithCutOnB, koord, { spkId: spk.id, spkMotifId: smB.id }).ok).toBe(false);
+    const stateWithDownstreamOnB: AloraDataset = {
+      ...state,
+      sewingAssignments: [
+        ...state.sewingAssignments,
+        {
+          id: 'sa-drop-block',
+          spkId: spk.id,
+          spkMotifId: smB.id,
+          workerId: state.workers[0].id,
+          assignedPcs: 4,
+          returnedUnsewnPcs: 0,
+          assignedAt: '2026-12-17T08:00:00+07:00',
+        },
+      ],
+    };
+    expect(applyDropReturnedSpkMotif(stateWithDownstreamOnB, koord, { spkId: spk.id, spkMotifId: smB.id }).ok).toBe(false);
     expect(evaluateSpkMotifDropEligibility(state, spk.id, smB.id).canDrop).toBe(true);
 
     const dropped = applyDropReturnedSpkMotif(state, koord, {
