@@ -1,18 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleDot, Shirt, Users } from 'lucide-react';
 import type {
-  ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, MasterModel, PieceRateLedgerRow,
+  ActionResult, ButtoningAssignment, ButtoningMode, FabricMotif, GarmentSize, MasterModel, PieceRateLedgerRow,
   ProductionSpk, QcInProcessLog, QcInspection, RecordQcInProcessParams, SewingAssignment, SpkMotifItem, Worker,
 } from '../../types';
-import { getRemainingButtoningQuota, getRemainingSewingQuota } from '../../domain/quotaGuards';
+import { getRemainingButtoningQuota } from '../../domain/quotaGuards';
+import { formatSizeCountsCompact, getActiveSpkMotifSizes } from '../../domain/qcSizeAndReworkEngine';
+import {
+  getRemainingSewingQuotaBySize, validateSewingSizeBreakdownRequest, type SizeCountMap,
+} from '../../domain/sewingSizeQuotaHelper';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, NumericInput, buildSpkMotifSwatchStack, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, ConfirmDialog, EmptyState, EntityThumbnail, MarqueeTextInput, buildSpkMotifSwatchStack } from '../../components/shared';
 import { ButtoningProcessPanel, ButtoningTrackingTable } from './ButtoningProcessPanel';
 import { OperGarapanModal } from './OperGarapanModal';
 import { QcInProcessSamplingCard } from './QcInProcessSamplingCard';
 import { SewingAssignmentsCard } from './SewingAssignmentsCard';
+import { SewingSizeBreakdownInput } from './SewingSizeBreakdownInput';
 import { resolveButtoningAnchorElement } from './produksiListHelpers';
+import { buildFillAllSizeBreakdown, buildSewingMotifSelectOptions, summarizeSizeDraft } from './sewingAssignHelpers';
 
 export interface TabBagiGarapanKancingProps {
   canWrite: boolean; spks: ProductionSpk[]; spkMotifs: SpkMotifItem[];
@@ -22,8 +28,12 @@ export interface TabBagiGarapanKancingProps {
   pieceRateLedger?: PieceRateLedgerRow[];
   selectedSpkMotifId?: string; onSelectSpkMotifId?: (spkMotifId: string) => void;
   onOpenWorkerModal: () => void;
-  onAssignSewing: (params: { spkMotifId: string; workerId: string; assignedPcs: number; notes?: string }) => ActionResult<SewingAssignment>;
-  onTransferSewing: (params: { sourceAssignmentId: string; targetWorkerId: string; transferPcs: number; notes?: string }) => ActionResult;
+  onAssignSewing: (params: {
+    spkMotifId: string; workerId: string; assignedPcs: number; sizeBreakdown?: Partial<Record<GarmentSize, number>>; notes?: string;
+  }) => ActionResult<SewingAssignment>;
+  onTransferSewing: (params: {
+    sourceAssignmentId: string; targetWorkerId: string; transferPcs: number; transferSizeBreakdown?: Partial<Record<GarmentSize, number>>; notes?: string;
+  }) => ActionResult;
   onAssignButtoning: (params: {
     spkMotifId: string; sewingAssignmentId?: string; mode: ButtoningMode;
     lubangWorkerId: string; pasangWorkerId: string; qtyPcs: number;
@@ -66,12 +76,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
       : activeSewingMotifs[0]?.id ?? ''
   );
   const [sewWorkerId, setSewWorkerId] = useState<string>(activeTailors[0]?.id ?? '');
-  const [sewQtyPcs, setSewQtyPcs] = useState<number>(() => {
-    const initMotif =
-      (externalSpkMotifId ? activeSewingMotifs.find((m) => m.id === externalSpkMotifId) : undefined) ??
-      activeSewingMotifs[0];
-    return Math.max(1, initMotif ? getRemainingSewingQuota(initMotif, sewingAssignments) : 1);
-  });
+  const [sewSizeDraft, setSewSizeDraft] = useState<SizeCountMap>({});
   const [sewNotes, setSewNotes] = useState<string>('');
   const [confirmSewOpen, setConfirmSewOpen] = useState(false);
   const [transferSource, setTransferSource] = useState<SewingAssignment | null>(null);
@@ -114,43 +119,28 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
   const currentSpk = currentSpkMotif ? spks.find((s) => s.id === currentSpkMotif.spkId) : undefined;
   const currentModel = currentSpk ? models.find((m) => m.id === currentSpk.modelId) : undefined;
   const currentMotif = currentSpkMotif ? fabricMotifs.find((f) => f.id === currentSpkMotif.motifId) : undefined;
-  const remainingSewingQuota = useMemo(
-    () => (currentSpkMotif ? getRemainingSewingQuota(currentSpkMotif, sewingAssignments) : 0),
+  const activeSizes = useMemo(() => getActiveSpkMotifSizes(currentSpkMotif), [currentSpkMotif]);
+  const quotaBySize = useMemo(
+    () => (currentSpkMotif ? getRemainingSewingQuotaBySize(currentSpkMotif, sewingAssignments) : { totalRemaining: 0, untypedAssignedTotal: 0, bySize: {} }),
     [currentSpkMotif, sewingAssignments]
+  );
+  const remainingSewingQuota = quotaBySize.totalRemaining;
+  const sizeDraftSummary = useMemo(
+    () => summarizeSizeDraft(sewSizeDraft, activeSizes, quotaBySize.bySize, remainingSewingQuota),
+    [sewSizeDraft, activeSizes, quotaBySize.bySize, remainingSewingQuota]
   );
 
   const prevSewMotifRef = useRef<string | undefined>(currentSpkMotif?.id);
-  const prevSewRemRef = useRef<number>(remainingSewingQuota);
   useEffect(() => {
     if (isSubmitting) return;
-    const motifChanged = prevSewMotifRef.current !== currentSpkMotif?.id;
-    const becameAvailable = prevSewRemRef.current === 0 && remainingSewingQuota > 0;
-    prevSewMotifRef.current = currentSpkMotif?.id;
-    prevSewRemRef.current = remainingSewingQuota;
-    if (motifChanged || becameAvailable) {
-      setSewQtyPcs(Math.max(1, remainingSewingQuota));
-    } else if (remainingSewingQuota > 0) {
-      setSewQtyPcs((prev) => Math.max(1, Math.min(prev, remainingSewingQuota)));
+    if (prevSewMotifRef.current !== currentSpkMotif?.id) {
+      prevSewMotifRef.current = currentSpkMotif?.id;
+      setSewSizeDraft({});
     }
-  }, [currentSpkMotif?.id, remainingSewingQuota, isSubmitting]);
+  }, [currentSpkMotif?.id, isSubmitting]);
 
-  const spkMotifOptions = useMemo<AloraSelectOption[]>(
-    () =>
-      activeSewingMotifs.map((sm) => {
-        const spk = spks.find((x) => x.id === sm.spkId);
-        const m = fabricMotifs.find((x) => x.id === sm.motifId);
-        const rem = getRemainingSewingQuota(sm, sewingAssignments);
-        return {
-          value: sm.id,
-          label: `${spk?.spkCode ?? ''} - ${m?.motifName ?? sm.motifId}`,
-          sublabel: m?.colorVariant,
-          badge: `Sisa ${rem} Pcs`,
-          thumbnailSrc: m?.photoUrl,
-          thumbnailAlt: m?.motifName,
-          thumbnailColorHint: m?.colorVariant,
-          showThumbnail: true,
-        };
-      }),
+  const spkMotifOptions = useMemo(
+    () => buildSewingMotifSelectOptions({ activeSewingMotifs, spks, fabricMotifs, sewingAssignments }),
     [activeSewingMotifs, spks, fabricMotifs, sewingAssignments]
   );
 
@@ -159,20 +149,22 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
     : activeTailors[0]?.id ?? '';
 
   const handleConfirmSewing = () => {
-    if (!currentSpkMotif) return;
-    const submittedQty = sewQtyPcs;
+    if (!currentSpkMotif || !sizeDraftSummary.isValid) return;
+    const submittedQty = sizeDraftSummary.totalSelectedPcs;
+    const submittedSizes = sizeDraftSummary.normalized;
     runConfirmedMutation({
       mutate: () =>
         onAssignSewing({
           spkMotifId: currentSpkMotif.id,
           workerId: effectiveSewWorkerId,
           assignedPcs: submittedQty,
+          sizeBreakdown: submittedSizes,
           notes: sewNotes.trim() || undefined,
         }),
       onConfirmed: (res) => {
         setConfirmSewOpen(false);
         setSewNotes('');
-        setSewQtyPcs(Math.max(1, remainingSewingQuota - submittedQty));
+        setSewSizeDraft({});
         onFeedback({ ok: true, text: res.message });
       },
       onRejected: (msg) => onFeedback({ ok: false, text: msg }),
@@ -183,7 +175,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border bg-white px-4 py-3.5 shadow-2xs sm:px-5">
         <span className="alora-type-subheading">Distribusi Garapan Penjahit &amp; Kancing</span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
           <button
             type="button"
             onClick={() => {
@@ -192,19 +184,19 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 setButtoningJumpSeq((s) => s + 1);
               }
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
-            <CircleDot className="h-4 w-4 text-alora-navy" />{' '}
-            <span>{canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'}</span>
-            {pendingButtoningPcs > 0 ? <span className="rounded-full bg-alora-navy px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-white">{pendingButtoningPcs}</span> : null}
+            <CircleDot className="h-3.5 w-3.5 shrink-0 text-alora-navy sm:h-4 sm:w-4" />{' '}
+            <span className="truncate">{canWrite ? 'Ke Proses Kancing' : 'Ke Pantauan Kancing'}</span>
+            {pendingButtoningPcs > 0 ? <span className="shrink-0 rounded-full bg-alora-navy px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums text-white sm:px-2">{pendingButtoningPcs}</span> : null}
           </button>
           <button
             type="button"
             onClick={onOpenWorkerModal}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-white"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-white sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
-            <Users className="h-4 w-4 text-alora-navy" />{' '}
-            {canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}
+            <Users className="h-3.5 w-3.5 shrink-0 text-alora-navy sm:h-4 sm:w-4" />{' '}
+            <span className="truncate">{canWrite ? `Master Pekerja (${workers.length})` : `Daftar Pekerja (${workers.length})`}</span>
           </button>
         </div>
       </div>
@@ -236,8 +228,14 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!canWrite || !currentSpkMotif || isSubmitting) return;
-                  if (sewQtyPcs <= 0 || sewQtyPcs > remainingSewingQuota) {
-                    onFeedback({ ok: false, text: `Melebihi Sisa Kuota Bagi (${remainingSewingQuota} Pcs).` });
+                  const check = validateSewingSizeBreakdownRequest({
+                    spkMotif: currentSpkMotif,
+                    sewingAssignments,
+                    requestedPcs: sizeDraftSummary.totalSelectedPcs,
+                    sizeBreakdown: sizeDraftSummary.normalized,
+                  });
+                  if (!check.ok) {
+                    onFeedback({ ok: false, text: check.message });
                     return;
                   }
                   clearSubmitError();
@@ -271,53 +269,51 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
                   ) : null}
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                  <div className="sm:col-span-7">
-                    <label htmlFor="sew-worker" className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT</label>
-                    <AloraSelect
-                      id="sew-worker" aria-label="Penjahit atau CMT" value={effectiveSewWorkerId}
-                      onChange={(e) => setSewWorkerId(e.target.value)} searchable searchPlaceholder="Cari nama atau kode penjahit..."
-                      disabled={!canWrite} className="min-w-0 w-full font-medium"
-                    >
-                      {activeTailors.length === 0 ? (
-                        <option value="">Belum ada pekerja aktif (klik Master Pekerja)</option>
-                      ) : (
-                        activeTailors.map((w) => (
-                          <option key={w.id} value={w.id}>{w.workerCode} - {w.fullName} ({w.mandorGroup})</option>
-                        ))
-                      )}
-                    </AloraSelect>
-                  </div>
-                  <div className="sm:col-span-5">
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <label htmlFor="sew-qty-pcs" className="text-xs font-semibold text-[#14171A]">Qty (Pcs)</label>
-                      {canWrite && remainingSewingQuota > 0 && (
-                        <button
-                          type="button" onClick={() => setSewQtyPcs(remainingSewingQuota)}
-                          className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-bold tabular-nums text-alora-navy hover:bg-white"
-                        >
-                          Maks ({remainingSewingQuota})
-                        </button>
-                      )}
-                    </div>
-                    <NumericInput
-                      id="sew-qty-pcs" name="sewingQtyPcs" value={sewQtyPcs} onChange={setSewQtyPcs}
-                      min={1} max={Math.max(1, remainingSewingQuota)} showStepper
-                      disabled={!canWrite || remainingSewingQuota <= 0} ariaLabel="Qty Garapan Jahit (Pcs)"
-                      inputClassName="rounded-xl font-bold text-[#14171A]"
-                    />
-                  </div>
+                <div>
+                  <label htmlFor="sew-worker" className="mb-1 block text-xs font-semibold text-[#14171A]">Penjahit / CMT</label>
+                  <AloraSelect
+                    id="sew-worker" aria-label="Penjahit atau CMT" value={effectiveSewWorkerId}
+                    onChange={(e) => setSewWorkerId(e.target.value)} searchable searchPlaceholder="Cari nama atau kode penjahit..."
+                    disabled={!canWrite} className="min-w-0 w-full font-medium"
+                  >
+                    {activeTailors.length === 0 ? (
+                      <option value="">Belum ada pekerja aktif (klik Master Pekerja)</option>
+                    ) : (
+                      activeTailors.map((w) => (
+                        <option key={w.id} value={w.id}>{w.workerCode} - {w.fullName} ({w.mandorGroup})</option>
+                      ))
+                    )}
+                  </AloraSelect>
                 </div>
 
+                <SewingSizeBreakdownInput
+                  idPrefix="sew-assign-size"
+                  sizes={activeSizes}
+                  capsBySize={quotaBySize.bySize}
+                  totalCap={remainingSewingQuota}
+                  untypedLegacyNote={
+                    quotaBySize.untypedAssignedTotal > 0
+                      ? `Ada ${quotaBySize.untypedAssignedTotal} Pcs garapan lama tanpa rincian ukuran. Total bagi tetap dibatasi maks ${remainingSewingQuota} Pcs.`
+                      : undefined
+                  }
+                  value={sewSizeDraft}
+                  disabled={!canWrite || remainingSewingQuota <= 0 || isSubmitting}
+                  onChange={setSewSizeDraft}
+                  onFillAll={() =>
+                    setSewSizeDraft(buildFillAllSizeBreakdown(activeSizes, quotaBySize.bySize, remainingSewingQuota))
+                  }
+                  fillAllLabel={`Isi Semua (${remainingSewingQuota})`}
+                />
+
                 <div>
-                  <label htmlFor="sew-assign-size-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Ukuran / Seri</label>
-                  <MarqueeTextInput id="sew-assign-size-notes" name="sewingSizeNotes" type="text" autoComplete="off" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Seri S, M, L" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
+                  <label htmlFor="sew-assign-size-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Tambahan (Opsional)</label>
+                  <MarqueeTextInput id="sew-assign-size-notes" name="sewingSizeNotes" type="text" autoComplete="off" disabled={!canWrite} value={sewNotes} onChange={(e) => setSewNotes(e.target.value)} placeholder="Contoh: Prioritas kirim besok" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none disabled:opacity-60" />
                 </div>
 
                 {canWrite && (
                   <button
                     type="submit"
-                    disabled={remainingSewingQuota <= 0 || sewQtyPcs <= 0 || sewQtyPcs > remainingSewingQuota || !effectiveSewWorkerId || isSubmitting}
+                    disabled={!sizeDraftSummary.isValid || !effectiveSewWorkerId || isSubmitting}
                     className="min-h-11 w-full rounded-xl bg-alora-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Bagikan Garapan Jahit
@@ -371,8 +367,9 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
           description="Kuota hasil cutting motif dialokasikan ke penjahit terpilih."
           details={[
             { label: 'Penjahit / CMT', value: activeTailors.find((w) => w.id === effectiveSewWorkerId)?.fullName ?? '-' },
-            { label: 'Jumlah', value: `${sewQtyPcs} Pcs` },
-            { label: 'Sisa Kuota', value: `${Math.max(0, remainingSewingQuota - sewQtyPcs)} Pcs` },
+            { label: 'Jumlah', value: `${sizeDraftSummary.totalSelectedPcs} Pcs` },
+            { label: 'Rincian Ukuran', value: formatSizeCountsCompact(sizeDraftSummary.normalized) || '-' },
+            { label: 'Sisa Kuota', value: `${Math.max(0, remainingSewingQuota - sizeDraftSummary.totalSelectedPcs)} Pcs` },
           ]}
           isSubmitting={isSubmitting} errorMessage={submitError} onConfirm={handleConfirmSewing}
           onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmSewOpen(false); }}

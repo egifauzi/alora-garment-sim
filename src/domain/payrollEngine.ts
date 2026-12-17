@@ -83,7 +83,7 @@ export function computeAutoGradeBAdjustmentRp(
   row: Pick<
     PieceRateLedgerRow,
     'gradeAttributed' | 'roleCategory' | 'gradeBReason' | 'qtyPcs' | 'titikKancing'
-  >,
+  > & { needsTailorFaultAdjustment?: boolean },
   unitRateRp: number,
   settings?: GradeBReductionSettings
 ): number {
@@ -94,9 +94,12 @@ export function computeAutoGradeBAdjustmentRp(
     titikKancing: row.titikKancing,
     unitRateRp,
   });
+  const isTailorFault =
+    row.gradeBReason === 'kesalahan_penjahit' ||
+    (row.gradeBReason === 'lainnya' && row.needsTailorFaultAdjustment === true);
   const pct =
     row.roleCategory === 'sewing'
-      ? row.gradeBReason === 'kesalahan_penjahit'
+      ? isTailorFault
         ? (settings?.gradeBTailorFaultReductionPct ?? 20)
         : (settings?.gradeBNonFaultReductionPct ?? 0)
       : (settings?.gradeBButtonReductionPct ?? 10);

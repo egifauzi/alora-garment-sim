@@ -144,7 +144,7 @@ describe('Visibilitas Berbasis Wewenang — Authorized Feature Preservation & Dy
     expect(floor.cuttingTabHtml).toContain('Pilih SPK Meja Gelar');
     expect(floor.matrixHtml).toContain('+ Sisa Permak (m)');
     expect(floor.matrixHtml).toContain('<input');
-    expect(floor.matrixHtml).toContain('Simpan');
+    expect(floor.matrixHtml).toContain('Ubah / Koreksi');
     expect(floor.qcSidebarHtml).toContain('Pilih Garapan Penjahit');
     expect(floor.qcSidebarHtml).toContain('lg:col-span-5');
     expect(floor.qcSidebarHtml).toContain('<button');

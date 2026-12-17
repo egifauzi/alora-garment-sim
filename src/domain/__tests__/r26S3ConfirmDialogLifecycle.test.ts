@@ -282,6 +282,7 @@ describe('S3 ConfirmDialog Lifecycle, 1.5s Server Latency & Conflict Rejection (
       });
 
     const tree = mountReactTree(renderCutting(currentMotifs));
+    fireClick(findButton(tree.root, 'Ubah / Koreksi'));
     const mInput = findNodes(tree.root, (n) => n.type === 'input' && n.props.id === `cut-desktop-${targetSm.id}-M`)[0];
     const permakInput = findNodes(tree.root, (n) => n.type === 'input' && n.props.id === `cut-desktop-permak-${targetSm.id}`)[0];
     fireChange(mInput, '25');

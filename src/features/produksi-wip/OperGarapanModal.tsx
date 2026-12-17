@@ -1,18 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRightLeft, X } from 'lucide-react';
 import type {
   ActionResult,
   FabricMotif,
+  GarmentSize,
   ProductionSpk,
   QcInspection,
   SewingAssignment,
   SpkMotifItem,
   Worker,
 } from '../../types';
-import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
-import { AloraSelect, ConfirmDialog, EntityThumbnail, NumericInput } from '../../components/shared';
+import { formatSizeCountsCompact, getActiveSpkMotifSizes } from '../../domain/qcSizeAndReworkEngine';
+import {
+  getTransferableAssignmentSizeBreakdown,
+  validateSewingTransferSizeBreakdownRequest,
+  type SizeCountMap,
+} from '../../domain/sewingSizeQuotaHelper';
+import { AloraSelect, ConfirmDialog, EntityThumbnail } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { SewingSizeBreakdownInput } from './SewingSizeBreakdownInput';
+import { buildFillAllSizeBreakdown, summarizeSizeDraft } from './sewingAssignHelpers';
 
 export interface OperGarapanModalProps {
   sourceAssignment: SewingAssignment | null;
@@ -25,6 +33,7 @@ export interface OperGarapanModalProps {
     sourceAssignmentId: string;
     targetWorkerId: string;
     transferPcs: number;
+    transferSizeBreakdown?: Partial<Record<GarmentSize, number>>;
     notes?: string;
   }) => ActionResult;
   onFeedback: (fb: { ok: boolean; text: string }) => void;
@@ -54,14 +63,27 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
       w.id !== sourceAssignment?.workerId
   );
 
-  const maxTransferable = sourceAssignment
-    ? getUninspectedAssignmentPcs(sourceAssignment, qcInspections)
-    : 0;
+  const sm = sourceAssignment ? spkMotifs.find((m) => m.id === sourceAssignment.spkMotifId) : undefined;
+  const activeSizes = useMemo(() => getActiveSpkMotifSizes(sm), [sm]);
+  const transferable = useMemo(
+    () =>
+      sourceAssignment
+        ? getTransferableAssignmentSizeBreakdown(sourceAssignment, qcInspections)
+        : { totalTransferable: 0, hasTypedBreakdown: false, bySize: {} },
+    [sourceAssignment, qcInspections],
+  );
+  const maxTransferable = transferable.totalTransferable;
+  const capsBySize = transferable.hasTypedBreakdown ? transferable.bySize : undefined;
 
   const [targetWorkerId, setTargetWorkerId] = useState<string>('');
-  const [transferPcs, setTransferPcs] = useState<number>(1);
+  const [transferSizeDraft, setTransferSizeDraft] = useState<SizeCountMap>({});
   const [notes, setNotes] = useState<string>('Oper sisa garapan');
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const draftSummary = useMemo(
+    () => summarizeSizeDraft(transferSizeDraft, activeSizes, capsBySize, maxTransferable),
+    [transferSizeDraft, activeSizes, capsBySize, maxTransferable],
+  );
 
   const handleCloseSafe = () => {
     if (isSubmitting) return;
@@ -80,7 +102,7 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
   useEffect(() => {
     if (sourceAssignment) {
       setTargetWorkerId((prev) => (tailors.some((t) => t.id === prev) ? prev : tailors[0]?.id ?? ''));
-      setTransferPcs(Math.max(1, maxTransferable));
+      setTransferSizeDraft({});
       setNotes('Oper sisa garapan');
       setConfirmOpen(false);
       clearSubmitError();
@@ -91,17 +113,19 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
 
   const srcWorker = workers.find((w) => w.id === sourceAssignment.workerId);
   const spk = spks.find((s) => s.id === sourceAssignment.spkId);
-  const sm = spkMotifs.find((m) => m.id === sourceAssignment.spkMotifId);
   const motif = sm ? fabricMotifs.find((f) => f.id === sm.motifId) : undefined;
   const targetWorker = workers.find((w) => w.id === targetWorkerId);
+  const totalSelected = draftSummary.totalSelectedPcs;
 
   const handleConfirm = () => {
+    if (!draftSummary.isValid) return;
     runConfirmedMutation({
       mutate: () =>
         onTransferSewing({
           sourceAssignmentId: sourceAssignment.id,
           targetWorkerId,
-          transferPcs,
+          transferPcs: totalSelected,
+          transferSizeBreakdown: draftSummary.normalized,
           notes: notes.trim() || undefined,
         }),
       onConfirmed: (res) => {
@@ -147,7 +171,17 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (isSubmitting || !targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable) return;
+              if (isSubmitting || !targetWorkerId) return;
+              const check = validateSewingTransferSizeBreakdownRequest({
+                sourceAssignment,
+                qcInspections,
+                transferPcs: totalSelected,
+                transferSizeBreakdown: draftSummary.normalized,
+              });
+              if (!check.ok) {
+                onFeedback({ ok: false, text: check.message });
+                return;
+              }
               clearSubmitError();
               setConfirmOpen(true);
             }}
@@ -194,22 +228,27 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
             </AloraSelect>
           </div>
 
-          <div>
-            <label htmlFor="oper-transfer-pcs" className="mb-1 block text-xs font-semibold text-[#14171A]">Jumlah Dioper (Pcs)</label>
-            <NumericInput
-              id="oper-transfer-pcs"
-              name="transferPcs"
-              value={transferPcs}
-              onChange={setTransferPcs}
-              min={1}
-              max={Math.max(1, maxTransferable)}
-              showStepper
-              required
-              disabled={maxTransferable <= 0}
-              ariaLabel="Jumlah Dioper (Pcs)"
-              inputClassName="rounded-xl font-bold text-[#14171A]"
-            />
-          </div>
+          <SewingSizeBreakdownInput
+            idPrefix="oper-transfer-size"
+            label="Jumlah Dioper per Ukuran"
+            sizes={activeSizes}
+            capsBySize={capsBySize}
+            totalCap={maxTransferable}
+            untypedLegacyNote={
+              !transferable.hasTypedBreakdown
+                ? 'Garapan lama tanpa rincian ukuran. Pilih ukuran yang dioper agar data baru tercatat per ukuran.'
+                : undefined
+            }
+            value={transferSizeDraft}
+            disabled={isSubmitting || maxTransferable <= 0}
+            onChange={setTransferSizeDraft}
+            onFillAll={
+              transferable.hasTypedBreakdown || activeSizes.length === 1
+                ? () => setTransferSizeDraft(buildFillAllSizeBreakdown(activeSizes, capsBySize, maxTransferable))
+                : undefined
+            }
+            fillAllLabel={`Isi Semua (${maxTransferable})`}
+          />
 
           <div>
             <label htmlFor="oper-transfer-notes" className="mb-1 block text-xs font-semibold text-[#14171A]">Alasan Oper</label>
@@ -224,14 +263,14 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55">
+          <div className="grid grid-cols-2 gap-1.5 pt-2 sm:flex sm:justify-end sm:gap-2">
+            <button type="button" disabled={isSubmitting} onClick={handleCloseSafe} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55 sm:px-4 sm:text-xs">
               Batal
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || maxTransferable <= 0 || !targetWorkerId || transferPcs <= 0 || transferPcs > maxTransferable}
-              className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45"
+              disabled={isSubmitting || !targetWorkerId || !draftSummary.isValid}
+              className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45 sm:px-5 sm:text-xs"
             >
               Konfirmasi Oper
             </button>
@@ -247,7 +286,8 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
         details={[
           { label: 'Asal', value: srcWorker?.fullName ?? '-' },
           { label: 'Tujuan', value: targetWorker?.fullName ?? '-' },
-          { label: 'Jumlah', value: `${transferPcs} Pcs` },
+          { label: 'Jumlah', value: `${totalSelected} Pcs` },
+          { label: 'Rincian Ukuran', value: formatSizeCountsCompact(draftSummary.normalized) || '-' },
         ]}
         isSubmitting={isSubmitting}
         errorMessage={submitError}

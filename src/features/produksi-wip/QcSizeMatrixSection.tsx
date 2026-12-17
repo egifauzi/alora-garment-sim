@@ -6,11 +6,13 @@ import type {
 import { AtelierChoiceCard, NumericInput, StatusBadge } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
 import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
 
 export interface QcSizeMatrixSectionProps {
   canWrite: boolean;
   activeSizes: readonly GarmentSize[];
   sizeCutBreakdown?: SizeCutBreakdown;
+  tailorRemainingBySize?: Partial<Record<GarmentSize, number>>;
   matrix: QcSizeMatrix;
   uninspectedCap: number;
   fillableGradeA: number;
@@ -25,6 +27,7 @@ export interface QcSizeMatrixSectionProps {
   gradeBRackLocation: string;
   onChangeCell: (size: GarmentSize, field: keyof QcSizeCell, value: number) => void;
   onFastFillGradeA: () => void;
+  onFillSizeGradeA?: (size: GarmentSize, addQty: number) => void;
   onChangePermakMetersUsed: (meters: number) => void;
   onChangeFgTrackingMode: (mode: FgTrackingMode) => void;
   onChangeFgRackLocation: (rack: string) => void;
@@ -32,15 +35,22 @@ export interface QcSizeMatrixSectionProps {
 }
 
 export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
-  canWrite, activeSizes, sizeCutBreakdown, matrix, uninspectedCap, fillableGradeA,
+  canWrite, activeSizes, sizeCutBreakdown, tailorRemainingBySize, matrix, uninspectedCap, fillableGradeA,
   totalGradeA, totalGradeB, totalRework, totalReject, permakMetersUsed, permakBalanceMeters,
-  fgTrackingMode, fgRackLocation, gradeBRackLocation, onChangeCell, onFastFillGradeA,
+  fgTrackingMode, fgRackLocation, gradeBRackLocation, onChangeCell, onFastFillGradeA, onFillSizeGradeA,
   onChangePermakMetersUsed, onChangeFgTrackingMode, onChangeFgRackLocation, onChangeGradeBRackLocation,
 }) => {
   const disabled = !canWrite || uninspectedCap <= 0;
   const cuttingRef = formatCuttingSizeReference(sizeCutBreakdown);
+  const tailorRef = formatSizeCountsCompact(tailorRemainingBySize);
+  const isSingleSize = activeSizes.length === 1;
+  const isMultiSize = activeSizes.length > 1;
+  const remainingGradeASlot = Math.max(0, fillableGradeA - totalGradeA);
   const permakExceeded = totalRework > 0 && permakMetersUsed > permakBalanceMeters + 1e-6;
   const hasFgOutput = totalGradeA + totalGradeB > 0;
+  const xlGridCols = isMultiSize
+    ? 'xl:grid-cols-[112px_repeat(4,minmax(0,1fr))]'
+    : 'xl:grid-cols-[64px_repeat(4,minmax(0,1fr))]';
 
   return (
     <div className="space-y-3.5">
@@ -56,21 +66,34 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                 Acuan Potong: <strong className="text-alora-navy">{cuttingRef}</strong>
               </p>
             ) : null}
+            {tailorRef ? (
+              <p className="mt-0.5 text-xs tabular-nums text-[#334155]">
+                Jatah penjahit (sisa QC): <strong className="text-alora-navy">{tailorRef}</strong>
+              </p>
+            ) : null}
           </div>
-          {canWrite && uninspectedCap > 0 ? (
+          {canWrite && uninspectedCap > 0 && isSingleSize ? (
             <button
               type="button"
-              disabled={fillableGradeA <= 0}
-              onClick={onFastFillGradeA}
+              disabled={remainingGradeASlot <= 0}
+              onClick={() =>
+                onFillSizeGradeA
+                  ? onFillSizeGradeA(activeSizes[0], remainingGradeASlot)
+                  : onFastFillGradeA()
+              }
               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-alora-success-border bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45"
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Isi Sisa ke Grade A ({fillableGradeA})</span>
+              <span>Isi Sisa ke Grade A ({remainingGradeASlot})</span>
             </button>
+          ) : canWrite && uninspectedCap > 0 && isMultiSize ? (
+            <p className="text-xs text-[#334155]">
+              Isi sesuai fisik per ukuran, atau ketuk Isi Sisa pada baris ukuran.
+            </p>
           ) : null}
         </div>
 
-        <div className="hidden xl:grid xl:grid-cols-[64px_repeat(4,minmax(0,1fr))] xl:gap-2 border-b border-alora-gold/40 bg-alora-navy px-3 py-2 text-xs font-semibold text-white">
+        <div className={`hidden xl:grid ${xlGridCols} xl:gap-2 border-b border-alora-gold/40 bg-alora-navy px-3 py-2 text-xs font-semibold text-white`}>
           <span>Ukuran</span><span>Grade A</span><span>Grade B</span><span>Rework</span><span>Reject</span>
         </div>
 
@@ -78,6 +101,12 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
           {activeSizes.map((sz, idx) => {
             const cell = matrix[sz] ?? { gradeA: 0, gradeB: 0, rework: 0, reject: 0 };
             const cutQty = sizeCutBreakdown?.[sz] ?? 0;
+            const hasTailorRemaining = tailorRemainingBySize !== undefined;
+            const tailorRemQty = hasTailorRemaining ? (tailorRemainingBySize[sz] ?? 0) : 0;
+            const rowUsed = cell.gradeA + cell.gradeB + cell.rework + cell.reject;
+            const rowFillable = hasTailorRemaining
+              ? Math.min(remainingGradeASlot, Math.max(0, tailorRemQty - rowUsed))
+              : remainingGradeASlot;
             const slug = sz.toLowerCase();
             const gradeAId = idx === 0 ? 'final-qc-grade-a' : `final-qc-size-${slug}-grade-a`;
             const gradeBId = `final-qc-size-${slug}-grade-b`;
@@ -85,13 +114,30 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             const rejectId = `final-qc-size-${slug}-reject`;
 
             return (
-              <div key={sz} className="space-y-2.5 p-3 xl:grid xl:grid-cols-[64px_repeat(4,minmax(0,1fr))] xl:items-center xl:gap-2 xl:space-y-0">
-                <div className="flex items-center justify-between gap-2 xl:block">
-                  <span className="inline-flex items-center rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-bold tracking-[0.02em] tabular-nums text-alora-navy">
-                    {sz}
-                  </span>
-                  {cutQty > 0 ? (
-                    <span className="text-xs tabular-nums text-[#526071] xl:mt-1 xl:block">Potong {cutQty}</span>
+              <div key={sz} className={`space-y-2.5 p-3 xl:grid ${xlGridCols} xl:items-center xl:gap-2 xl:space-y-0`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 xl:block">
+                  <div className="flex items-center gap-2 xl:block">
+                    <span className="inline-flex items-center rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-bold tracking-[0.02em] tabular-nums text-alora-navy">
+                      {sz}
+                    </span>
+                    <div className="flex items-center gap-2 text-xs tabular-nums xl:mt-1 xl:block">
+                      {hasTailorRemaining ? (
+                        <span className="font-semibold text-alora-navy xl:block">Sisa {tailorRemQty}</span>
+                      ) : null}
+                      {cutQty > 0 ? (
+                        <span className="text-[#526071] xl:block">Potong {cutQty}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  {canWrite && uninspectedCap > 0 && isMultiSize ? (
+                    <button
+                      type="button"
+                      disabled={disabled || rowFillable <= 0}
+                      onClick={() => onFillSizeGradeA?.(sz, rowFillable)}
+                      className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-success-border bg-white px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45 xl:mt-1.5 xl:w-full xl:px-2"
+                    >
+                      + Isi Sisa ({rowFillable})
+                    </button>
                   ) : null}
                 </div>
 

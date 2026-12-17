@@ -17,6 +17,8 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import { formatDateWib } from '../../utils/formatters';
+import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
+import { getNetAssignmentSizeBreakdown } from '../../domain/sewingSizeQuotaHelper';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -186,6 +188,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                 : undefined;
               const wrk = workerMap.get(assignment.workerId);
               const inProcessDefects = defectCountByAssignmentMap.get(assignment.id) ?? 0;
+              const netSizeLabel = formatSizeCountsCompact(getNetAssignmentSizeBreakdown(assignment));
               const isSelected = assignment.id === selectedId;
               const rowContent = (
                 <>
@@ -217,6 +220,13 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                           : 'Tanpa Kancing'}
                         {!canWrite ? ` • ${formatDateWib(assignment.assignedAt)}` : ''}
                       </div>
+                      {netSizeLabel ? (
+                        <div className="mt-1">
+                          <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums text-alora-navy">
+                            {netSizeLabel}
+                          </span>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div className="shrink-0 text-right">

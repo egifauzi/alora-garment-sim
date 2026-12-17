@@ -11,6 +11,8 @@ import type {
   Worker,
 } from '../../types';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
+import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
+import { getNetAssignmentSizeBreakdown } from '../../domain/sewingSizeQuotaHelper';
 import { formatDateWib } from '../../utils/formatters';
 import {
   AtelierMicroLottie,
@@ -149,8 +151,8 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
         </div>
       ) : (
         <>
-          <div className="md:max-h-[65vh] md:overflow-y-auto md:overflow-x-auto">
-            <div className="divide-y divide-alora-border md:hidden">
+          <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
+            <div className="max-md:divide-y max-md:divide-alora-border md:grid md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleAssignments.map((sa) => {
                 const spk = spkMap.get(sa.spkId);
                 const mdl = spk ? modelMap.get(spk.modelId) : undefined;
@@ -163,9 +165,10 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                 const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
                 const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
                 const defectCount = defectCountByAssignmentMap.get(sa.id) ?? 0;
+                const netSizeLabel = formatSizeCountsCompact(getNetAssignmentSizeBreakdown(sa));
 
                 return (
-                  <div key={sa.id} className="flex items-start justify-between gap-3 p-4 text-xs">
+                  <div key={sa.id} className="flex items-start justify-between gap-3 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:shadow-2xs">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <EntityThumbnail
                         src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
@@ -207,6 +210,11 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                             Belum QC: {uninspected} Pcs
                           </span>
                         </div>
+                        {netSizeLabel ? (
+                          <div className="text-[0.6875rem] font-medium tabular-nums text-alora-navy">
+                            {netSizeLabel}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
 
@@ -235,7 +243,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
               })}
             </div>
 
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <table className="w-full border-collapse text-left alora-type-table">
                 <thead className="sticky top-0 z-10 bg-alora-navy">
                   <tr className="border-b border-alora-gold/40 bg-alora-navy text-xs font-semibold tracking-[0.01em] text-white">
@@ -262,6 +270,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                     const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
                     const uninspected = getUninspectedAssignmentPcs(sa, qcInspections);
                     const defectCount = defectCountByAssignmentMap.get(sa.id) ?? 0;
+                    const netSizeLabel = formatSizeCountsCompact(getNetAssignmentSizeBreakdown(sa));
 
                     return (
                       <tr key={sa.id} className="hover:bg-alora-linen">
@@ -308,8 +317,13 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                         <td className="px-4 py-2.5 text-right tabular-nums text-alora-warning-ink">
                           {sa.returnedUnsewnPcs > 0 ? `-${sa.returnedUnsewnPcs}` : '0'}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[#14171A]">
-                          {net} Pcs
+                        <td className="px-4 py-2.5 text-right tabular-nums text-[#14171A]">
+                          <div className="font-bold">{net} Pcs</div>
+                          {netSizeLabel ? (
+                            <div className="mt-0.5 text-[0.6875rem] font-medium text-[#334155]">
+                              {netSizeLabel}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           <span
