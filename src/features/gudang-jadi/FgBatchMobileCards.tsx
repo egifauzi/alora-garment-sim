@@ -20,7 +20,7 @@ import {
   type WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { formatCuttingSizeReference, formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgBatchMobileCardsProps {
@@ -173,7 +173,7 @@ export const FgBatchMobileCards: React.FC<FgBatchMobileCardsProps> = ({
                 tone={batch.trackingMode === 'per_pcs' ? 'gold' : 'neutral'}
               />
               <span className="rounded-md border border-alora-border bg-alora-linen px-2 py-0.5 text-xs font-semibold text-[#14171A]">
-                Ukuran {batch.sizeLabel} • <span className="alora-code-mono">{fgLoc.currentLocation}</span>
+                Ukuran {formatGarmentSizeDisplay(batch.sizeLabel)} • <span className="alora-code-mono">{fgLoc.currentLocation}</span>
                 {fgLoc.historyLabel ? ` (${fgLoc.historyLabel})` : ''}
               </span>
               {showWh ? (batch.status === 'in_transit_warehouse' && batch.transitTargetWarehouseId ? (

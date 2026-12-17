@@ -59,8 +59,24 @@ export function validateSewingAssignment(params: {
 
 /**
  * Oper Sisa Garapan: transfer unsewn/unfinished pcs from Tailor A to Tailor B
- * without exceeding Tailor A's uninspected net balance.
+ * without exceeding Tailor A's uninspected net balance minus open rework (held on source).
  */
+export function getOpenReworkAssignmentPcs(
+  assignment: SewingAssignment,
+  qcInspections: readonly QcInspection[]
+): number {
+  const uninspected = getUninspectedAssignmentPcs(assignment, qcInspections);
+  if (uninspected <= 0) return 0;
+  let recorded = 0;
+  let resolved = 0;
+  for (const q of qcInspections) {
+    if (q.sewingAssignmentId !== assignment.id) continue;
+    recorded += Math.max(0, q.reworkSeamPcs) + Math.max(0, q.reworkPanelPcs);
+    resolved += Math.max(0, q.resolvesReworkPcs ?? 0);
+  }
+  return Math.min(uninspected, Math.max(0, recorded - resolved));
+}
+
 export function validateSewingTransfer(params: {
   sourceAssignment: SewingAssignment;
   qcInspections: QcInspection[];
@@ -69,20 +85,22 @@ export function validateSewingTransfer(params: {
   if (!Number.isInteger(params.transferPcs) || params.transferPcs <= 0) {
     return { ok: false, message: 'Jumlah oper garapan harus > 0 Pcs.' };
   }
-  const netSource =
-    params.sourceAssignment.assignedPcs - params.sourceAssignment.returnedUnsewnPcs;
-  const alreadyFinalized = params.qcInspections
-    .filter((q) => q.sewingAssignmentId === params.sourceAssignment.id)
-    .reduce(
-      (s, q) =>
-        s + q.passedGradeAPcs + q.gradeBKainPcs + q.gradeBJahitPcs + (q.rejectTailorPcs ?? 0),
-      0
-    );
-  const transferable = Math.max(0, netSource - alreadyFinalized);
+  const uninspected = getUninspectedAssignmentPcs(
+    params.sourceAssignment,
+    params.qcInspections
+  );
+  const heldRework = getOpenReworkAssignmentPcs(
+    params.sourceAssignment,
+    params.qcInspections
+  );
+  const transferable = Math.max(0, uninspected - heldRework);
   if (params.transferPcs > transferable) {
     return {
       ok: false,
-      message: `Sisa garapan penjahit asal yang belum selesai QC hanya ${transferable} Pcs.`,
+      message:
+        heldRework > 0
+          ? `Sisa garapan yang dapat dioper hanya ${transferable} Pcs (${heldRework} Pcs sedang dalam antrean rework dan ditahan pada penjahit asal).`
+          : `Sisa garapan penjahit asal yang belum selesai QC hanya ${transferable} Pcs.`,
     };
   }
   return { ok: true, message: 'Oper garapan valid.' };

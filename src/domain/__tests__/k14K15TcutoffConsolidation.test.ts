@@ -128,11 +128,11 @@ describe('Follow-Up Consolidation — K-14 Simplified Total, K-15 Companion Thum
     const k = evalVal(kaya);
     expect(k.report.conservationDriftExactRp).toBe(0);
     expect(k.buckets.fabricAssetRp).toBe(59_725_000);
-    expect(k.buckets.inNetKainRp).toBe(37_650_000);
+    expect(k.buckets.inNetKainRp).toBe(35_220_000);
     expect(k.buckets.inGrossKainRp - k.buckets.removedDefectiveKainRp).toBe(k.buckets.inNetKainRp);
-    expect(k.buckets.totalSpkInputsRp).toBe(41_261_540);
-    expect(k.buckets.totalSpkAccountedRp).toBe(41_261_540);
-    expect(k.buckets.totalFactoryAssetRp).toBe(106_412_819);
+    expect(k.buckets.totalSpkInputsRp).toBe(38_869_240);
+    expect(k.buckets.totalSpkAccountedRp).toBe(38_869_240);
+    expect(k.buckets.totalFactoryAssetRp).toBe(104_020_519);
     expect(k.report.removedDefectiveRollsRp).toBe(12_975_000);
     expect(k.report.removedDefectiveRollEvents).toHaveLength(7);
     expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(525);

@@ -149,7 +149,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     expect(store.asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: smA1.id, sizeCutBreakdown: { ALL: 0, S: 15, M: 15, L: 15, XL: 15 } }).ok).toBe(true);
     expect(store.asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: smA2.id, sizeCutBreakdown: { ALL: 30, S: 0, M: 0, L: 0, XL: 0 } }).ok).toBe(true);
 
-    const sewA1 = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smA1.id, workerId: 'wrk-asep', assignedPcs: 60 }).data!;
+    const sewA1 = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smA1.id, workerId: 'wrk-asep', assignedPcs: 60, sizeBreakdown: { S: 15, M: 15, L: 15, XL: 15 } }).data!;
     expect(store.asRole('admin_produksi').recordQcInspection({
       sewingAssignmentId: sewA1.id, passedGradeAPcs: 0, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 3, gradeBJahitPcs: 2,
     }).ok).toBe(true);
@@ -179,7 +179,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     });
     expect([fifoMapA1.get(btnA1Op1.id)?.remainingPcs, fifoMapA1.get(btnA1Op2.id)?.remainingPcs]).toEqual([0, 0]);
 
-    const sewA2 = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smA2.id, workerId: 'wrk-asep', assignedPcs: 30 }).data!;
+    const sewA2 = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smA2.id, workerId: 'wrk-asep', assignedPcs: 30, sizeBreakdown: { ALL: 30 } }).data!;
     store.asRole('admin_produksi').assignButtoningWork({ spkMotifId: smA2.id, mode: 'combined', lubangWorkerId: op1.id, pasangWorkerId: op1.id, qtyPcs: 15 });
     const btnA2Op2Pref = store.asRole('admin_produksi').assignButtoningWork({ spkMotifId: smA2.id, mode: 'combined', lubangWorkerId: op2.id, pasangWorkerId: op2.id, qtyPcs: 15 }).data!;
     const qcA2Pref = store.asRole('admin_produksi').recordQcInspection({
@@ -194,7 +194,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     const smB = store.state.spkMotifs.find((m) => m.spkId === spkB.id)!;
     expect(store.asRole('admin_gudang').scanOutRollsToSpk(spkB.id, [grnB.rolls[0].qrCode]).ok).toBe(true);
     expect(store.asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: smB.id, sizeCutBreakdown: { ALL: 30, S: 0, M: 0, L: 0, XL: 0 } }).ok).toBe(true);
-    const sewB = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smB.id, workerId: 'wrk-elis', assignedPcs: 30 }).data!;
+    const sewB = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smB.id, workerId: 'wrk-elis', assignedPcs: 30, sizeBreakdown: { ALL: 30 } }).data!;
     expect(store.asRole('admin_produksi').assignButtoningWork({ spkMotifId: smB.id, mode: 'split', lubangWorkerId: opLubang.id, pasangWorkerId: opPasang.id, qtyPcs: 24 }).ok).toBe(true);
     const qcB = store.asRole('admin_produksi').recordQcInspection({
       sewingAssignmentId: sewB.id, passedGradeAPcs: 20, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 2, gradeBJahitPcs: 2,
@@ -219,7 +219,7 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     const smC = store.state.spkMotifs.find((m) => m.spkId === spkC.id)!;
     expect(store.asRole('admin_gudang').scanOutRollsToSpk(spkC.id, [grnC.rolls[0].qrCode]).ok).toBe(true);
     expect(store.asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: smC.id, sizeCutBreakdown: { ALL: 25, S: 0, M: 0, L: 0, XL: 0 } }).ok).toBe(true);
-    const sewC = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smC.id, workerId: 'wrk-ujang', assignedPcs: 25 }).data!;
+    const sewC = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smC.id, workerId: 'wrk-ujang', assignedPcs: 25, sizeBreakdown: { ALL: 25 } }).data!;
     expect(store.asRole('admin_produksi').assignButtoningWork({ spkMotifId: smC.id, mode: 'combined', lubangWorkerId: op1.id, pasangWorkerId: op1.id, qtyPcs: 10 }).ok).toBe(false);
     const qcC = store.asRole('admin_produksi').recordQcInspection({
       sewingAssignmentId: sewC.id, passedGradeAPcs: 22, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0, gradeBKainPcs: 2, gradeBJahitPcs: 1,
@@ -312,8 +312,8 @@ describe('TL-08 Full Field E2E Verification & Regression Suite', () => {
     expect(store.asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: smBatchL.id, sizeCutBreakdown: { ALL: 0, S: 0, M: 0, L: 115, XL: 0 } }).ok).toBe(true);
     expect(store.asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: smSizes.id, sizeCutBreakdown: { ALL: 0, S: 15, M: 25, L: 0, XL: 20 } }).ok).toBe(true);
 
-    const sewL = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smBatchL.id, workerId: 'wrk-asep', assignedPcs: 115 }).data!;
-    const sewSz = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smSizes.id, workerId: 'wrk-elis', assignedPcs: 60 }).data!;
+    const sewL = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smBatchL.id, workerId: 'wrk-asep', assignedPcs: 115, sizeBreakdown: { L: 115 } }).data!;
+    const sewSz = store.asRole('admin_produksi').assignSewingWork({ spkMotifId: smSizes.id, workerId: 'wrk-elis', assignedPcs: 60, sizeBreakdown: { S: 15, M: 25, XL: 20 } }).data!;
     expect(store.asRole('admin_produksi').assignButtoningWork({ spkMotifId: smBatchL.id, mode: 'combined', lubangWorkerId: 'wrk-knc-yani', pasangWorkerId: 'wrk-knc-yani', qtyPcs: 115 }).ok).toBe(true);
     expect(store.asRole('admin_produksi').assignButtoningWork({ spkMotifId: smSizes.id, mode: 'combined', lubangWorkerId: 'wrk-knc-rudi', pasangWorkerId: 'wrk-knc-rudi', qtyPcs: 60 }).ok).toBe(true);
     expect(store.asRole('admin_produksi').recordQcInspection({

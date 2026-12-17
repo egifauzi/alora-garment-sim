@@ -292,6 +292,7 @@ export const TabBagiGarapanKancing: React.FC<TabBagiGarapanKancingProps> = ({
 
                 <SewingSizeBreakdownInput
                   idPrefix="sew-assign-size"
+                  label={activeSizes.length === 1 && activeSizes[0] === 'ALL' ? 'Jumlah Garapan (All Size — 1 Ukuran)' : undefined}
                   sizes={activeSizes}
                   capsBySize={quotaBySize.bySize}
                   totalCap={remainingSewingQuota}

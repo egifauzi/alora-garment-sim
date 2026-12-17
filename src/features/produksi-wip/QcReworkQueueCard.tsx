@@ -18,6 +18,7 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import { formatDateTimePartsWib } from '../../utils/formatters';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 
 export interface QcReworkQueueCardProps {
   canWrite: boolean;
@@ -152,7 +153,7 @@ export const QcReworkQueueCard: React.FC<QcReworkQueueCardProps> = ({
                           key={sz}
                           className="inline-flex items-center rounded-md border border-alora-warning-border bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-alora-warning-ink"
                         >
-                          {sz}: {item.openReworkBySize[sz]}
+                          {formatGarmentSizeDisplay(sz)}: {item.openReworkBySize[sz]}
                         </span>
                       ))}
                     </div>

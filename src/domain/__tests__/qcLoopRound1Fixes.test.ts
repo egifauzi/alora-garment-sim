@@ -94,7 +94,7 @@ describe('QC Loop Round 1 Fix Package — Multi-Reason Grade B, 4-Input QC Camps
       spkMotifId: sm.id, sizeCutBreakdown: { ALL: 0, S: 10, M: 10, L: 10, XL: 10 },
     }).data!;
     const sewRes = applyAssignSewingWork(state, produksi, {
-      spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 40,
+      spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 40, sizeBreakdown: { S: 10, M: 10, L: 10, XL: 10 },
     });
     state = sewRes.data!.next;
     const sa = sewRes.data!.assignment;

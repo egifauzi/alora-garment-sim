@@ -65,7 +65,7 @@ function buildActiveFloorForQc() {
     spkMotifId: sm.id, sizeCutBreakdown: { ALL: 0, S: 10, M: 10, L: 10, XL: 10 },
   }).data!;
   const sew = applyAssignSewingWork(state, produksi, {
-    spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 40,
+    spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 40, sizeBreakdown: { S: 10, M: 10, L: 10, XL: 10 },
   });
   state = sew.data!.next;
   const btn = applyAssignButtoning(state, produksi, {

@@ -5,14 +5,17 @@ import type {
 } from '../../types';
 import { AtelierChoiceCard, NumericInput, StatusBadge } from '../../components/shared';
 import { formatQty } from '../../utils/formatters';
-import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { formatCuttingSizeReference, formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
+import type { AssignmentQcRemainingSummary } from '../../domain/sewingSizeQuotaHelper';
+import { formatAssignmentQcRemainingLabel } from './qcOversizeHelpers';
 
 export interface QcSizeMatrixSectionProps {
   canWrite: boolean;
   activeSizes: readonly GarmentSize[];
   sizeCutBreakdown?: SizeCutBreakdown;
   tailorRemainingBySize?: Partial<Record<GarmentSize, number>>;
+  tailorRemainingSummary?: AssignmentQcRemainingSummary;
   matrix: QcSizeMatrix;
   uninspectedCap: number;
   fillableGradeA: number;
@@ -35,15 +38,20 @@ export interface QcSizeMatrixSectionProps {
 }
 
 export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
-  canWrite, activeSizes, sizeCutBreakdown, tailorRemainingBySize, matrix, uninspectedCap, fillableGradeA,
-  totalGradeA, totalGradeB, totalRework, totalReject, permakMetersUsed, permakBalanceMeters,
-  fgTrackingMode, fgRackLocation, gradeBRackLocation, onChangeCell, onFastFillGradeA, onFillSizeGradeA,
-  onChangePermakMetersUsed, onChangeFgTrackingMode, onChangeFgRackLocation, onChangeGradeBRackLocation,
+  canWrite, activeSizes, sizeCutBreakdown, tailorRemainingBySize, tailorRemainingSummary,
+  matrix, uninspectedCap, fillableGradeA, totalGradeA, totalGradeB, totalRework, totalReject,
+  permakMetersUsed, permakBalanceMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation,
+  onChangeCell, onFastFillGradeA, onFillSizeGradeA, onChangePermakMetersUsed,
+  onChangeFgTrackingMode, onChangeFgRackLocation, onChangeGradeBRackLocation,
 }) => {
   const disabled = !canWrite || uninspectedCap <= 0;
   const cuttingRef = formatCuttingSizeReference(sizeCutBreakdown);
-  const tailorRef = formatSizeCountsCompact(tailorRemainingBySize);
+  const tailorRef = tailorRemainingSummary?.hasReconciliationDrift
+    ? formatAssignmentQcRemainingLabel(tailorRemainingSummary)
+    : formatSizeCountsCompact(tailorRemainingBySize);
+  const hasDrift = Boolean(tailorRemainingSummary?.hasReconciliationDrift);
   const isSingleSize = activeSizes.length === 1;
+  const isAllSizeOnly = isSingleSize && activeSizes[0] === 'ALL';
   const isMultiSize = activeSizes.length > 1;
   const remainingGradeASlot = Math.max(0, fillableGradeA - totalGradeA);
   const permakExceeded = totalRework > 0 && permakMetersUsed > permakBalanceMeters + 1e-6;
@@ -56,7 +64,7 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#14171A]">
               <Layers className="h-3.5 w-3.5 shrink-0 text-alora-navy" aria-hidden="true" />
-              <span>Matriks Sortir QC per Ukuran</span>
+              <span>{isAllSizeOnly ? 'Sortir QC — All Size (Satu Ukuran)' : 'Matriks Sortir QC per Ukuran'}</span>
             </div>
             {cuttingRef ? (
               <p className="mt-0.5 text-xs tabular-nums text-[#334155]">
@@ -65,7 +73,12 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             ) : null}
             {tailorRef ? (
               <p className="mt-0.5 text-xs tabular-nums text-[#334155]">
-                Jatah penjahit (sisa QC): <strong className="text-alora-navy">{tailorRef}</strong>
+                Jatah penjahit (sisa QC): <strong className={hasDrift ? 'text-alora-warning-ink' : 'text-alora-navy'}>{tailorRef}</strong>
+              </p>
+            ) : null}
+            {hasDrift ? (
+              <p className="mt-0.5 text-[0.6875rem] font-semibold tabular-nums text-alora-warning-ink">
+                Sisa total belum QC: {uninspectedCap} Pcs (sebelumnya ada ukuran melebihi jatah).
               </p>
             ) : null}
           </div>
@@ -98,7 +111,9 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             const cutQty = sizeCutBreakdown?.[sz] ?? 0;
             const hasTailorRemaining = tailorRemainingBySize !== undefined;
             const tailorRemQty = hasTailorRemaining ? (tailorRemainingBySize[sz] ?? 0) : 0;
+            const priorOvershoot = tailorRemainingSummary?.overshootBySize[sz] ?? 0;
             const rowUsed = cell.gradeA + cell.gradeB + cell.rework + cell.reject;
+            const isRowOversize = hasTailorRemaining && rowUsed > tailorRemQty;
             const tailorRowRem = Math.max(0, tailorRemQty - rowUsed);
             const rowFillable = hasTailorRemaining
               ? Math.min(remainingGradeASlot, tailorRowRem)
@@ -109,20 +124,44 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
             const gradeBId = `final-qc-size-${slug}-grade-b`;
             const reworkId = `final-qc-size-${slug}-rework`;
             const rejectId = `final-qc-size-${slug}-reject`;
+            const sizeDisplay = sz === 'ALL' ? 'All Size (Satu Ukuran)' : formatGarmentSizeDisplay(sz);
+            const shortSize = formatGarmentSizeDisplay(sz);
 
             return (
-              <div key={sz} className="space-y-2.5 p-2.5 sm:p-3">
+              <div
+                key={sz}
+                className={`space-y-2.5 p-2.5 sm:p-3 ${
+                  isRowOversize
+                    ? 'border-l-4 border-l-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
+                    : ''
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-bold tracking-[0.02em] tabular-nums text-alora-navy">
-                      {sz}
+                      {sizeDisplay}
                     </span>
-                    <div className="flex items-center gap-2 text-xs tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                       {hasTailorRemaining ? (
-                        <span className="font-semibold text-alora-navy">Sisa {tailorRemQty}</span>
+                        priorOvershoot > 0 ? (
+                          <span className="rounded-md border border-alora-warning-border bg-alora-warning-soft px-1.5 py-0.5 text-[0.6875rem] font-semibold text-alora-warning-ink">
+                            Sisa 0 (+{priorOvershoot} lebih)
+                          </span>
+                        ) : hasDrift ? (
+                          <span className="font-semibold text-alora-warning-ink">
+                            Maks {tailorRemQty} (sisa total {uninspectedCap})
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-alora-navy">Sisa {tailorRemQty}</span>
+                        )
                       ) : null}
                       {cutQty > 0 ? (
                         <span className="text-[#526071]">Potong {cutQty}</span>
+                      ) : null}
+                      {isAllSizeOnly ? (
+                        <span className="text-[0.6875rem] text-[#526071]">
+                          Satu ukuran standar, bukan campur S–XL
+                        </span>
                       ) : null}
                     </div>
                   </div>
@@ -134,55 +173,64 @@ export const QcSizeMatrixSection: React.FC<QcSizeMatrixSectionProps> = ({
                       className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-success-border bg-white px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-alora-success-ink hover:bg-alora-success-soft disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {isSharedCap
-                        ? `+ Isi ${sz} (maks ${rowFillable} kuota bersama)`
-                        : `+ Isi Sisa ${sz} (${rowFillable} dr kuota ${remainingGradeASlot})`}
+                        ? `+ Isi ${shortSize} (maks ${rowFillable} kuota bersama)`
+                        : `+ Isi Sisa ${shortSize} (${rowFillable} dr kuota ${remainingGradeASlot})`}
                     </button>
                   ) : null}
                 </div>
 
+                {isRowOversize ? (
+                  <div className="flex items-center gap-1.5 rounded-lg border border-alora-warning-border bg-white/80 px-2.5 py-1.5 text-[0.6875rem] font-semibold tabular-nums text-alora-warning-ink">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-warning" aria-hidden="true" />
+                    <span>
+                      {shortSize}: {rowUsed} pcs melebihi jatah {tailorRemQty} pcs (+{rowUsed - tailorRemQty} pcs). Tetap dapat disimpan selama total tidak melebihi {uninspectedCap} pcs.
+                    </span>
+                  </div>
+                ) : null}
+
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <div className="min-w-0">
                     <label htmlFor={gradeAId} className="mb-1 block text-xs font-semibold text-alora-success-ink">
-                      Grade A ({sz})
+                      {isAllSizeOnly ? 'Grade A' : `Grade A (${shortSize})`}
                     </label>
                     <NumericInput
                       id={gradeAId} name={`qcSize_${sz}_gradeA`} value={cell.gradeA}
                       onChange={(v) => onChangeCell(sz, 'gradeA', v)} min={0} max={uninspectedCap} showStepper disabled={disabled}
-                      ariaLabel={idx === 0 ? 'Lolos Grade A (Pcs)' : `Grade A Ukuran ${sz} (Pcs)`}
-                      inputClassName="rounded-xl border-alora-success-border font-bold text-[#14171A]"
+                      ariaLabel={idx === 0 ? 'Lolos Grade A (Pcs)' : `Grade A Ukuran ${shortSize} (Pcs)`}
+                      inputClassName={`rounded-xl font-bold text-[#14171A] ${isRowOversize && cell.gradeA > 0 ? 'border-alora-warning-border bg-white' : 'border-alora-success-border'}`}
                     />
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={gradeBId} className="mb-1 block text-xs font-semibold text-alora-warning-ink">
-                      Grade B ({sz})
+                      {isAllSizeOnly ? 'Grade B' : `Grade B (${shortSize})`}
                     </label>
                     <NumericInput
                       id={gradeBId} name={`qcSize_${sz}_gradeB`} value={cell.gradeB}
                       onChange={(v) => onChangeCell(sz, 'gradeB', v)} min={0} max={uninspectedCap} showStepper disabled={disabled}
-                      ariaLabel={`Grade B Ukuran ${sz} (Pcs)`}
-                      inputClassName="rounded-xl border-alora-border-strong font-bold text-[#14171A]"
+                      ariaLabel={`Grade B Ukuran ${shortSize} (Pcs)`}
+                      inputClassName={`rounded-xl font-bold text-[#14171A] ${isRowOversize && cell.gradeB > 0 ? 'border-alora-warning-border bg-white' : 'border-alora-border-strong'}`}
                     />
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={reworkId} className="mb-1 block text-xs font-semibold text-[#14171A]">
-                      Rework ({sz})
+                      {isAllSizeOnly ? 'Permak / Rework' : `Rework (${shortSize})`}
                     </label>
                     <NumericInput
                       id={reworkId} name={`qcSize_${sz}_rework`} value={cell.rework}
                       onChange={(v) => onChangeCell(sz, 'rework', v)} min={0} max={uninspectedCap} showStepper disabled={disabled}
-                      ariaLabel={`Rework Ukuran ${sz} (Pcs)`}
-                      inputClassName="rounded-xl font-bold text-[#14171A]"
+                      ariaLabel={`Rework Ukuran ${shortSize} (Pcs)`}
+                      inputClassName={`rounded-xl font-bold text-[#14171A] ${isRowOversize && cell.rework > 0 ? 'border-alora-warning-border bg-white' : ''}`}
                     />
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={rejectId} className="mb-1 block text-xs font-semibold text-alora-danger-ink">
-                      Reject ({sz})
+                      {isAllSizeOnly ? 'Reject' : `Reject (${shortSize})`}
                     </label>
                     <NumericInput
                       id={rejectId} name={`qcSize_${sz}_reject`} value={cell.reject}
                       onChange={(v) => onChangeCell(sz, 'reject', v)} min={0} max={uninspectedCap} showStepper disabled={disabled}
-                      ariaLabel={`Reject Ukuran ${sz} (Pcs)`}
-                      inputClassName="rounded-xl border-alora-danger-border font-bold text-[#14171A]"
+                      ariaLabel={`Reject Ukuran ${shortSize} (Pcs)`}
+                      inputClassName={`rounded-xl font-bold text-[#14171A] ${isRowOversize && cell.reject > 0 ? 'border-alora-warning-border bg-white' : 'border-alora-danger-border'}`}
                     />
                   </div>
                 </div>

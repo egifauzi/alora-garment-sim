@@ -20,7 +20,7 @@ import {
   type WarehouseSite,
 } from '../../types';
 import { formatDateWib, formatQty } from '../../utils/formatters';
-import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { formatCuttingSizeReference, formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { resolveFgBatchDisplayStatus } from './fgUiHelpers';
 
 interface FgStockDesktopTableProps {
@@ -215,7 +215,7 @@ export const FgStockDesktopTable: React.FC<FgStockDesktopTableProps> = ({
                       </div>
                     ) : null}
                     <div className="text-xs text-[#334155]">
-                      Ukuran {batch.sizeLabel}
+                      Ukuran {formatGarmentSizeDisplay(batch.sizeLabel)}
                     </div>
                     {sizeRef ? (
                       <div className="mt-0.5 text-xs tabular-nums text-[#526071]">

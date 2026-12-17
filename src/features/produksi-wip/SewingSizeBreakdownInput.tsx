@@ -1,6 +1,7 @@
 import React from 'react';
 import { NumericInput } from '../../components/shared';
 import type { GarmentSize } from '../../types';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 
 export interface SewingSizeBreakdownInputProps {
   idPrefix: string;
@@ -92,21 +93,25 @@ export const SewingSizeBreakdownInput: React.FC<SewingSizeBreakdownInputProps> =
             const quickMax = Math.max(0, Math.min(cap, safeTotalCap - otherTotal));
             const inputId = `${idPrefix}-${sz.toLowerCase()}`;
             const isOverSize = capsBySize !== undefined && current > cap;
+            const isAllSize = sz === 'ALL';
+            const sizeLabel = isAllSize ? 'All Size (1 Ukuran)' : formatGarmentSizeDisplay(sz);
 
             return (
               <div
                 key={sz}
                 className={`rounded-xl border bg-white p-2.5 shadow-2xs ${
-                  isOverSize ? 'border-alora-danger-border' : 'border-alora-border'
+                  isOverSize ? 'border-alora-danger-border' : isAllSize ? 'border-alora-gold/65' : 'border-alora-border'
                 } ${isSingle ? 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between' : 'space-y-2'}`}
               >
                 <div className="flex min-w-0 items-center justify-between gap-1.5">
-                  <div className="flex min-w-0 items-center gap-1.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <label
                       htmlFor={inputId}
-                      className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-md border border-alora-border-strong bg-alora-navy px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-white"
+                      className={`inline-flex shrink-0 items-center justify-center rounded-md border border-alora-border-strong bg-alora-navy px-2 py-0.5 text-xs font-semibold tabular-nums text-white ${
+                        isAllSize ? 'whitespace-nowrap' : 'min-w-9 font-mono'
+                      }`}
                     >
-                      {sz}
+                      {sizeLabel}
                     </label>
                     {capsBySize !== undefined ? (
                       <span
@@ -117,13 +122,18 @@ export const SewingSizeBreakdownInput: React.FC<SewingSizeBreakdownInputProps> =
                         Sisa {cap} Pcs
                       </span>
                     ) : null}
+                    {isAllSize && isSingle ? (
+                      <span className="basis-full text-[0.6875rem] text-[#526071]">
+                        Satu ukuran standar, bukan campur S–XL
+                      </span>
+                    ) : null}
                   </div>
                   {cap > 0 ? (
                     <button
                       type="button"
                       onClick={() => handleSizeChange(sz, quickMax)}
                       disabled={disabled || quickMax <= 0 || current === quickMax}
-                      aria-label={`Isi maksimal ukuran ${sz}`}
+                      aria-label={`Isi maksimal ukuran ${formatGarmentSizeDisplay(sz)}`}
                       className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-2 py-0.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       Maks
@@ -139,7 +149,7 @@ export const SewingSizeBreakdownInput: React.FC<SewingSizeBreakdownInputProps> =
                   max={cap}
                   showStepper
                   disabled={disabled || (cap <= 0 && current <= 0)}
-                  ariaLabel={`Jumlah ukuran ${sz} (Pcs)`}
+                  ariaLabel={`Jumlah ukuran ${formatGarmentSizeDisplay(sz)} (Pcs)`}
                   className={isSingle ? 'sm:w-52 sm:shrink-0' : ''}
                   inputClassName={`rounded-xl font-semibold text-[#14171A] ${
                     isOverSize ? 'border-alora-danger-border' : 'border-alora-border-strong'

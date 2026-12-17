@@ -1,5 +1,10 @@
 import { IS_DEV_PANEL_ENABLED } from '../config/runtimeMode';
-import { createBlankAloraState, createInitialAloraState, createRichDemoAloraState } from '../data/seedIndex';
+import {
+  createBlankAloraState,
+  createInitialAloraState,
+  createRichDemoAloraState,
+  parseStrictBooleanFlag,
+} from '../data/seedIndex';
 import {
   normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
@@ -58,7 +63,8 @@ export function hydrateAloraDatasetObject(raw: unknown): AloraDataset {
       companySettings: {
         ...base.companySettings,
         ...(parsed.companySettings ?? {}),
-        enableMultiWarehouse: Boolean(parsed.companySettings?.enableMultiWarehouse),
+        enablePayrollModule: parseStrictBooleanFlag(parsed.companySettings?.enablePayrollModule),
+        enableMultiWarehouse: parseStrictBooleanFlag(parsed.companySettings?.enableMultiWarehouse),
       },
       warehouses:
         Array.isArray(parsed.warehouses) && parsed.warehouses.length > 0

@@ -2,19 +2,21 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Scissors } from 'lucide-react';
 import type {
   ActionResult, FabricMotif, FabricRoll, GarmentSize, ProductionSpk,
-  RemnantPermakStock, SizeCutBreakdown, SpkMotifItem,
+  RemnantPermakStock, SewingAssignment, SizeCutBreakdown, SpkMotifItem,
 } from '../../types';
 import { ConfirmDialog, EmptyState } from '../../components/shared';
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import {
-  buildCuttingConfirmDetails, buildInitialCuttingDrafts, computeCuttingMatrixWarnings,
-  formatSavedCuttingSummary, getCuttingMatrixLockNote, isCuttingDraftDirty,
+  buildCuttingConfirmDetails, buildInitialCuttingDrafts, buildInitialCuttingSizeModes,
+  clearOppositeModeSizes, computeCuttingMatrixWarnings, formatSavedCuttingSummary,
+  getCuttingMatrixLockNote, hasOppositeModeCuttingQty, isCuttingDraftDirty,
   isCuttingMatrixLockedSpk, isCuttingMotifRowLocked, patchCuttingDraftPermak,
-  patchCuttingDraftSize, resolveVisibleCuttingSizes, shouldAutoShowAllSizeColumn,
-  sumCutSizes, type MotifMatrixDraft,
+  patchCuttingDraftSize, resolveInitialCuttingSizeMode, sumCutSizes,
+  type CuttingSizeMode, type MotifMatrixDraft,
 } from './cuttingMatrixHelpers';
 import { CuttingMatrixDesktopTable } from './CuttingMatrixDesktopTable';
 import { CuttingMatrixMobileCard, type CuttingMatrixMobileRow } from './CuttingMatrixMobileCard';
+import { formatCuttingSizeModeLabel } from './CuttingSizeModeSwitch';
 
 export interface CuttingMatrixCardProps {
   canWrite: boolean;
@@ -23,6 +25,7 @@ export interface CuttingMatrixCardProps {
   fabricMotifs: FabricMotif[];
   fabricRolls: FabricRoll[];
   remnantPermakStocks: RemnantPermakStock[];
+  sewingAssignments?: readonly SewingAssignment[];
   onSaveCuttingBreakdown: (params: {
     spkMotifId: string;
     sizeCutBreakdown: SizeCutBreakdown;
@@ -34,14 +37,15 @@ export interface CuttingMatrixCardProps {
 
 export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   canWrite, activeSpk, motifsInSpk, fabricMotifs, fabricRolls,
-  remnantPermakStocks, onSaveCuttingBreakdown, onFeedback, afterServerConfirm,
+  remnantPermakStocks, sewingAssignments = [], onSaveCuttingBreakdown, onFeedback, afterServerConfirm,
 }) => {
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
     useConfirmedMutation(afterServerConfirm);
-  const [drafts, setDrafts] = useState<Record<string, MotifMatrixDraft>>({});
+  const [drafts, setDrafts] = useState<Record<string, MotifMatrixDraft>>(() => buildInitialCuttingDrafts(motifsInSpk));
+  const [sizeModes, setSizeModes] = useState<Record<string, CuttingSizeMode>>(() => buildInitialCuttingSizeModes(motifsInSpk));
   const [editingMotifIds, setEditingMotifIds] = useState<Set<string>>(() => new Set());
   const [pendingConfirmMotif, setPendingConfirmMotif] = useState<SpkMotifItem | null>(null);
-  const [showAllColumnOverride, setShowAllColumnOverride] = useState(false);
+  const [pendingModeSwitch, setPendingModeSwitch] = useState<{ sm: SpkMotifItem; nextMode: CuttingSizeMode } | null>(null);
   const dirtyMotifIdsRef = useRef<Set<string>>(new Set());
   const editingMotifIdsRef = useRef<Set<string>>(editingMotifIds);
   editingMotifIdsRef.current = editingMotifIds;
@@ -54,14 +58,17 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   const isSpkLocked = isCuttingMatrixLockedSpk(activeSpk);
   const lockedMotifIds = useMemo(
-    () =>
-      new Set(
-        motifsInSpk
-          .filter((sm) => isCuttingMotifRowLocked(activeSpk, sm.motifId, fabricRolls))
-          .map((sm) => sm.id)
-      ),
-    [motifsInSpk, activeSpk, fabricRolls]
+    () => new Set(motifsInSpk.filter((sm) => isCuttingMotifRowLocked(activeSpk, sm.motifId, fabricRolls)).map((sm) => sm.id)),
+    [motifsInSpk, activeSpk, fabricRolls],
   );
+  const assignedPcsByMotif = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const sa of sewingAssignments) {
+      const net = Math.max(0, sa.assignedPcs - sa.returnedUnsewnPcs);
+      if (net > 0) map.set(sa.spkMotifId, (map.get(sa.spkMotifId) ?? 0) + net);
+    }
+    return map;
+  }, [sewingAssignments]);
   const hasAnyLockedRow = isSpkLocked || lockedMotifIds.size > 0;
   const hasEditableMotif = motifsInSpk.some((sm) => !lockedMotifIds.has(sm.id));
   const lockNote = getCuttingMatrixLockNote(activeSpk, hasEditableMotif);
@@ -71,30 +78,37 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
       prevSpkIdRef.current = activeSpk?.id;
       dirtyMotifIdsRef.current.clear();
       setEditingMotifIds(new Set());
+      setPendingModeSwitch(null);
       setDrafts(buildInitialCuttingDrafts(motifsInSpk));
+      setSizeModes(buildInitialCuttingSizeModes(motifsInSpk));
       return;
     }
     setDrafts((prev) => {
       const next: Record<string, MotifMatrixDraft> = {};
       for (const sm of motifsInSpk) {
         const existing = prev[sm.id];
-        const shouldPreserve =
-          Boolean(existing) &&
-          (dirtyMotifIdsRef.current.has(sm.id) ||
-            editingMotifIdsRef.current.has(sm.id) ||
-            pendingConfirmMotifRef.current?.id === sm.id ||
-            isSubmittingRef.current);
-        next[sm.id] = shouldPreserve
-          ? existing
-          : { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 };
+        const preserve = Boolean(existing) && (
+          dirtyMotifIdsRef.current.has(sm.id) || editingMotifIdsRef.current.has(sm.id) ||
+          pendingConfirmMotifRef.current?.id === sm.id || isSubmittingRef.current
+        );
+        next[sm.id] = preserve ? existing : { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 };
+      }
+      return next;
+    });
+    setSizeModes((prev) => {
+      const next: Record<string, CuttingSizeMode> = {};
+      for (const sm of motifsInSpk) {
+        const existing = prev[sm.id];
+        const preserve = existing !== undefined && (
+          dirtyMotifIdsRef.current.has(sm.id) || editingMotifIdsRef.current.has(sm.id) ||
+          pendingConfirmMotifRef.current?.id === sm.id || isSubmittingRef.current ||
+          sumCutSizes(sm.sizeCutBreakdown) === 0
+        );
+        next[sm.id] = preserve ? existing : resolveInitialCuttingSizeMode(sm.sizeCutBreakdown);
       }
       return next;
     });
   }, [activeSpk?.id, motifsInSpk]);
-
-  useEffect(() => {
-    setShowAllColumnOverride(false);
-  }, [activeSpk?.id]);
 
   useEffect(() => {
     confirmInFlightRef.current = false;
@@ -114,25 +128,42 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   const handleStartEdit = (sm: SpkMotifItem) => {
     if (!canWrite || lockedMotifIds.has(sm.id) || isSubmitting) return;
-    setEditingMotifIds((prev) => {
-      const next = new Set(prev);
-      next.add(sm.id);
-      return next;
-    });
+    setEditingMotifIds((prev) => { const next = new Set(prev); next.add(sm.id); return next; });
   };
 
   const handleCancelEdit = (sm: SpkMotifItem) => {
     if (isSubmitting) return;
     dirtyMotifIdsRef.current.delete(sm.id);
-    setEditingMotifIds((prev) => {
-      const next = new Set(prev);
-      next.delete(sm.id);
-      return next;
+    setEditingMotifIds((prev) => { const next = new Set(prev); next.delete(sm.id); return next; });
+    setDrafts((prev) => ({ ...prev, [sm.id]: { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 } }));
+    setSizeModes((prev) => ({ ...prev, [sm.id]: resolveInitialCuttingSizeMode(sm.sizeCutBreakdown) }));
+  };
+
+  const applyModeSwitch = (sm: SpkMotifItem, nextMode: CuttingSizeMode) => {
+    dirtyMotifIdsRef.current.add(sm.id);
+    setSizeModes((prev) => ({ ...prev, [sm.id]: nextMode }));
+    setDrafts((prev) => {
+      const cur = prev[sm.id] ?? { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 };
+      return { ...prev, [sm.id]: { ...cur, sizes: clearOppositeModeSizes(cur.sizes, nextMode) } };
     });
-    setDrafts((prev) => ({
-      ...prev,
-      [sm.id]: { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 },
-    }));
+  };
+
+  const handleRequestModeChange = (sm: SpkMotifItem, nextMode: CuttingSizeMode) => {
+    if (!canWrite || lockedMotifIds.has(sm.id) || isMotifSavedLocked(sm.id) || isSubmitting) return;
+    const assigned = assignedPcsByMotif.get(sm.id) ?? 0;
+    if (assigned > 0) {
+      onFeedback({
+        ok: false,
+        text: `Mode ukuran motif tidak dapat diubah karena sudah ada ${assigned} Pcs garapan jahit aktif. Kosongkan atau sesuaikan garapan jahit terlebih dahulu.`,
+      });
+      return;
+    }
+    const draft = drafts[sm.id] ?? { sizes: { ...sm.sizeCutBreakdown }, permakMetersAdded: 0 };
+    if (hasOppositeModeCuttingQty(draft.sizes, sm.sizeCutBreakdown, nextMode)) {
+      setPendingModeSwitch({ sm, nextMode });
+      return;
+    }
+    applyModeSwitch(sm, nextMode);
   };
 
   const updateSizeQty = (spkMotifId: string, size: GarmentSize, val: number) => {
@@ -148,7 +179,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   };
 
   const handleOpenSaveConfirm = (sm: SpkMotifItem) => {
-    if (!canWrite || lockedMotifIds.has(sm.id) || isMotifSavedLocked(sm.id)) return;
+    if (!canWrite || lockedMotifIds.has(sm.id) || isMotifSavedLocked(sm.id) || isSubmittingRef.current || confirmInFlightRef.current) return;
     const draft = drafts[sm.id] ?? { sizes: sm.sizeCutBreakdown, permakMetersAdded: 0 };
     if (!isCuttingDraftDirty(draft, sm)) return;
     confirmInFlightRef.current = false;
@@ -159,49 +190,34 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
 
   const handleConfirmSaveCutting = () => {
     if (
-      !pendingConfirmMotif ||
-      pendingConfirmMotifRef.current?.id !== pendingConfirmMotif.id ||
-      lockedMotifIds.has(pendingConfirmMotif.id) ||
-      confirmInFlightRef.current
-    ) {
-      return;
-    }
+      !pendingConfirmMotif || pendingConfirmMotifRef.current?.id !== pendingConfirmMotif.id ||
+      lockedMotifIds.has(pendingConfirmMotif.id) || confirmInFlightRef.current || isSubmittingRef.current
+    ) return;
     const targetMotifId = pendingConfirmMotif.id;
     const draft = drafts[targetMotifId];
     const latestSm = motifsInSpk.find((m) => m.id === targetMotifId);
     if (!draft || !latestSm || !isCuttingDraftDirty(draft, latestSm)) {
       dirtyMotifIdsRef.current.delete(targetMotifId);
-      setEditingMotifIds((prev) => {
-        if (!prev.has(targetMotifId)) return prev;
-        const next = new Set(prev);
-        next.delete(targetMotifId);
-        return next;
-      });
+      setEditingMotifIds((prev) => { if (!prev.has(targetMotifId)) return prev; const next = new Set(prev); next.delete(targetMotifId); return next; });
       clearSubmitError();
       pendingConfirmMotifRef.current = null;
       setPendingConfirmMotif(null);
       return;
     }
+    const mode = sizeModes[targetMotifId] ?? resolveInitialCuttingSizeMode(draft.sizes);
+    const cleanedSizes = clearOppositeModeSizes(draft.sizes, mode);
     confirmInFlightRef.current = true;
     const started = runConfirmedMutation({
       mutate: () =>
         onSaveCuttingBreakdown({
           spkMotifId: targetMotifId,
-          sizeCutBreakdown: draft.sizes,
+          sizeCutBreakdown: cleanedSizes,
           permakMetersAdded: draft.permakMetersAdded > 0 ? draft.permakMetersAdded : undefined,
         }),
       onConfirmed: (res) => {
         dirtyMotifIdsRef.current.delete(targetMotifId);
-        setEditingMotifIds((prev) => {
-          if (!prev.has(targetMotifId)) return prev;
-          const next = new Set(prev);
-          next.delete(targetMotifId);
-          return next;
-        });
-        setDrafts((prev) => {
-          const current = prev[targetMotifId] ?? draft;
-          return { ...prev, [targetMotifId]: { ...current, permakMetersAdded: 0 } };
-        });
+        setEditingMotifIds((prev) => { if (!prev.has(targetMotifId)) return prev; const next = new Set(prev); next.delete(targetMotifId); return next; });
+        setDrafts((prev) => ({ ...prev, [targetMotifId]: { sizes: cleanedSizes, permakMetersAdded: 0 } }));
         pendingConfirmMotifRef.current = null;
         setPendingConfirmMotif(null);
         onFeedback({ ok: true, text: res.message });
@@ -215,13 +231,12 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
   };
 
   const cuttingWarnings = useMemo(
-    () => computeCuttingMatrixWarnings({ pendingConfirmMotif, drafts, fabricRolls, activeSpk }),
-    [pendingConfirmMotif, drafts, fabricRolls, activeSpk]
+    () => computeCuttingMatrixWarnings({ pendingConfirmMotif, drafts, fabricRolls, activeSpk, remnantPermakStocks }),
+    [pendingConfirmMotif, drafts, fabricRolls, activeSpk, remnantPermakStocks],
   );
-
   const confirmDetails = useMemo(
-    () => buildCuttingConfirmDetails({ pendingConfirmMotif, drafts, fabricMotifs }),
-    [pendingConfirmMotif, drafts, fabricMotifs]
+    () => buildCuttingConfirmDetails({ pendingConfirmMotif, drafts, fabricMotifs, remnantPermakStocks }),
+    [pendingConfirmMotif, drafts, fabricMotifs, remnantPermakStocks],
   );
 
   const rows = useMemo<CuttingMatrixMobileRow[]>(
@@ -235,34 +250,15 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
         const hasSaved = totalCutPcs > 0;
         const isEditingSaved = canWrite && !rowLocked && hasSaved && editingMotifIds.has(sm.id);
         const isSavedLocked = canWrite && !rowLocked && hasSaved && !editingMotifIds.has(sm.id);
+        const sizeMode = canWrite ? (sizeModes[sm.id] ?? resolveInitialCuttingSizeMode(sm.sizeCutBreakdown)) : resolveInitialCuttingSizeMode(sm.sizeCutBreakdown);
         return {
-          sm,
-          mtf,
-          draft,
-          totalDraftPcs: sumCutSizes(draft.sizes),
-          totalCutPcs,
-          savedSummary: formatSavedCuttingSummary(sm.sizeCutBreakdown),
-          currentPermak,
-          rowLocked,
-          isSavedLocked,
-          isEditingSaved,
-          isDirty: isCuttingDraftDirty(draft, sm),
+          sm, mtf, draft, sizeMode, assignedPcs: assignedPcsByMotif.get(sm.id) ?? 0,
+          totalDraftPcs: sumCutSizes(draft.sizes), totalCutPcs,
+          savedSummary: formatSavedCuttingSummary(sm.sizeCutBreakdown), currentPermak,
+          rowLocked, isSavedLocked, isEditingSaved, isDirty: isCuttingDraftDirty(draft, sm),
         };
       }),
-    [motifsInSpk, fabricMotifs, drafts, remnantPermakStocks, lockedMotifIds, editingMotifIds, canWrite]
-  );
-
-  const activeBreakdowns = useMemo(
-    () => rows.map((row) => (canWrite ? row.draft.sizes : row.sm.sizeCutBreakdown)),
-    [rows, canWrite]
-  );
-  const autoShowAllColumn = useMemo(
-    () => shouldAutoShowAllSizeColumn(activeBreakdowns),
-    [activeBreakdowns]
-  );
-  const visibleSizes = useMemo(
-    () => resolveVisibleCuttingSizes(activeBreakdowns, showAllColumnOverride),
-    [activeBreakdowns, showAllColumnOverride]
+    [motifsInSpk, fabricMotifs, drafts, sizeModes, remnantPermakStocks, lockedMotifIds, editingMotifIds, assignedPcsByMotif, canWrite],
   );
 
   return (
@@ -281,15 +277,6 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
             </p>
           </div>
         </div>
-        {canWrite && rows.length > 0 && !autoShowAllColumn ? (
-          <button
-            type="button"
-            onClick={() => setShowAllColumnOverride((prev) => !prev)}
-            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone"
-          >
-            {showAllColumnOverride ? 'Sembunyikan ALL' : 'Tampilkan ALL'}
-          </button>
-        ) : null}
       </div>
 
       {canWrite && (hasAnyLockedRow || activeSpk?.status === 'ditunda_kain_cacat') && lockNote ? (
@@ -311,45 +298,53 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
           <div className={`grid grid-cols-1 gap-3 p-3.5 lg:hidden ${rows.length > 1 ? 'md:grid-cols-2' : ''}`}>
             {rows.map((row) => (
               <CuttingMatrixMobileCard
-                key={row.sm.id}
-                row={row}
-                canWrite={canWrite}
-                visibleSizes={visibleSizes}
-                isSubmitting={isSubmitting}
+                key={row.sm.id} row={row} canWrite={canWrite} isSubmitting={isSubmitting}
                 inMultiColumnGrid={rows.length > 1}
-                onUpdateSizeQty={updateSizeQty}
-                onUpdatePermakMeters={updatePermakMeters}
-                onStartEdit={handleStartEdit}
-                onCancelEdit={handleCancelEdit}
-                onSave={handleOpenSaveConfirm}
+                onUpdateSizeQty={updateSizeQty} onUpdatePermakMeters={updatePermakMeters}
+                onRequestModeChange={handleRequestModeChange}
+                onStartEdit={handleStartEdit} onCancelEdit={handleCancelEdit} onSave={handleOpenSaveConfirm}
               />
             ))}
           </div>
 
           <CuttingMatrixDesktopTable
-            rows={rows}
-            canWrite={canWrite}
-            visibleSizes={visibleSizes}
-            isSubmitting={isSubmitting}
-            onUpdateSizeQty={updateSizeQty}
-            onUpdatePermakMeters={updatePermakMeters}
-            onStartEdit={handleStartEdit}
-            onCancelEdit={handleCancelEdit}
-            onSave={handleOpenSaveConfirm}
+            rows={rows} canWrite={canWrite} isSubmitting={isSubmitting}
+            onUpdateSizeQty={updateSizeQty} onUpdatePermakMeters={updatePermakMeters}
+            onRequestModeChange={handleRequestModeChange}
+            onStartEdit={handleStartEdit} onCancelEdit={handleCancelEdit} onSave={handleOpenSaveConfirm}
           />
         </>
       )}
 
       {canWrite && (
-        <ConfirmDialog
-          open={Boolean(pendingConfirmMotif) && !lockedMotifIds.has(pendingConfirmMotif?.id ?? '')}
-          title="Simpan Realisasi Cutting?"
-          description="Kuota bagi garapan penjahit diperbarui sesuai total hasil potong motif."
-          details={confirmDetails} warnings={cuttingWarnings}
-          isSubmitting={isSubmitting} errorMessage={submitError}
-          onConfirm={handleConfirmSaveCutting}
-          onCancel={() => { if (isSubmitting) return; confirmInFlightRef.current = false; pendingConfirmMotifRef.current = null; clearSubmitError(); setPendingConfirmMotif(null); }}
-        />
+        <>
+          <ConfirmDialog
+            open={Boolean(pendingConfirmMotif) && !lockedMotifIds.has(pendingConfirmMotif?.id ?? '')}
+            title="Simpan Realisasi Cutting?"
+            description="Kuota bagi garapan penjahit diperbarui sesuai total hasil potong motif."
+            details={confirmDetails} warnings={cuttingWarnings}
+            isSubmitting={isSubmitting} errorMessage={submitError}
+            onConfirm={handleConfirmSaveCutting}
+            onCancel={() => { if (isSubmitting) return; confirmInFlightRef.current = false; pendingConfirmMotifRef.current = null; clearSubmitError(); setPendingConfirmMotif(null); }}
+          />
+          <ConfirmDialog
+            open={Boolean(pendingModeSwitch)}
+            variant="danger"
+            title="Ganti Mode Ukuran Potong?"
+            description={
+              pendingModeSwitch
+                ? `Mengganti mode ke ${formatCuttingSizeModeLabel(pendingModeSwitch.nextMode)} akan mengosongkan (menjadi 0) angka hasil potong pada mode ${formatCuttingSizeModeLabel(pendingModeSwitch.nextMode === 'all_size' ? 'sized' : 'all_size')} untuk motif ini.`
+                : ''
+            }
+            confirmLabel="Ya, Ganti Mode"
+            onConfirm={() => {
+              if (!pendingModeSwitch) return;
+              applyModeSwitch(pendingModeSwitch.sm, pendingModeSwitch.nextMode);
+              setPendingModeSwitch(null);
+            }}
+            onCancel={() => setPendingModeSwitch(null)}
+          />
+        </>
       )}
     </div>
   );

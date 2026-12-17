@@ -164,7 +164,7 @@ const MODULE_CASES: readonly ModuleCase[] = [
   {
     name: 'ProduksiWipPage (owner)', role: 'owner', element: () => React.createElement(ProduksiWipPage),
     expectedTabCount: 4, expectedLabels: ['Meja Gelar & Cutting', 'Jahit & Kancing', 'Final QC', 'Label FG & Reject'],
-    expectedPeekTabLabel: 'Final QC', expectedBadgesRingkas: ['45', '42', '26'], expectedBadgesKaya: ['8', '50', '161', '46'],
+    expectedPeekTabLabel: 'Final QC', expectedBadgesRingkas: ['45', '42', '26'], expectedBadgesKaya: ['4', '50', '161', '46'],
   },
   {
     name: 'GudangJadiPage (owner)', role: 'owner', element: () => React.createElement(GudangJadiPage),

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRightLeft, X } from 'lucide-react';
+import { AlertTriangle, ArrowRightLeft, X } from 'lucide-react';
 import type {
   ActionResult,
   FabricMotif,
@@ -76,17 +76,17 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
     () =>
       sourceAssignment
         ? getTransferableAssignmentSizeBreakdown(sourceAssignment, qcInspections)
-        : { totalTransferable: 0, hasTypedBreakdown: false, bySize: {} },
+        : { totalTransferable: 0, heldReworkPcs: 0, heldReworkBySize: {}, hasTypedBreakdown: false, bySize: {} },
     [sourceAssignment, qcInspections],
   );
   const maxTransferable = transferable.totalTransferable;
   const capsBySize = useMemo(() => {
     if (transferable.hasTypedBreakdown) return transferable.bySize;
     if (sm && sewingAssignments) {
-      return getUntypedTransferCapsBySize(sm, sewingAssignments, maxTransferable);
+      return getUntypedTransferCapsBySize(sm, sewingAssignments, maxTransferable, qcInspections);
     }
     return undefined;
-  }, [transferable, sm, sewingAssignments, maxTransferable]);
+  }, [transferable, sm, sewingAssignments, maxTransferable, qcInspections]);
 
   const [targetWorkerId, setTargetWorkerId] = useState<string>('');
   const [transferSizeDraft, setTransferSizeDraft] = useState<SizeCountMap>({});
@@ -248,9 +248,23 @@ export const OperGarapanModal: React.FC<OperGarapanModalProps> = ({
             </AloraSelect>
           </div>
 
+          {transferable.heldReworkPcs > 0 ? (
+            <div role="note" className="flex items-start gap-2 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs text-alora-warning-ink">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" aria-hidden="true" />
+              <span className="tabular-nums">
+                <strong>{transferable.heldReworkPcs} Pcs</strong> sedang dalam antrean rework
+                {formatSizeCountsCompact(transferable.heldReworkBySize)
+                  ? ` (${formatSizeCountsCompact(transferable.heldReworkBySize)})`
+                  : ''}{' '}
+                dan ditahan pada penjahit asal (tidak dapat dioper). Maksimal dapat dioper:{' '}
+                <strong>{maxTransferable} Pcs</strong>.
+              </span>
+            </div>
+          ) : null}
+
           <SewingSizeBreakdownInput
             idPrefix="oper-transfer-size"
-            label="Jumlah Dioper per Ukuran"
+            label={activeSizes.length === 1 && activeSizes[0] === 'ALL' ? 'Jumlah Dioper (All Size — 1 Ukuran)' : 'Jumlah Dioper per Ukuran'}
             sizes={activeSizes}
             capsBySize={capsBySize}
             totalCap={maxTransferable}

@@ -9,18 +9,42 @@ function cleanSizeQty(value: number | undefined): number {
   return Math.floor(value);
 }
 
+export function formatGarmentSizeDisplay(size: GarmentSize | 'MIX' | string): string {
+  if (size === 'ALL') return 'All Size';
+  if (size === 'MIX') return 'MIX (Campur)';
+  return size;
+}
+
+export function formatGarmentSizeOptionLabel(size: GarmentSize | 'MIX'): string {
+  if (size === 'ALL') return 'All Size (1 Ukuran)';
+  if (size === 'MIX') return 'MIX (Campur)';
+  return `Size ${size}`;
+}
+
 export function hasSizedBreakdownValues(
-  breakdown?: SizeCutBreakdown | null
+  breakdown?: Partial<Record<GarmentSize, number>> | SizeCutBreakdown | null
 ): boolean {
   if (!breakdown) return false;
   return SIZED_GARMENT_SIZES.some((sz) => cleanSizeQty(breakdown[sz]) > 0);
 }
 
 export function hasAllSizeBreakdownValue(
-  breakdown?: SizeCutBreakdown | null
+  breakdown?: Partial<Record<GarmentSize, number>> | SizeCutBreakdown | null
 ): boolean {
   if (!breakdown) return false;
   return cleanSizeQty(breakdown.ALL) > 0;
+}
+
+export function isAllSizeOnlyBreakdown(
+  breakdown?: Partial<Record<GarmentSize, number>> | SizeCutBreakdown | null
+): boolean {
+  return hasAllSizeBreakdownValue(breakdown) && !hasSizedBreakdownValues(breakdown);
+}
+
+export function hasMixedAllAndSizedBreakdown(
+  breakdown?: Partial<Record<GarmentSize, number>> | SizeCutBreakdown | null
+): boolean {
+  return hasAllSizeBreakdownValue(breakdown) && hasSizedBreakdownValues(breakdown);
 }
 
 export function formatCuttingSizeReference(
@@ -39,7 +63,7 @@ export function formatCuttingSizeReference(
   }
 
   if (hasAllSizeBreakdownValue(breakdown)) {
-    return `ALL ${cleanSizeQty(breakdown.ALL)}`;
+    return `All Size ${cleanSizeQty(breakdown.ALL)}`;
   }
 
   return null;

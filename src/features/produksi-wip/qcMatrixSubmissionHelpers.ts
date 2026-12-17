@@ -152,12 +152,18 @@ export function buildRecordQcMatrixPayload(params: {
   gradeBRackLocation: string;
   rejectStorageLocation: string;
   idempotencyKey: string;
+  oversizeReason?: string;
 }): RecordQcInspectionPayload {
   const { draft, effGradeB, summary } = params;
   const effectivePermakMeters = summary.totalRework > 0 ? draft.permakMetersUsed : 0;
   const hasGradeB = summary.totalGradeB > 0;
   const hasCustom = hasGradeB && effGradeB.lainnyaPcs > 0;
   const evidenceRequired = hasGradeB || summary.totalRework > 0 || summary.totalReject > 0;
+  const cleanOversizeReason = params.oversizeReason?.trim() ?? '';
+  const mergedNotes =
+    [draft.notes.trim(), cleanOversizeReason ? `Alasan selisih ukuran: ${cleanOversizeReason}` : '']
+      .filter(Boolean)
+      .join(' — ') || undefined;
   return {
     sewingAssignmentId: params.sewingAssignmentId,
     buttoningAssignmentId: params.buttoningAssignmentId,
@@ -195,6 +201,6 @@ export function buildRecordQcMatrixPayload(params: {
     gradeBRackLocation: params.gradeBRackLocation.trim().toUpperCase() || 'BP-FG-GRADE-B',
     autoCreateFgBatches: true,
     idempotencyKey: params.idempotencyKey,
-    notes: draft.notes.trim() || undefined,
+    notes: mergedNotes,
   };
 }

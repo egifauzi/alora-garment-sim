@@ -59,7 +59,7 @@ import {
 
 const RICH_SEED_NOW_ISO = '2026-12-06T09:00:00+07:00';
 
-export const RICH_DEMO_TOTAL_ASSET_RP = 106_412_819;
+export const RICH_DEMO_TOTAL_ASSET_RP = 104_020_519;
 export const RICH_DEMO_TOTAL_CUT_PCS = 525;
 
 export function createRichDemoAloraState(): AloraDataset {

@@ -115,10 +115,10 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     const kaya = createRichDemoAloraState();
     const owner = kaya.users.find((u) => u.role === 'owner')!;
     const kayaHtml = renderWithStore(kaya, 'owner', 'kaya', React.createElement(LaporanValuasiPage));
-    expect(kayaHtml).toContain(formatRp(106_412_819, owner));
+    expect(kayaHtml).toContain(formatRp(104_020_519, owner));
     expect(kayaHtml).toContain(formatRp(71_119_000, owner));
-    expect(kayaHtml).toContain(formatRp(35_293_819, owner));
-    expect(kayaHtml).not.toContain(formatRp(119_387_819, owner));
+    expect(kayaHtml).toContain(formatRp(32_901_519, owner));
+    expect(kayaHtml).not.toContain(formatRp(116_995_519, owner));
 
     const ringkasHtml = renderWithStore(createInitialAloraState(), 'owner', 'ringkas', React.createElement(LaporanValuasiPage));
     expect(ringkasHtml).toContain(formatRp(18_074_200, owner));
@@ -313,7 +313,7 @@ describe('Sepaket Adversarial Grill Fixes — Domain, Store RBAC, & 9-Step Zero-
     expect(asRole('admin_produksi').saveSpkCuttingBreakdown({ spkMotifId: 'spkm-k009-emerald', sizeCutBreakdown: { ALL: 20, S: 0, M: 0, L: 0, XL: 0 }, permakMetersAdded: 1.5 }).ok).toBe(true);
     assertStep();
 
-    const sew = asRole('admin_produksi').assignSewingWork({ spkMotifId: 'spkm-k009-espresso', workerId: 'wrk-asep', assignedPcs: 20 });
+    const sew = asRole('admin_produksi').assignSewingWork({ spkMotifId: 'spkm-k009-espresso', workerId: 'wrk-asep', assignedPcs: 20, sizeBreakdown: { S: 6, M: 8, L: 6 } });
     expect(sew.ok).toBe(true);
     const btn = asRole('admin_produksi').assignButtoningWork({ spkMotifId: 'spkm-k009-espresso', sewingAssignmentId: sew.data!.id, mode: 'combined', lubangWorkerId: 'wrk-knc-yani', pasangWorkerId: 'wrk-knc-yani', qtyPcs: 20 });
     expect(btn.ok).toBe(true);

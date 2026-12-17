@@ -199,8 +199,10 @@ describe('R28 Review Fixes, Edge Cases & Shell Guards', () => {
     let { state, produksi, smId, tailorA, tailorB, tailorC } = makeSizedState();
     const typedA = applyAssignSewingWork(state, produksi, { spkMotifId: smId, workerId: tailorA.id, assignedPcs: 5, sizeBreakdown: { S: 5 } }).data!;
     state = typedA.next;
-    const untypedB = applyAssignSewingWork(state, produksi, { spkMotifId: smId, workerId: tailorB.id, assignedPcs: 5 }).data!;
-    state = untypedB.next;
+    expect(applyAssignSewingWork(state, produksi, { spkMotifId: smId, workerId: tailorB.id, assignedPcs: 5 }).ok).toBe(false);
+    const untypedAssignment: SewingAssignment = { id: 'sew-leg-b', spkId: state.spkMotifs.find((m) => m.id === smId)!.spkId, spkMotifId: smId, workerId: tailorB.id, assignedPcs: 5, returnedUnsewnPcs: 0, assignedAt: '2026-12-17T00:00:00Z' };
+    state = { ...state, sewingAssignments: [...state.sewingAssignments, untypedAssignment] };
+    const untypedB = { assignment: untypedAssignment };
     const sm = state.spkMotifs.find((m) => m.id === smId)!;
     expect(getUntypedTransferCapsBySize(sm, state.sewingAssignments, 5)).toEqual({ M: 5 });
 
@@ -281,7 +283,7 @@ describe('R28 Review Fixes, Edge Cases & Shell Guards', () => {
   });
 
   it('6. verifies share percents, guide toggle, ModelCatalogPanel, Steam reset & shell/grid nits', async () => {
-    const kaya = computeReconciledSharePercents([59_725_000, 11_394_000, 26_222_145, 9_071_674], 106_412_819);
+    const kaya = computeReconciledSharePercents([59_725_000, 11_394_000, 23_816_145, 9_085_374], 104_020_519);
     expect(kaya.reduce((s, p) => s + Number.parseInt(p, 10), 0)).toBe(100);
     expect(computeReconciledSharePercents([1, 1, 1], 3)).toEqual(['34%', '33%', '33%']);
     expect(computeReconciledSharePercents([0, 0, 0], 0)).toEqual(['0%', '0%', '0%']);

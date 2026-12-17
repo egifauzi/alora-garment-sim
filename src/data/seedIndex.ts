@@ -73,14 +73,24 @@ export function createInitialAloraState(): AloraDataset {
   );
 }
 
+export function parseStrictBooleanFlag(value: unknown): boolean {
+  return value === true || value === 'true';
+}
+
 export function createBlankAloraState(
   existingSettings?: CompanySettings,
   existingUsers?: UserProfile[],
   existingWarehouses?: WarehouseSite[]
 ): AloraDataset {
+  const baseSettings = existingSettings ?? SEED_COMPANY_SETTINGS;
+  const blankCompanySettings: CompanySettings = {
+    ...baseSettings,
+    enablePayrollModule: false,
+    enableMultiWarehouse: false,
+  };
   return structuredClone({
     users: existingUsers && existingUsers.length > 0 ? existingUsers : SEED_USERS,
-    companySettings: existingSettings ?? SEED_COMPANY_SETTINGS,
+    companySettings: blankCompanySettings,
     warehouses:
       existingWarehouses && existingWarehouses.length > 0 ? existingWarehouses : SEED_WAREHOUSES,
     warehouseTransfers: [],

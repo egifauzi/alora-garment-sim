@@ -15,6 +15,7 @@ import type {
   SpkMotifItem,
   SteamEntry,
 } from '../../types';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 
 export interface MotifMetrics {
   spkMotif: SpkMotifItem;
@@ -128,7 +129,7 @@ export function buildSpkMonitoringRows(params: {
 
         const sizeParts = (['ALL', 'S', 'M', 'L', 'XL'] as const)
           .filter((sz) => (sm.sizeCutBreakdown[sz] ?? 0) > 0)
-          .map((sz) => `${sz}:${sm.sizeCutBreakdown[sz]}`);
+          .map((sz) => `${formatGarmentSizeDisplay(sz)}:${sm.sizeCutBreakdown[sz]}`);
 
         return {
           spkMotif: sm,

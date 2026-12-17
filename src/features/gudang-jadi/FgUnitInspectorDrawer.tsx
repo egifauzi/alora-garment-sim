@@ -17,6 +17,7 @@ import type {
   FinishedGoodsUnit,
   GarmentGrade,
 } from '../../types';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { FG_UNIT_STATUS_META } from './fgUiHelpers';
 
 export const FG_UNIT_DRAWER_PAGE_STEP = 60;
@@ -29,7 +30,7 @@ export function filterFgDrawerUnits(
   if (!q) return [...units];
   return units.filter((u) => {
     const statusLabel = FG_UNIT_STATUS_META[u.status].label;
-    const haystack = `${u.unitQr} ukuran ${u.sizeLabel} ${u.status} ${statusLabel}`.toLowerCase();
+    const haystack = `${u.unitQr} ukuran ${u.sizeLabel} ${formatGarmentSizeDisplay(u.sizeLabel)} ${u.status} ${statusLabel}`.toLowerCase();
     return haystack.includes(q);
   });
 }
@@ -342,7 +343,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
                             {unit.unitQr}
                           </div>
                           <div className="text-xs text-[#334155]">
-                            Ukuran {unit.sizeLabel}
+                            Ukuran {formatGarmentSizeDisplay(unit.sizeLabel)}
                           </div>
                         </div>
                       </div>

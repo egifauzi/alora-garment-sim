@@ -199,6 +199,7 @@ describe('Stage 1 — Packages 3 & 4 Foundation (Grade B Auto % Reductions, Reje
       spkMotifId: 'spkm-002-mocha',
       workerId: 'wrk-ujang',
       assignedPcs: 10,
+      sizeBreakdown: { ALL: 10 },
     });
     expect(freshSew.ok).toBe(true);
     state = freshSew.data!.next;

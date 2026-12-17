@@ -23,7 +23,7 @@ import {
   type WarehouseSite,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
-import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { formatCuttingSizeReference, formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { FG_LIST_PAGE_STEP, filterOutboundLogs } from './fgUiHelpers';
 
 interface FgOutboundHistoryTableProps {
@@ -168,7 +168,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                         </div>
                         {batch?.sizeLabel || sizeRef ? (
                           <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
-                            {batch?.sizeLabel ? `Ukuran ${batch.sizeLabel}` : ''}
+                            {batch?.sizeLabel ? `Ukuran ${formatGarmentSizeDisplay(batch.sizeLabel)}` : ''}
                             {batch?.sizeLabel && sizeRef ? ' • ' : ''}
                             {sizeRef ? `Acuan Potong: ${sizeRef}` : ''}
                           </div>
@@ -272,7 +272,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
                             </div>
                             {batch?.sizeLabel || sizeRef ? (
                               <div className="mt-0.5 text-xs tabular-nums text-[#526071]">
-                                {batch?.sizeLabel ? `Ukuran ${batch.sizeLabel}` : ''}
+                                {batch?.sizeLabel ? `Ukuran ${formatGarmentSizeDisplay(batch.sizeLabel)}` : ''}
                                 {batch?.sizeLabel && sizeRef ? ' • ' : ''}
                                 {sizeRef ? `Acuan Potong: ${sizeRef}` : ''}
                               </div>

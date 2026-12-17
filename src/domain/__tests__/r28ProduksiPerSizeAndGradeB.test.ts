@@ -96,14 +96,10 @@ describe('R28: Per-Size Sewing/Oper, Cutting Auto-Lock, Per-Size QC Fill & Custo
     expect(state.auditLogs[0].summary).toContain('S: 5');
     expect(state.auditLogs[0].summary).toContain('M: 5');
 
-    // Legacy untyped assignment (8 pcs) lowers totalRemaining (25 - 10 - 8 = 7)
-    const legacy = applyAssignSewingWork(state, produksi, {
-      spkMotifId: smId,
-      workerId: tailorB.id,
-      assignedPcs: 8,
-    });
-    expect(legacy.ok).toBe(true);
-    state = legacy.data!.next;
+    // Untyped new assignment rejected; hydrated legacy untyped snapshot (8 pcs) lowers totalRemaining (25 - 10 - 8 = 7)
+    expect(applyAssignSewingWork(state, produksi, { spkMotifId: smId, workerId: tailorB.id, assignedPcs: 8 }).ok).toBe(false);
+    const spkIdForSm = state.spkMotifs.find((m) => m.id === smId)!.spkId;
+    state = { ...state, sewingAssignments: [...state.sewingAssignments, { id: 'sew-leg-1', spkId: spkIdForSm, spkMotifId: smId, workerId: tailorB.id, assignedPcs: 8, returnedUnsewnPcs: 0, assignedAt: '2026-12-17T00:00:00Z' }] };
     const sm = state.spkMotifs.find((m) => m.id === smId)!;
     const quota = getRemainingSewingQuotaBySize(sm, state.sewingAssignments);
     expect(quota.untypedAssignedTotal).toBe(8);
@@ -164,21 +160,17 @@ describe('R28: Per-Size Sewing/Oper, Cutting Auto-Lock, Per-Size QC Fill & Custo
     expect(getNetAssignmentSizeBreakdown(srcAfter)).toEqual({ S: 1, M: 3 });
     expect(dst.sizeBreakdown).toEqual({ S: 2, M: 2 });
 
-    // Legacy untyped transfer creates typed target
-    const legacy = applyAssignSewingWork(state, produksi, {
-      spkMotifId: smId,
-      workerId: tailorA.id,
-      assignedPcs: 6,
-    }).data!;
-    state = legacy.next;
+    // Hydrated legacy untyped transfer creates typed target
+    const legacyAssignment = { id: 'sew-leg-2', spkId: state.spkMotifs.find((m) => m.id === smId)!.spkId, spkMotifId: smId, workerId: tailorA.id, assignedPcs: 6, returnedUnsewnPcs: 0, assignedAt: '2026-12-17T00:00:00Z' };
+    state = { ...state, sewingAssignments: [...state.sewingAssignments, legacyAssignment] };
     const legacyTransfer = applyTransferSewingWork(state, produksi, {
-      sourceAssignmentId: legacy.assignment.id,
+      sourceAssignmentId: legacyAssignment.id,
       targetWorkerId: tailorB.id,
       transferPcs: 4,
       transferSizeBreakdown: { L: 4 },
     });
     expect(legacyTransfer.ok).toBe(true);
-    const legacyDst = legacyTransfer.data!.sewingAssignments.find((s) => s.transferredFromId === legacy.assignment.id)!;
+    const legacyDst = legacyTransfer.data!.sewingAssignments.find((s) => s.transferredFromId === legacyAssignment.id)!;
     expect(legacyDst.sizeBreakdown).toEqual({ L: 4 });
   });
 

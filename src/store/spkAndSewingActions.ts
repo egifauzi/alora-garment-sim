@@ -22,6 +22,7 @@ import {
   validateSewingWorkerEligibility,
   validateSpkCreateInputs,
 } from './cuttingInputGuards';
+import { buildUpdatedCuttingEntities, validateCuttingModeAndZeroRevert } from './cuttingAndSewingHelpers';
 import { makeAuditLog } from './fabricActions';
 import { applyFlagDefectiveRollWithPause } from './gelarDefectActions';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
@@ -102,6 +103,8 @@ export function applySaveCuttingBreakdown(
   if (totalCut < alreadyAssigned) {
     return { ok: false, message: `Total potong (${totalCut} Pcs) < garapan penjahit (${alreadyAssigned} Pcs).` };
   }
+  const modeAndRevert = validateCuttingModeAndZeroRevert({ state, sm, sanitizedBreakdown, totalCut, permakMeters, alreadyAssigned });
+  if (!modeAndRevert.ok || !modeAndRevert.data) return { ok: false, message: modeAndRevert.message };
   const typedCutCheck = validateCuttingBreakdownAgainstTypedSewing(sm.id, sanitizedBreakdown, state.sewingAssignments);
   if (!typedCutCheck.ok) return { ok: false, message: typedCutCheck.message };
   if (permakMeters === 0 && GARMENT_SIZE_ORDER.every((sz) => (sanitizedBreakdown[sz] ?? 0) === (sm.sizeCutBreakdown[sz] ?? 0))) {
@@ -109,16 +112,9 @@ export function applySaveCuttingBreakdown(
   }
 
   const now = new Date().toISOString();
-  const nextSpkMotifs = state.spkMotifs.map((item) =>
-    item.id === sm.id
-      ? { ...item, sizeCutBreakdown: sanitizedBreakdown, totalCutPcs: totalCut, cuttingCompletedAt: totalCut > 0 ? now : item.cuttingCompletedAt }
-      : item
-  );
-  const nextRolls = state.fabricRolls.map((r) =>
-    totalCut > 0 && r.spkId === sm.spkId && r.motifId === sm.motifId && r.status === 'issued_to_cutting'
-      ? { ...r, status: 'consumed_in_spk' as const }
-      : r
-  );
+  const { nextSpkMotifs, nextRolls, nextSpks } = buildUpdatedCuttingEntities({
+    state, sm, spk, sanitizedBreakdown, totalCut, revertRollsToIssued: modeAndRevert.data.revertRollsToIssued, now,
+  });
 
   const permakRes =
     permakMeters > 0
@@ -137,7 +133,7 @@ export function applySaveCuttingBreakdown(
 
   const log = makeAuditLog(actor, 'SAVE_CUTTING', 'spk_motifs', sm.id, `Simpan potong ${totalCut} Pcs`);
   const nextState = syncSpkStatuses(
-    { ...state, spkMotifs: nextSpkMotifs, fabricRolls: nextRolls, remnantPermakStocks: nextRemnantStocks, remnantPermakTxs: nextRemnantTxs, auditLogs: [log, ...state.auditLogs] },
+    { ...state, spks: nextSpks, spkMotifs: nextSpkMotifs, fabricRolls: nextRolls, remnantPermakStocks: nextRemnantStocks, remnantPermakTxs: nextRemnantTxs, auditLogs: [log, ...state.auditLogs] },
     now
   );
   return { ok: true, message: `Hasil potong disimpan (${totalCut} Pcs).`, data: nextState };
@@ -257,11 +253,12 @@ export function applyAssignSewingWork(
 
   const check = validateSewingAssignment({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs });
   if (!check.ok) return { ok: false, message: check.message };
-  const sizeCheck = params.sizeBreakdown
-    ? validateSewingSizeBreakdownRequest({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs, sizeBreakdown: params.sizeBreakdown })
-    : null;
-  if (sizeCheck && !sizeCheck.ok) return { ok: false, message: sizeCheck.message };
-  const normalizedSizes = sizeCheck?.data?.normalized;
+  if (!params.sizeBreakdown || !hasPositiveSizeBreakdown(params.sizeBreakdown)) {
+    return { ok: false, message: 'Rincian ukuran garapan jahit wajib diisi (minimal 1 Pcs).' };
+  }
+  const sizeCheck = validateSewingSizeBreakdownRequest({ spkMotif: sm, sewingAssignments: state.sewingAssignments, requestedPcs: params.assignedPcs, sizeBreakdown: params.sizeBreakdown });
+  if (!sizeCheck.ok || !sizeCheck.data) return { ok: false, message: sizeCheck.message };
+  const normalizedSizes = sizeCheck.data.normalized;
 
   const assignment: SewingAssignment = {
     id: createUniqueEntityId('sew', new Set(state.sewingAssignments.map((s) => s.id))),

@@ -264,7 +264,11 @@ export function createDemoLedgerSession(options: DemoLedgerSessionOptions) {
   const requestReset = async (targetPreset: DemoLedgerPresetTarget, resetKey: string, actorName: string): Promise<CloudResetActionResult> => {
     const nextDataset = targetPreset === 'ringkas' ? createInitialAloraState()
       : targetPreset === 'kaya' ? createRichDemoAloraState()
-      : createBlankAloraState(confirmedDataset.companySettings, SEED_USERS, confirmedDataset.warehouses);
+      : createBlankAloraState(
+          { ...confirmedDataset.companySettings, enablePayrollModule: false, enableMultiWarehouse: false },
+          SEED_USERS,
+          confirmedDataset.warehouses
+        );
     if (!assertZeroConservationDrift(nextDataset).ok) {
       return { ok: false, code: 'CONSERVATION_DRIFT', message: 'Data tujuan gagal verifikasi neraca Rp 0. Reset dibatalkan.' };
     }

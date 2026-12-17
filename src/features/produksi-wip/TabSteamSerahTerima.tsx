@@ -19,7 +19,13 @@ import {
 } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
-import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import {
+  formatCuttingSizeReference,
+  formatGarmentSizeDisplay,
+  formatGarmentSizeOptionLabel,
+  hasSizedBreakdownValues,
+  isAllSizeOnlyBreakdown,
+} from '../../utils/sizeBreakdownFormatters';
 import { RejectQuarantineCard } from './RejectQuarantineCard';
 import {
   buildThermalLabelsForBatch,
@@ -62,7 +68,8 @@ export interface TabSteamSerahTerimaProps {
   afterServerConfirm?: (onConfirmed: () => void, onRejected?: (message: string) => void) => void;
 }
 
-const SIZE_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'XL'];
+const SIZED_STEAM_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'S', 'M', 'L', 'XL'];
+const DEFAULT_STEAM_LABELS: Array<GarmentSize | 'MIX'> = ['MIX', 'ALL', 'S', 'M', 'L', 'XL'];
 
 export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   canWrite, canPrintQr = true, spks, spkMotifs, models, fabricMotifs, qcInspections,
@@ -100,7 +107,10 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
   );
   const [steamedPcs, setSteamedPcs] = useState<number>(0);
   const [trackingMode, setTrackingMode] = useState<FgTrackingMode>('batch');
-  const [sizeLabel, setSizeLabel] = useState<GarmentSize | 'MIX'>('MIX');
+  const [sizeLabel, setSizeLabel] = useState<GarmentSize | 'MIX'>(() => {
+    const initialRow = sortedSteamRows.find((r) => r.available > 0) ?? sortedSteamRows[0];
+    return isAllSizeOnlyBreakdown(initialRow?.spkMotif.sizeCutBreakdown) ? 'ALL' : 'MIX';
+  });
   const [rackLocation, setRackLocation] = useState<string>('BP-FG-A1');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [steamFormRevealSeq, setSteamFormRevealSeq] = useState(0);
@@ -120,6 +130,21 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     () => formatCuttingSizeReference(selectedRow?.spkMotif.sizeCutBreakdown),
     [selectedRow],
   );
+  const isSelectedAllSizeOnly = isAllSizeOnlyBreakdown(selectedRow?.spkMotif.sizeCutBreakdown);
+  const isSelectedSized = hasSizedBreakdownValues(selectedRow?.spkMotif.sizeCutBreakdown);
+  const availableSizeLabels = useMemo<Array<GarmentSize | 'MIX'>>(
+    () => (isSelectedAllSizeOnly ? ['ALL'] : isSelectedSized ? SIZED_STEAM_LABELS : DEFAULT_STEAM_LABELS),
+    [isSelectedAllSizeOnly, isSelectedSized],
+  );
+  const effectiveSizeLabel: GarmentSize | 'MIX' = isSelectedAllSizeOnly ? 'ALL' : isSelectedSized && sizeLabel === 'ALL' ? 'MIX' : sizeLabel;
+
+  useEffect(() => {
+    if (isSelectedAllSizeOnly) {
+      setSizeLabel('ALL');
+    } else if (isSelectedSized) {
+      setSizeLabel((prev) => (prev === 'ALL' ? 'MIX' : prev));
+    }
+  }, [selectedRow?.spkMotif.id, isSelectedAllSizeOnly, isSelectedSized]);
 
   useEffect(() => {
     if (!sortedSteamRows.some((r) => r.spkMotif.id === selectedSpkMotifId)) {
@@ -137,7 +162,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
     const prevAvailable = selectedRow.available;
     const targetSteamedPcs = steamedPcs;
     const targetTrackingMode = trackingMode;
-    const targetSizeLabel = sizeLabel;
+    const targetSizeLabel = effectiveSizeLabel;
     const targetRack = rackLocation.trim() || 'BP-FG-A1';
     runConfirmedMutation({
       mutate: () =>
@@ -256,9 +281,9 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="steam-size-label" className="mb-1 block text-xs font-semibold text-[#14171A]">Ukuran</label>
-                <AloraSelect id="steam-size-label" aria-label="Ukuran Barang Jadi" value={sizeLabel} onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')} disabled={!canWrite} className="min-w-0 w-full font-semibold">
-                  {SIZE_LABELS.map((sz) => (
-                    <option key={sz} value={sz}>{sz === 'MIX' ? 'MIX (Campur)' : `Size ${sz}`}</option>
+                <AloraSelect id="steam-size-label" aria-label="Ukuran Barang Jadi" value={effectiveSizeLabel} onChange={(e) => setSizeLabel(e.target.value as GarmentSize | 'MIX')} disabled={!canWrite || isSelectedAllSizeOnly} className="min-w-0 w-full font-semibold">
+                  {availableSizeLabels.map((sz) => (
+                    <option key={sz} value={sz}>{formatGarmentSizeOptionLabel(sz)}</option>
                   ))}
                 </AloraSelect>
               </div>
@@ -321,7 +346,7 @@ export const TabSteamSerahTerima: React.FC<TabSteamSerahTerimaProps> = ({
             { label: 'SPK / Motif', value: `${selectedRow?.spk?.spkCode ?? '-'} • ${selectedRow?.motif?.motifName ?? '-'}` },
             { label: 'Jumlah Label', value: `${steamedPcs} Pcs` },
             { label: 'Pelacakan QR', value: trackingMode === 'per_pcs' ? 'Per-Pcs Polybag' : 'Per-Batch Karung' },
-            { label: 'Ukuran & Rak', value: `${sizeLabel} • ${rackLocation || 'BP-FG-A1'}` },
+            { label: 'Ukuran & Rak', value: `${formatGarmentSizeDisplay(effectiveSizeLabel)} • ${rackLocation || 'BP-FG-A1'}` },
             ...(selectedSizeRef ? [{ label: 'Acuan Potong', value: selectedSizeRef }] : []),
           ]}
           isSubmitting={isSubmitting}

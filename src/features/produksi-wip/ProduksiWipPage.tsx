@@ -281,7 +281,7 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
           <TabMejaGelarCutting
             canWrite={canWriteFloor} currentUser={currentUser} spks={spks} spkMotifs={spkMotifs}
             models={models} fabricMotifs={fabricMotifs} fabricRolls={fabricRolls}
-            remnantPermakStocks={remnantPermakStocks} wasteLogs={wasteLogs}
+            remnantPermakStocks={remnantPermakStocks} wasteLogs={wasteLogs} sewingAssignments={sewingAssignments}
             selectedSpkIdExternal={selectedWorkflowSpkId} onSelectSpkId={handleSelectWorkflowSpkId}
             onFlagDefectiveRoll={flagDefectiveRollAtCutting} onSubmitGelarBatchInspection={submitGelarBatchInspection}
             onSaveCuttingBreakdown={saveSpkCuttingBreakdown} onLogPermakManual={logRemnantPermakManual}

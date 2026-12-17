@@ -22,7 +22,7 @@ import {
   type SpkMotifItem,
   type WarehouseSite,
 } from '../../types';
-import { formatCuttingSizeReference } from '../../utils/sizeBreakdownFormatters';
+import { formatCuttingSizeReference, formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
 import { formatFgWarehouseLabel, resolveFgWarehouseCode } from './gudangJadiScopeHelpers';
 import {
@@ -104,7 +104,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
         return {
           value: b.id,
           label: `${b.batchQr} — ${mdl?.modelName ?? b.spkId}${showWh ? ` [${whCode}]` : ''}`,
-          sublabel: `${spk?.spkCode ?? b.spkId} • ${showWh ? `${formatFgWarehouseLabel(b.warehouseId, warehouses)} • ` : ''}${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • Ukuran ${b.sizeLabel} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}${sizeRef ? ` • Acuan Potong: ${sizeRef}` : ''}`,
+          sublabel: `${spk?.spkCode ?? b.spkId} • ${showWh ? `${formatFgWarehouseLabel(b.warehouseId, warehouses)} • ` : ''}${b.grade === 'B' ? 'Grade B (Obral)' : 'Grade A'} • Ukuran ${formatGarmentSizeDisplay(b.sizeLabel)} • ${mtf?.motifName ?? b.spkMotifId}${mtf?.colorVariant ? ` (${mtf.colorVariant})` : ''}${sizeRef ? ` • Acuan Potong: ${sizeRef}` : ''}`,
           badge: `${b.inStockPcs} Pcs`,
           thumbnailSrc: (mtf?.photoUrl || undefined) ?? mdl?.samplePhotoUrl,
           thumbnailAlt: mtf?.motifName ?? mdl?.modelName,
@@ -250,7 +250,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                     {selectedMotif
                       ? `${selectedMotif.motifName} (${selectedMotif.colorVariant})`
                       : selectedBatch.spkMotifId}{' '}
-                    • Ukuran {selectedBatch.sizeLabel} • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
+                    • Ukuran {formatGarmentSizeDisplay(selectedBatch.sizeLabel)} • Rak <span className="font-mono">{selectedBatch.rackLocation}</span>
                   </div>
                   {showWh || selectedSizeRef ? (
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">

@@ -206,7 +206,7 @@ describe('R13 — Payroll Grade B Strict Validation & Resolved Tailor-Fault Stat
     state = applySaveCuttingBreakdown(spkRes.next, produksi, {
       spkMotifId: sm.id, sizeCutBreakdown: { ALL: 0, S: 5, M: 5, L: 5, XL: 5 },
     }).data!;
-    const sew = applyAssignSewingWork(state, produksi, { spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 20 }).data!;
+    const sew = applyAssignSewingWork(state, produksi, { spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 20, sizeBreakdown: { S: 5, M: 5, L: 5, XL: 5 } }).data!;
     state = applyAssignButtoning(sew.next, produksi, {
       spkMotifId: sm.id, mode: 'combined', lubangWorkerId: 'wrk-knc-yani', pasangWorkerId: 'wrk-knc-yani', qtyPcs: 20,
     }).data!.next;

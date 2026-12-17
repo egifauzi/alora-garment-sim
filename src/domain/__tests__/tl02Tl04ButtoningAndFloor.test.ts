@@ -66,8 +66,8 @@ function buildMultiOpButtoningFloor() {
     spkMotifId: sm.id, sizeCutBreakdown: { ALL: 0, S: 25, M: 25, L: 25, XL: 25 },
   }).data!;
 
-  const sew1 = applyAssignSewingWork(state, produksi, { spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 50 });
-  const sew2 = applyAssignSewingWork(sew1.data!.next, produksi, { spkMotifId: sm.id, workerId: 'wrk-elis', assignedPcs: 50 });
+  const sew1 = applyAssignSewingWork(state, produksi, { spkMotifId: sm.id, workerId: 'wrk-asep', assignedPcs: 50, sizeBreakdown: { S: 25, M: 25 } });
+  const sew2 = applyAssignSewingWork(sew1.data!.next, produksi, { spkMotifId: sm.id, workerId: 'wrk-elis', assignedPcs: 50, sizeBreakdown: { L: 25, XL: 25 } });
   state = sew2.data!.next;
 
   const btn1 = applyAssignButtoning(state, produksi, {

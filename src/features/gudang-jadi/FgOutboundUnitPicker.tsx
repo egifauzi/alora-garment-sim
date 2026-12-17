@@ -10,6 +10,7 @@ import {
 } from '../../components/shared';
 import type { FinishedGoodsUnit } from '../../types';
 import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 
 export const FG_OUTBOUND_UNIT_PAGE_STEP = 60;
 
@@ -79,7 +80,8 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
     return units.filter(
       (u) =>
         u.unitQr.toLowerCase().includes(q) ||
-        u.sizeLabel.toLowerCase().includes(q),
+        u.sizeLabel.toLowerCase().includes(q) ||
+        formatGarmentSizeDisplay(u.sizeLabel).toLowerCase().includes(q),
     );
   }, [units, query]);
 
@@ -115,7 +117,7 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
               <button
                 type="button"
                 onClick={() => onSubmitSelectedUnits(activeSelectedQrs)}
-                className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light"
+                className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center justify-center rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold tabular-nums text-white hover:bg-alora-navy-light"
               >
                 Kirim Terpilih ({activeSelectedQrs.length} Pcs)
               </button>
@@ -168,7 +170,7 @@ export const FgOutboundUnitPicker: React.FC<FgOutboundUnitPickerProps> = ({
                   />
                   <SelectOptionThumb option={unitOption} size="sm" />
                   <span className="truncate font-mono">{u.unitQr}</span>
-                  <span className="ml-auto shrink-0 text-[#334155]">({u.sizeLabel})</span>
+                  <span className="ml-auto shrink-0 text-[#334155]">({formatGarmentSizeDisplay(u.sizeLabel)})</span>
                 </label>
               );
             })}

@@ -373,8 +373,8 @@ describe('R28.1 Safe Pre-Visit Package (12 approved items + baseline lock)', () 
     const kVal = calculateFactoryValuation({ ...kaya, motifs: kaya.fabricMotifs, rolls: kaya.fabricRolls });
     expect(getReconciledAssetDisplayBuckets(rVal).totalFactoryAssetRp).toBe(18_074_200);
     expect(Math.abs(rVal.conservationDriftExactRp)).toBe(0);
-    expect(RICH_DEMO_TOTAL_ASSET_RP).toBe(106_412_819);
-    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(106_412_819);
+    expect(RICH_DEMO_TOTAL_ASSET_RP).toBe(104_020_519);
+    expect(getReconciledAssetDisplayBuckets(kVal).totalFactoryAssetRp).toBe(104_020_519);
     expect(Math.abs(kVal.conservationDriftExactRp)).toBe(0);
   });
 });

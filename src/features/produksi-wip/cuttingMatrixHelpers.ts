@@ -4,24 +4,62 @@ import type {
   FabricRoll,
   GarmentSize,
   ProductionSpk,
+  RemnantPermakStock,
   SizeCutBreakdown,
   SpkMotifItem,
 } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import {
+  formatGarmentSizeDisplay,
   hasAllSizeBreakdownValue,
   hasSizedBreakdownValues,
+  isAllSizeOnlyBreakdown,
   SIZED_GARMENT_SIZES,
 } from '../../utils/sizeBreakdownFormatters';
 
 export const CUTTING_SIZES: GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
+export type CuttingSizeMode = 'sized' | 'all_size';
+
+export function resolveInitialCuttingSizeMode(breakdown?: SizeCutBreakdown | null): CuttingSizeMode {
+  return isAllSizeOnlyBreakdown(breakdown) ? 'all_size' : 'sized';
+}
+
+export function buildInitialCuttingSizeModes(
+  motifsInSpk: readonly SpkMotifItem[]
+): Record<string, CuttingSizeMode> {
+  const next: Record<string, CuttingSizeMode> = {};
+  for (const sm of motifsInSpk) {
+    next[sm.id] = resolveInitialCuttingSizeMode(sm.sizeCutBreakdown);
+  }
+  return next;
+}
+
+export function hasOppositeModeCuttingQty(
+  draftSizes: SizeCutBreakdown,
+  savedSizes: SizeCutBreakdown,
+  nextMode: CuttingSizeMode
+): boolean {
+  if (nextMode === 'all_size') {
+    return hasSizedBreakdownValues(draftSizes) || hasSizedBreakdownValues(savedSizes);
+  }
+  return hasAllSizeBreakdownValue(draftSizes) || hasAllSizeBreakdownValue(savedSizes);
+}
+
+export function clearOppositeModeSizes(
+  sizes: SizeCutBreakdown,
+  nextMode: CuttingSizeMode
+): SizeCutBreakdown {
+  if (nextMode === 'all_size') {
+    return { ALL: sizes.ALL ?? 0, S: 0, M: 0, L: 0, XL: 0 };
+  }
+  return { ...sizes, ALL: 0 };
+}
 
 export function shouldAutoShowAllSizeColumn(
   breakdowns: readonly SizeCutBreakdown[]
 ): boolean {
-  if (breakdowns.length === 0) return true;
-  if (breakdowns.some((b) => hasAllSizeBreakdownValue(b))) return true;
-  return !breakdowns.some((b) => hasSizedBreakdownValues(b));
+  if (breakdowns.length === 0) return false;
+  return breakdowns.some((b) => hasAllSizeBreakdownValue(b));
 }
 
 export function resolveVisibleCuttingSizes(
@@ -113,7 +151,7 @@ export function isCuttingDraftDirty(
 export function formatSavedCuttingSummary(sizes: SizeCutBreakdown): string {
   const parts = CUTTING_SIZES.map((sz) => ({ sz, qty: sizes[sz] ?? 0 }))
     .filter((entry) => entry.qty > 0)
-    .map((entry) => `${entry.sz} ${entry.qty}`);
+    .map((entry) => `${formatGarmentSizeDisplay(entry.sz)} ${entry.qty}`);
   return parts.length > 0 ? parts.join(' • ') : 'Belum ada hasil potong';
 }
 
@@ -122,13 +160,24 @@ export function computeCuttingMatrixWarnings(params: {
   drafts: Record<string, MotifMatrixDraft>;
   fabricRolls: readonly FabricRoll[];
   activeSpk?: ProductionSpk;
+  remnantPermakStocks?: readonly RemnantPermakStock[];
 }): string[] {
-  const { pendingConfirmMotif, drafts, fabricRolls, activeSpk } = params;
+  const { pendingConfirmMotif, drafts, fabricRolls, activeSpk, remnantPermakStocks } = params;
   if (!pendingConfirmMotif) return [];
   const draft = drafts[pendingConfirmMotif.id];
   const totalDraftPcs = draft ? sumCutSizes(draft.sizes) : 0;
   const prevTotal = sumCutSizes(pendingConfirmMotif.sizeCutBreakdown);
   const warnings: string[] = [];
+  if (draft && draft.permakMetersAdded > 0 && remnantPermakStocks) {
+    const currentPermak =
+      remnantPermakStocks.find((r) => r.motifId === pendingConfirmMotif.motifId)?.balanceMeters ?? 0;
+    if (currentPermak > 0) {
+      const nextPermak = Math.round((currentPermak + draft.permakMetersAdded) * 100) / 100;
+      warnings.push(
+        `Saldo saat ini ${formatQty(currentPermak, 'm')} + tambah ${formatQty(draft.permakMetersAdded, 'm')} = ${formatQty(nextPermak, 'm')} (menambah saldo Cadangan Permak, bukan mengganti).`
+      );
+    }
+  }
   if (prevTotal > 0 && totalDraftPcs < prevTotal) {
     warnings.push(
       `Total potong baru (${totalDraftPcs} Pcs) lebih kecil dari total tersimpan sebelumnya (${prevTotal} Pcs). Masukkan total kumulatif hasil potong, bukan hanya tambahan batch terbaru, agar data lama tidak tertimpa.`
@@ -142,11 +191,7 @@ export function computeCuttingMatrixWarnings(params: {
       r.motifId === pendingConfirmMotif.motifId &&
       isRollUsableForSpk(r)
   );
-  // yardUsedInSpk already stores net yards used after any partial return
-  const netUsedYards = issuedRolls.reduce(
-    (sum, r) => sum + Math.max(0, r.yardUsedInSpk),
-    0
-  );
+  const netUsedYards = issuedRolls.reduce((sum, r) => sum + Math.max(0, r.yardUsedInSpk), 0);
 
   if (netUsedYards > 0 && totalDraftPcs > netUsedYards * 3) {
     warnings.push(
@@ -164,8 +209,9 @@ export function buildCuttingConfirmDetails(params: {
   pendingConfirmMotif: SpkMotifItem | null;
   drafts: Record<string, MotifMatrixDraft>;
   fabricMotifs: readonly FabricMotif[];
+  remnantPermakStocks?: readonly RemnantPermakStock[];
 }): Array<{ label: string; value: string }> {
-  const { pendingConfirmMotif, drafts, fabricMotifs } = params;
+  const { pendingConfirmMotif, drafts, fabricMotifs, remnantPermakStocks } = params;
   if (!pendingConfirmMotif) return [];
   const draft = drafts[pendingConfirmMotif.id];
   const motifName =
@@ -180,7 +226,16 @@ export function buildCuttingConfirmDetails(params: {
   if (prev > 0 && prev !== next) {
     details.push({ label: 'Perubahan Total', value: `${prev} Pcs -> ${next} Pcs` });
   }
-  details.push({ label: '+ Sisa Permak', value: `${draft?.permakMetersAdded ?? 0} Meter` });
+  const addPermak = draft?.permakMetersAdded ?? 0;
+  const currentPermak =
+    remnantPermakStocks?.find((r) => r.motifId === pendingConfirmMotif.motifId)?.balanceMeters ?? 0;
+  details.push({
+    label: '+ Sisa Permak',
+    value:
+      addPermak > 0 && currentPermak > 0
+        ? `${addPermak} Meter (saldo: ${formatQty(currentPermak, 'm')} -> ${formatQty(Math.round((currentPermak + addPermak) * 100) / 100, 'm')})`
+        : `${addPermak} Meter`,
+  });
   return details;
 }
 

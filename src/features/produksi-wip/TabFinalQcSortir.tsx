@@ -12,7 +12,7 @@ import {
   formatSizeCountsCompact, getActiveSpkMotifSizes, type OpenReworkQueueItem,
 } from '../../domain/qcSizeAndReworkEngine';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
-import { getRemainingAssignmentQcBySize } from '../../domain/sewingSizeQuotaHelper';
+import { getAssignmentQcRemainingSummary } from '../../domain/sewingSizeQuotaHelper';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { formatQty } from '../../utils/formatters';
@@ -34,6 +34,8 @@ import { QcPostSaveActions } from './QcPostSaveActions';
 import { QcInspectionHistoryTable, QcQueueSidebar, sortQcQueueRows } from './QcQueueSidebar';
 import { QcReworkQueueCard } from './QcReworkQueueCard';
 import { QcSizeMatrixSection } from './QcSizeMatrixSection';
+import { QcOversizeReasonField } from './QcOversizeReasonField';
+import { computeQcOversizeWarnings } from './qcOversizeHelpers';
 import { buildThermalLabelsForBatch } from './SteamBatchHistoryCard';
 
 export interface TabFinalQcSortirProps {
@@ -91,6 +93,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const [qcFormRevealSeq, setQcFormRevealSeq] = useState(0);
   const [evidencePhotos, setEvidencePhotos] = useState<string[]>([]);
   const [showEvidenceError, setShowEvidenceError] = useState(false);
+  const [oversizeReason, setOversizeReason] = useState('');
   const qcFormRef = useRef<HTMLDivElement | null>(null);
   const lastExternalMotifRef = useRef<string | undefined>(selectedSpkMotifId);
 
@@ -99,7 +102,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const clearSavedNotice = () => { if (inlineSavedSummary) setInlineSavedSummary(null); if (lastSavedLabelMotifId) setLastSavedLabelMotifId(null); if (lastGeneratedBatchIds.length > 0) setLastGeneratedBatchIds([]); };
   const patchDraftSilent = (patch: Partial<FinalQcDraft>) => { setDraft((prev) => ({ ...prev, ...patch })); };
   const patchDraft = (patch: Partial<FinalQcDraft>) => { clearSavedNotice(); patchDraftSilent(patch); };
-  const resetDraftInputs = () => { setDraft(EMPTY_FINAL_QC_DRAFT); setSizeMatrix(createEmptyQcSizeMatrix()); setSelectedBtnAssignmentId(''); setEvidencePhotos([]); setShowEvidenceError(false); setDraftSeq((s) => s + 1); setDraftNonce(createCollisionSafeNonce()); };
+  const resetDraftInputs = () => { setDraft(EMPTY_FINAL_QC_DRAFT); setSizeMatrix(createEmptyQcSizeMatrix()); setSelectedBtnAssignmentId(''); setEvidencePhotos([]); setShowEvidenceError(false); setOversizeReason(''); setDraftSeq((s) => s + 1); setDraftNonce(createCollisionSafeNonce()); };
   const selectAssignmentRow = (assignmentId: string, spkMotifId?: string, enterRework = false) => {
     setSelectedAssignmentId(assignmentId); setReworkModeAssignmentId(enterRework ? assignmentId : null);
     if (spkMotifId) { lastExternalMotifRef.current = spkMotifId; onSelectSpkMotifId?.(spkMotifId); }
@@ -129,7 +132,9 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const activeWorker = activeSa ? workers.find((w) => w.id === activeSa.workerId) : undefined;
   const activeReworkItem = useMemo(() => (activeSa && reworkModeAssignmentId === activeSa.id ? openReworkItems.find((i) => i.sewingAssignmentId === activeSa.id) ?? null : null), [activeSa, reworkModeAssignmentId, openReworkItems]);
   const activeSizes = useMemo(() => getActiveSpkMotifSizes(activeSm), [activeSm]);
-  const tailorRemainingBySize = useMemo(() => (activeSa ? getRemainingAssignmentQcBySize(activeSa, qcInspections) : undefined), [activeSa, qcInspections]);
+  const tailorRemainingSummary = useMemo(() => (activeSa ? getAssignmentQcRemainingSummary(activeSa, qcInspections) : undefined), [activeSa, qcInspections]);
+  const tailorRemainingBySize = tailorRemainingSummary?.hasTypedBreakdown ? tailorRemainingSummary.remainingBySize : undefined;
+  const qcOversizeWarnings = useMemo(() => computeQcOversizeWarnings(activeSizes, sizeMatrix, tailorRemainingBySize), [activeSizes, sizeMatrix, tailorRemainingBySize]);
   const permakBalanceMeters = useMemo(() => (activeSm ? remnantPermakStocks.find((r) => r.motifId === activeSm.motifId)?.balanceMeters ?? 0 : 0), [activeSm, remnantPermakStocks]);
   const buttoningFifoStatuses = useMemo(() => computeButtoningBatchFifoStatuses({ buttoningAssignments, qcInspections, pieceRateLedger }), [buttoningAssignments, qcInspections, pieceRateLedger]);
   const resolvedPreferredBtnId = useMemo(() => {
@@ -206,6 +211,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
           sewingAssignmentId: activeSa.id, buttoningAssignmentId: resolvedPreferredBtnId,
           draft, effGradeB, summary: matrixSummary, sizeMatrix, resolvesReworkBySize,
           evidencePhotos, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, idempotencyKey,
+          oversizeReason: qcOversizeWarnings.length > 0 ? oversizeReason : undefined,
         })),
       onConfirmed: (res) => {
         setConfirmQcOpen(false); resetDraftInputs(); setReworkModeAssignmentId(null);
@@ -311,7 +317,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
 
                 <QcSizeMatrixSection
                   canWrite={canWrite} activeSizes={activeSizes} sizeCutBreakdown={activeSm?.sizeCutBreakdown}
-                  tailorRemainingBySize={tailorRemainingBySize}
+                  tailorRemainingBySize={tailorRemainingBySize} tailorRemainingSummary={tailorRemainingSummary}
                   matrix={sizeMatrix} uninspectedCap={uninspectedCap} fillableGradeA={fillableGradeA}
                   totalGradeA={totalGradeA} totalGradeB={totalGradeB} totalRework={totalRework} totalReject={totalReject}
                   permakMetersUsed={draft.permakMetersUsed} permakBalanceMeters={permakBalanceMeters}
@@ -379,9 +385,11 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
         <ConfirmDialog
           open={confirmQcOpen} title="Simpan Hasil Final QC?"
           description="Grade A dan Grade B otomatis dibuatkan batch label QR per ukuran untuk scan masuk Gudang Jadi. Rework kembali ke penjahit, sedangkan Reject dicatat di area reject fisik terpisah."
-          details={confirmDetails} isSubmitting={isSubmitting} errorMessage={submitError}
+          details={confirmDetails} warnings={qcOversizeWarnings} isSubmitting={isSubmitting} errorMessage={submitError}
           onConfirm={handleConfirmQc} onCancel={() => { if (isSubmitting) return; clearSubmitError(); setConfirmQcOpen(false); }}
-        />
+        >
+          {qcOversizeWarnings.length > 0 ? <QcOversizeReasonField value={oversizeReason} disabled={isSubmitting} onChange={setOversizeReason} /> : null}
+        </ConfirmDialog>
       ) : null}
     </div>
   );

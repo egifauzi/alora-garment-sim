@@ -148,7 +148,7 @@ describe('Drift Fix Wave 2A — Store, SPK Lifecycle, Waste PIC, QC In-Process &
     }).data!;
     expect(state.spks.find((s) => s.id === spkId)?.status).toBe('in_progress');
 
-    const sew = applyAssignSewingWork(state, produksi, { spkMotifId: sm.id, workerId: wRes.data!.worker!.id, assignedPcs: 10 });
+    const sew = applyAssignSewingWork(state, produksi, { spkMotifId: sm.id, workerId: wRes.data!.worker!.id, assignedPcs: 10, sizeBreakdown: { ALL: 10 } });
     state = sew.data!.next;
 
     const qc = applyRecordQcInspection(state, produksi, {

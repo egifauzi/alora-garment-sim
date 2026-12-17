@@ -121,7 +121,7 @@ describe('R26.5 Visit Showcase Readiness, 1-Warehouse Mode, 7 Fixes & Blank E2E'
 
     const kayaVal = computeVal(kaya);
     expect(kayaVal.buckets.totalFactoryAssetRp).toBe(RICH_DEMO_TOTAL_ASSET_RP);
-    expect(kayaVal.buckets.totalFactoryAssetRp).toBe(106_412_819);
+    expect(kayaVal.buckets.totalFactoryAssetRp).toBe(104_020_519);
     expect(assertUnitBalanced(kaya)).toBe(RICH_DEMO_TOTAL_CUT_PCS);
     expect(kaya.spkMotifs.reduce((s, m) => s + m.totalCutPcs, 0)).toBe(525);
     expect([...new Set(kaya.spks.map((s) => s.status))].sort()).toEqual([
@@ -354,8 +354,8 @@ describe('R26.5 Visit Showcase Readiness, 1-Warehouse Mode, 7 Fixes & Blank E2E'
     expect(asRole('admin_produksi').logWasteMajun({ weightKg: 2.2, spkId: spk.id }).ok).toBe(true);
     expect(asRole('admin_inventory').recordInventoryTransaction({ itemId: acc.id, txType: 'out', allocationTarget: 'spk', spkId: spk.id, qty: 2.5 }).ok).toBe(true);
 
-    const sew1 = asRole('admin_produksi').assignSewingWork({ spkMotifId: sm.id, workerId: t1.id, assignedPcs: 16 }).data!;
-    expect(asRole('admin_produksi').transferSewingWork({ sourceAssignmentId: sew1.id, targetWorkerId: t2.id, transferPcs: 4, notes: 'Oper' }).ok).toBe(true);
+    const sew1 = asRole('admin_produksi').assignSewingWork({ spkMotifId: sm.id, workerId: t1.id, assignedPcs: 16, sizeBreakdown: { S: 4, M: 8, L: 4 } }).data!;
+    expect(asRole('admin_produksi').transferSewingWork({ sourceAssignmentId: sew1.id, targetWorkerId: t2.id, transferPcs: 4, transferSizeBreakdown: { L: 4 }, notes: 'Oper' }).ok).toBe(true);
     const btn = asRole('admin_produksi').assignButtoningWork({ spkMotifId: sm.id, sewingAssignmentId: sew1.id, mode: 'combined', lubangWorkerId: kb.id, pasangWorkerId: kb.id, qtyPcs: 12 }).data!;
     expect(asRole('admin_produksi').recordQcInProcessLog({ spkMotifId: sm.id, sewingAssignmentId: sew1.id, workerId: t1.id, sampledPcs: 4, passedPcs: 4, defectPcs: 0, actionNote: 'Rapi' }).ok).toBe(true);
 

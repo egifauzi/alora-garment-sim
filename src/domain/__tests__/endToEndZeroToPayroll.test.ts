@@ -245,16 +245,16 @@ describe('Full 12-Stage Factory Lifecycle E2E from 0 Data to Locked Payroll', ()
     vi.advanceTimersByTime(10);
 
     // 9. Assign Sewing, Transfer Unsewn Work, & Assign Buttoning
-    const sew1 = applyAssignSewingWork(state, produksi, { spkMotifId: sm1.id, workerId: w1.data!.worker!.id, assignedPcs: 30 });
+    const sew1 = applyAssignSewingWork(state, produksi, { spkMotifId: sm1.id, workerId: w1.data!.worker!.id, assignedPcs: 30, sizeBreakdown: { S: 10, M: 15, L: 5 } });
     state = sew1.data!.next;
     vi.advanceTimersByTime(10);
 
-    const xfer = applyTransferSewingWork(state, produksi, { sourceAssignmentId: sew1.data!.assignment.id, targetWorkerId: w2.data!.worker!.id, transferPcs: 10 });
+    const xfer = applyTransferSewingWork(state, produksi, { sourceAssignmentId: sew1.data!.assignment.id, targetWorkerId: w2.data!.worker!.id, transferPcs: 10, transferSizeBreakdown: { M: 5, L: 5 } });
     expect(xfer.ok).toBe(true);
     state = xfer.data!;
     vi.advanceTimersByTime(10);
 
-    const sew2Motif2 = applyAssignSewingWork(state, produksi, { spkMotifId: sm2.id, workerId: w2.data!.worker!.id, assignedPcs: 25 });
+    const sew2Motif2 = applyAssignSewingWork(state, produksi, { spkMotifId: sm2.id, workerId: w2.data!.worker!.id, assignedPcs: 25, sizeBreakdown: { ALL: 25 } });
     state = sew2Motif2.data!.next;
     vi.advanceTimersByTime(10);
 

@@ -18,6 +18,7 @@ import { SteamBatchHistoryCard } from '../../features/produksi-wip/SteamBatchHis
 import { applyCreateSuratJalanRetur, applyReceiveFabricRolls } from '../../store/fabricActions';
 import { applyInventoryTransaction } from '../../store/inventoryActions';
 import { applyRecordQcInspection, applyRecordSteamHandover } from '../../store/qcAndSteamActions';
+import { getRemainingSewingQuotaBySize } from '../sewingSizeQuotaHelper';
 import {
   applyAssignButtoning,
   applyAssignSewingWork,
@@ -335,7 +336,9 @@ describe('Paket Tindak Lanjut PT Bagian A — Visibility, Monitor Sub-Tabs, SJ R
     expect(applyInventoryTransaction(seed, owner, { itemId: 'inv-kancing-mutiara', txType: 'in', qty: 10 }).ok).toBe(false);
 
     expect(applyCreateMultiMotifSpk(seed, koord, { modelId: 'mdl-melisa', motifs: [{ motifId: 'mtf-polka-navy', targetRolls: 1 }] }).ok).toBe(true);
-    expect(applyAssignSewingWork(seed, produksi, { spkMotifId: 'spkm-001-floral', workerId: 'wrk-elis', assignedPcs: 2 }).ok).toBe(true);
+    const floralQuota = getRemainingSewingQuotaBySize(seed.spkMotifs.find((m) => m.id === 'spkm-001-floral')!, seed.sewingAssignments);
+    const pickSz = (['S', 'M', 'L', 'XL'] as const).find((sz) => (floralQuota.bySize[sz] ?? 0) >= 2)!;
+    expect(applyAssignSewingWork(seed, produksi, { spkMotifId: 'spkm-001-floral', workerId: 'wrk-elis', assignedPcs: 2, sizeBreakdown: { [pickSz]: 2 } }).ok).toBe(true);
     expect(applyReceiveFabricRolls(seed, gudang, { fabricTypeId: 'ft-rayon-twill', motifName: 'Uji Sah', colorVariant: 'Navy', supplierName: 'PT A', rackLocation: 'RAK-A1', rollCount: 1, yardPerRoll: 50, pricePerYardRp: 20000 }).ok).toBe(true);
     expect(applyInventoryTransaction(seed, inventory, { itemId: 'inv-kancing-mutiara', txType: 'in', qty: 10 }).ok).toBe(true);
   });

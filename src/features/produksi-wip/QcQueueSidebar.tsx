@@ -18,8 +18,8 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import { formatDateWib } from '../../utils/formatters';
-import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
-import { getRemainingAssignmentQcBySize } from '../../domain/sewingSizeQuotaHelper';
+import { getAssignmentQcRemainingSummary } from '../../domain/sewingSizeQuotaHelper';
+import { formatAssignmentQcRemainingLabel } from './qcOversizeHelpers';
 import {
   PRODUKSI_LIST_PAGE_STEP,
   createProduksiListState,
@@ -191,7 +191,8 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                 : undefined;
               const wrk = workerMap.get(assignment.workerId);
               const inProcessDefects = defectCountByAssignmentMap.get(assignment.id) ?? 0;
-              const remainingSizeLabel = formatSizeCountsCompact(getRemainingAssignmentQcBySize(assignment, qcInspections));
+              const remainingSizeSummary = getAssignmentQcRemainingSummary(assignment, qcInspections);
+              const remainingSizeLabel = formatAssignmentQcRemainingLabel(remainingSizeSummary);
               const isSelected = assignment.id === selectedId;
               const rowContent = (
                 <>
@@ -225,7 +226,7 @@ export const QcQueueSidebar: React.FC<QcQueueSidebarProps> = ({
                       </div>
                       {remainingSizeLabel ? (
                         <div className="mt-1">
-                          <span className="inline-flex rounded-md border border-alora-border bg-alora-linen px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums text-alora-navy">
+                          <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums ${remainingSizeSummary.hasReconciliationDrift ? 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink' : 'border-alora-border bg-alora-linen text-alora-navy'}`}>
                             {remainingSizeLabel}
                           </span>
                         </div>

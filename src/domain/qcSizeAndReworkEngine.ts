@@ -6,7 +6,8 @@ import type {
   SewingAssignment,
   SpkMotifItem,
 } from '../types';
-import { getUninspectedAssignmentPcs } from './quotaGuards';
+import { formatGarmentSizeDisplay } from '../utils/sizeBreakdownFormatters';
+import { getOpenReworkAssignmentPcs } from './quotaGuards';
 
 export const GARMENT_SIZE_ORDER: readonly GarmentSize[] = ['ALL', 'S', 'M', 'L', 'XL'];
 
@@ -112,7 +113,7 @@ export function formatSizeCountsCompact(counts?: Partial<Record<GarmentSize, num
   const parts: string[] = [];
   for (const sz of GARMENT_SIZE_ORDER) {
     const qty = posInt(counts[sz]);
-    if (qty > 0) parts.push(`${sz}: ${qty}`);
+    if (qty > 0) parts.push(`${formatGarmentSizeDisplay(sz)}: ${qty}`);
   }
   return parts.join(' • ');
 }
@@ -140,13 +141,7 @@ function computeAssignmentOpenRework(
   if (saQcs.length === 0) {
     return { saQcs, openReworkPcs: 0, openReworkBySize: {} };
   }
-  const recordedRework = saQcs.reduce(
-    (sum, q) => sum + Math.max(0, q.reworkSeamPcs) + Math.max(0, q.reworkPanelPcs),
-    0,
-  );
-  const resolvedRework = saQcs.reduce((sum, q) => sum + Math.max(0, q.resolvesReworkPcs ?? 0), 0);
-  const uninspectedCap = getUninspectedAssignmentPcs(sa, qcInspections);
-  const openReworkPcs = Math.min(uninspectedCap, Math.max(0, recordedRework - resolvedRework));
+  const openReworkPcs = getOpenReworkAssignmentPcs(sa, saQcs);
   if (openReworkPcs <= 0) {
     return { saQcs, openReworkPcs: 0, openReworkBySize: {} };
   }
@@ -164,6 +159,17 @@ function computeAssignmentOpenRework(
     }
   }
   return { saQcs, openReworkPcs, openReworkBySize };
+}
+
+export function getAssignmentOpenRework(
+  sa: SewingAssignment,
+  qcInspections: readonly QcInspection[],
+): {
+  openReworkPcs: number;
+  openReworkBySize: Partial<Record<GarmentSize, number>>;
+} {
+  const { openReworkPcs, openReworkBySize } = computeAssignmentOpenRework(sa, qcInspections);
+  return { openReworkPcs, openReworkBySize };
 }
 
 export function validateReworkResolution(params: {

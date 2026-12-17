@@ -53,12 +53,12 @@ export const RICH_EXT_FABRIC_ROLLS: FabricRoll[] = [
   // SPK-010 (ditunda_kain_cacat): 1 menunggu_terima_retur, 2 menunggu_kembali_rak
   { id: 'r-k35', qrCode: 'ALR-R-001035', motifId: 'mtf-poplin-floral', rollNumber: 1, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'RUANG-PRODUKSI', yardInitial: 100, yardUsedInSpk: 0, yardReturned: 100, pricePerYardRp: 22000, priceStatus: 'confirmed', status: 'menunggu_terima_retur', spkId: 'spk-kaya-010', defectReason: 'Noda cetak luntur di 50 yard pertama', receivedAt: '2026-12-03T08:00:00+07:00', scannedInAt: '2026-12-03T08:30:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00', returnedAt: '2026-12-04T10:00:00+07:00' },
   { id: 'r-k36', qrCode: 'ALR-R-001036', motifId: 'mtf-linen-terracotta', rollNumber: 1, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 95, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'menunggu_kembali_rak', previousSpkIdBeforeReturn: 'spk-kaya-010', returnToRackReason: 'Dikembalikan sementara karena motif pasangan cacat', receivedAt: '2026-12-03T08:30:00+07:00', scannedInAt: '2026-12-03T09:00:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00' },
-  { id: 'r-k37', qrCode: 'ALR-R-001037', motifId: 'mtf-linen-terracotta', rollNumber: 2, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 90, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'menunggu_kembali_rak', spkId: 'spk-kaya-010', previousSpkIdBeforeReturn: 'spk-kaya-010', returnToRackReason: 'Dikembalikan ke rak gudang menunggu roll pengganti', receivedAt: '2026-12-03T08:30:00+07:00', scannedInAt: '2026-12-03T09:00:00+07:00', issuedAt: '2026-12-04T08:10:00+07:00' },
+  { id: 'r-k37', qrCode: 'ALR-R-001037', motifId: 'mtf-linen-terracotta', rollNumber: 2, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 90, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'menunggu_kembali_rak', previousSpkIdBeforeReturn: 'spk-kaya-010', returnToRackReason: 'Dikembalikan ke rak gudang menunggu roll pengganti', receivedAt: '2026-12-03T08:30:00+07:00', scannedInAt: '2026-12-03T09:00:00+07:00', issuedAt: '2026-12-04T08:10:00+07:00' },
   // SPK-011 (partial_warehouse): 1 consumed + 1 selesai_retur refund
   { id: 'r-k38', qrCode: 'ALR-R-001038', motifId: 'mtf-crinkle-sage', rollNumber: 1, supplierName: 'PT Sandang Priangan Abadi', rackLocation: 'BP-B3', yardInitial: 100, yardUsedInSpk: 100, yardReturned: 0, pricePerYardRp: 25000, priceStatus: 'confirmed', status: 'consumed_in_spk', spkId: 'spk-kaya-011', receivedAt: '2026-11-29T08:00:00+07:00', scannedInAt: '2026-11-29T08:30:00+07:00', issuedAt: '2026-11-30T08:00:00+07:00' },
   { id: 'r-k39', qrCode: 'ALR-R-001039', motifId: 'mtf-crinkle-sage', rollNumber: 2, supplierName: 'PT Sandang Priangan Abadi', rackLocation: 'BP-RETUR-01', yardInitial: 100, yardUsedInSpk: 20, yardReturned: 80, pricePerYardRp: 25000, priceStatus: 'confirmed', status: 'selesai_retur', spkId: 'spk-kaya-011', sjReturId: 'sjr-kaya-004', defectReason: 'Belang warna gulungan akhir 80 yard', receivedAt: '2026-11-29T08:00:00+07:00', scannedInAt: '2026-11-29T08:30:00+07:00', issuedAt: '2026-11-30T08:00:00+07:00', returnedAt: '2026-11-30T11:20:00+07:00' },
-  // SPK-012 (in_progress): 1 issued_to_cutting
-  { id: 'r-k40', qrCode: 'ALR-R-001040', motifId: 'mtf-shakila-navy', rollNumber: 1, supplierName: 'PT Mulia Tenun Rancaekek', rackLocation: 'BP-D3', yardInitial: 100, yardUsedInSpk: 100, yardReturned: 0, pricePerYardRp: 26000, priceStatus: 'confirmed', status: 'issued_to_cutting', spkId: 'spk-kaya-012', receivedAt: '2026-12-03T08:00:00+07:00', scannedInAt: '2026-12-03T08:30:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00' },
+  // SPK-012 (in_progress): 1 consumed_in_spk (already cut 40 pcs)
+  { id: 'r-k40', qrCode: 'ALR-R-001040', motifId: 'mtf-shakila-navy', rollNumber: 1, supplierName: 'PT Mulia Tenun Rancaekek', rackLocation: 'BP-D3', yardInitial: 100, yardUsedInSpk: 100, yardReturned: 0, pricePerYardRp: 26000, priceStatus: 'confirmed', status: 'consumed_in_spk', spkId: 'spk-kaya-012', receivedAt: '2026-12-03T08:00:00+07:00', scannedInAt: '2026-12-03T08:30:00+07:00', issuedAt: '2026-12-04T08:00:00+07:00' },
   // Extra in_stock & pending_scan_in rolls
   { id: 'r-k41', qrCode: 'ALR-R-001041', motifId: 'mtf-poplin-floral', rollNumber: 2, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C1', yardInitial: 140, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 22000, priceStatus: 'confirmed', status: 'in_stock', receivedAt: '2026-12-05T08:00:00+07:00', scannedInAt: '2026-12-05T08:30:00+07:00' },
   { id: 'r-k42', qrCode: 'ALR-R-001042', motifId: 'mtf-linen-terracotta', rollNumber: 3, supplierName: 'CV Sinar Sandang Majalaya', rackLocation: 'BP-C3', yardInitial: 130, yardUsedInSpk: 0, yardReturned: 0, pricePerYardRp: 27000, priceStatus: 'confirmed', status: 'in_stock', receivedAt: '2026-12-05T08:30:00+07:00', scannedInAt: '2026-12-05T09:00:00+07:00' },
@@ -113,10 +113,10 @@ export const RICH_EXT_SPK_MOTIFS: SpkMotifItem[] = [
 ];
 
 export const RICH_EXT_SEWING_ASSIGNMENTS: SewingAssignment[] = [
-  { id: 'sew-k14', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', workerId: 'wrk-siti', assignedPcs: 20, returnedUnsewnPcs: 0, notes: 'Rania Sage size S & M', assignedAt: '2026-12-01T08:00:00+07:00' },
-  { id: 'sew-k15', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', workerId: 'wrk-iwan', assignedPcs: 20, returnedUnsewnPcs: 0, notes: 'Rania Sage size L & XL', assignedAt: '2026-12-01T08:30:00+07:00' },
-  { id: 'sew-k16', spkId: 'spk-kaya-012', spkMotifId: 'spkm-k012-navy', workerId: 'wrk-dewi', assignedPcs: 30, returnedUnsewnPcs: 10, notes: 'Tunik Kamila (10 pcs dioper ke Mang Endang)', assignedAt: '2026-12-05T08:00:00+07:00' },
-  { id: 'sew-k17', spkId: 'spk-kaya-012', spkMotifId: 'spkm-k012-navy', workerId: 'wrk-endang', assignedPcs: 10, returnedUnsewnPcs: 0, transferredFromId: 'sew-k16', notes: 'Oper 10 pcs dari Teh Dewi', assignedAt: '2026-12-05T11:30:00+07:00' },
+  { id: 'sew-k14', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', workerId: 'wrk-siti', assignedPcs: 20, returnedUnsewnPcs: 0, sizeBreakdown: { S: 8, M: 12 }, notes: 'Rania Sage size S & M', assignedAt: '2026-12-01T08:00:00+07:00' },
+  { id: 'sew-k15', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', workerId: 'wrk-iwan', assignedPcs: 20, returnedUnsewnPcs: 0, sizeBreakdown: { L: 12, XL: 8 }, notes: 'Rania Sage size L & XL', assignedAt: '2026-12-01T08:30:00+07:00' },
+  { id: 'sew-k16', spkId: 'spk-kaya-012', spkMotifId: 'spkm-k012-navy', workerId: 'wrk-dewi', assignedPcs: 30, returnedUnsewnPcs: 10, sizeBreakdown: { S: 10, M: 10, L: 10 }, returnedSizeBreakdown: { L: 10 }, notes: 'Tunik Kamila (10 pcs dioper ke Mang Endang)', assignedAt: '2026-12-05T08:00:00+07:00' },
+  { id: 'sew-k17', spkId: 'spk-kaya-012', spkMotifId: 'spkm-k012-navy', workerId: 'wrk-endang', assignedPcs: 10, returnedUnsewnPcs: 0, sizeBreakdown: { L: 10 }, transferredFromId: 'sew-k16', notes: 'Oper 10 pcs dari Teh Dewi', assignedAt: '2026-12-05T11:30:00+07:00' },
 ];
 
 export const RICH_EXT_BUTTONING_ASSIGNMENTS: ButtoningAssignment[] = [
@@ -132,6 +132,7 @@ export const RICH_EXT_QC_INSPECTIONS: QcInspection[] = [
     id: 'qc-k10', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', sewingAssignmentId: 'sew-k14',
     passedGradeAPcs: 16, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0,
     gradeBKainPcs: 3, gradeBJahitPcs: 0, rejectTailorPcs: 1,
+    gradeBReason: 'cacat_kain_supplier', gradeBReasonBreakdown: { cacat_kain_supplier: 3 }, gradeBReasonNote: '3 pcs noda/serat kain dari supplier',
     rejectReasonNote: 'Sobek gunting di dekat resleting depan', generatedRejectId: 'rej-k01',
     sizeMatrix: { S: { gradeA: 8, gradeB: 0, rework: 0, reject: 0 }, M: { gradeA: 8, gradeB: 3, rework: 0, reject: 1 } },
     fgTrackingMode: 'batch', generatedBatchIds: ['fgb-k12', 'fgb-k13', 'fgb-k16'],
@@ -141,7 +142,7 @@ export const RICH_EXT_QC_INSPECTIONS: QcInspection[] = [
     id: 'qc-k11', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', sewingAssignmentId: 'sew-k15',
     passedGradeAPcs: 16, reworkSeamPcs: 0, reworkPanelPcs: 0, permakMetersUsed: 0,
     gradeBKainPcs: 2, gradeBJahitPcs: 1, rejectTailorPcs: 1,
-    gradeBReason: 'kesalahan_penjahit', gradeBReasonNote: 'Jahitan samping mengerut',
+    gradeBReason: 'kesalahan_penjahit', gradeBReasonBreakdown: { cacat_kain_supplier: 2, kesalahan_penjahit: 1 }, gradeBReasonNote: 'Jahitan samping mengerut',
     rejectReasonNote: 'Kerah miring parah tidak bisa dipermak', generatedRejectId: 'rej-k02',
     sizeMatrix: { L: { gradeA: 8, gradeB: 3, rework: 0, reject: 1 }, XL: { gradeA: 8, gradeB: 0, rework: 0, reject: 0 } },
     fgTrackingMode: 'batch', generatedBatchIds: ['fgb-k14', 'fgb-k15', 'fgb-k17'],
@@ -222,9 +223,10 @@ export const RICH_EXT_INVENTORY_TXS: InventoryTransaction[] = [
 
 export const RICH_EXT_PIECE_RATE_LEDGER: PieceRateLedgerRow[] = [
   { id: 'prl-k33', qcInspectionId: 'qc-k10', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', modelId: 'mdl-rania', workerId: 'wrk-siti', roleCategory: 'sewing', gradeAttributed: 'A', qtyPcs: 16, titikKancing: 0, unitRateRp: 8500, adjustmentRp: 0, grossPayRp: 136000, status: 'unpaid', earnedAt: '2026-12-03T15:00:00+07:00' },
-  { id: 'prl-k34', qcInspectionId: 'qc-k10', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', modelId: 'mdl-rania', workerId: 'wrk-siti', roleCategory: 'sewing', gradeAttributed: 'B', qtyPcs: 3, titikKancing: 0, unitRateRp: 8500, adjustmentRp: 0, grossPayRp: 25500, status: 'unpaid', earnedAt: '2026-12-03T15:00:00+07:00' },
+  { id: 'prl-k34', qcInspectionId: 'qc-k10', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', modelId: 'mdl-rania', workerId: 'wrk-siti', roleCategory: 'sewing', gradeAttributed: 'B', qtyPcs: 3, titikKancing: 0, unitRateRp: 8500, adjustmentRp: 0, grossPayRp: 25500, status: 'unpaid', gradeBReason: 'cacat_kain_supplier', gradeBReasonNote: 'Noda/serat kain dari supplier (tanpa potongan)', needsTailorFaultAdjustment: false, earnedAt: '2026-12-03T15:00:00+07:00' },
   { id: 'prl-k35', qcInspectionId: 'qc-k11', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', modelId: 'mdl-rania', workerId: 'wrk-iwan', roleCategory: 'sewing', gradeAttributed: 'A', qtyPcs: 16, titikKancing: 0, unitRateRp: 8500, adjustmentRp: 0, grossPayRp: 136000, status: 'unpaid', earnedAt: '2026-12-03T16:30:00+07:00' },
   { id: 'prl-k36', qcInspectionId: 'qc-k11', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', modelId: 'mdl-rania', workerId: 'wrk-iwan', roleCategory: 'sewing', gradeAttributed: 'B', qtyPcs: 1, titikKancing: 0, unitRateRp: 8500, adjustmentRp: 0, grossPayRp: 8500, status: 'unpaid', gradeBReason: 'kesalahan_penjahit', gradeBReasonNote: 'Jahitan samping mengerut', needsTailorFaultAdjustment: true, earnedAt: '2026-12-03T16:30:00+07:00' },
+  { id: 'prl-k36b', qcInspectionId: 'qc-k11', spkId: 'spk-kaya-011', spkMotifId: 'spkm-k011-sage', modelId: 'mdl-rania', workerId: 'wrk-iwan', roleCategory: 'sewing', gradeAttributed: 'B', qtyPcs: 2, titikKancing: 0, unitRateRp: 8500, adjustmentRp: 0, grossPayRp: 17000, status: 'unpaid', gradeBReason: 'cacat_kain_supplier', gradeBReasonNote: '2 pcs cacat kain supplier (tanpa potongan)', needsTailorFaultAdjustment: false, earnedAt: '2026-12-03T16:30:00+07:00' },
 ];
 
 export const RICH_EXT_AUDIT_LOGS: AuditLogEntry[] = [

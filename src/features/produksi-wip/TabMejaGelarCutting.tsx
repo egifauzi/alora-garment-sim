@@ -3,7 +3,7 @@ import { AlertTriangle, ClipboardCheck } from 'lucide-react';
 import type { SubmitGelarBatchInspectionPayload } from '../../store/storeTypes';
 import type {
   ActionResult, FabricMotif, FabricRoll, MasterModel, ProductionSpk,
-  RemnantPermakStock, SizeCutBreakdown, SpkMotifItem, UserProfile, WasteLog,
+  RemnantPermakStock, SewingAssignment, SizeCutBreakdown, SpkMotifItem, UserProfile, WasteLog,
 } from '../../types';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
 import { AloraSelect, EntityThumbnail, buildSpkMotifSwatchStack, StatusBadge, type AloraSelectOption } from '../../components/shared';
@@ -26,6 +26,7 @@ export interface TabMejaGelarCuttingProps {
   fabricRolls: FabricRoll[];
   remnantPermakStocks: RemnantPermakStock[];
   wasteLogs: WasteLog[];
+  sewingAssignments?: readonly SewingAssignment[];
   initialRollQuery?: string;
   selectedSpkIdExternal?: string;
   onSelectSpkId?: (spkId: string) => void;
@@ -40,7 +41,7 @@ export interface TabMejaGelarCuttingProps {
 }
 
 export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
-  canWrite, currentUser, spks, spkMotifs, models, fabricMotifs, fabricRolls, remnantPermakStocks, wasteLogs,
+  canWrite, currentUser, spks, spkMotifs, models, fabricMotifs, fabricRolls, remnantPermakStocks, wasteLogs, sewingAssignments = [],
   initialRollQuery, selectedSpkIdExternal, onSelectSpkId, onFlagDefectiveRoll, onSubmitGelarBatchInspection,
   onSaveCuttingBreakdown, onLogPermakManual, onLogWasteMajun, onMarkWasteSold, onFeedback, afterServerConfirm,
 }) => {
@@ -272,6 +273,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           fabricMotifs={fabricMotifs}
           fabricRolls={fabricRolls}
           remnantPermakStocks={remnantPermakStocks}
+          sewingAssignments={sewingAssignments}
           onSaveCuttingBreakdown={onSaveCuttingBreakdown}
           onFeedback={onFeedback}
           afterServerConfirm={afterServerConfirm}

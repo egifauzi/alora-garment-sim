@@ -10,6 +10,7 @@ import { FgOutboundFormCard } from './FgOutboundFormCard';
 import { FgOutboundHistoryTable } from './FgOutboundHistoryTable';
 import { OUTBOUND_CHANNELS } from './fgUiHelpers';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 import { buildKnownQrCatalogSet, isKnownCatalogQr } from '../../utils/scanSoundClassifier';
 
 interface OutboundConfirmTarget { batchId: string; batchQr: string; spkMotifId: string; trackingMode: FgTrackingMode; inStockPcs: number; qtyPcs: number; unitQrs?: string[]; destination: string; clearanceMode: boolean; }
@@ -94,7 +95,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehous
     () =>
       inStockUnitsForSelected.map((u) => ({
         qrCode: u.unitQr,
-        title: `Polybag Ukuran ${u.sizeLabel}`,
+        title: `Polybag Ukuran ${formatGarmentSizeDisplay(u.sizeLabel)}`,
         subtitle: `Batch ${selectedBatch?.batchQr ?? ''}${selectedMotif ? ` • ${selectedMotif.motifName}` : ''} • Rak ${selectedBatch?.rackLocation ?? ''}`,
         metaRight: 'Siap Kirim',
         thumbnailSrc: (selectedMotif?.photoUrl || undefined) ?? selectedModel?.samplePhotoUrl,
@@ -143,7 +144,7 @@ export const FgOutboundTab: React.FC<FgOutboundTabProps> = ({ canWrite, warehous
     }
     return {
       valid: true,
-      label: `Ukuran ${unit.sizeLabel} • Siap Kirim`,
+      label: `Ukuran ${formatGarmentSizeDisplay(unit.sizeLabel)} • Siap Kirim`,
     };
   };
 

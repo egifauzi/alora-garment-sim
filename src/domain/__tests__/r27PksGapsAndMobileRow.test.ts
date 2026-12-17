@@ -136,6 +136,7 @@ describe('R27 — Safe DEV Mode, Umur Kain, Foto Bukti QC, SPK Urgent, Tarif Cut
       spkMotifId: sm.id,
       workerId: tailor.id,
       assignedPcs: 5,
+      sizeBreakdown: { ALL: 5 },
     }).data!;
     state = sewRes.next;
 

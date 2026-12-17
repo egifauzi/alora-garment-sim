@@ -18,6 +18,7 @@ import type {
   UserProfile,
   WarehouseSite,
 } from '../../types';
+import { formatGarmentSizeDisplay } from '../../utils/sizeBreakdownFormatters';
 
 export function resolveActorFgWarehouses(
   actor: UserProfile | null | undefined,
@@ -244,7 +245,7 @@ export function buildFgSelectableScanInItems(params: {
     .filter((u) => u.batchId === scanTargetBatch.id && u.status === 'pending_scan_in')
     .map((u) => ({
       qrCode: u.unitQr,
-      title: `Polybag Ukuran ${u.sizeLabel}`,
+      title: `Polybag Ukuran ${formatGarmentSizeDisplay(u.sizeLabel)}`,
       subtitle: `Batch ${scanTargetBatch.batchQr}${mtf ? ` • ${mtf.motifName}` : ''} • Grade ${scanTargetBatch.grade}`,
       metaRight: '1 Pcs',
       thumbnailSrc: thumbSrc, thumbnailAlt: thumbAlt, thumbnailColorHint: mtf?.colorVariant,

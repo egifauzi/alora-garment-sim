@@ -135,7 +135,7 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
       const netBefore = initial.sewingAssignments.filter((s) => s.spkMotifId === motif.id).reduce((s, a) => s + (a.assignedPcs - a.returnedUnsewnPcs), 0);
 
       const res = applyTransferSewingWork(initial, produksi, {
-        sourceAssignmentId: sourceBefore.id, targetWorkerId: 'wrk-asep', transferPcs: 10, notes: 'Oper uji R24',
+        sourceAssignmentId: sourceBefore.id, targetWorkerId: 'wrk-asep', transferPcs: 10, transferSizeBreakdown: { M: 10 }, notes: 'Oper uji R24',
       });
       expect(res.ok).toBe(true);
       const next = res.data!;

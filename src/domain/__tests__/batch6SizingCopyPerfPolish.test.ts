@@ -23,7 +23,7 @@ import { AppErrorBoundary } from '../../components/shared/AppErrorBoundary';
 describe('Batch 6 — Cutting Size Reference, Plain Reject, Anti-Slop Copy, 320px Fit & Perf', () => {
   it('1. formats cutting size references cleanly and displays Acuan Potong on Steam & FG', () => {
     expect(formatCuttingSizeReference({ ALL: 0, S: 12, M: 22, L: 24, XL: 12 })).toBe('S 12 • M 22 • L 24 • XL 12');
-    expect(formatCuttingSizeReference({ ALL: 48, S: 0, M: 0, L: 0, XL: 0 })).toBe('ALL 48');
+    expect(formatCuttingSizeReference({ ALL: 48, S: 0, M: 0, L: 0, XL: 0 })).toBe('All Size 48');
     expect(formatCuttingSizeReference({ ALL: 0, S: 0, M: 0, L: 0, XL: 0 })).toBeNull();
 
     const kaya = createRichDemoAloraState();

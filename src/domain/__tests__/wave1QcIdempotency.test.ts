@@ -115,6 +115,7 @@ function buildReadyForQcFixture() {
     spkMotifId: spkMotif.id,
     workerId: tailor.id,
     assignedPcs: 80,
+    sizeBreakdown: { ALL: 80 },
   });
   expect(sewRes.ok).toBe(true);
   state = sewRes.data!.next;

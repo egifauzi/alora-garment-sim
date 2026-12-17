@@ -341,7 +341,7 @@ describe('R27 — Two-Step Retur Scan, Anti-Mix Rack Guards, Q1=A & D4 Drop Moti
     const tailor = state.workers.find((w) => w.workerType === 'penjahit_internal' && w.isActive)!;
     const buttoner = state.workers.find((w) => w.workerType === 'operator_kancing' && w.isActive)!;
     const sewRes = applyAssignSewingWork(state, produksi, {
-      spkMotifId: smA.id, workerId: tailor.id, assignedPcs: 10,
+      spkMotifId: smA.id, workerId: tailor.id, assignedPcs: 10, sizeBreakdown: { S: 10 },
     });
     state = sewRes.data!.next;
     const btnRes = applyAssignButtoning(state, produksi, {

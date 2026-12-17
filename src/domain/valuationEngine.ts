@@ -85,7 +85,7 @@ export function calculateFactoryValuation(input: ValuationLedgerInput): FactoryV
 
   for (const spk of input.spks) {
     const motifsInSpk = input.spkMotifs.filter((sm) => sm.spkId === spk.id);
-    const spkRolls = input.rolls.filter((r) => r.spkId === spk.id);
+    const spkRolls = input.rolls.filter((r) => r.spkId === spk.id && !isRawStockRoll(r.status));
     const spkAccNetRp = input.inventoryTransactions
       .filter((tx) => tx.allocationTarget === 'spk' && tx.spkId === spk.id)
       .reduce((sum, tx) => {
