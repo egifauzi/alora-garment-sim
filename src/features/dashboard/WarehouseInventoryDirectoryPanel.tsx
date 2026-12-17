@@ -223,11 +223,11 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
           <button
             type="button" data-testid="directory-lens-all" aria-pressed={stockStatus !== 'minimum'}
             onClick={() => handleSelectStockStatus('all')}
-            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[0.6875rem] font-semibold transition-colors sm:px-3 sm:text-xs ${
               stockStatus === 'all' ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'
             }`}
           >
@@ -240,7 +240,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           <button
             type="button" data-testid="directory-lens-low" aria-pressed={stockStatus === 'minimum'}
             onClick={() => handleSelectStockStatus(stockStatus === 'minimum' ? 'all' : 'minimum')}
-            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[0.6875rem] font-semibold transition-colors sm:px-3 sm:text-xs ${
               stockStatus === 'minimum' ? 'border-alora-warning bg-alora-warning text-white' : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
             }`}
           >

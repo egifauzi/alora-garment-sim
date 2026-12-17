@@ -62,7 +62,7 @@ export const AuditSyncAlertBanner: React.FC = () => {
       aria-live="assertive"
       className="no-print mb-4 rounded-2xl border border-alora-danger-border bg-alora-danger-soft px-4 py-3.5 text-alora-danger-ink shadow-xs print:hidden"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <AlertTriangle
             className="mt-0.5 h-5 w-5 shrink-0 text-alora-danger"
@@ -134,7 +134,7 @@ export const AuditSyncAlertBanner: React.FC = () => {
               key={item.entry.id}
               className="space-y-2 rounded-xl border border-alora-danger-border/60 bg-white px-3 py-2 text-xs text-[#14171A]"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-semibold text-[#14171A]">{item.entry.actorName}</span>
@@ -146,11 +146,13 @@ export const AuditSyncAlertBanner: React.FC = () => {
                     {redactFinancialAuditSummary(item.entry.summary, showFinancials)}
                   </p>
                 </div>
-                <StatusBadge
-                  label={item.status === 'failed' ? 'Gagal Sinkron' : 'Menunggu Sinkron'}
-                  tone={item.status === 'failed' ? 'danger' : 'warning'}
-                  size="sm"
-                />
+                <div className="shrink-0 self-start">
+                  <StatusBadge
+                    label={item.status === 'failed' ? 'Gagal Sinkron' : 'Menunggu Sinkron'}
+                    tone={item.status === 'failed' ? 'danger' : 'warning'}
+                    size="sm"
+                  />
+                </div>
               </div>
               <LogTimestampGrid iso={item.entry.createdAt} />
             </li>

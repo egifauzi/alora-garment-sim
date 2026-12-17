@@ -52,7 +52,7 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs text-alora-warning-ink"
+      className="flex flex-col gap-2.5 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs text-alora-warning-ink sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 flex-1 items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" aria-hidden="true" />
@@ -76,7 +76,7 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
             resumeMut.clearSubmitError();
             setConfirmOpen(true);
           }}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
         >
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
           Lanjutkan SPK

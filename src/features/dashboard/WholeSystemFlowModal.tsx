@@ -87,7 +87,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
           tabIndex={-1}
           className="alora-modal-enter flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl sm:rounded-2xl"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-alora-gold/25 bg-alora-navy px-4 py-3 text-white sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="flex items-start justify-between gap-2 border-b border-alora-gold/25 bg-alora-navy px-4 py-3 text-white sm:gap-3 sm:px-6 sm:py-3.5">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-alora-gold-light">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
