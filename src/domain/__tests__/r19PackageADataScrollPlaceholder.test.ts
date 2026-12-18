@@ -223,8 +223,8 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
     const matchedByCuttingQr = filterWarehouseDirectoryItems(dirItems, {
       category: 'all', stockStatus: 'all', query: cuttingRoll.qrCode,
     });
-    expect(matchedByCuttingQr.length).toBe(1);
-    expect(matchedByCuttingQr[0].rackSummary).toContain('Di Meja Cutting');
+    expect(matchedByCuttingQr.map((i) => i.category).sort()).toEqual(['kain', 'roll_kain']);
+    expect(matchedByCuttingQr.every((i) => i.rackSummary.includes('Di Meja Cutting'))).toBe(true);
     expect(dirItems.find((i) => i.code === pendingBatch.batchQr)?.rackSummary).toContain('Transit QC');
     expect(dirItems.some((i) => i.qtyLabel.includes('Rp') || i.subtitle.includes('Rp'))).toBe(false);
 

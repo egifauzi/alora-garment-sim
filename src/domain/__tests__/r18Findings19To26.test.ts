@@ -338,7 +338,8 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
     const safeOnly = filterWarehouseDirectoryItems(dirItems, { category: 'all', stockStatus: 'aman', query: '' });
     expect(minOnly.length).toBeGreaterThan(0);
     expect(safeOnly.length).toBeGreaterThan(0);
-    expect(minOnly.length + safeOnly.length).toBe(dirItems.length);
+    const activePrimaryCount = dirItems.filter((i) => i.isPrimaryEntity && !i.isArchivedDepleted).length;
+    expect(minOnly.length + safeOnly.length).toBe(activePrimaryCount);
     expect(minOnly.every((i) => i.isLowStock)).toBe(true);
     expect(safeOnly.every((i) => !i.isLowStock)).toBe(true);
 
@@ -349,8 +350,8 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
       }),
     );
     for (const expected of [
-      'Direktori &amp; Lokasi Persediaan Gudang', 'Semua Persediaan', 'Stok Menipis',
-      'Semua status', 'Persediaan aman', 'Stok minimum',
+      'Direktori &amp; Pelacakan Persediaan', 'Stok Menipis (', 'Filter &amp; Urutkan', 'Scan QR', 'Kartu', 'Daftar',
+      'Semua', 'Roll Kain',
       'Kain &amp; Motif', 'Barang Jadi', 'Aksesoris &amp; Part', 'Model',
     ]) {
       expect(panelHtml).toContain(expected);

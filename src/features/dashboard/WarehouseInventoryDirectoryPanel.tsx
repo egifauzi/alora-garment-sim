@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, LayoutGrid, List, Warehouse } from 'lucide-react';
-import { ListLoadMoreBar, ListSearchBar, StatusBadge, SwatchPreviewModal } from '../../components/shared';
+import { AlertTriangle, Warehouse, X } from 'lucide-react';
+import { ListLoadMoreBar, ScannerModal, SwatchPreviewModal } from '../../components/shared';
 import {
   canActorAccessWarehouse,
   filterWarehousesForActor,
@@ -9,15 +9,31 @@ import {
   resolveActorScopedDefaultWarehouseId,
 } from '../../domain/warehouseAccessGuards';
 import {
-  buildWarehouseDirectoryItems, filterWarehouseDirectoryItems,
-  type DirectoryCategory, type DirectoryStockStatus, type WarehouseDirectoryItem,
+  buildWarehouseDirectoryItems,
+  collectDirectoryFilterOptions,
+  countActiveDirectoryFilters,
+  createDefaultDirectoryFilterState,
+  filterWarehouseDirectoryItems,
+  type DirectoryCategory,
+  type DirectoryStockStatus,
+  type WarehouseDirectoryFilterState,
+  type WarehouseDirectoryItem,
 } from '../../domain/warehouseDirectoryEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type NavIntent, type NavTabId } from '../../types';
+import { canViewFinancials, normalizeQrPayload } from '../../utils/formatters';
+import { WarehouseDirectoryActiveChips } from './WarehouseDirectoryActiveChips';
+import { WarehouseDirectoryFilterPanel } from './WarehouseDirectoryFilterPanel';
+import { WarehouseDirectoryToolbar, type DirectoryViewStyle } from './WarehouseDirectoryToolbar';
 import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
 import { computeWarehouseDirectoryCounts } from './warehouseDirectoryCounts';
+import {
+  DIRECTORY_FILTER_RESET_PATCH,
+  describeActiveDirectoryFilters,
+} from './warehouseDirectoryFilterLabels';
+import { findDirectoryItemByQr } from './warehouseDirectoryQrLookup';
 
-const DIRECTORY_PAGE_STEP = 25;
+const DIRECTORY_PAGE_STEP = 24;
 
 export interface WarehouseDirectoryJumpRequest {
   seq: number;
@@ -33,6 +49,14 @@ export interface WarehouseInventoryDirectoryPanelProps {
   sectionRef?: React.RefObject<HTMLElement | null>;
 }
 
+interface QrNotice {
+  ok: boolean;
+  text: string;
+}
+
+const WH_CHIP_BASE =
+  'inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-10';
+
 export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirectoryPanelProps> = ({
   allowedTabs,
   scopedLowStockIds: _scopedLowStockIds,
@@ -42,9 +66,11 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 }) => {
   const {
     fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-    fgUnits, inventoryItems, models, spks, spkMotifs, warehouses, companySettings, currentUser,
+    fgUnits, inventoryItems, inventoryTransactions, models, spks, spkMotifs,
+    warehouses, companySettings, currentUser,
   } = useAloraStore();
   const multiWh = isMultiWarehouseEnabled(companySettings);
+  const includeFinancials = canViewFinancials(currentUser);
 
   const resolveScopedInitialWarehouse = useCallback((): string => {
     if (!currentUser) return 'all';
@@ -54,15 +80,22 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     return resolved.toUpperCase() === 'ALL' ? 'all' : resolved;
   }, [currentUser, warehouses]);
 
-  const [category, setCategory] = useState<DirectoryCategory>('all');
-  const [stockStatus, setStockStatus] = useState<DirectoryStockStatus>('all');
+  const [filter, setFilter] = useState<WarehouseDirectoryFilterState>(() => createDefaultDirectoryFilterState());
   const [warehouseId, setWarehouseId] = useState<string>(() => resolveScopedInitialWarehouse());
-  const [query, setQuery] = useState('');
-  const [viewStyle, setViewStyle] = useState<'list' | 'grid'>('list');
+  const [viewStyle, setViewStyle] = useState<DirectoryViewStyle>('grid');
   const [visibleLimit, setVisibleLimit] = useState(DIRECTORY_PAGE_STEP);
   const [previewItem, setPreviewItem] = useState<WarehouseDirectoryItem | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [qrNotice, setQrNotice] = useState<QrNotice | null>(null);
   const lastJumpSeqRef = useRef(0);
   const assignedWhKey = (currentUser?.assignedWarehouseIds ?? []).join(',');
+  const { category, stockStatus, query } = filter;
+
+  const patchFilter = useCallback((patch: Partial<WarehouseDirectoryFilterState>) => {
+    setFilter((prev) => ({ ...prev, ...patch }));
+    setVisibleLimit(DIRECTORY_PAGE_STEP);
+  }, []);
 
   useEffect(() => {
     setWarehouseId(resolveScopedInitialWarehouse());
@@ -78,9 +111,13 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
   useEffect(() => {
     if (!jumpRequest || jumpRequest.seq === lastJumpSeqRef.current) return;
     lastJumpSeqRef.current = jumpRequest.seq;
-    setQuery('');
-    setCategory(jumpRequest.category);
-    setStockStatus(jumpRequest.stockStatus);
+    setFilter((prev) => ({
+      ...prev,
+      ...DIRECTORY_FILTER_RESET_PATCH,
+      query: '',
+      category: jumpRequest.category,
+      stockStatus: jumpRequest.stockStatus,
+    }));
     setWarehouseId((prev) => {
       if (!currentUser || isWarehouseUnrestrictedActor(currentUser)) return 'all';
       if (prev !== 'all' && canActorAccessWarehouse(currentUser, prev, warehouses)) return prev;
@@ -103,11 +140,13 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     () =>
       buildWarehouseDirectoryItems({
         fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-        fgUnits, inventoryItems, models, spks, spkMotifs, warehouses: multiWh ? warehouses : undefined,
+        fgUnits, inventoryItems, inventoryTransactions, models, spks, spkMotifs,
+        warehouses: multiWh ? warehouses : undefined, includeFinancials,
       }),
     [
       fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-      fgUnits, inventoryItems, models, spks, spkMotifs, warehouses, multiWh,
+      fgUnits, inventoryItems, inventoryTransactions, models, spks, spkMotifs,
+      warehouses, multiWh, includeFinancials,
     ],
   );
 
@@ -117,46 +156,51 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     return rawDirectoryItems.filter((item) => item.warehouseIds.some((id) => allowedSet.has(id)));
   }, [rawDirectoryItems, allowedIds, multiWh]);
 
-  const {
-    warehouseScopedTotal,
-    warehouseScopedLowStock,
-    warehouseCounts,
-    categoryTabs,
-    statusTabs,
-  } = useMemo(
-    () => computeWarehouseDirectoryCounts(allItems, { multiWh, warehouseId, category }),
-    [allItems, multiWh, warehouseId, category],
+  const scopeParams = useMemo(
+    () => ({ multiWh, warehouseId, category }),
+    [multiWh, warehouseId, category],
+  );
+  const { warehouseScopedTotal, warehouseScopedLowStock, warehouseCounts, categoryTabs } = useMemo(
+    () => computeWarehouseDirectoryCounts(allItems, scopeParams),
+    [allItems, scopeParams],
+  );
+  const filterOptions = useMemo(
+    () => collectDirectoryFilterOptions(allItems, scopeParams),
+    [allItems, scopeParams],
   );
 
   const filteredItems = useMemo(
-    () =>
-      filterWarehouseDirectoryItems(allItems, {
-        category,
-        stockStatus,
-        query,
-        warehouseId: multiWh ? warehouseId : 'all',
-      }),
-    [allItems, category, stockStatus, query, warehouseId, multiWh],
+    () => filterWarehouseDirectoryItems(allItems, { ...filter, warehouseId: multiWh ? warehouseId : 'all' }),
+    [allItems, filter, warehouseId, multiWh],
   );
+  const visibleItems = useMemo(() => filteredItems.slice(0, visibleLimit), [filteredItems, visibleLimit]);
 
-  const visibleItems = useMemo(
-    () => filteredItems.slice(0, visibleLimit),
-    [filteredItems, visibleLimit],
-  );
+  const activeFilterCount = countActiveDirectoryFilters(filter);
+  const activeChips = useMemo(() => describeActiveDirectoryFilters(filter, filterOptions), [filter, filterOptions]);
+  const countLabel =
+    filteredItems.length === warehouseScopedTotal
+      ? `${filteredItems.length} Item`
+      : `${filteredItems.length} / ${warehouseScopedTotal} Item`;
 
-  const handleSelectStockStatus = (next: DirectoryStockStatus) => {
-    setStockStatus(next);
-    setVisibleLimit(DIRECTORY_PAGE_STEP);
-  };
-
-  const handleSelectCategory = (next: DirectoryCategory) => {
-    setCategory(next);
-    setVisibleLimit(DIRECTORY_PAGE_STEP);
-  };
+  const handleResetFilters = () => patchFilter(DIRECTORY_FILTER_RESET_PATCH);
 
   const handleSelectWarehouse = (nextWhId: string) => {
     setWarehouseId(nextWhId);
     setVisibleLimit(DIRECTORY_PAGE_STEP);
+  };
+
+  const handleScanCommit = (codes: string[]) => {
+    setScanOpen(false);
+    const raw = codes[0];
+    if (!raw) return;
+    const clean = normalizeQrPayload(raw);
+    const found = findDirectoryItemByQr(raw, allItems, fgUnits, fgBatches);
+    if (found) {
+      setPreviewItem(found);
+      setQrNotice({ ok: true, text: `Kode QR "${clean}" cocok dengan ${found.name} (${found.categoryLabel}).` });
+    } else {
+      setQrNotice({ ok: false, text: `Kode QR "${clean}" tidak ditemukan di direktori persediaan.` });
+    }
   };
 
   return (
@@ -164,103 +208,42 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
       ref={sectionRef}
       id="warehouse-inventory-directory"
       data-testid="warehouse-inventory-directory"
-      aria-label="Direktori dan Lokasi Persediaan Gudang"
+      aria-label="Direktori dan Pelacakan Persediaan"
       className="alora-tactile-surface alora-sticky-jump-anchor overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs"
     >
-      <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-alora-border bg-alora-linen px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-alora-navy text-alora-gold-light">
               <Warehouse className="h-4 w-4" aria-hidden="true" />
             </span>
-            <h2 className="alora-type-subheading">Direktori &amp; Lokasi Persediaan Gudang</h2>
+            <h2 className="alora-type-subheading">Direktori &amp; Pelacakan Persediaan</h2>
           </div>
           <p className="alora-type-caption mt-1">
-            Seluruh stok fisik kain, motif, barang jadi, aksesoris, model, beserta lokasi rak penyimpanannya.
+            Pantau stok fisik, lokasi rak aktual, supplier, dan umur stok di seluruh pabrik.
           </p>
         </div>
-
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
-          <button
-            type="button" data-testid="directory-lens-all" aria-pressed={stockStatus !== 'minimum'}
-            onClick={() => handleSelectStockStatus('all')}
-            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[0.6875rem] font-semibold transition-colors sm:px-3 sm:text-xs ${
-              stockStatus === 'all' ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'
-            }`}
-          >
-            <span>Semua Persediaan</span>
-            <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${stockStatus === 'all' ? 'bg-white/20 text-alora-gold-light' : 'bg-alora-linen text-alora-navy'}`}>
-              {warehouseScopedTotal}
-            </span>
-          </button>
-
-          <button
-            type="button" data-testid="directory-lens-low" aria-pressed={stockStatus === 'minimum'}
-            onClick={() => handleSelectStockStatus(stockStatus === 'minimum' ? 'all' : 'minimum')}
-            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-1.5 text-[0.6875rem] font-semibold transition-colors sm:px-3 sm:text-xs ${
-              stockStatus === 'minimum' ? 'border-alora-warning bg-alora-warning text-white' : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
-            }`}
-          >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Stok Menipis</span>
-            <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums ${stockStatus === 'minimum' ? 'bg-white/20 text-white' : 'bg-white/80 text-alora-warning-ink'}`}>
-              {warehouseScopedLowStock}
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          data-testid="directory-lens-low"
+          aria-pressed={stockStatus === 'minimum'}
+          onClick={() => patchFilter({ stockStatus: stockStatus === 'minimum' ? 'all' : 'minimum' })}
+          className={`inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-10 sm:w-auto ${
+            stockStatus === 'minimum'
+              ? 'border-alora-warning bg-alora-warning text-white'
+              : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink hover:bg-alora-warning-badge'
+          }`}
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="tabular-nums">Stok Menipis ({warehouseScopedLowStock})</span>
+        </button>
       </div>
 
       <div className="space-y-3 border-b border-alora-border bg-white px-4 py-3 sm:px-5">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <div role="group" aria-label="Kategori persediaan gudang" className="flex flex-wrap items-center gap-1.5">
-              {categoryTabs.map((tab) => {
-                const active = category === tab.id;
-                return (
-                  <button
-                    key={tab.id} type="button" data-testid={`directory-cat-${tab.id}`} aria-pressed={active}
-                    onClick={() => handleSelectCategory(tab.id)}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      active ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-[#334155] hover:border-alora-navy/50 hover:text-alora-navy'
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-[#334155]'}`}>
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div role="group" aria-label="Filter status stok persediaan" className="flex flex-wrap items-center gap-1.5">
-            {statusTabs.map((st) => {
-              const active = stockStatus === st.id;
-              return (
-                <button
-                  key={st.id} type="button" data-testid={`directory-status-${st.id}`} aria-pressed={active}
-                  onClick={() => handleSelectStockStatus(st.id)}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    active
-                      ? st.id === 'minimum'
-                        ? 'border-alora-warning bg-alora-warning-soft text-alora-warning-ink ring-1 ring-alora-warning'
-                        : 'border-alora-navy bg-alora-gold-muted text-alora-navy ring-1 ring-alora-navy/40'
-                      : 'border-alora-border bg-white text-[#334155] hover:bg-alora-linen'
-                  }`}
-                >
-                  <span>{st.label}</span>
-                  <span className="text-[0.6875rem] font-bold tabular-nums opacity-80">({st.count})</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {multiWh && activeWarehouses.length > 0 && (
           <div role="group" aria-label="Filter lokasi gudang" className="flex flex-wrap items-center gap-1.5">
             {[
-              ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: allItems.length }] : []),
+              ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: warehouseScopedTotal }] : []),
               ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: warehouseCounts.get(wh.id) ?? 0 })),
             ].map((wh) => {
               const active = warehouseId === wh.id;
@@ -268,7 +251,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
                 <button
                   key={wh.id} type="button" data-testid={`directory-wh-${wh.id}`} aria-pressed={active}
                   onClick={() => handleSelectWarehouse(wh.id)}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`${WH_CHIP_BASE} ${
                     active ? 'border-alora-gold bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-alora-muted hover:border-alora-navy/50 hover:text-alora-navy'
                   }`}
                 >
@@ -282,37 +265,60 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           </div>
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <ListSearchBar
-            unframed value={query}
-            onChange={(next) => { setQuery(next); setVisibleLimit(DIRECTORY_PAGE_STEP); }}
-            placeholder="Cari nama barang, motif, model, kode, atau lokasi rak..."
-            ariaLabel="Cari persediaan dan lokasi rak gudang"
-            className="w-full sm:max-w-md"
-          />
+        <WarehouseDirectoryToolbar
+          categoryTabs={categoryTabs}
+          category={category}
+          onSelectCategory={(next) => patchFilter({ category: next })}
+          query={query}
+          onQueryChange={(next) => patchFilter({ query: next })}
+          onScanQr={() => setScanOpen(true)}
+          filterOpen={filterOpen}
+          onToggleFilter={() => setFilterOpen((prev) => !prev)}
+          activeFilterCount={activeFilterCount}
+          countLabel={countLabel}
+          viewStyle={viewStyle}
+          onViewStyleChange={setViewStyle}
+        />
 
-          <div className="flex items-center justify-between gap-2 sm:justify-end">
-            <StatusBadge label={`${filteredItems.length} / ${warehouseScopedTotal} Item`} tone="neutral" size="sm" />
-            <div role="group" aria-label="Tampilan direktori gudang" className="inline-flex rounded-xl border border-alora-border-strong bg-white p-0.5">
-              <button
-                type="button" data-testid="directory-view-list" aria-pressed={viewStyle === 'list'}
-                onClick={() => setViewStyle('list')}
-                className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'list' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
-              >
-                <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Daftar</span>
-              </button>
-              <button
-                type="button" data-testid="directory-view-grid" aria-pressed={viewStyle === 'grid'}
-                onClick={() => setViewStyle('grid')}
-                className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${viewStyle === 'grid' ? 'bg-alora-navy text-white' : 'text-[#334155] hover:bg-alora-linen'}`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Kartu</span>
-              </button>
-            </div>
+        {qrNotice ? (
+          <div
+            role="status"
+            data-testid="directory-qr-notice"
+            className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+              qrNotice.ok
+                ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
+                : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
+            }`}
+          >
+            <span className="min-w-0 break-words">{qrNotice.text}</span>
+            <button
+              type="button"
+              aria-label="Tutup pemberitahuan QR"
+              onClick={() => setQrNotice(null)}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg sm:min-h-10 sm:min-w-10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
-        </div>
+        ) : null}
+
+        <WarehouseDirectoryActiveChips
+          chips={activeChips}
+          onRemove={(chip) => patchFilter(chip.patch)}
+          onReset={handleResetFilters}
+        />
+
+        <WarehouseDirectoryFilterPanel
+          open={filterOpen}
+          category={category}
+          filter={filter}
+          options={filterOptions}
+          activeCount={activeFilterCount}
+          resultCount={filteredItems.length}
+          onChange={patchFilter}
+          onReset={handleResetFilters}
+          onClose={() => setFilterOpen(false)}
+        />
       </div>
 
       <WarehouseDirectoryViews
@@ -330,6 +336,18 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         unitLabel="Item"
         onLoadMore={() => setVisibleLimit((prev) => prev + DIRECTORY_PAGE_STEP)}
       />
+
+      {scanOpen ? (
+        <ScannerModal
+          open
+          mode="single"
+          deferSingleSuccessTone
+          title="Scan QR Persediaan"
+          subtitle="Pindai stiker QR roll kain, barang jadi, atau aksesoris untuk membuka detailnya"
+          onCommitBatch={handleScanCommit}
+          onClose={() => setScanOpen(false)}
+        />
+      ) : null}
 
       <SwatchPreviewModal
         open={Boolean(previewItem)}

@@ -35,8 +35,8 @@ const OWNED_FILES = [
   'features/gudang-kain/FabricStockTable.tsx',
 ] as const;
 
-describe('R28.2 Batch 3A: Mobile 2-col Kartu, compact Daftar, Pratinjau label & anti-truncate guards', () => {
-  it('1. renders Pratinjau (zero Lihat), 2-col mobile Kartu, compact Daftar row, all item details, and lg desktop table', () => {
+describe('R28.2 Batch 3A: Mobile Kartu (1-col since R29.1), compact Daftar, Pratinjau label & anti-truncate guards', () => {
+  it('1. renders Pratinjau (zero Lihat), 1-col spacious mobile Kartu (R29.1), compact Daftar row, all item details, and lg desktop table', () => {
     const state = createRichDemoAloraState();
     const items = buildWarehouseDirectoryItems({
       fabricTypes: state.fabricTypes,
@@ -68,8 +68,10 @@ describe('R28.2 Batch 3A: Mobile 2-col Kartu, compact Daftar, Pratinjau label & 
         onPreviewItem: () => undefined,
       }),
     );
-    expect(gridHtml).toContain('grid-cols-2');
-    expect(gridHtml).toContain('md:grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))]');
+    expect(gridHtml).toContain('grid-cols-1');
+    expect(gridHtml).toContain('md:grid-cols-2');
+    expect(gridHtml).not.toMatch(/(^|\s|")grid-cols-2\s+gap-3/);
+    expect(gridHtml).toContain('lg:grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))]');
     expect(gridHtml).toContain('alora-card-interactive');
     expect(gridHtml).toContain('Pratinjau');
     expect(gridHtml).not.toMatch(/>\s*Lihat\s*</);
@@ -79,9 +81,11 @@ describe('R28.2 Batch 3A: Mobile 2-col Kartu, compact Daftar, Pratinjau label & 
     for (const item of sample) {
       expect(gridHtml).toContain(item.code);
       expect(gridHtml).toContain(item.name);
-      expect(gridHtml).toContain(item.qtyLabel);
+      expect(gridHtml).toContain(item.readyQtyLabel);
       expect(gridHtml).toContain(item.minLabel);
-      expect(gridHtml).toContain(item.rackSummary);
+      expect(
+        gridHtml.includes(item.rackSummary) || item.activeLocations.every((loc) => gridHtml.includes(loc)),
+      ).toBe(true);
       expect(gridHtml).toContain(`aria-label="Pratinjau ${item.name}"`);
     }
 
@@ -103,7 +107,7 @@ describe('R28.2 Batch 3A: Mobile 2-col Kartu, compact Daftar, Pratinjau label & 
     for (const item of sample) {
       expect(listHtml).toContain(item.code);
       expect(listHtml).toContain(item.name);
-      expect(listHtml).toContain(item.qtyLabel);
+      expect(listHtml).toContain(item.readyQtyLabel);
       expect(listHtml).toContain(item.minLabel);
       expect(listHtml).toContain(item.rackSummary);
     }

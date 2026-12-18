@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildOperationalInsights,
   filterNonDuplicateDashboardInsights,
@@ -19,6 +19,7 @@ import { SpkPipelineAndAuditPanel } from './SpkPipelineAndAuditPanel';
 import { performSmartAnchorScroll, useSmartSectionJump } from '../../hooks/useSmartSectionJump';
 import { WarehouseInventoryDirectoryPanel, type WarehouseDirectoryJumpRequest } from './WarehouseInventoryDirectoryPanel';
 import { WarehouseSpkMonitorPanel } from './WarehouseSpkMonitorPanel';
+import { resolveDirectoryIntent } from './warehouseDirectoryNavIntent';
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -26,6 +27,7 @@ export const DashboardPage: React.FC = () => {
     spks, spkMotifs, sewingAssignments, buttoningAssignments, qcInspections, steamEntries,
     fgBatches, fgUnits, customerReturns, outboundLogs, inventoryItems, pieceRateLedger,
     auditLogs, minStockAlerts, valuationReport, warehouseTransfers, navigateToTab,
+    navIntent, clearNavIntent,
   } = useAloraStore();
 
   const showFinancials = canViewFinancials(currentUser);
@@ -175,6 +177,14 @@ export const DashboardPage: React.FC = () => {
   const directorySectionRef = useRef<HTMLElement | null>(null);
   const [directoryJumpReq, setDirectoryJumpReq] = useState<WarehouseDirectoryJumpRequest | null>(null);
   const triggerDirectoryJump = useSmartSectionJump(directorySectionRef);
+  useEffect(() => {
+    const resolved = resolveDirectoryIntent(navIntent);
+    if (!resolved) return;
+    setDirectoryJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...resolved }));
+    triggerDirectoryJump();
+    clearNavIntent();
+  }, [navIntent, triggerDirectoryJump, clearNavIntent]);
+
   const handleJumpToSpkMonitor = useCallback(() => {
     const el = spkMonitorRef.current;
     if (!el) return;

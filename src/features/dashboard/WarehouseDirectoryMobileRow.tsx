@@ -9,6 +9,7 @@ import {
 } from '../../components/shared';
 import type { WarehouseDirectoryItem } from '../../domain/warehouseDirectoryEngine';
 import type { NavIntent, NavTabId } from '../../types';
+import { resolveDirectoryAgingTone, resolveDirectoryStatusTone } from './warehouseDirectoryTones';
 
 interface WarehouseDirectoryMobileRowProps {
   item: WarehouseDirectoryItem;
@@ -62,7 +63,7 @@ export const WarehouseDirectoryMobileRow: React.FC<WarehouseDirectoryMobileRowPr
         />
         <StatusBadge
           label={item.statusLabel}
-          tone={item.isLowStock ? 'warning' : 'success'}
+          tone={resolveDirectoryStatusTone(item)}
           size="sm"
           className="ml-auto max-lg:px-1.5 max-lg:py-0.5 max-lg:text-[0.625rem]"
         />
@@ -106,7 +107,20 @@ export const WarehouseDirectoryMobileRow: React.FC<WarehouseDirectoryMobileRowPr
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] leading-tight tabular-nums text-[#334155]">
-        <span className="font-bold text-alora-navy">{item.qtyLabel}</span>
+        <span className="font-bold text-alora-navy">{item.readyQtyLabel}</span>
+        {item.offRackQtyParts.length > 0 ? (
+          <span className="min-w-0 break-words text-[0.6875rem] text-[#334155]">
+            {item.offRackQtyParts.join(' • ')}
+          </span>
+        ) : null}
+        {item.agingLabel ? (
+          <StatusBadge
+            label={item.agingLabel}
+            tone={resolveDirectoryAgingTone(item)}
+            size="sm"
+            className="px-1.5 py-0 text-[0.625rem]"
+          />
+        ) : null}
         {item.category === 'model' ? (
           <span className="relative z-10 inline-flex items-center">
             <MotifSwatchStrip
@@ -123,6 +137,9 @@ export const WarehouseDirectoryMobileRow: React.FC<WarehouseDirectoryMobileRowPr
           <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
           <OverflowMarqueeText text={item.rackSummary} />
         </span>
+      </div>
+      <div className="min-w-0 break-words text-[0.6875rem] leading-tight text-[#334155]">
+        Supplier: {item.supplierSummary}
       </div>
     </div>
   </div>

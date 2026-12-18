@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, MapPin, ZoomIn } from 'lucide-react';
+import { ArrowRight, MapPin, Truck, ZoomIn } from 'lucide-react';
 import {
   EntityThumbnail,
   MotifSwatchStrip,
@@ -9,6 +9,7 @@ import {
 } from '../../components/shared';
 import type { WarehouseDirectoryItem } from '../../domain/warehouseDirectoryEngine';
 import type { NavIntent, NavTabId } from '../../types';
+import { resolveDirectoryAgingTone, resolveDirectoryStatusTone } from './warehouseDirectoryTones';
 
 interface WarehouseDirectoryGridCardProps {
   item: WarehouseDirectoryItem;
@@ -18,118 +19,145 @@ interface WarehouseDirectoryGridCardProps {
   onPreviewItem: (item: WarehouseDirectoryItem) => void;
 }
 
+const SUB_CHIP =
+  'inline-flex max-w-full items-center rounded-md border border-alora-border bg-white px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-tight text-alora-navy';
+
 export const WarehouseDirectoryGridCard: React.FC<WarehouseDirectoryGridCardProps> = ({
   item,
   categoryTone,
   canJump,
   onNavigateTab,
   onPreviewItem,
-}) => (
-  <div
-    className={`alora-card-interactive flex min-w-0 flex-col justify-between rounded-2xl border bg-white p-2.5 shadow-2xs sm:p-3.5 ${
-      item.isLowStock
-        ? 'border-alora-warning-border'
-        : 'border-alora-border hover:border-alora-border-strong'
-    }`}
-  >
-    <div className="min-w-0">
-      <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-        <StatusBadge
-          label={item.categoryLabel}
-          tone={categoryTone}
-          size="sm"
-          className="max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem]"
-        />
-        <StatusBadge
-          label={item.statusLabel}
-          tone={item.isLowStock ? 'warning' : 'success'}
-          size="sm"
-          className="max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem]"
-        />
-      </div>
-
-      <div className="mt-2 flex min-w-0 flex-col gap-2 sm:mt-2.5 sm:flex-row sm:items-center sm:gap-3">
-        <button
-          type="button"
-          aria-label={`Perbesar pratinjau ${item.name}`}
-          onClick={() => onPreviewItem(item)}
-          className="flex w-full items-center justify-center rounded-xl border border-alora-border bg-alora-linen py-2 transition-colors hover:border-alora-border-strong sm:w-auto sm:shrink-0 sm:rounded-lg sm:border-0 sm:bg-transparent sm:p-0"
-        >
-          <EntityThumbnail
-            src={item.photoUrl}
-            secondaryItems={item.category === 'barang_jadi' ? item.motifStack : undefined}
-            alt={item.name}
-            fallbackCode={item.code}
-            size="lg"
-            className="max-sm:h-14 max-sm:w-14 max-sm:[&>*:first-child]:h-full max-sm:[&>*:first-child]:w-full"
-          />
-        </button>
-        <div className="min-w-0 flex-1">
-          <OverflowMarqueeText
-            text={item.code}
-            className="text-[0.6875rem] font-bold tracking-[0.02em] tabular-nums text-alora-navy sm:text-xs"
-          />
-          <OverflowMarqueeText
-            text={item.name}
-            className="font-display text-xs font-bold leading-snug text-[#14171A] sm:text-sm"
-          />
-          <OverflowMarqueeText
-            text={item.subtitle}
-            className="text-[0.6875rem] leading-snug text-[#334155] sm:text-xs"
-          />
+}) => {
+  const showLocationChips = item.activeLocations.length > 1 && item.activeLocations.length <= 4;
+  return (
+    <div
+      data-testid="directory-grid-card"
+      className={`alora-card-interactive alora-directory-card group flex min-w-0 flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-2xs sm:p-4 ${
+        item.isLowStock ? 'border-alora-warning-border' : 'border-alora-border'
+      }`}
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusBadge label={item.categoryLabel} tone={categoryTone} size="sm" />
+          <StatusBadge label={item.statusLabel} tone={resolveDirectoryStatusTone(item)} size="sm" />
+          {item.agingLabel ? (
+            <StatusBadge label={item.agingLabel} tone={resolveDirectoryAgingTone(item)} size="sm" />
+          ) : null}
         </div>
-      </div>
 
-      <div className="mt-2 rounded-lg border border-alora-border bg-alora-linen px-2 py-1.5 text-[0.6875rem] tabular-nums sm:mt-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-xs">
-        <div className="break-words font-bold leading-snug text-alora-navy">{item.qtyLabel}</div>
-        <div className="mt-1 flex flex-col gap-1 text-[#334155] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-1.5">
-          {item.category === 'model' ? (
-            <MotifSwatchStrip
-              items={item.motifStack ?? []}
-              label={item.minLabel}
-              onPreview={() => onPreviewItem(item)}
-              className="max-w-full flex-wrap"
-              labelClassName="max-sm:text-[0.625rem] max-sm:whitespace-normal max-sm:leading-tight"
+        <div className="mt-3 flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            aria-label={`Perbesar pratinjau ${item.name}`}
+            onClick={() => onPreviewItem(item)}
+            className="flex shrink-0 items-center justify-center rounded-xl border border-alora-border bg-alora-linen p-1 transition-colors hover:border-alora-border-strong"
+          >
+            <EntityThumbnail
+              src={item.photoUrl}
+              secondaryItems={item.category === 'barang_jadi' ? item.motifStack : undefined}
+              alt={item.name}
+              fallbackCode={item.code}
+              size="lg"
+              className="transition-transform duration-200 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
-          ) : (
-            <span className="min-w-0 break-words leading-tight sm:shrink-0">{item.minLabel}</span>
-          )}
-          <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden font-semibold tracking-[0.02em] text-alora-navy">
-            <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-            <OverflowMarqueeText text={item.rackSummary} />
-          </span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <OverflowMarqueeText
+              text={item.code}
+              className="font-mono text-xs font-bold tracking-[0.02em] tabular-nums text-alora-navy"
+            />
+            <OverflowMarqueeText
+              text={item.name}
+              className="font-display text-sm font-bold leading-snug text-[#14171A]"
+            />
+            <OverflowMarqueeText
+              text={item.subtitle}
+              className="text-xs leading-snug text-[#334155]"
+            />
+          </div>
+        </div>
+
+        <div className="mt-3 space-y-1.5 rounded-xl border border-alora-border bg-alora-linen p-3 text-xs tabular-nums">
+          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <span className="break-words text-sm font-bold leading-snug text-alora-navy">{item.readyQtyLabel}</span>
+            {item.category === 'model' ? (
+              <MotifSwatchStrip
+                items={item.motifStack ?? []}
+                label={item.minLabel}
+                onPreview={() => onPreviewItem(item)}
+                className="relative z-10 max-w-full flex-wrap"
+              />
+            ) : (
+              <span className="min-w-0 break-words text-[#334155]">{item.minLabel}</span>
+            )}
+          </div>
+          {item.priceLabel ? (
+            <div className="font-mono font-semibold text-alora-navy">{item.priceLabel}</div>
+          ) : null}
+          {item.offRackQtyParts.length > 0 ? (
+            <div className="flex flex-wrap gap-1" data-testid="directory-off-rack-parts">
+              {item.offRackQtyParts.map((part) => (
+                <span key={part} className={SUB_CHIP}>{part}</span>
+              ))}
+            </div>
+          ) : null}
+          <div className="flex min-w-0 items-start gap-1.5 font-semibold text-alora-navy">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+            {showLocationChips ? (
+              <div className="flex min-w-0 flex-wrap gap-1">
+                {item.activeLocations.map((loc) => (
+                  <span key={loc} className={SUB_CHIP}>{loc}</span>
+                ))}
+              </div>
+            ) : (
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <OverflowMarqueeText text={item.rackSummary} />
+              </div>
+            )}
+          </div>
+          {item.locationHistoryLabel ? (
+            <div className="break-words pl-5 text-[0.6875rem] font-medium text-[#334155]">{item.locationHistoryLabel}</div>
+          ) : null}
+          <div className="flex min-w-0 items-center gap-1.5 text-[#334155]">
+            <Truck className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <OverflowMarqueeText text={item.supplierSummary} />
+            </div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div className="mt-auto flex items-center justify-end gap-1.5 pt-2.5 sm:pt-3">
-      <button
-        type="button"
-        aria-label={`Pratinjau ${item.name}`}
-        onClick={() => onPreviewItem(item)}
-        className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-1.5 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:min-h-10 sm:w-auto sm:flex-initial sm:px-2.5 sm:text-xs ${
-          canJump ? 'flex-1' : 'w-full'
-        }`}
-      >
-        <ZoomIn className="h-3 w-3 shrink-0 text-alora-gold-ink sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-        {canJump ? (
-          <OverflowMarqueeText text="Pratinjau" className="text-center sm:flex-none" />
-        ) : (
-          <span>Pratinjau</span>
-        )}
-      </button>
-      {canJump ? (
+      <div className="relative z-10 mt-auto grid grid-cols-2 gap-1.5 pt-3 sm:flex sm:w-auto sm:justify-end">
         <button
           type="button"
-          aria-label={item.actionLabel}
-          title={item.actionLabel}
-          onClick={() => onNavigateTab(item.targetTab, item.targetIntent)}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-0 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-navy hover:bg-white sm:min-h-10 sm:min-w-0 sm:flex-1 sm:shrink sm:px-3"
+          aria-label={`Pratinjau ${item.name}`}
+          onClick={() => onPreviewItem(item)}
+          className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:min-h-10 sm:px-3 sm:text-xs ${
+            canJump ? '' : 'col-span-2'
+          }`}
         >
-          <span className="hidden min-w-0 sm:inline">{item.actionLabel}</span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-alora-gold-ink sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+          <ZoomIn className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
+          <span>Pratinjau</span>
         </button>
-      ) : null}
+        {canJump ? (
+          <button
+            type="button"
+            aria-label={item.actionLabel}
+            title={item.actionLabel}
+            onClick={() => onNavigateTab(item.targetTab, item.targetIntent)}
+            className="group/btn inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-navy hover:bg-white sm:min-h-10 sm:px-3 sm:text-xs"
+          >
+            <span className="min-w-0 overflow-hidden">
+              <OverflowMarqueeText text={item.actionLabel} />
+            </span>
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink transition-transform duration-200 group-hover/btn:translate-x-[3px] motion-reduce:transition-none motion-reduce:group-hover/btn:translate-x-0"
+              aria-hidden="true"
+            />
+          </button>
+        ) : null}
+      </div>
     </div>
-  </div>
-);
+  );
+};

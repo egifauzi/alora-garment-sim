@@ -146,8 +146,9 @@ describe('R28.1 Safe Pre-Visit Package (12 approved items + baseline lock)', () 
         expect(safeTab + lowTab).toBe(allTab);
       }
     }
-    const expectedLow = items.filter((i) => i.isLowStock).length;
-    const expectedSafe = items.length - expectedLow;
+    const activePrimary = items.filter((i) => i.isPrimaryEntity && !i.isArchivedDepleted);
+    const expectedLow = activePrimary.filter((i) => i.isLowStock).length;
+    const expectedSafe = activePrimary.length - expectedLow;
     for (const role of ALL_ROLES) {
       const user = kaya.users.find((u) => u.role === role)!;
       const html = renderAsRole(
@@ -160,9 +161,9 @@ describe('R28.1 Safe Pre-Visit Package (12 approved items + baseline lock)', () 
           onNavigateTab: noop,
         }),
       );
-      expect(html).toContain(`Semua status</span><span class="text-[0.6875rem] font-bold tabular-nums opacity-80">(${items.length})</span>`);
-      expect(html).toContain(`Persediaan aman</span><span class="text-[0.6875rem] font-bold tabular-nums opacity-80">(${expectedSafe})</span>`);
-      expect(html).toContain(`Stok minimum</span><span class="text-[0.6875rem] font-bold tabular-nums opacity-80">(${expectedLow})</span>`);
+      expect(html).toContain(`Stok Menipis (${expectedLow})`);
+      expect(html).toContain(`data-testid="directory-cat-all" class="alora-subtab-badge shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums sm:px-2 bg-alora-navy text-white">${activePrimary.length}</span>`);
+      expect(expectedSafe + expectedLow).toBe(activePrimary.length);
     }
   });
 

@@ -20,9 +20,16 @@ export type NavTabId =
 export interface NavIntent {
   subTab?: string;
   openScanner?: 'fabric_scan_in' | 'fg_scan_in';
-  focusSection?: 'buttoning' | 'pending_roll_price' | 'scan_out_spk' | 'smart_subtab';
+  focusSection?:
+    | 'buttoning'
+    | 'pending_roll_price'
+    | 'scan_out_spk'
+    | 'smart_subtab'
+    | 'inventory_directory';
   spkId?: string;
   statusFilter?: string;
+  directoryCategory?: string;
+  directoryStockStatus?: string;
 }
 
 export interface ActiveNavIntent extends NavIntent {
