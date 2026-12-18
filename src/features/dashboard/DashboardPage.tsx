@@ -6,7 +6,10 @@ import {
 import {
   buildRoleWorkspaceHome, buildWarehouseSpkMonitorRows, filterMinStockAlertsForViewer,
 } from '../../domain/roleWorkspaceBlueprint';
-import { isRollAwaitingSjRetur } from '../../domain/spkRollAndQuarantineMetrics';
+import {
+  isRollAwaitingReturPickup,
+  isRollAwaitingSjRetur,
+} from '../../domain/spkRollAndQuarantineMetrics';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled } from '../../types';
@@ -83,6 +86,7 @@ export const DashboardPage: React.FC = () => {
       heldProductionRolls: fabricRolls.filter((r) => r.status === 'ditahan_meja_gelar').length,
       quarantineRollCount: quarantineRolls.length,
       quarantineYards: quarantineRolls.reduce((s, r) => s + r.yardReturned, 0),
+      pickupReturRollCount: fabricRolls.filter(isRollAwaitingReturPickup).length,
       activeSpkCount,
       cutPcs,
       preQcPcs,
@@ -277,6 +281,7 @@ export const DashboardPage: React.FC = () => {
         pendingReturnRackRolls={stats.pendingReturnRackRolls}
         heldProductionRolls={stats.heldProductionRolls}
         quarantineRollCount={stats.quarantineRollCount}
+        pickupReturRollCount={stats.pickupReturRollCount}
         cutPcs={stats.cutPcs}
         activeSpkCount={stats.activeSpkCount}
         preQcPcs={stats.preQcPcs}

@@ -19,7 +19,7 @@ import {
   resolveRollWarehouseMeta,
 } from './warehouseDirectoryHelpers';
 import {
-  ACCESSORY_CATEGORY_LABELS, DEFAULT_SUPPLIER_PLACEHOLDER, DIRECTORY_STATUS_LABELS,
+  ACCESSORY_CATEGORY_LABELS, DIRECTORY_STATUS_LABELS,
   type DirectoryPositionZone, type WarehouseDirectoryItem,
 } from './warehouseDirectoryTypes';
 
@@ -268,6 +268,7 @@ export function buildAccessoryDirectoryItem(
   const ageMeta = resolveAgingTierFromDays(ageDays ?? 0, ageDays !== null);
   const qtyLabel = formatQty(inv.currentStock, inv.unit);
   const priceLabel = ctx.includeFinancials ? `${formatRp(inv.unitPriceRp)}/${inv.unit}` : undefined;
+  const { suppliers, supplierSummary } = collectUniqueSuppliers([inv.supplierName]);
 
   return {
     id: `dir-acc-${inv.id}`, entityId: inv.id, entityKind: 'aksesoris',
@@ -282,7 +283,7 @@ export function buildAccessoryDirectoryItem(
     rackSummary: whMeta.rackSummary, warehouseIds: whMeta.warehouseIds,
     warehouseSummary: ctx.showWh ? whMeta.warehouseSummary : undefined,
     isLowStock, stockStatus, statusLabel, accessoryCategory: inv.category,
-    suppliers: [], supplierSummary: DEFAULT_SUPPLIER_PLACEHOLDER,
+    supplierName: suppliers[0], suppliers, supplierSummary,
     positionZones: zones, agingDays: ageDays, agingTier: ageMeta.tier,
     agingLabel: ageDays !== null ? formatAgeBadgeLabel(ageDays, ageMeta.statusLabel) : undefined,
     agingHighlighted: ageMeta.isHighlighted,
@@ -295,6 +296,7 @@ export function buildAccessoryDirectoryItem(
     previewFacts: [
       { label: 'Stok Tersedia', value: qtyLabel },
       { label: 'Batas Minimum', value: `${formatQty(inv.minStock, inv.unit)} (${statusLabel})` },
+      { label: 'Supplier', value: supplierSummary },
       ...(ctx.showWh ? [{ label: 'Lokasi Gudang', value: whMeta.warehouseSummary }] : []),
       { label: 'Lokasi Penyimpanan', value: whMeta.rackSummary },
       ...(ageDays !== null ? [{ label: 'Umur Stok', value: formatAgeBadgeLabel(ageDays, ageMeta.statusLabel) }] : []),
@@ -304,7 +306,7 @@ export function buildAccessoryDirectoryItem(
     targetIntent: { subTab: 'daftar_barang' }, actionLabel: 'Buka Aksesoris',
     searchText: [
       'aksesoris sparepart kemasan', catName, inv.skuCode, inv.name, inv.unit,
-      rack, statusLabel, whMeta.rackSummary, ...whMeta.searchTokens,
+      supplierSummary, rack, statusLabel, whMeta.rackSummary, ...whMeta.searchTokens,
     ].join(' ').toLowerCase(),
   };
 }

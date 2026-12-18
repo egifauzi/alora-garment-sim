@@ -163,7 +163,9 @@ export function buildWholeSystemFlowGuidePdfBytes(flags?: FlowGuideFeatureFlags)
   );
 }
 
-export async function downloadFlowGuidePdfDocument(flags?: FlowGuideFeatureFlags): Promise<{ method: 'download' | 'share'; filename: string }> {
+export type FlowGuidePdfResultMethod = 'download' | 'share' | 'cancelled';
+
+export async function downloadFlowGuidePdfDocument(flags?: FlowGuideFeatureFlags): Promise<{ method: FlowGuidePdfResultMethod; filename: string }> {
   const bytes = buildWholeSystemFlowGuidePdfBytes(flags);
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
@@ -180,7 +182,7 @@ export async function downloadFlowGuidePdfDocument(flags?: FlowGuideFeatureFlags
         return { method: 'share', filename };
       } catch (err: unknown) {
         const name = typeof err === 'object' && err !== null && 'name' in err ? String((err as { name?: unknown }).name ?? '') : '';
-        if (name === 'AbortError') return { method: 'share', filename };
+        if (name === 'AbortError') return { method: 'cancelled', filename };
       }
     }
   }

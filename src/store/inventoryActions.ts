@@ -39,6 +39,7 @@ export function applyAddInventoryItem(
     minStock: number;
     unitPriceRp?: number;
     photoUrl?: string;
+    supplierName?: string;
   },
   actor?: UserProfile | null,
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
@@ -61,6 +62,7 @@ export function applyAddInventoryItem(
   }
 
   const cleanedPhoto = params.photoUrl?.trim();
+  const cleanedSupplier = params.supplierName?.trim() || undefined;
   const canSetPrice = actor === undefined ? true : canViewFinancials(actor);
   const resolvedUnitPriceRp =
     canSetPrice && params.unitPriceRp !== undefined && Number.isFinite(params.unitPriceRp)
@@ -79,6 +81,7 @@ export function applyAddInventoryItem(
     stockByWarehouse: { [defaultWhId]: 0 },
     inTransitQty: 0,
     ...(cleanedPhoto ? { photoUrl: cleanedPhoto } : {}),
+    ...(cleanedSupplier ? { supplierName: cleanedSupplier } : {}),
     updatedAt: new Date().toISOString(),
   };
   const nextAuditLogs = actor
@@ -120,6 +123,7 @@ export function applyEditInventoryItem(
     minStock: number;
     unitPriceRp?: number;
     photoUrl?: string | null;
+    supplierName?: string;
   },
 ): ActionResult<{ next: AloraDataset; item: InventoryItem }> {
   if (!actor || !hasRoleCapability(actor, 'admin_inventory')) {
@@ -149,6 +153,10 @@ export function applyEditInventoryItem(
       : params.photoUrl === null || params.photoUrl.trim() === ''
         ? undefined
         : params.photoUrl.trim();
+  const resolvedSupplier =
+    params.supplierName === undefined
+      ? existing.supplierName
+      : params.supplierName.trim() || undefined;
   const canEditPrice = canViewFinancials(actor);
   if (
     canEditPrice &&
@@ -175,9 +183,11 @@ export function applyEditInventoryItem(
     minStock: Math.max(0, params.minStock),
     unitPriceRp: resolvedUnitPriceRp,
     ...(resolvedPhoto ? { photoUrl: resolvedPhoto } : { photoUrl: undefined }),
+    ...(resolvedSupplier ? { supplierName: resolvedSupplier } : { supplierName: undefined }),
     updatedAt: new Date().toISOString(),
   };
   if (!resolvedPhoto) delete updated.photoUrl;
+  if (!resolvedSupplier) delete updated.supplierName;
 
   const nextItems = state.inventoryItems.map((i) => (i.id === existing.id ? updated : i));
   const editLog = makeAuditLog(

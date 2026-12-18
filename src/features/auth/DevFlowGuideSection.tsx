@@ -9,7 +9,7 @@ export interface DevFlowGuideSectionProps {
 
 export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpenFlowGuide }) => {
   const store = useOptionalAloraStore();
-  const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done' | 'shared'>('idle');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -20,11 +20,15 @@ export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpen
     if (pdfState === 'busy') return;
     setPdfState('busy');
     try {
-      await downloadFlowGuidePdfDocument({
+      const result = await downloadFlowGuidePdfDocument({
         enablePayrollModule: store?.companySettings.enablePayrollModule === true,
         enableMultiWarehouse: store?.companySettings.enableMultiWarehouse === true,
       });
-      setPdfState('done');
+      if (result.method === 'cancelled') {
+        setPdfState('idle');
+        return;
+      }
+      setPdfState(result.method === 'share' ? 'shared' : 'done');
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setPdfState('idle'), 2400);
     } catch {
@@ -64,7 +68,9 @@ export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpen
               ? 'Mengunduh PDF...'
               : pdfState === 'done'
                 ? 'PDF Diunduh'
-                : 'Unduh PDF Panduan Alur'}
+                : pdfState === 'shared'
+                  ? 'PDF Dibagikan'
+                  : 'Unduh PDF Panduan Alur'}
           </span>
         </button>
       </div>

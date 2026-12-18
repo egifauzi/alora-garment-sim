@@ -30,7 +30,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('semua');
   const [selectedStageNum, setSelectedStageNum] = useState<string | null>(null);
   const [printA4Open, setPrintA4Open] = useState(false);
-  const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done' | 'shared'>('idle');
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const pdfTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -45,7 +45,13 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   const guideData = resolveFlowGuideDataset(guideFlags);
   const visibleStages = phaseFilter === 'semua' ? guideData.stages : guideData.stages.filter((s) => s[1] === phaseFilter);
   const canPrintA4 = optionalStore !== null;
-  const pdfLabel = pdfState === 'busy' ? 'Mengunduh PDF...' : pdfState === 'done' ? 'PDF Diunduh' : 'Unduh Dokumen PDF';
+  const pdfLabel = pdfState === 'busy'
+    ? 'Mengunduh PDF...'
+    : pdfState === 'done'
+      ? 'PDF Diunduh'
+      : pdfState === 'shared'
+        ? 'PDF Dibagikan'
+        : 'Unduh Dokumen PDF';
 
   const buildFlowGuideFileSync = (): File | null => {
     if (typeof File === 'undefined') return null;
@@ -59,8 +65,12 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
     if (pdfState === 'busy') return;
     setPdfState('busy');
     try {
-      await downloadFlowGuidePdfDocument(guideFlags);
-      setPdfState('done');
+      const result = await downloadFlowGuidePdfDocument(guideFlags);
+      if (result.method === 'cancelled') {
+        setPdfState('idle');
+        return;
+      }
+      setPdfState(result.method === 'share' ? 'shared' : 'done');
       if (pdfTimerRef.current !== null) clearTimeout(pdfTimerRef.current);
       pdfTimerRef.current = setTimeout(() => setPdfState('idle'), 2400);
     } catch {
@@ -109,7 +119,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">{pdfLabel}</span>
-                <span className="sm:hidden">{pdfState === 'done' ? 'Diunduh' : 'PDF'}</span>
+                <span className="sm:hidden">{pdfState === 'done' ? 'Diunduh' : pdfState === 'shared' ? 'Dibagikan' : 'PDF'}</span>
               </button>
               {canPrintA4 && (
                 <button type="button" onClick={() => setPrintA4Open(true)} className="hidden min-h-11 items-center gap-1.5 rounded-xl border border-alora-gold/55 bg-alora-gold/20 px-3 py-2 text-xs font-semibold text-alora-gold-light hover:bg-alora-gold/30 sm:inline-flex">

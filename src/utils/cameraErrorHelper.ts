@@ -15,6 +15,7 @@ export interface CameraErrorContext {
   hasMediaDevices?: boolean;
   userAgent?: string;
   isStandalone?: boolean;
+  maxTouchPoints?: number;
 }
 
 interface ExtractedError { kind: string; name: string; message: string; }
@@ -31,8 +32,8 @@ function extractErrorDetails(err: unknown): ExtractedError {
   };
 }
 
-function buildPermissionSteps(ua: string, isStandalone: boolean): readonly string[] {
-  const isIos = /iPhone|iPad|iPod/i.test(ua);
+function buildPermissionSteps(ua: string, isStandalone: boolean, maxTouchPoints: number): readonly string[] {
+  const isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
   const isChromeIos = /CriOS/i.test(ua);
   const isMacSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS|OPR/i.test(ua) && !isIos;
   if (isStandalone) {
@@ -56,6 +57,7 @@ function buildPermissionSteps(ua: string, isStandalone: boolean): readonly strin
 export function classifyCameraError(err: unknown, context?: CameraErrorContext): CameraErrorInfo {
   const ua = context?.userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
   const isStandalone = context?.isStandalone ?? false;
+  const maxTouchPoints = context?.maxTouchPoints ?? (typeof navigator !== 'undefined' ? (navigator.maxTouchPoints ?? 0) : 0);
   const { kind, name, message } = extractErrorDetails(err);
 
   if (
@@ -65,8 +67,8 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
     return {
       kind: 'insecure_context',
       title: 'Kamera butuh tautan HTTPS',
-      message: 'iPhone dan Safari memblokir kamera pada tautan http://. Buka tautan https:// atau gunakan input manual / daftar di bawah.',
-      steps: ['Pastikan alamat pada aplikasi perangkat diawali https:// (bukan http://), atau pakai input manual di bawah.'],
+      message: 'iPhone dan Safari memblokir kamera pada tautan http://. Buka tautan https:// atau gunakan input manual di atas / daftar di bawah.',
+      steps: ['Pastikan alamat pada aplikasi perangkat diawali https:// (bukan http://), atau pakai input manual di atas.'],
       canRetry: false,
     };
   }
@@ -74,8 +76,8 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
     return {
       kind: 'unsupported',
       title: 'Aplikasi perangkat tidak mendukung kamera',
-      message: 'Aplikasi perangkat ini tidak menyediakan fitur kamera perangkat. Gunakan Safari/Chrome terbaru atau input manual di bawah.',
-      steps: ['Buka di Safari atau Chrome versi terbaru, atau gunakan input manual / daftar di bawah.'],
+      message: 'Aplikasi perangkat ini tidak menyediakan fitur kamera perangkat. Gunakan Safari/Chrome terbaru atau input manual di atas.',
+      steps: ['Buka di Safari atau Chrome versi terbaru, atau gunakan input manual di atas / daftar di bawah.'],
       canRetry: false,
     };
   }
@@ -86,8 +88,8 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
     return {
       kind: 'permission_denied',
       title: 'Izin kamera ditolak',
-      message: 'Akses kamera diblokir aplikasi atau perangkat. Izinkan kamera untuk memindai QR, atau pakai input manual di bawah.',
-      steps: buildPermissionSteps(ua, isStandalone),
+      message: 'Akses kamera diblokir aplikasi atau perangkat. Izinkan kamera untuk memindai QR, atau pakai input manual di atas.',
+      steps: buildPermissionSteps(ua, isStandalone, maxTouchPoints),
       canRetry: true,
     };
   }
@@ -96,7 +98,7 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
       kind: 'overconstrained',
       title: 'Resolusi kamera tidak cocok',
       message: 'Setelan lensa atau resolusi kamera tidak didukung perangkat ini. Tekan Coba Lagi Kamera untuk setelan standar.',
-      steps: ['Tekan Coba Lagi Kamera, atau gunakan input manual / daftar di bawah.'],
+      steps: ['Tekan Coba Lagi Kamera, atau gunakan input manual di atas / daftar di bawah.'],
       canRetry: true,
     };
   }
@@ -104,7 +106,7 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
     return {
       kind: 'not_found',
       title: 'Kamera tidak ditemukan',
-      message: 'Tidak ada kamera yang terdeteksi pada perangkat ini. Gunakan scanner USB, input manual, atau daftar di bawah.',
+      message: 'Tidak ada kamera yang terdeteksi pada perangkat ini. Gunakan scanner USB, input manual di atas, atau daftar di bawah.',
       steps: ['Pastikan perangkat memiliki kamera aktif, atau pilih kode QR dari daftar di bawah.'],
       canRetry: true,
     };
@@ -122,7 +124,7 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
     return {
       kind: 'timeout',
       title: 'Kamera terlalu lama merespons',
-      message: 'Inisialisasi kamera melewati batas waktu. Tekan Coba Lagi Kamera atau gunakan input manual di bawah.',
+      message: 'Inisialisasi kamera melewati batas waktu. Tekan Coba Lagi Kamera atau gunakan input manual di atas.',
       steps: ['Tekan Coba Lagi Kamera untuk mencoba ulang, atau pilih kode QR dari daftar di bawah.'],
       canRetry: true,
     };
@@ -130,8 +132,8 @@ export function classifyCameraError(err: unknown, context?: CameraErrorContext):
   return {
     kind: 'unknown',
     title: 'Kamera tidak dapat dibuka',
-    message: 'Terjadi kendala saat membuka kamera QR. Tekan Coba Lagi Kamera atau gunakan input manual dan daftar di bawah.',
-    steps: ['Tekan Coba Lagi Kamera, atau gunakan scanner USB / input manual / daftar di bawah.'],
+    message: 'Terjadi kendala saat membuka kamera QR. Tekan Coba Lagi Kamera atau gunakan input manual di atas atau daftar di bawah.',
+    steps: ['Tekan Coba Lagi Kamera, atau gunakan scanner USB / input manual di atas / daftar di bawah.'],
     canRetry: true,
   };
 }

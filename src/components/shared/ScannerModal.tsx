@@ -331,7 +331,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                 {staged.length > 1 ? (
                   <button
                     type="button" disabled={busy} onClick={handleClearStaged}
-                    className="text-xs font-semibold text-alora-danger-ink hover:underline disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex min-h-11 sm:min-h-8 shrink-0 items-center justify-center rounded-md px-2 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-soft hover:underline disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Bersihkan
                   </button>
@@ -345,23 +345,23 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
                     : 'Belum ada kode QR yang dipindai.'}
                 </p>
               ) : (
-                <div className="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                <div className="mt-2 flex max-h-28 flex-wrap gap-2 overflow-y-auto">
                   {staged.map((item) => {
                     const matched = selectableByQr.get(normalizeQrPayload(item.qrCode));
                     const showChipThumb = Boolean(matched && (matched.showThumbnail || matched.thumbnailSrc));
                     return (
                       <span
                         key={item.qrCode}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1.5 pl-2 text-xs text-[#14171A]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border-strong bg-white py-1 pr-1 pl-2.5 text-xs text-[#14171A]"
                       >
                         {showChipThumb && matched ? <SelectOptionThumb option={matched} size="sm" /> : null}
                         <span className="font-mono font-bold text-alora-navy">{item.qrCode}</span>
                         <button
                           type="button" disabled={busy} onClick={() => handleRemoveStaged(item.qrCode)}
                           aria-label={`Batal pilih ${item.qrCode}`}
-                          className="flex h-5 w-5 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger disabled:cursor-not-allowed disabled:opacity-45"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-alora-passive hover:bg-alora-danger-soft hover:text-alora-danger disabled:cursor-not-allowed disabled:opacity-45"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </span>
                     );

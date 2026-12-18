@@ -13,6 +13,7 @@ import {
   type ThermalLabelItem,
   type ThermalLabelPreset,
 } from '../../utils/thermalLabelLayout';
+import { THERMAL_PDF_DOWNLOADED_NOTICE } from '../../utils/a4PdfQrHelper';
 import {
   buildThermalPdfFileSync,
   extractQrSvgForegroundPaths,
@@ -25,8 +26,39 @@ import { AtelierChoiceCard } from './AtelierChoiceCard';
 export type { ThermalHandlingMode, ThermalLabelItem, ThermalLabelPreset };
 
 export const THERMAL_PRESET_STORAGE_KEY = 'alora_thermal_preset_v1';
-const SILENT_PRINT_NOTICE =
+const IOS_SILENT_PRINT_NOTICE =
   'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.';
+const DEFAULT_SILENT_PRINT_NOTICE =
+  'Dialog cetak tidak terbuka otomatis. Pastikan popup/cetak browser diizinkan atau gunakan tombol Cetak dari menu browser.';
+
+export function getThermalSilentPrintNotice(ua?: string, maxTouchPoints?: number): string {
+  const resolvedUa = ua ?? (typeof navigator !== 'undefined' ? (navigator.userAgent ?? '') : '');
+  const touchPoints = maxTouchPoints ?? (typeof navigator !== 'undefined' ? (navigator.maxTouchPoints ?? 0) : 0);
+  const isIos = /iPad|iPhone|iPod/i.test(resolvedUa) || (/Macintosh/i.test(resolvedUa) && touchPoints > 1);
+  return isIos ? IOS_SILENT_PRINT_NOTICE : DEFAULT_SILENT_PRINT_NOTICE;
+}
+
+export function downloadThermalPdfFallback(file: File): boolean {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+  try {
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    link.rel = 'noopener';
+    document.body?.appendChild?.(link);
+    link.click();
+    link.remove?.();
+    setTimeout(() => URL.revokeObjectURL?.(url), 1500);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function resolveThermalUnsupportedShareNotice(file: File): string {
+  return downloadThermalPdfFallback(file) ? THERMAL_PDF_DOWNLOADED_NOTICE : getThermalSilentPrintNotice();
+}
 const THERMAL_PRESET_ORDER: readonly ThermalLabelPreset[] = ['50x30', '40x30', '60x40', '100x50'];
 
 function isThermalLabelPreset(value: unknown): value is ThermalLabelPreset {
@@ -137,7 +169,7 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
 
   const handlePrint = (): void => {
     setSilentNoOpNotice(null);
-    triggerSynchronousPrint(fileBaseName, { onSilentNoOp: () => setSilentNoOpNotice(SILENT_PRINT_NOTICE) });
+    triggerSynchronousPrint(fileBaseName, { onSilentNoOp: () => setSilentNoOpNotice(getThermalSilentPrintNotice()) });
   };
 
   const handleIosStandaloneShare = (): void => {
@@ -147,11 +179,11 @@ export const ThermalLabelModal: React.FC<ThermalLabelModalProps> = ({
       items, preset, companyName: resolvedCompanyName, fileBaseName, qrPathsByCode,
     });
     if (!shareFile) {
-      setSilentNoOpNotice(SILENT_PRINT_NOTICE);
+      setSilentNoOpNotice(getThermalSilentPrintNotice());
       return;
     }
     void shareThermalPdfWithGesture(shareFile, heading).then((status) => {
-      if (status === 'unsupported') setSilentNoOpNotice(SILENT_PRINT_NOTICE);
+      if (status === 'unsupported') setSilentNoOpNotice(resolveThermalUnsupportedShareNotice(shareFile));
     });
   };
 

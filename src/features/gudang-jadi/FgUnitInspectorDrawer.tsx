@@ -235,6 +235,7 @@ export const FgUnitInspectorDrawer: React.FC<FgUnitInspectorDrawerProps> = ({
     if (!batch || !isStaticDesktop || typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented || (typeof document !== 'undefined' && document.querySelector('[role="dialog"]'))) return;
         e.preventDefault();
         onClose();
       }

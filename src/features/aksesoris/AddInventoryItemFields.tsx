@@ -40,6 +40,8 @@ interface AddInventoryItemFieldsProps {
   onChangeUnitPriceRp: (v: number) => void;
   photoUrl: string;
   onChangePhotoUrl: (v: string) => void;
+  supplierName?: string;
+  onChangeSupplierName?: (v: string) => void;
   storageQuota: StorageQuotaSnapshot;
   storageQuotaExceeded: boolean;
 }
@@ -61,6 +63,8 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
   onChangeUnitPriceRp,
   photoUrl,
   onChangePhotoUrl,
+  supplierName = '',
+  onChangeSupplierName,
   storageQuota,
   storageQuotaExceeded,
 }) => {
@@ -217,6 +221,22 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
             />
           </div>
         ) : null}
+      </div>
+
+      <div>
+        <label htmlFor="inv-supplier-name" className="mb-1.5 block text-xs font-semibold text-[#14171A]">
+          Nama Supplier (Opsional)
+        </label>
+        <MarqueeTextInput
+          id="inv-supplier-name"
+          name="supplierName"
+          type="text"
+          autoComplete="off"
+          value={supplierName}
+          onChange={(e) => onChangeSupplierName?.(e.target.value)}
+          placeholder="cth: Toko Benang Jaya"
+          className={INPUT_CLS}
+        />
       </div>
 
       <InventorySamplePhotoField

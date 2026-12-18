@@ -85,6 +85,8 @@ export interface InventoryItem {
   photoUrl?: string;
   /** Optional physical storage rack/bin code (e.g. RAK-ACC-01). */
   rackLocation?: string;
+  /** Optional supplier/vendor name for procurement traceability. */
+  supplierName?: string;
   stockByWarehouse?: Record<string, number>;
   inTransitQty?: number;
   updatedAt: string;

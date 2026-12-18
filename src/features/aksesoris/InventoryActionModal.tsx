@@ -65,6 +65,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const [minStock, setMinStock] = useState(100);
   const [newUnitPriceRp, setNewUnitPriceRp] = useState(0);
   const [photoUrl, setPhotoUrl] = useState('');
+  const [supplierName, setSupplierName] = useState('');
   const [qty, setQty] = useState(1);
   const [inUnitPriceInput, setInUnitPriceInput] = useState('');
   const [allocationTarget, setAllocationTarget] = useState<InventoryAllocationTarget>('spk');
@@ -96,12 +97,13 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     setFormError(null); clearSubmitError(); setConfirmOpen(false);
     if (modal.kind === 'add_item') {
       setSkuCode(''); setItemName(''); setCategory('aksesoris'); setUnit('pcs');
-      setMinStock(100); setNewUnitPriceRp(0); setPhotoUrl('');
+      setMinStock(100); setNewUnitPriceRp(0); setPhotoUrl(''); setSupplierName('');
     } else if (modal.kind === 'edit_item') {
       setSkuCode(modal.item.skuCode); setItemName(modal.item.name); setCategory(modal.item.category);
       setUnit(modal.item.unit); setMinStock(modal.item.minStock);
       setNewUnitPriceRp(showFinancials ? modal.item.unitPriceRp : 0);
       setPhotoUrl(modal.item.photoUrl ?? '');
+      setSupplierName(modal.item.supplierName ?? '');
     } else if (modal.kind === 'set_price') {
       setInUnitPriceInput(modal.item.unitPriceRp > 0 ? String(modal.item.unitPriceRp) : '');
       setNotes('');
@@ -162,6 +164,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
           skuCode, name: itemName, category, unit, minStock,
           unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
           photoUrl: photoUrl.trim() || undefined,
+          supplierName: supplierName.trim() || undefined,
         });
       }
       if (modal.kind === 'edit_item') {
@@ -169,6 +172,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
           itemId: modal.item.id, skuCode, name: itemName, category, unit, minStock,
           unitPriceRp: showFinancials ? newUnitPriceRp : undefined,
           photoUrl: photoUrl.trim() ? photoUrl.trim() : null,
+          supplierName: supplierName.trim(),
         });
       }
       if (modal.kind === 'set_price') {
@@ -208,6 +212,11 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     inUnitPriceInput, qty, warehouseId, notes, warehouses, currentUser,
     showWarehouse: showMultiWh,
   });
+  const trimmedSupplier = supplierName.trim();
+  const resolvedConfirmDetails =
+    isMasterForm && (trimmedSupplier || (modal.kind === 'edit_item' && modal.item.supplierName?.trim()))
+      ? [...confirmDetails, { label: 'Supplier', value: trimmedSupplier || 'Belum tercatat' }]
+      : confirmDetails;
 
   return (
     <>
@@ -243,6 +252,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
                 minStock={minStock} onChangeMinStock={(v) => { setFormError(null); setMinStock(v); }}
                 unitPriceRp={newUnitPriceRp} onChangeUnitPriceRp={(v) => { setFormError(null); setNewUnitPriceRp(v); }}
                 photoUrl={photoUrl} onChangePhotoUrl={(v) => { setFormError(null); setPhotoUrl(v); }}
+                supplierName={supplierName} onChangeSupplierName={(v) => { setFormError(null); setSupplierName(v); }}
                 storageQuota={storageQuota} storageQuotaExceeded={storageQuotaExceeded}
               />
             ) : modal.kind === 'set_price' ? (
@@ -294,7 +304,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         title={confirmTitle}
         description={confirmDescription}
         variant={modal.kind === 'tx' && modal.txType === 'opname' && opnameDelta < 0 ? 'danger' : 'navy'}
-        details={confirmDetails}
+        details={resolvedConfirmDetails}
         isSubmitting={isSubmitting}
         errorMessage={submitError}
         onConfirm={handleExecute}

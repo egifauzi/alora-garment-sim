@@ -30,7 +30,9 @@ export interface PrintA4ModalProps {
   onClose: () => void;
 }
 
-const A4_PRINT_PAGE_CSS = `@page { size: A4 portrait; margin: 12mm; }`;
+export function buildA4PrintPageCss(pdfOrientation: A4PdfOrientation = 'portrait'): string {
+  return `@page { size: A4 ${pdfOrientation === 'landscape' ? 'landscape' : 'portrait'}; margin: 12mm; }`;
+}
 const SILENT_PRINT_NOTICE =
   'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.';
 
@@ -212,7 +214,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
         </div>
       </div>
 
-      <AloraPrintPortal open={open} pageCss={A4_PRINT_PAGE_CSS}>
+      <AloraPrintPortal open={open} pageCss={buildA4PrintPageCss(pdfOrientation)}>
         {renderPrintableSheet(false)}
       </AloraPrintPortal>
     </>

@@ -11,6 +11,7 @@ export interface ProductionFlowInfographicProps {
   pendingReturnRackRolls?: number;
   heldProductionRolls?: number;
   quarantineRollCount: number;
+  pickupReturRollCount?: number;
   cutPcs: number;
   activeSpkCount: number;
   preQcPcs: number;
@@ -42,7 +43,7 @@ interface StageSpec {
 
 export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps> = ({
   readyRollCount, readyYards, pendingScanRolls, pendingReturnRackRolls = 0,
-  heldProductionRolls = 0, quarantineRollCount, cutPcs, activeSpkCount,
+  heldProductionRolls = 0, quarantineRollCount, pickupReturRollCount = 0, cutPcs, activeSpkCount,
   preQcPcs, transitPcs, rejectPcs = 0, fgTotalPcs, fgGradeA, fgGradeB,
   shippedPcs, allowedTabs, criticalStockCount = 0,
   onCriticalStockJump, onOpenFlowGuide, onNavigateTab,
@@ -56,6 +57,7 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
   if (pendingReturnRackRolls > 0) rollNotes.push(`${pendingReturnRackRolls} tunggu rak`);
   if (heldProductionRolls > 0) rollNotes.push(`${heldProductionRolls} ditahan gelar`);
   if (quarantineRollCount > 0) rollNotes.push(`${quarantineRollCount} retur`);
+  if (pickupReturRollCount > 0) rollNotes.push(`${pickupReturRollCount} tunggu jemput retur`);
 
   const stages: StageSpec[] = [
     { id: 'stg-kain', stepNum: '01', label: 'Gudang Kain', value: readyRollCount, suffix: ' Roll', sublabel: rollNotes.join(' • '), targetTab: 'gudang_kain', targetIntent: { subTab: 'stok_masuk' }, icon: Layers, lottieKind: 'fabric_roll' },
