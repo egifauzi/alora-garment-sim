@@ -1,4 +1,5 @@
-import { buildModelMotifSwatchStack, buildSpkMotifSwatchStack } from '../components/shared';
+import { buildSpkMotifSwatchStack } from '../components/shared/EntityThumbnail';
+import { buildModelMotifSwatchStack } from '../components/shared/MotifSwatchStrip';
 import type { PreviewSwatchItem } from '../components/shared/SwatchPreviewModal';
 import type {
   FabricMotif, FabricRoll, FabricType, FinishedGoodsBatch, InventoryItem,

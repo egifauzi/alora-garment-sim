@@ -9,17 +9,9 @@ export default defineConfig({
       output: {
         manualChunks(id: string): string | undefined {
           const normalized = id.replace(/\\/g, '/');
-          if (normalized.includes('/src/data/seedRich')) {
-            return 'seed-rich';
-          }
-          if (
-            normalized.includes('/src/utils/') ||
-            (normalized.includes('/src/domain/') &&
-              !normalized.includes('/src/domain/operationalInsights') &&
-              !normalized.includes('/src/domain/warehouseDirectoryEngine'))
-          ) {
-            return 'domain-core';
-          }
+          // Keep manualChunks strictly on vendor packages; hand-chunking internal
+          // src/domain or src/data modules causes circular Rollup chunk TDZ crashes
+          // in production builds (only caught by `vite preview`, not `vite dev`).
           if (!normalized.includes('/node_modules/')) {
             return undefined;
           }
