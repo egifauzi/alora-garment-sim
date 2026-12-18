@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { ConfirmDialog, ListLoadMoreBar, ListSearchBar, MarqueeTextInput, StatusBadge } from '../../components/shared';
 import { isRollAwaitingReturPickup, isRollAwaitingSjRetur, resolveDefaultReturRackCode } from '../../domain/spkRollAndQuarantineMetrics';
@@ -13,6 +13,15 @@ import { FabricReturPickupBanner } from './FabricReturPickupBanner';
 import { FabricSjReturSection } from './FabricSjReturSection';
 import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls } from './fabricUiHelpers';
 import { SettleReturModal, SuratJalanReturPrintModal } from './SuratJalanReturPrintModal';
+
+interface CreateSjConfirmSnapshot {
+  count: number;
+  totalYards: number;
+  supplier: string;
+  rollCodes: string[];
+  hiddenRollCodes: string[];
+  rollIds: string[];
+}
 
 interface FabricReturTabProps {
   canWrite: boolean;
@@ -42,6 +51,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const [selectedRollIds, setSelectedRollIds] = useState<string[]>(initialSelectedRollIds);
   const [sjNotes, setSjNotes] = useState('');
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(initialConfirmCreateOpen);
+  const [createSnapshot, setCreateSnapshot] = useState<CreateSjConfirmSnapshot | null>(null);
 
   const [karantinaSearch, setKarantinaSearch] = useState(initialKarantinaSearch);
   const [karantinaLimit, setKarantinaLimit] = useState(GUDANG_LIST_PAGE_STEP);
@@ -69,20 +79,34 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
   const visibleKarantinaRolls = useMemo(() => filteredKarantinaRolls.slice(0, karantinaLimit), [filteredKarantinaRolls, karantinaLimit]);
 
   useEffect(() => {
-    if (createMut.isSubmitting) return;
+    if (createMut.isSubmitting || confirmCreateOpen) return;
     setSelectedRollIds((prev) => {
       const valid = prev.filter((id) => karantinaRolls.some((r) => r.id === id));
       return valid.length === prev.length ? prev : valid;
     });
-  }, [karantinaRolls, createMut.isSubmitting]);
+  }, [karantinaRolls, createMut.isSubmitting, confirmCreateOpen]);
+
+  const prevShipBusyRef = useRef(false);
+  const prevSettleBusyRef = useRef(false);
 
   useEffect(() => {
+    const shipJustFinished = prevShipBusyRef.current && !shipMut.isSubmitting;
+    const settleJustFinished = prevSettleBusyRef.current && !settleMut.isSubmitting;
+    prevShipBusyRef.current = shipMut.isSubmitting;
+    prevSettleBusyRef.current = settleMut.isSubmitting;
     if (printSj && !suratJalanReturs.some((s) => s.id === printSj.id)) setPrintSj(null);
-    if (shipTarget && !suratJalanReturs.some((s) => s.id === shipTarget.id)) setShipTarget(null);
-    if (settleTarget && !suratJalanReturs.some((s) => s.id === settleTarget.id)) {
-      setSettleTarget(null);
-    }
-  }, [suratJalanReturs, printSj, shipTarget, settleTarget]);
+    if (
+      shipTarget && !shipMut.isSubmitting && !shipJustFinished && !shipMut.submitError &&
+      !suratJalanReturs.some((s) => s.id === shipTarget.id)
+    ) setShipTarget(null);
+    if (
+      settleTarget && !settleMut.isSubmitting && !settleJustFinished && !settleMut.submitError &&
+      !suratJalanReturs.some((s) => s.id === settleTarget.id)
+    ) setSettleTarget(null);
+  }, [
+    suratJalanReturs, printSj, shipTarget, settleTarget,
+    shipMut.isSubmitting, shipMut.submitError, settleMut.isSubmitting, settleMut.submitError,
+  ]);
 
   const selectedRolls = useMemo(
     () => karantinaRolls.filter((r) => selectedRollIds.includes(r.id)),
@@ -115,22 +139,35 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     setSelectedRollIds((prev) => [...prev, rollId]);
   };
 
+  const buildCreateSnapshot = (): CreateSjConfirmSnapshot => ({
+    count: selectedRolls.length,
+    totalYards: totalSelectedReturnYards,
+    supplier: lockedSupplier ?? '-',
+    rollCodes: selectedRolls.map((r) => r.qrCode),
+    hiddenRollCodes: hiddenSelectedRolls.map((r) => r.qrCode),
+    rollIds: selectedRolls.map((r) => r.id),
+  });
+
   const openCreateConfirm = () => {
     createMut.clearSubmitError();
+    setCreateSnapshot(buildCreateSnapshot());
     setConfirmCreateOpen(true);
   };
 
   const handleConfirmCreateSj = () => {
-    if (selectedRolls.length === 0) return;
+    const snap = createSnapshot ?? (selectedRolls.length > 0 ? buildCreateSnapshot() : null);
+    if (!snap || snap.count === 0) return;
+    if (!createSnapshot) setCreateSnapshot(snap);
     const payload = {
-      supplierName: selectedRolls[0].supplierName,
-      rollIds: selectedRollIds,
+      supplierName: snap.supplier,
+      rollIds: snap.rollIds,
       notes: sjNotes.trim() || undefined,
     };
     createMut.runConfirmedMutation({
       mutate: () => createSuratJalanRetur(payload),
       onConfirmed: (res) => {
         setConfirmCreateOpen(false);
+        setCreateSnapshot(null);
         onNotify(true, res.message);
         setSelectedRollIds([]);
         setSjNotes('');
@@ -145,6 +182,8 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
     const setIds = new Set(printSj.rollIds);
     return fabricRolls.filter((r) => setIds.has(r.id));
   }, [printSj, fabricRolls]);
+
+  const activeCreateSnap = confirmCreateOpen && createSnapshot ? createSnapshot : buildCreateSnapshot();
 
   return (
     <div className="space-y-5">
@@ -269,22 +308,22 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
             description="Surat Jalan Retur akan diterbitkan pada status Rak Retur dan siap dilanjutkan ke Tahap 1 pengiriman oleh Admin Gudang."
             confirmLabel="Buat & Cetak A4"
             details={[
-              { label: 'Tujuan Supplier', value: lockedSupplier ?? '-' },
-              { label: 'Jumlah Roll', value: `${selectedRolls.length} Roll` },
-              { label: 'Kode QR Roll', value: selectedRolls.map((r) => r.qrCode).join(', ') || '-' },
-              { label: 'Total Yard Diretur', value: formatQty(totalSelectedReturnYards, 'Yard') },
+              { label: 'Tujuan Supplier', value: activeCreateSnap.supplier },
+              { label: 'Jumlah Roll', value: `${activeCreateSnap.count} Roll` },
+              { label: 'Kode QR Roll', value: activeCreateSnap.rollCodes.join(', ') || '-' },
+              { label: 'Total Yard Diretur', value: formatQty(activeCreateSnap.totalYards, 'Yard') },
             ]}
             warnings={
-              hiddenSelectedRolls.length > 0
+              activeCreateSnap.hiddenRollCodes.length > 0
                 ? [
-                    `${hiddenSelectedRolls.length} roll terpilih (${hiddenSelectedRolls.map((r) => r.qrCode).join(', ')}) sedang tersembunyi oleh filter pencarian aktif namun tetap akan dimasukkan ke Surat Jalan Retur ini.`,
+                    `${activeCreateSnap.hiddenRollCodes.length} roll terpilih (${activeCreateSnap.hiddenRollCodes.join(', ')}) sedang tersembunyi oleh filter pencarian aktif namun tetap akan dimasukkan ke Surat Jalan Retur ini.`,
                   ]
                 : undefined
             }
             isSubmitting={createMut.isSubmitting}
             errorMessage={createMut.submitError}
             onConfirm={handleConfirmCreateSj}
-            onCancel={() => { if (!createMut.isSubmitting) { createMut.clearSubmitError(); setConfirmCreateOpen(false); } }}
+            onCancel={() => { if (!createMut.isSubmitting) { createMut.clearSubmitError(); setConfirmCreateOpen(false); setCreateSnapshot(null); } }}
           />
 
           <ConfirmDialog

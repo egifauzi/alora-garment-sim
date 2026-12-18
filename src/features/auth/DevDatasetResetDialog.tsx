@@ -58,13 +58,25 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const dialogRef = useRef<HTMLFormElement | null>(null);
+  const submittingRef = useRef(false);
 
-  useEffect(() => { setResetKey(''); setErrorMsg(null); setSubmitting(false); }, [action]);
+  useEffect(() => {
+    submittingRef.current = false;
+    setResetKey('');
+    setErrorMsg(null);
+    setSubmitting(false);
+  }, [action]);
+
+  const handleCancel = () => {
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = false;
+    onCancel();
+  };
 
   useModalDialogA11y({
     open: Boolean(action) && isCloudLedgerActive,
     containerRef: dialogRef,
-    onClose: onCancel,
+    onClose: handleCancel,
     locked: submitting,
   });
 
@@ -89,18 +101,29 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current || submitting) return;
     const cleanedKey = resetKey.trim();
     if (!cleanedKey) {
       setErrorMsg('Kunci Reset Pengelola Demo wajib diisi sebelum mereset dataset bersama.');
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     setErrorMsg(null);
-    const res = await onCloudConfirm(copy.targetPreset, cleanedKey);
-    setSubmitting(false);
-    if (res.ok) { setResetKey(''); onSuccessClose(); return; }
-    setErrorMsg(res.message);
+    try {
+      const res = await onCloudConfirm(copy.targetPreset, cleanedKey);
+      if (res.ok) {
+        setResetKey('');
+        onSuccessClose();
+        return;
+      }
+      setErrorMsg(res.message);
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Gagal menghubungi server untuk mereset dataset.');
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -169,7 +192,7 @@ export const DevDatasetResetDialog: React.FC<DevDatasetResetDialogProps> = ({
           <button
             type="button"
             disabled={submitting}
-            onClick={onCancel}
+            onClick={handleCancel}
             className="min-h-11 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-linen disabled:opacity-60"
           >
             Batal

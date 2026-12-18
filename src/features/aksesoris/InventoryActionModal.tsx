@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../components/shared';
 import {
+  cleanDecimalQty,
   normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
 } from '../../data/seedWarehouses';
@@ -201,7 +202,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const stockAtSelectedWh = modal.kind === 'tx'
     ? (normalizeInventoryStockByWarehouse(modal.item, defaultWhId)[warehouseId] ?? 0)
     : 0;
-  const opnameDelta = modal.kind === 'tx' && modal.txType === 'opname' ? qty - stockAtSelectedWh : 0;
+  const opnameDelta = modal.kind === 'tx' && modal.txType === 'opname' ? cleanDecimalQty(qty - stockAtSelectedWh) : 0;
   const { modalTitle, confirmTitle, confirmDescription, confirmDetails } = buildInventoryModalCopy({
     modal, skuCode, itemName, category, unit, minStock, photoUrl,
     inUnitPriceInput, qty, warehouseId, notes, warehouses, currentUser,

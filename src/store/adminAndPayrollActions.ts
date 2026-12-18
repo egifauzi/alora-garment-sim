@@ -221,7 +221,7 @@ export function applyAdminAndPayrollHelpers(
     if (activeOwners.length <= 1 && target.role === 'owner' && target.isActive && (!op.isActive || op.role !== 'owner')) {
       return { ok: false, message: 'Tidak dapat menonaktifkan atau mengubah peran satu-satunya Owner aktif.' };
     }
-    const cleanExtras = Array.from(new Set(op.extraCapabilities.filter((cap) => cap !== op.role)));
+    const cleanExtras = Array.from(new Set(op.extraCapabilities.filter((cap) => cap !== op.role && cap !== 'owner')));
     const nextDefaultWhId =
       op.defaultWarehouseId !== undefined
         ? op.defaultWarehouseId.trim() || undefined

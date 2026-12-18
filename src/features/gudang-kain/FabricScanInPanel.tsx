@@ -170,6 +170,7 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                 const motif = motifMap.get(roll.motifId);
                 const originSpkId = roll.previousSpkIdBeforeReturn ?? (isDefectiveEntry ? roll.spkId : undefined);
                 const originSpk = originSpkId ? spkMap?.get(originSpkId) : undefined;
+                const displayYards = isDefectiveEntry && roll.yardReturned > 0 ? roll.yardReturned : roll.yardInitial;
                 return (
                   <div key={roll.id} className="space-y-2 p-3.5 text-xs">
                     <div className="flex items-start justify-between gap-3">
@@ -186,7 +187,7 @@ export const FabricScanInPanel: React.FC<FabricScanInPanelProps> = ({
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="text-sm font-bold tabular-nums text-alora-navy">{formatQty(roll.yardInitial, 'Yd')}</div>
+                        <div className="text-sm font-bold tabular-nums text-alora-navy">{formatQty(displayYards, 'Yd')}</div>
                         {warehouses && warehouses.length > 0 ? (
                           <span className="alora-code-mono mt-0.5 inline-block rounded border border-alora-border bg-alora-linen px-1.5 py-0.5 text-xs font-semibold text-alora-navy">
                             {resolveWarehouseCode(roll.warehouseId, warehouses)}

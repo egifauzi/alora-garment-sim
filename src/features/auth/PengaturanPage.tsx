@@ -33,7 +33,7 @@ export const PengaturanPage: React.FC = () => {
   const [companyName, setCompanyName] = useState(companySettings.companyName);
   const [address, setAddress] = useState(companySettings.address);
   const [phone, setPhone] = useState(companySettings.phone);
-  const [confirmPayrollToggle, setConfirmPayrollToggle] = useState(false);
+  const [pendingPayrollTarget, setPendingPayrollTarget] = useState<boolean | null>(null);
   const [userAccountsRevealSeq, setUserAccountsRevealSeq] = useState(0);
   const [feedback, setFeedback] = useState<ActionResult<unknown> | null>(null);
   const userAccountsRef = useRef<HTMLElement | null>(null);
@@ -109,7 +109,8 @@ export const PengaturanPage: React.FC = () => {
   };
 
   const handleConfirmPayrollToggle = () => {
-    const nextState = !companySettings.enablePayrollModule;
+    if (pendingPayrollTarget === null || payrollToggleMutation.isSubmitting) return;
+    const nextState = pendingPayrollTarget;
     payrollToggleMutation.runConfirmedMutation({
       mutate: () => updateCompanySettings({ enablePayrollModule: nextState }),
       onConfirmed: () => {
@@ -119,13 +120,16 @@ export const PengaturanPage: React.FC = () => {
             ? 'Modul Payroll Borongan diaktifkan pada bar navigasi.'
             : 'Modul Payroll Borongan disembunyikan dari bar navigasi (perhitungan HPP tetap berjalan utuh).',
         });
-        setConfirmPayrollToggle(false);
+        setPendingPayrollTarget(null);
       },
       onRejected: (message) => {
         setFeedback({ ok: false, message });
       },
     });
   };
+
+  const targetEnabled = pendingPayrollTarget ?? !companySettings.enablePayrollModule;
+  const hidingPayroll = !targetEnabled;
 
   return (
     <div className="space-y-6">
@@ -272,7 +276,7 @@ export const PengaturanPage: React.FC = () => {
                     aria-label="Sakelar Modul Payroll Borongan"
                     onClick={() => {
                       payrollToggleMutation.clearSubmitError();
-                      setConfirmPayrollToggle(true);
+                      setPendingPayrollTarget(!companySettings.enablePayrollModule);
                     }}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-colors ${
                       companySettings.enablePayrollModule
@@ -342,29 +346,17 @@ export const PengaturanPage: React.FC = () => {
       />
 
       <ConfirmDialog
-        open={confirmPayrollToggle}
-        title={
-          companySettings.enablePayrollModule
-            ? 'Sembunyikan Modul Payroll Borongan?'
-            : 'Aktifkan Modul Payroll Borongan?'
-        }
+        open={pendingPayrollTarget !== null}
+        title={hidingPayroll ? 'Sembunyikan Modul Payroll Borongan?' : 'Aktifkan Modul Payroll Borongan?'}
         description={
-          companySettings.enablePayrollModule
+          hidingPayroll
             ? 'Menu Payroll akan disembunyikan dari bar navigasi. Seluruh catatan upah hasil QC tetap tersimpan utuh.'
             : 'Menu Payroll akan ditampilkan pada bar navigasi Owner dan Admin Finance beserta fitur kunci lunas dan cetak slip A4.'
         }
-        confirmLabel={
-          companySettings.enablePayrollModule ? 'Sembunyikan Modul' : 'Aktifkan Modul'
-        }
+        confirmLabel={hidingPayroll ? 'Sembunyikan Modul' : 'Aktifkan Modul'}
         details={[
-          {
-            label: 'Status Saat Ini',
-            value: companySettings.enablePayrollModule ? 'Aktif' : 'Nonaktif',
-          },
-          {
-            label: 'Status Tujuan',
-            value: companySettings.enablePayrollModule ? 'Nonaktif' : 'Aktif',
-          },
+          { label: 'Status Saat Ini', value: hidingPayroll ? 'Aktif' : 'Nonaktif' },
+          { label: 'Status Tujuan', value: hidingPayroll ? 'Nonaktif' : 'Aktif' },
         ]}
         isSubmitting={payrollToggleMutation.isSubmitting}
         errorMessage={payrollToggleMutation.submitError}
@@ -372,7 +364,7 @@ export const PengaturanPage: React.FC = () => {
         onCancel={() => {
           if (payrollToggleMutation.isSubmitting) return;
           payrollToggleMutation.clearSubmitError();
-          setConfirmPayrollToggle(false);
+          setPendingPayrollTarget(null);
         }}
       />
     </div>

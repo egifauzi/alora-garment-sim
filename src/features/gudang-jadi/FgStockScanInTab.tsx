@@ -4,6 +4,7 @@ import { AloraSelect, ListLoadMoreBar, ScannerModal, StatusBadge } from '../../c
 import type { ScannerSelectableItem, StagedScanValidation } from '../../components/shared';
 import { resolveEntityWarehouseId } from '../../data/seedWarehouses';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
+import { playScanTone } from '../../hooks/useHidScanner';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type FgTrackingMode, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade } from '../../types';
@@ -195,7 +196,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
         : targetWarehouseId || (warehouseFilter && warehouseFilter !== 'ALL' ? warehouseFilter : undefined);
     scanInMut.runConfirmedMutation({
       mutate: () => scanInFgBatchOrUnits({ batchId: target.id, scannedQrs: qrCodes, rackLocation, warehouseId: resolvedTargetWhId }),
-      onConfirmed: (res) => { setScanTargetBatch(null); onNotify(true, res.message); },
+      onConfirmed: (res) => { if (target.trackingMode === 'batch') playScanTone('scan_in'); setScanTargetBatch(null); onNotify(true, res.message); },
       onRejected: (msg) => onNotify(false, msg),
     });
   };
@@ -372,6 +373,7 @@ export const FgStockScanInTab: React.FC<FgStockScanInTabProps> = ({
               : `Scan label QR polybag satuan → ${showMultiWh ? `${formatFgWarehouseLabel(scanTargetBatch?.status === 'in_stock' ? scanTargetBatch.warehouseId : targetWarehouseId, warehouses)} • ` : ''}Rak ${rackInput.trim() || scanTargetBatch?.rackLocation || 'BP-FG-A1'}`
           }
           mode={scanTargetBatch?.trackingMode === 'batch' ? 'single' : 'staged_batch'}
+          deferSingleSuccessTone={scanTargetBatch?.trackingMode === 'batch'}
           successTone="scan_in"
           validateCode={validateScanInCode}
           selectableItems={selectableScanInItems}

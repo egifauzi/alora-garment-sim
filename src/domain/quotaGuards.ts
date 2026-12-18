@@ -190,6 +190,7 @@ export function validateQcInspectionInput(params: {
   gradeBKainPcs: number;
   gradeBJahitPcs: number;
   rejectTailorPcs?: number;
+  resolvesReworkPcs?: number;
   isPerSizeMode?: boolean;
 }): ActionResult {
   const {
@@ -201,16 +202,11 @@ export function validateQcInspectionInput(params: {
     gradeBJahitPcs,
   } = params;
   const rejectTailorPcs = params.rejectTailorPcs ?? 0;
+  const resolvesReworkPcs = params.resolvesReworkPcs ?? 0;
 
   if (
-    [
-      passedGradeAPcs,
-      reworkSeamPcs,
-      reworkPanelPcs,
-      gradeBKainPcs,
-      gradeBJahitPcs,
-      rejectTailorPcs,
-    ].some((v) => !Number.isInteger(v) || v < 0) ||
+    [passedGradeAPcs, reworkSeamPcs, reworkPanelPcs, gradeBKainPcs, gradeBJahitPcs, rejectTailorPcs, resolvesReworkPcs]
+      .some((v) => !Number.isInteger(v) || v < 0) ||
     !Number.isFinite(permakMetersUsed) ||
     permakMetersUsed < 0
   ) {
@@ -240,7 +236,18 @@ export function validateQcInspectionInput(params: {
     };
   }
 
-  // If model has buttons, ensure motif has sufficient unconsumed buttoning quota before passing Grade A
+  const newRework = reworkSeamPcs + reworkPanelPcs;
+  if (newRework > 0) {
+    const openRework = getOpenReworkAssignmentPcs(params.assignment, params.qcInspections);
+    const effectiveResolved = Math.min(openRework, finalizingNow, resolvesReworkPcs);
+    const maxNewRework = Math.max(0, (uninspected - finalizingNow) - (openRework - effectiveResolved));
+    if (newRework > maxNewRework) {
+      return {
+        ok: false,
+        message: `Rework baru (${newRework} Pcs) melebihi sisa garapan di luar antrean rework (${maxNewRework} Pcs tersedia; ${openRework} Pcs sedang dalam rework).`,
+      };
+    }
+  }
   if (params.titikKancing > 0 && passedGradeAPcs > 0) {
     const motifBtnAssignments = params.buttoningAssignments.filter(
       (b) => b.spkMotifId === params.assignment.spkMotifId

@@ -148,7 +148,7 @@ export function applyRecordQcInspection(
     pieceRateLedger: state.pieceRateLedger, remnantStocks: state.remnantPermakStocks,
     passedGradeAPcs: effectivePassedA, reworkSeamPcs: effectiveReworkSeam, reworkPanelPcs: effectiveReworkPanel,
     permakMetersUsed: effectivePermakMeters, gradeBKainPcs, gradeBJahitPcs,
-    rejectTailorPcs: effectiveReject, isPerSizeMode: isPerSize,
+    rejectTailorPcs: effectiveReject, resolvesReworkPcs: resolvedReworkInput.total, isPerSizeMode: isPerSize,
   });
   if (!check.ok) return { ok: false, message: check.message };
   const reworkResCheck = validateReworkResolution({

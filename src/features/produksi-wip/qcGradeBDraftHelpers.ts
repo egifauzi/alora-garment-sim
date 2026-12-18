@@ -232,7 +232,19 @@ export function buildClearedGradeBDraftPatch(draft: FinalQcDraft): Partial<Final
     gradeBSplitMode: false,
     gradeBReason: 'cacat_kain_supplier',
     gradeBReasonTouched: false,
+    gradeBReasonNote: '',
   };
+}
+
+export function buildClearedZeroCategoryDraftPatch(
+  draft: FinalQcDraft,
+  totals: { totalGradeB: number; totalRework: number; totalReject: number },
+): Partial<FinalQcDraft> | null {
+  const patch: Partial<FinalQcDraft> = {};
+  if (totals.totalGradeB <= 0 && draft.gradeBReasonNote !== '') patch.gradeBReasonNote = '';
+  if (totals.totalReject <= 0 && draft.rejectReasonNote !== '') patch.rejectReasonNote = '';
+  if (totals.totalRework <= 0 && draft.permakMetersUsed !== 0) patch.permakMetersUsed = 0;
+  return Object.keys(patch).length > 0 ? patch : null;
 }
 
 function resolveDraftGradeBLabel(d: FinalQcDraft, eff: EffectiveGradeBDraftCounts): string {

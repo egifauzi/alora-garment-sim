@@ -105,7 +105,7 @@ export function redactFinancialAuditSummary(summary: string, showFinancials: boo
       .replace(/\s+—\s*[^•\n]*/g, ' ([Keterangan Finansial Disembunyikan])');
   }
   return redacted
-    .replace(/(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/g, '[Nominal Disembunyikan]')
+    .replace(/(?:[+-]\s*)?\b(?:Rp\.?|IDR)\s*[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/gi, '[Nominal Disembunyikan]')
     .replace(/\b\d+(?:[.,]\d+)?%/g, '[Persentase Disembunyikan]')
     .trim();
 }

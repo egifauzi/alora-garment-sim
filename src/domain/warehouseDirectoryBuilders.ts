@@ -144,7 +144,10 @@ export function buildFgDirectoryItem(
   const isPendingBatch = batch.status === 'pending_scan_in';
   const isPendingOnly = isPendingBatch || (batch.inStockPcs <= 0 && pendingUnits > 0);
   const isTransit = batch.status === 'in_transit_warehouse';
-  const qtyDisplay = isArchived ? 0 : isPendingBatch ? batch.initialPcs : isPendingOnly ? pendingUnits : batch.inStockPcs;
+  const pendingQty = batch.trackingMode === 'per_pcs'
+    ? (pendingUnits > 0 ? pendingUnits : Math.max(0, batch.initialPcs - batch.shippedPcs))
+    : batch.initialPcs;
+  const qtyDisplay = isArchived ? 0 : isPendingBatch ? pendingQty : isPendingOnly ? pendingUnits : batch.inStockPcs;
   const gradeLabel = batch.grade === 'B' ? 'Grade B (Obral)' : 'Grade A';
   const sizeDisplay = formatGarmentSizeDisplay(batch.sizeLabel);
   const sizeText = batch.sizeLabel === 'ALL' || batch.sizeLabel === 'MIX' ? sizeDisplay : `Size ${sizeDisplay}`;

@@ -117,9 +117,7 @@ export function buildSpkMonitoringRows(params: {
           .filter((st) => st.spkMotifId === sm.id)
           .reduce((s, st) => s + st.steamedGradeAPcs, 0);
 
-        const batches = fgBatches.filter(
-          (b) => b.spkMotifId === sm.id && b.status !== 'pending_scan_in'
-        );
+        const batches = fgBatches.filter((b) => b.spkMotifId === sm.id);
         const fgScannedInA = batches
           .filter((b) => b.grade === 'A')
           .reduce((s, b) => s + b.inStockPcs + b.shippedPcs, 0);

@@ -188,7 +188,8 @@ export const AccessoryWarehouseTransferModal: React.FC<AccessoryWarehouseTransfe
                 Jumlah Transfer ({selectedItem?.unit ?? 'unit'})
               </label>
               <NumericInput
-                id="acc-trf-qty" name="accessoryTransferQty" showStepper min={1} max={Math.max(1, availableAtFrom)}
+                id="acc-trf-qty" name="accessoryTransferQty" showStepper allowDecimal maxDecimals={2}
+                min={0.01} max={Math.max(0.01, availableAtFrom)}
                 value={qty} onChange={(v) => { setFormError(null); setQty(v); }} ariaLabel="Jumlah transfer aksesoris"
                 inputClassName="rounded-xl bg-white px-2 text-xs font-bold text-[#14171A]"
               />

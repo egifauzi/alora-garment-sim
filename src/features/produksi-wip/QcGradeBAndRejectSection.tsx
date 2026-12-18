@@ -64,6 +64,7 @@ export const QcGradeBAndRejectSection: React.FC<QcGradeBAndRejectSectionProps> =
     eff.totalGradeB > 0 ||
     Boolean(draft.gradeBSplitMode) ||
     Boolean(draft.gradeBCustomReasonLabel) ||
+    Boolean(draft.gradeBReasonNote) ||
     draft.gradeBCustomIsTailorFault === true;
 
   const draftRef = useRef(draft);

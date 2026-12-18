@@ -124,11 +124,12 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
           </div>
         </div>
 
-        {isDropped ? (
-          <StatusBadge label="Dibatalkan (Retur Penuh)" tone="neutral" />
-        ) : (
-        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-          {lock.canEditTarget && !editing && (
+        <div className={isDropped ? 'flex items-center' : 'grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center'}>
+          {isDropped ? (
+            <StatusBadge label="Dibatalkan (Retur Penuh)" tone="neutral" />
+          ) : null}
+
+          {!isDropped && lock.canEditTarget && !editing ? (
             <button
               type="button"
               onClick={handleStartEdit}
@@ -137,27 +138,29 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
               <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Ubah Target
             </button>
-          )}
+          ) : null}
 
-          {lock.canRemove ? (
-            <button
-              type="button"
-              disabled={!canRemoveAction || targetMut.isSubmitting}
-              onClick={() => onRequestRemove(motif)}
-              className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:opacity-45 sm:px-2.5 sm:text-xs"
-            >
-              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Hapus Motif
-            </button>
-          ) : (
-            <span
-              data-motif-lock={motif.motifCode}
-              className="col-span-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-medium text-[#334155]"
-            >
-              <Lock className="h-3.5 w-3.5 shrink-0 text-alora-muted" aria-hidden="true" />
-              <span>{lock.lockReason ?? 'Terkunci'}</span>
-            </span>
-          )}
+          {!isDropped ? (
+            lock.canRemove ? (
+              <button
+                type="button"
+                disabled={!canRemoveAction || targetMut.isSubmitting}
+                onClick={() => onRequestRemove(motif)}
+                className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger hover:bg-alora-danger-soft disabled:opacity-45 sm:px-2.5 sm:text-xs"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Hapus Motif
+              </button>
+            ) : (
+              <span
+                data-motif-lock={motif.motifCode}
+                className="col-span-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-2.5 py-1 text-xs font-medium text-[#334155]"
+              >
+                <Lock className="h-3.5 w-3.5 shrink-0 text-alora-muted" aria-hidden="true" />
+                <span>{lock.lockReason ?? 'Terkunci'}</span>
+              </span>
+            )
+          ) : null}
           {guardDataset ? (
             <SpkMotifDropButton
               spkId={spkId}
@@ -169,7 +172,6 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
             />
           ) : null}
         </div>
-        )}
       </div>
 
       {editing && (

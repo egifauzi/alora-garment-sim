@@ -115,7 +115,8 @@ export function sanitizeNumericDraft(
     const stripped = raw.replace(/rp/gi, '').replace(/\s+/g, '');
     const isNegative = allowNegative && stripped.startsWith('-');
     const unsigned = isNegative ? stripped.slice(1) : stripped;
-    let body = unsigned.replace(/[^0-9]/g, '');
+    const withoutCents = unsigned.replace(/,\d{1,2}$/, '');
+    let body = withoutCents.replace(/[^0-9]/g, '');
     body = body.replace(/^0+(?=\d)/, '');
 
     if (body === '') {

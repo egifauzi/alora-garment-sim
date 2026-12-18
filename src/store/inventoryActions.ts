@@ -235,10 +235,11 @@ export function applyInventoryTransaction(
   }
   const item = state.inventoryItems.find((i) => i.id === params.itemId);
   if (!item) return { ok: false, message: 'Item inventory tidak ditemukan.' };
-  if (params.txType !== 'opname' && (!Number.isFinite(params.qty) || params.qty <= 0)) {
+  const cleanQty = cleanDecimalQty(params.qty);
+  if (params.txType !== 'opname' && (!Number.isFinite(params.qty) || cleanQty <= 0)) {
     return { ok: false, message: 'Jumlah transaksi harus > 0.' };
   }
-  if (params.txType === 'opname' && (!Number.isFinite(params.qty) || params.qty < 0)) {
+  if (params.txType === 'opname' && (!Number.isFinite(params.qty) || params.qty < 0 || cleanQty < 0)) {
     return { ok: false, message: 'Stok fisik hasil opname tidak boleh negatif.' };
   }
 
@@ -253,6 +254,12 @@ export function applyInventoryTransaction(
     const targetSpk = state.spks.find((s) => s.id === params.spkId);
     if (!targetSpk) return { ok: false, message: 'Data SPK tujuan tidak ditemukan.' };
     const targetSpkCode = targetSpk.spkCode;
+    if (params.txType === 'out' && !isSpkEligibleForAccessoryMutation(targetSpk)) {
+      return {
+        ok: false,
+        message: `Pengeluaran barang tidak diizinkan karena ${targetSpkCode} sudah selesai atau dibatalkan.`,
+      };
+    }
     if (params.txType === 'return_from_spk') {
       if (!isSpkEligibleForAccessoryMutation(targetSpk)) {
         return {
@@ -267,7 +274,7 @@ export function applyInventoryTransaction(
           message: `Barang ${item.name} belum memiliki pemakaian aktif pada ${targetSpk.spkCode}.`,
         };
       }
-      const reqQty = cleanDecimalQty(params.qty);
+      const reqQty = cleanQty;
       if (reqQty > allowance.netIssuedQty + 1e-9) {
         return {
           ok: false,
@@ -285,7 +292,7 @@ export function applyInventoryTransaction(
     item,
     warehouses: state.warehouses,
     txType: params.txType,
-    qty: params.qty,
+    qty: cleanQty,
     requestedWarehouseId: params.warehouseId,
     actorDefaultWarehouseId: resolveActorScopedDefaultWarehouseId(actor, state.warehouses, {
       assetKind: 'accessory',

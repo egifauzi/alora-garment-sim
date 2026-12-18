@@ -3,11 +3,20 @@ import { ArrowRight, CheckCircle2, MapPin, QrCode, RotateCcw, X } from 'lucide-r
 import { ConfirmDialog, EntityThumbnail, ScannerModal, StatusBadge } from '../../components/shared';
 import { playScanTone, primeScanAudio } from '../../hooks/useHidScanner';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
-import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { getModalFocusableElements, useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled } from '../../types';
 import { getEffectiveAllowedTabs, normalizeQrPayload } from '../../utils/formatters';
-import { resolveGlobalQrEntity } from './globalQrLookupHelper';
+import { resolveGlobalQrEntity, type ResolvedQrEntity } from './globalQrLookupHelper';
+
+function focusElementSafely(el: HTMLElement): void {
+  if (typeof el.focus !== 'function') return;
+  try {
+    el.focus({ preventScroll: true });
+  } catch {
+    el.focus();
+  }
+}
 
 interface GlobalQrQuickModalProps {
   open: boolean;
@@ -25,8 +34,12 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
   const [lastScannedCode, setLastScannedCode] = useState<string | null>(null);
   const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
   const [confirmReceiveOpen, setConfirmReceiveOpen] = useState(false);
+  const [latchedResult, setLatchedResult] = useState<ResolvedQrEntity | null>(null);
   const [receiveSuccessMsg, setReceiveSuccessMsg] = useState<string | null>(null);
   const resultDialogRef = useRef<HTMLDivElement | null>(null);
+  const receiveBtnRef = useRef<HTMLButtonElement | null>(null);
+  const preConfirmFocusRef = useRef<HTMLElement | null>(null);
+  const prevConfirmOpenRef = useRef(false);
   const receiveMut = useConfirmedMutation(afterServerConfirm);
 
   const showMultiWh = isMultiWarehouseEnabled(companySettings);
@@ -62,7 +75,9 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     setLastScannedCode(null);
     setNotFoundCode(null);
     setConfirmReceiveOpen(false);
+    setLatchedResult(null);
     setReceiveSuccessMsg(null);
+    preConfirmFocusRef.current = null;
     receiveMut.clearSubmitError();
     onClose();
   }, [onClose, receiveMut]);
@@ -72,23 +87,46 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
       setLastScannedCode(null);
       setNotFoundCode(null);
       setConfirmReceiveOpen(false);
+      setLatchedResult(null);
       setReceiveSuccessMsg(null);
+      preConfirmFocusRef.current = null;
       receiveMut.clearSubmitError();
     }
   }, [open, receiveMut.clearSubmitError]);
 
-  const isResultScreen = open && Boolean(scannedResult || notFoundCode);
+  const keepLatched = confirmReceiveOpen || receiveMut.isSubmitting;
+  const displayResult = keepLatched && latchedResult ? latchedResult : scannedResult;
+  const isResultScreen = open && Boolean(displayResult || notFoundCode);
   useModalDialogA11y({
-    open: isResultScreen && !confirmReceiveOpen,
+    open: isResultScreen,
     containerRef: resultDialogRef,
     onClose: handleClose,
+    locked: confirmReceiveOpen || receiveMut.isSubmitting,
   });
+
+  useEffect(() => {
+    const wasConfirmOpen = prevConfirmOpenRef.current;
+    prevConfirmOpenRef.current = confirmReceiveOpen;
+    if (!wasConfirmOpen || confirmReceiveOpen || !isResultScreen || typeof document === 'undefined') return;
+    const container = resultDialogRef.current;
+    const saved = preConfirmFocusRef.current;
+    preConfirmFocusRef.current = null;
+    if (!container) return;
+    const isUsableInside = (el: HTMLElement | null): el is HTMLElement =>
+      Boolean(el && el.isConnected && container.contains(el) && !el.hasAttribute('disabled') && !(el as HTMLButtonElement).disabled);
+    if (isUsableInside(saved)) { focusElementSafely(saved); return; }
+    if (isUsableInside(receiveBtnRef.current)) { focusElementSafely(receiveBtnRef.current); return; }
+    const active = document.activeElement as HTMLElement | null;
+    if (active && container.contains(active)) return;
+    focusElementSafely(getModalFocusableElements(container)[0] ?? container);
+  }, [confirmReceiveOpen, isResultScreen]);
 
   if (!open) return null;
 
   const resolveScannedCode = (rawCode: string) => {
     const clean = normalizeQrPayload(rawCode);
     setReceiveSuccessMsg(null);
+    setLatchedResult(null);
     receiveMut.clearSubmitError();
     const resolved = resolveGlobalQrEntity({
       rawCode: clean,
@@ -116,7 +154,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     setNotFoundCode(clean);
   };
 
-  if (!scannedResult && !notFoundCode) {
+  if (!displayResult && !notFoundCode) {
     return (
       <ScannerModal
         open={open}
@@ -132,7 +170,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
     );
   }
 
-  const receiveAction = scannedResult?.transferReceiveAction;
+  const receiveAction = displayResult?.transferReceiveAction;
 
   return (
     <div
@@ -169,32 +207,32 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          {scannedResult ? (
+          {displayResult ? (
             <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="alora-type-overline">{scannedResult.kindLabel}</span>
-                <StatusBadge label={scannedResult.statusLabel} tone={scannedResult.statusTone} />
+                <span className="alora-type-overline">{displayResult.kindLabel}</span>
+                <StatusBadge label={displayResult.statusLabel} tone={displayResult.statusTone} />
               </div>
               <div className="flex items-start gap-3">
                 <EntityThumbnail
-                  src={scannedResult.thumbnailSrc}
-                  fallbackSrc={scannedResult.thumbnailFallbackSrc}
-                  secondarySrc={scannedResult.thumbnailSecondarySrc}
-                  secondaryAlt={scannedResult.thumbnailSecondaryAlt}
-                  alt={scannedResult.title}
-                  fallbackCode={scannedResult.thumbnailFallbackCode}
+                  src={displayResult.thumbnailSrc}
+                  fallbackSrc={displayResult.thumbnailFallbackSrc}
+                  secondarySrc={displayResult.thumbnailSecondarySrc}
+                  secondaryAlt={displayResult.thumbnailSecondaryAlt}
+                  alt={displayResult.title}
+                  fallbackCode={displayResult.thumbnailFallbackCode}
                   size="lg"
                 />
                 <div className="min-w-0 space-y-1">
                   <div className="alora-code-mono text-sm font-bold text-alora-navy">
-                    {scannedResult.code}
+                    {displayResult.code}
                   </div>
-                  <div className="text-sm font-bold text-[#14171A]">{scannedResult.title}</div>
-                  <div className="text-xs tabular-nums text-[#334155]">{scannedResult.subtitle}</div>
-                  {scannedResult.warehouseLabel ? (
+                  <div className="text-sm font-bold text-[#14171A]">{displayResult.title}</div>
+                  <div className="text-xs tabular-nums text-[#334155]">{displayResult.subtitle}</div>
+                  {displayResult.warehouseLabel ? (
                     <div className="inline-flex items-center gap-1 rounded-md border border-alora-border bg-white px-2 py-0.5 text-xs font-semibold text-alora-navy">
                       <MapPin className="h-3 w-3 shrink-0 text-alora-gold-ink" aria-hidden="true" />
-                      <span>{scannedResult.warehouseLabel}</span>
+                      <span>{displayResult.warehouseLabel}</span>
                     </div>
                   ) : null}
                 </div>
@@ -209,9 +247,12 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
               <div className="space-y-2 pt-2">
                 {receiveAction?.canReceive ? (
                   <button
+                    ref={receiveBtnRef}
                     type="button"
                     onClick={() => {
+                      preConfirmFocusRef.current = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
                       receiveMut.clearSubmitError();
+                      setLatchedResult(displayResult);
                       setConfirmReceiveOpen(true);
                     }}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-alora-success px-4 py-2.5 text-xs font-semibold text-white hover:bg-alora-success-hover"
@@ -221,7 +262,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
                   </button>
                 ) : null}
 
-                {scannedResult.recommendedTabs
+                {displayResult.recommendedTabs
                   .filter((t) => allowedTabs.includes(t.tab))
                   .map((target) => (
                     <button
@@ -253,7 +294,9 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
               primeScanAudio();
               setLastScannedCode(null);
               setNotFoundCode(null);
+              setLatchedResult(null);
               setReceiveSuccessMsg(null);
+              preConfirmFocusRef.current = null;
             }}
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
           >
@@ -287,15 +330,17 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
         isSubmitting={receiveMut.isSubmitting}
         errorMessage={receiveMut.submitError}
         onConfirm={() => {
-          if (!receiveAction) return;
+          if (!receiveAction || receiveMut.isSubmitting) return;
+          const targetAction = receiveAction;
           receiveMut.runConfirmedMutation({
             mutate: () =>
               receiveWarehouseTransfer({
-                transferId: receiveAction.transferId,
-                scannedQr: receiveAction.sjNumber,
+                transferId: targetAction.transferId,
+                scannedQr: targetAction.sjNumber,
               }),
             onConfirmed: (res) => {
               setConfirmReceiveOpen(false);
+              setLatchedResult(null);
               setReceiveSuccessMsg(res.message);
             },
             onRejected: () => undefined,
@@ -305,6 +350,7 @@ export const GlobalQrQuickModal: React.FC<GlobalQrQuickModalProps> = ({ open, on
           if (receiveMut.isSubmitting) return;
           receiveMut.clearSubmitError();
           setConfirmReceiveOpen(false);
+          setLatchedResult(null);
         }}
       />
     </div>

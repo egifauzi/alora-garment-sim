@@ -82,7 +82,7 @@ export function applyCreateUserAccount(
     warehouses: state.warehouses,
   });
   const cleanExtras = Array.from(
-    new Set((params.extraCapabilities ?? []).filter((cap) => cap !== params.role))
+    new Set((params.extraCapabilities ?? []).filter((cap) => cap !== params.role && cap !== 'owner'))
   );
   const now = new Date().toISOString();
   const user: UserProfile = {

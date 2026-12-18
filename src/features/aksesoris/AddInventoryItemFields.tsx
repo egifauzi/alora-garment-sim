@@ -187,6 +187,8 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           <NumericInput
             id="inv-min-stock"
             name="minStock"
+            allowDecimal
+            maxDecimals={2}
             min={0}
             ariaLabel="Batas Stok Minimum"
             value={minStock}

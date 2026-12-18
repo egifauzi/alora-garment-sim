@@ -27,6 +27,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
   const tabArmedRef = useRef(false);
+  const submittingRef = useRef(false);
 
   useBrowserChromeSync();
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -66,7 +67,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (submittingRef.current || isSubmitting) return;
     setErrorMsg(null);
     if (authNotice) dismissAuthNotice();
     if (!identifier.trim() || !pinOrPassword.trim()) {
@@ -76,6 +77,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
       return;
     }
     if (isSupabaseAuthMode) {
+      submittingRef.current = true;
       setIsSubmitting(true);
       try {
         const res = await loginWithSupabaseCredentials(identifier, pinOrPassword);
@@ -83,12 +85,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
       } catch {
         setErrorMsg('Gagal menghubungi layanan autentikasi. Coba lagi sesaat lagi.');
       } finally {
+        submittingRef.current = false;
         setIsSubmitting(false);
       }
       return;
     }
-    const res = loginWithCredentials(identifier, pinOrPassword);
-    if (!res.ok) setErrorMsg(res.message);
+    submittingRef.current = true;
+    try {
+      const res = loginWithCredentials(identifier, pinOrPassword);
+      if (!res.ok) setErrorMsg(res.message);
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   const brandWords = companySettings.companyName.trim().split(/\s+/).filter(Boolean);

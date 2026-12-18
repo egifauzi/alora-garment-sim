@@ -8,6 +8,38 @@ import type { ZeroRatePayrollInspection } from './payrollPageHelpers';
 
 export const PRE_ACTIVATION_ARCHIVE_NOTE = 'Arsip Pra-Aktivasi (Dibayar Manual)';
 
+interface PayrollLatchSnapshot {
+  unpaidSummary: PayrollRangeSummary;
+  inspection: ZeroRatePayrollInspection;
+  unpaidWorkerCount: number;
+}
+
+function useLatchedPayrollSnapshot(
+  open: boolean,
+  locked: boolean,
+  unpaidSummary: PayrollRangeSummary,
+  inspection: ZeroRatePayrollInspection,
+  unpaidWorkerCount: number,
+): PayrollLatchSnapshot {
+  const [latch, setLatch] = useState(() => ({
+    wasOpen: open, unpaidSummary, inspection, unpaidWorkerCount,
+  }));
+  const shouldSync =
+    (open && !latch.wasOpen) ||
+    (!open && latch.wasOpen) ||
+    (open && !locked && (
+      latch.unpaidSummary !== unpaidSummary ||
+      latch.inspection !== inspection ||
+      latch.unpaidWorkerCount !== unpaidWorkerCount
+    ));
+  if (shouldSync) {
+    const next = { wasOpen: open, unpaidSummary, inspection, unpaidWorkerCount };
+    setLatch(next);
+    return next;
+  }
+  return open && locked ? latch : { unpaidSummary, inspection, unpaidWorkerCount };
+}
+
 export interface PayrollZeroRateLockDialogProps {
   open: boolean;
   fromDate: string;
@@ -45,6 +77,9 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [acknowledged, setAcknowledged] = useState<boolean>(initialAcknowledged);
   const busy = Boolean(isSubmitting);
+  const latched = useLatchedPayrollSnapshot(open, busy || Boolean(errorMessage), unpaidSummary, inspection, 0);
+  const activeSummary = latched.unpaidSummary;
+  const activeInspection = latched.inspection;
 
   useEffect(() => {
     setAcknowledged(initialAcknowledged);
@@ -59,7 +94,7 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
 
   if (!open) return null;
 
-  const workerSummary = inspection.affectedWorkers
+  const workerSummary = activeInspection.affectedWorkers
     .map((w) => `${w.workerCode} — ${w.workerName} (${w.rowCount} baris)`)
     .join(', ');
   const hasArchiveNote = runNotes.trim() === PRE_ACTIVATION_ARCHIVE_NOTE;
@@ -86,7 +121,7 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
               Peringatan: Ada Catatan Upah Bertarif Rp 0!
             </h3>
             <p id={descId} className="mt-1 text-xs leading-relaxed text-[#334155]">
-              Terdapat <strong className="tabular-nums">{inspection.zeroRateRowCount} baris</strong>{' '}
+              Terdapat <strong className="tabular-nums">{activeInspection.zeroRateRowCount} baris</strong>{' '}
               berstatus Belum Dibayar yang masih memiliki tarif satuan <strong>Rp 0</strong>.
               Mengunci periode ini akan menandai baris tersebut <strong>LUNAS permanen pada Rp 0</strong>{' '}
               sehingga tidak akan dihitung ulang saat tarif model diisi belakangan.
@@ -103,13 +138,13 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
             <div className="flex items-start justify-between gap-2">
               <dt className="text-alora-muted">Baris Bertarif Rp 0</dt>
               <dd className="font-semibold tabular-nums text-alora-danger-ink">
-                {inspection.zeroRateRowCount} dari {unpaidSummary.rowIds.length} baris QC
+                {activeInspection.zeroRateRowCount} dari {activeSummary.rowIds.length} baris QC
               </dd>
             </div>
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
               <dt className="shrink-0 text-alora-muted">Model Terdampak</dt>
               <dd className="flex flex-wrap gap-1.5 sm:justify-end">
-                {inspection.affectedModels.map((m) => (
+                {activeInspection.affectedModels.map((m) => (
                   <span
                     key={m.modelId}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-alora-border bg-white px-2 py-1 font-semibold tabular-nums text-[#14171A]"
@@ -134,7 +169,7 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
             <div className="flex items-start justify-between gap-2">
               <dt className="text-alora-muted">Total Dibayarkan Saat Ini</dt>
               <dd className="font-semibold tabular-nums text-[#14171A]">
-                {formatRp(unpaidSummary.grandTotalRp, currentUser)}
+                {formatRp(activeSummary.grandTotalRp, currentUser)}
               </dd>
             </div>
             <div className="flex items-start justify-between gap-2">
@@ -181,7 +216,7 @@ export const PayrollZeroRateLockDialog: React.FC<PayrollZeroRateLockDialogProps>
             className="mt-0.5 h-4 w-4 shrink-0 rounded border-alora-border-strong"
           />
           <span>
-            Saya memahami {inspection.zeroRateRowCount} baris bertarif Rp 0 akan dikunci permanen sebagai Lunas Rp 0 dan tidak akan dihitung ulang di kemudian hari.
+            Saya memahami {activeInspection.zeroRateRowCount} baris bertarif Rp 0 akan dikunci permanen sebagai Lunas Rp 0 dan tidak akan dihitung ulang di kemudian hari.
           </span>
         </label>
 
@@ -234,16 +269,11 @@ export const PayrollCommitConfirmModal: React.FC<{
   onConfirm: () => void;
   onCancel: () => void;
 }> = (props) => {
-  const [latchedZeroRate, setLatchedZeroRate] = useState(props.inspection.hasZeroRateRows);
-  useEffect(() => {
-    if (!props.isSubmitting && !props.errorMessage) {
-      setLatchedZeroRate(props.inspection.hasZeroRateRows);
-    }
-  }, [props.open, props.isSubmitting, props.errorMessage, props.inspection.hasZeroRateRows]);
-  const showZeroRate =
-    props.isSubmitting || Boolean(props.errorMessage)
-      ? latchedZeroRate
-      : props.inspection.hasZeroRateRows;
+  const locked = Boolean(props.isSubmitting) || Boolean(props.errorMessage);
+  const latched = useLatchedPayrollSnapshot(
+    props.open, locked, props.unpaidSummary, props.inspection, props.unpaidWorkerCount,
+  );
+  const showZeroRate = latched.inspection.hasZeroRateRows;
 
   if (showZeroRate) {
     return (
@@ -251,8 +281,8 @@ export const PayrollCommitConfirmModal: React.FC<{
         open={props.open}
         fromDate={props.fromDate}
         toDate={props.toDate}
-        unpaidSummary={props.unpaidSummary}
-        inspection={props.inspection}
+        unpaidSummary={latched.unpaidSummary}
+        inspection={latched.inspection}
         runNotes={props.runNotes}
         currentUser={props.currentUser}
         isSubmitting={props.isSubmitting}
@@ -273,10 +303,10 @@ export const PayrollCommitConfirmModal: React.FC<{
       errorMessage={props.errorMessage}
       details={[
         { label: 'Rentang Tanggal (WIB)', value: `${props.fromDate} s/d ${props.toDate}` },
-        { label: 'Jumlah Pekerja & Baris', value: `${props.unpaidWorkerCount} Pekerja (${props.unpaidSummary.rowIds.length} baris QC)` },
-        { label: 'Sub-Total Penjahit & CMT', value: formatRp(props.unpaidSummary.totalTailorRp, props.currentUser) },
-        { label: 'Sub-Total Operator Kancing', value: formatRp(props.unpaidSummary.totalButtonRp, props.currentUser) },
-        { label: 'Total Dibayarkan', value: formatRp(props.unpaidSummary.grandTotalRp, props.currentUser) },
+        { label: 'Jumlah Pekerja & Baris', value: `${latched.unpaidWorkerCount} Pekerja (${latched.unpaidSummary.rowIds.length} baris QC)` },
+        { label: 'Sub-Total Penjahit & CMT', value: formatRp(latched.unpaidSummary.totalTailorRp, props.currentUser) },
+        { label: 'Sub-Total Operator Kancing', value: formatRp(latched.unpaidSummary.totalButtonRp, props.currentUser) },
+        { label: 'Total Dibayarkan', value: formatRp(latched.unpaidSummary.grandTotalRp, props.currentUser) },
       ]}
       onConfirm={props.onConfirm}
       onCancel={props.onCancel}

@@ -9,7 +9,7 @@ import { computeButtoningBatchFifoStatuses } from '../../domain/buttoningFifoEng
 import { formatQcGradeBBreakdownLabel } from '../../domain/qcGradeBHelper';
 import {
   aggregateQcSizeMatrix, computeOpenReworkQueue, createEmptyQcSizeMatrix,
-  formatSizeCountsCompact, getActiveSpkMotifSizes, type OpenReworkQueueItem,
+  formatSizeCountsCompact, getActiveSpkMotifSizes, validateReworkResolution, type OpenReworkQueueItem,
 } from '../../domain/qcSizeAndReworkEngine';
 import { getUninspectedAssignmentPcs } from '../../domain/quotaGuards';
 import { getAssignmentQcRemainingSummary } from '../../domain/sewingSizeQuotaHelper';
@@ -25,7 +25,7 @@ import { CustomerReturnQcCard } from './CustomerReturnQcCard';
 import { FinalQcButtoningSelector } from './FinalQcButtoningSelector';
 import { GradeBBatchPrintCard } from './GradeBBatchPrintCard';
 import {
-  buildClearedGradeBDraftPatch, buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, buildRecordQcMatrixPayload,
+  buildClearedGradeBDraftPatch, buildClearedZeroCategoryDraftPatch, buildFinalQcSavedSummary, buildMatrixQcConfirmDetails, buildRecordQcMatrixPayload,
   computeResolvesReworkBySize, EMPTY_FINAL_QC_DRAFT, evaluateMatrixQcValidation,
   QcGradeBAndRejectSection, resolveEffectiveGradeBDraftCounts, type FinalQcDraft,
 } from './QcGradeBAndRejectSection';
@@ -158,15 +158,15 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const effectivePermakMeters = totalRework > 0 ? draft.permakMetersUsed : 0;
   const permakExceeded = totalRework > 0 && effectivePermakMeters > permakBalanceMeters + 1e-6;
   const fillableGradeA = Math.max(0, Math.min(uninspectedCap - (totalRework + totalGradeB + totalReject), maxButtonedAvailableForGradeA));
-  const totalActioned = totalGradeA + totalGradeB + totalRework + totalReject;
-  const resolvesReworkBySize = useMemo(
-    () => computeResolvesReworkBySize(activeReworkItem, sizeMatrix, totalGradeA + totalGradeB + totalReject),
-    [activeReworkItem, sizeMatrix, totalGradeA, totalGradeB, totalReject],
-  );
-  const liveValidation = useMemo(
-    () => evaluateMatrixQcValidation({ activeSa, activeSm, activeSpk, summary: matrixSummary, draft, effGradeB, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks }),
-    [activeSa, activeSm, activeSpk, matrixSummary, draft, effGradeB, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks],
-  );
+  const finalizedTotal = totalGradeA + totalGradeB + totalReject;
+  const totalActioned = finalizedTotal + totalRework;
+  const resolvesReworkBySize = useMemo(() => computeResolvesReworkBySize(activeReworkItem, sizeMatrix, finalizedTotal), [activeReworkItem, sizeMatrix, finalizedTotal]);
+  const resolvesReworkPcs = useMemo(() => (resolvesReworkBySize ? Object.values(resolvesReworkBySize).reduce((s, v) => s + (v ?? 0), 0) : 0), [resolvesReworkBySize]);
+  const reworkValidation = useMemo(() => (activeSa && (activeReworkItem || resolvesReworkBySize) ? validateReworkResolution({ assignment: activeSa, qcInspections, resolvedTotal: resolvesReworkPcs, resolvedBySize: resolvesReworkBySize ?? {}, finalizedTotal }) : null), [activeSa, activeReworkItem, resolvesReworkBySize, qcInspections, resolvesReworkPcs, finalizedTotal]);
+  const reworkInvalid = Boolean(reworkValidation && !reworkValidation.ok);
+  const liveValidation = useMemo(() => evaluateMatrixQcValidation({ activeSa, activeSm, activeSpk, summary: matrixSummary, draft, effGradeB, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks, resolvesReworkPcs }), [activeSa, activeSm, activeSpk, matrixSummary, draft, effGradeB, permakBalanceMeters, buttoningAssignments, qcInspections, pieceRateLedger, remnantPermakStocks, resolvesReworkPcs]);
+  const inlineError = (liveValidation && !liveValidation.ok && totalActioned > 0 ? liveValidation.message : null) ?? (reworkValidation && !reworkValidation.ok ? reworkValidation.message : null);
+  useEffect(() => { setDraft((prev) => { const p = buildClearedZeroCategoryDraftPatch(prev, { totalGradeB, totalRework, totalReject }); return p ? { ...prev, ...p } : prev; }); if (!evidenceRequired) setShowEvidenceError(false); }, [totalGradeB, totalRework, totalReject, evidenceRequired]);
 
   const lastGeneratedBatches = useMemo(() => fgBatches.filter((b) => lastGeneratedBatchIds.includes(b.id)), [fgBatches, lastGeneratedBatchIds]);
   const gradeBCount = useMemo(() => fgBatches.filter((b) => b.grade === 'B').length, [fgBatches]);
@@ -192,10 +192,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
   const gradeBReasonLabel = totalGradeB > 0
     ? (formatQcGradeBBreakdownLabel({ gradeBReason: effGradeB.primaryReason, gradeBReasonBreakdown: effGradeB.breakdown, gradeBCustomReasonLabel: draft.gradeBCustomReasonLabel }) ?? undefined)
     : undefined;
-  const confirmDetails = useMemo(
-    () => buildMatrixQcConfirmDetails({ summary: matrixSummary, permakMetersUsed: effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize, gradeBReasonLabel }),
-    [matrixSummary, effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize, gradeBReasonLabel],
-  );
+  const confirmDetails = useMemo(() => buildMatrixQcConfirmDetails({ summary: matrixSummary, permakMetersUsed: effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize, gradeBReasonLabel }), [matrixSummary, effectivePermakMeters, fgTrackingMode, fgRackLocation, gradeBRackLocation, rejectStorageLocation, resolvesReworkBySize, gradeBReasonLabel]);
 
   const handleConfirmQc = () => {
     if (!activeSa || gradeBIncomplete || gradeBCustomLabelMissing) return;
@@ -286,6 +283,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                     if (liveValidation && !liveValidation.ok) onFeedback({ ok: false, text: liveValidation.message });
                     return;
                   }
+                  if (activeSa && (activeReworkItem || resolvesReworkBySize)) {
+                    const rwCheck = validateReworkResolution({ assignment: activeSa, qcInspections, resolvedTotal: resolvesReworkPcs, resolvedBySize: resolvesReworkBySize ?? {}, finalizedTotal });
+                    if (!rwCheck.ok) { onFeedback({ ok: false, text: rwCheck.message }); return; }
+                  }
                   if (evidenceMissing) { setShowEvidenceError(true); onFeedback({ ok: false, text: 'Foto bukti wajib diisi minimal 1 foto untuk Grade B, Rework, atau Reject.' }); return; }
                   clearSubmitError(); setConfirmQcOpen(true);
                 }}
@@ -335,7 +336,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 />
 
                 <QcEvidencePhotoSection
-                  photos={evidencePhotos} onChange={(next) => { clearSavedNotice(); setEvidencePhotos(next); }}
+                  photos={evidencePhotos} onChange={(next) => { clearSavedNotice(); setEvidencePhotos(next); if (next.length > 0) setShowEvidenceError(false); }}
                   required={evidenceRequired} disabled={!canWrite || uninspectedCap <= 0 || isSubmitting} showMissingError={showEvidenceError}
                 />
 
@@ -354,9 +355,10 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-alora-border pt-3">
                   <div className="text-xs tabular-nums">
                     Total Input: <strong className={totalActioned > uninspectedCap ? 'text-alora-danger' : 'text-[#14171A]'}>{totalActioned} / {uninspectedCap} Pcs</strong>
-                    {liveValidation && !liveValidation.ok && totalActioned > 0 ? <div className="mt-0.5 text-xs font-medium text-alora-danger">{liveValidation.message}</div> : null}
+                    {inlineError ? <div className="mt-0.5 text-xs font-medium text-alora-danger">{inlineError}</div> : null}
+                    {evidenceMissing ? <div role="status" className="mt-0.5 text-xs font-medium text-alora-warning-ink">Wajib lampirkan minimal 1 foto bukti untuk Grade B, Rework, atau Reject sebelum menyimpan.</div> : null}
                   </div>
-                  <button type="submit" disabled={!liveValidation?.ok || permakExceeded || gradeBIncomplete || gradeBCustomLabelMissing || isSubmitting} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
+                  <button type="submit" disabled={!liveValidation?.ok || reworkInvalid || permakExceeded || gradeBIncomplete || gradeBCustomLabelMissing || isSubmitting} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
                     <CheckCircle2 className="h-4 w-4" /> Simpan Hasil QC
                   </button>
                 </div>

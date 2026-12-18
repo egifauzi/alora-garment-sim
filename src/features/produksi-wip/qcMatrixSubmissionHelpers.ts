@@ -29,16 +29,24 @@ export function computeResolvesReworkBySize(
   if (!activeReworkItem || totalFinalized <= 0) return undefined;
   const out: Partial<Record<GarmentSize, number>> = {};
   let allocated = 0;
+  let openBySizeSum = 0;
   for (const sz of GARMENT_SIZE_ORDER) {
     const fin = sizeMatrix[sz].gradeA + sizeMatrix[sz].gradeB + sizeMatrix[sz].reject;
-    const openSz = activeReworkItem.openReworkBySize[sz] ?? 0;
+    const openSz = Math.max(0, activeReworkItem.openReworkBySize[sz] ?? 0);
+    openBySizeSum += openSz;
     if (openSz > 0 && fin > 0) {
-      const take = Math.min(openSz, fin);
-      out[sz] = take;
-      allocated += take;
+      const take = Math.min(openSz, fin, Math.max(0, activeReworkItem.openReworkPcs - allocated));
+      if (take > 0) {
+        out[sz] = take;
+        allocated += take;
+      }
     }
   }
-  let rem = Math.max(0, Math.min(activeReworkItem.openReworkPcs, totalFinalized) - allocated);
+  const untypedOpenSlack = Math.max(0, activeReworkItem.openReworkPcs - openBySizeSum);
+  let rem = Math.max(
+    0,
+    Math.min(untypedOpenSlack, activeReworkItem.openReworkPcs - allocated, totalFinalized - allocated),
+  );
   for (const sz of GARMENT_SIZE_ORDER) {
     if (rem <= 0) break;
     const spare = Math.max(0, sizeMatrix[sz].gradeA + sizeMatrix[sz].gradeB + sizeMatrix[sz].reject - (out[sz] ?? 0));
@@ -101,6 +109,7 @@ export function evaluateMatrixQcValidation(params: {
   qcInspections: QcInspection[];
   pieceRateLedger?: PieceRateLedgerRow[];
   remnantPermakStocks: RemnantPermakStock[];
+  resolvesReworkPcs?: number;
 }): { ok: boolean; message: string } | null {
   const { activeSa, activeSm, activeSpk, summary, draft, effGradeB, permakBalanceMeters } = params;
   if (!activeSa || !activeSm || !activeSpk) return null;
@@ -134,6 +143,7 @@ export function evaluateMatrixQcValidation(params: {
     gradeBKainPcs: summary.totalGradeB === 0 ? 0 : effGradeB.gradeBKainPcs,
     gradeBJahitPcs: summary.totalGradeB === 0 ? 0 : effGradeB.gradeBJahitPcs,
     rejectTailorPcs: summary.totalReject,
+    resolvesReworkPcs: params.resolvesReworkPcs ?? 0,
     isPerSizeMode: true,
   });
 }

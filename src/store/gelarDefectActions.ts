@@ -1,3 +1,4 @@
+import { cleanDecimalQty } from '../data/seedWarehouses';
 import { isRollUsableForSpk } from '../domain/spkRollAndQuarantineMetrics';
 import { syncSpkStatuses } from '../domain/spkStatusDerivation';
 import { validateRollOrSpkActorAccess } from '../domain/warehouseAccessGuards';
@@ -62,7 +63,7 @@ export function applyFlagDefectiveRollWithPause(
   const updatedRoll: FabricRoll = {
     ...roll,
     yardReturned: params.yardReturned,
-    yardUsedInSpk: Math.max(0, roll.yardInitial - params.yardReturned),
+    yardUsedInSpk: cleanDecimalQty(Math.max(0, roll.yardInitial - params.yardReturned)),
     status: 'menunggu_terima_retur',
     rackLocation: 'RUANG-PRODUKSI',
     defectReason: cleanReason,
@@ -234,7 +235,7 @@ export function applySubmitGelarBatchInspection(
         status: 'menunggu_terima_retur',
         rackLocation: 'RUANG-PRODUKSI',
         yardReturned: yardRet,
-        yardUsedInSpk: Math.max(0, roll.yardInitial - yardRet),
+        yardUsedInSpk: cleanDecimalQty(Math.max(0, roll.yardInitial - yardRet)),
         defectReason: defReason,
         returnedAt: now,
         everIssuedSpkIds: everIds,

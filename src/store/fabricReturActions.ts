@@ -77,11 +77,13 @@ export function applyCreateSuratJalanReturAction(
   if (rolls.some((r) => Boolean(r.sjReturId))) {
     return { ok: false, message: 'Roll terpilih sudah terdaftar pada Surat Jalan Retur aktif.' };
   }
+  const normalizeSupplier = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
   const firstSupplier = rolls[0].supplierName.trim();
-  const requestedSupplier = params.supplierName.trim();
+  const firstSupplierKey = normalizeSupplier(rolls[0].supplierName);
+  const requestedSupplierKey = normalizeSupplier(params.supplierName);
   if (
-    rolls.some((r) => r.supplierName.trim() !== firstSupplier) ||
-    (requestedSupplier.length > 0 && requestedSupplier !== firstSupplier)
+    rolls.some((r) => normalizeSupplier(r.supplierName) !== firstSupplierKey) ||
+    (requestedSupplierKey.length > 0 && requestedSupplierKey !== firstSupplierKey)
   ) {
     return {
       ok: false,

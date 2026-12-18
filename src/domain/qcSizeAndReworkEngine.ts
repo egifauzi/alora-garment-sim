@@ -146,17 +146,23 @@ function computeAssignmentOpenRework(
     return { saQcs, openReworkPcs: 0, openReworkBySize: {} };
   }
 
-  const openReworkBySize: Partial<Record<GarmentSize, number>> = {};
-  let budget = openReworkPcs;
+  const rawBySize: Partial<Record<GarmentSize, number>> = {};
+  let rawTypedTotal = 0;
   for (const sz of GARMENT_SIZE_ORDER) {
-    if (budget <= 0) break;
     const recordedSz = saQcs.reduce((s, q) => s + posInt(q.sizeMatrix?.[sz]?.rework), 0);
     const resolvedSz = saQcs.reduce((s, q) => s + posInt(q.resolvesReworkBySize?.[sz]), 0);
-    const take = Math.min(Math.max(0, recordedSz - resolvedSz), budget);
-    if (take > 0) {
-      openReworkBySize[sz] = take;
-      budget -= take;
+    const net = Math.max(0, recordedSz - resolvedSz);
+    if (net > 0) {
+      rawBySize[sz] = net;
+      rawTypedTotal += net;
     }
+  }
+  const openReworkBySize: Partial<Record<GarmentSize, number>> = {};
+  const unattributedClosed = Math.max(0, rawTypedTotal - openReworkPcs);
+  for (const sz of GARMENT_SIZE_ORDER) {
+    const net = rawBySize[sz] ?? 0;
+    const guaranteed = unattributedClosed > 0 ? Math.max(0, net - unattributedClosed) : net;
+    if (guaranteed > 0) openReworkBySize[sz] = guaranteed;
   }
   return { saQcs, openReworkPcs, openReworkBySize };
 }

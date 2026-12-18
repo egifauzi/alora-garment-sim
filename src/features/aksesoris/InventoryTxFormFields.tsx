@@ -11,6 +11,7 @@ import {
   StatusBadge,
 } from '../../components/shared';
 import {
+  cleanDecimalQty,
   getWarehouseNameById,
   normalizeInventoryStockByWarehouse,
   resolveDefaultWarehouseId,
@@ -159,6 +160,8 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
     txType === 'in' && inUnitPriceInput.trim() !== '' && Number.isFinite(Number(inUnitPriceInput))
       ? Math.max(0, Number(inUnitPriceInput))
       : 0;
+  const cleanedQty = cleanDecimalQty(qty);
+  const previewIncomingQty = cleanedQty > 0 ? cleanedQty : 1;
   const projectedWeightedAvgRp =
     txType === 'in' && showFinancials && item.currentStock > 0 && item.unitPriceRp > 0 && parsedIncomingPrice > 0
       ? computeMovingWeightedAvgPriceRp(item, Math.max(0.01, qty), parsedIncomingPrice)
@@ -339,7 +342,7 @@ export const InventoryTxFormFields: React.FC<InventoryTxFormFieldsProps> = ({
           {projectedWeightedAvgRp !== null && parsedIncomingPrice !== item.unitPriceRp ? (
             <p className="mt-1 text-alora-muted">
               Harga aktif <strong className="text-[#14171A]">{formatRp(item.unitPriceRp)}</strong> + beli baru{' '}
-              <strong className="text-[#14171A]">{formatRp(parsedIncomingPrice)}</strong> ({formatQty(Math.max(1, qty), item.unit)})
+              <strong className="text-[#14171A]">{formatRp(parsedIncomingPrice)}</strong> ({formatQty(previewIncomingQty, item.unit)})
               {' → '}estimasi harga rata-rata:{' '}
               <strong className="text-alora-navy">{formatRp(projectedWeightedAvgRp)} / {item.unit}</strong>.
             </p>
