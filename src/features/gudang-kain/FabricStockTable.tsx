@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGrid, List, Printer } from 'lucide-react';
+import { ArrowRight, Printer } from 'lucide-react';
 import {
   AloraSelect,
   ListLoadMoreBar,
@@ -14,47 +14,45 @@ import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { FabricMotif, FabricRoll, FabricRollStatus } from '../../types';
 import { canViewFinancials, hasRoleCapability } from '../../utils/formatters';
-import { FabricMotifSummaryGrid } from './FabricMotifSummaryGrid';
 import { FabricStockAgeControls } from './FabricStockAgeControls';
 import { FabricStockDesktopTable } from './FabricStockDesktopTable';
 import { FabricStockMobileCards } from './FabricStockMobileCards';
-import { matchesFabricAgeFilter, sortRollsByFabricAge, type FabricAgeFilter, type FabricAgeSort } from './fabricStockAgingHelpers';
-import { FABRIC_STATUS_META, GUDANG_LIST_PAGE_STEP, getActiveMotifYards } from './fabricUiHelpers';
-
-export type FabricStockViewStyle = 'list' | 'grid';
+import {
+  matchesFabricAgeFilter,
+  sortRollsByFabricAge,
+  type FabricAgeFilter,
+  type FabricAgeSort,
+} from './fabricStockAgingHelpers';
+import { FABRIC_STATUS_META, GUDANG_LIST_PAGE_STEP } from './fabricUiHelpers';
 
 export interface FabricStockJumpFilterRequest {
   seq: number;
   statusFilter?: FabricRollStatus | 'ALL';
-  viewStyle?: FabricStockViewStyle;
-  lowStockOnly?: boolean;
 }
 
 interface FabricStockTableProps {
   onPrintRolls: (rolls: FabricRoll[], motifOverride?: FabricMotif) => void;
+  onOpenMotifDirectory?: () => void;
   canPrintQr?: boolean;
   initialMotifFilter?: string;
-  initialViewStyle?: FabricStockViewStyle;
   jumpFilterRequest?: FabricStockJumpFilterRequest | null;
   warehouseFilter?: string;
 }
 
 export const FabricStockTable: React.FC<FabricStockTableProps> = ({
   onPrintRolls,
+  onOpenMotifDirectory,
   canPrintQr,
   initialMotifFilter,
-  initialViewStyle = 'list',
   jumpFilterRequest,
   warehouseFilter,
 }) => {
-  const { currentUser, warehouses, fabricTypes, fabricMotifs, fabricRolls, spks } =
+  const { currentUser, warehouses, fabricTypes, fabricMotifs, fabricRolls, spks, navigateToTab } =
     useAloraStore();
 
-  const [viewStyle, setViewStyle] = useState<FabricStockViewStyle>(initialViewStyle);
   const [search, setSearch] = useState('');
   const [motifFilter, setMotifFilter] = useState(initialMotifFilter ?? 'ALL');
   const [statusFilter, setStatusFilter] = useState<FabricRollStatus | 'ALL'>('ALL');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
   const [ageFilter, setAgeFilter] = useState<FabricAgeFilter>('ALL');
   const [ageSort, setAgeSort] = useState<FabricAgeSort>('terbaru');
   const [visibleLimit, setVisibleLimit] = useState(GUDANG_LIST_PAGE_STEP);
@@ -68,11 +66,10 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     setSearch('');
     setMotifFilter('ALL');
     setStatusFilter(jumpFilterRequest.statusFilter ?? 'ALL');
-    setViewStyle(jumpFilterRequest.viewStyle ?? 'list');
-    setLowStockOnly(Boolean(jumpFilterRequest.lowStockOnly));
     setAgeFilter('ALL');
     setAgeSort('terbaru');
     setVisibleLimit(GUDANG_LIST_PAGE_STEP);
+    setTableRevealSeq((seq) => seq + 1);
   }, [jumpFilterRequest]);
 
   useFormRevealAndFocus({
@@ -148,27 +145,6 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     return sortRollsByFabricAge(matched, ageSort, now);
   }, [warehouseScopedRolls, motifFilter, statusFilter, ageFilter, ageSort, search, motifMap, typeMap, warehouses]);
 
-  const filteredMotifs = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const matchingRollMotifIds = new Set(filteredRolls.map((r) => r.motifId));
-    return fabricMotifs.filter((motif) => {
-      if (motifFilter !== 'ALL' && motif.id !== motifFilter) return false;
-      if (warehouseFilter && warehouseFilter !== 'ALL' && !matchingRollMotifIds.has(motif.id)) return false;
-      if (lowStockOnly && getActiveMotifYards(motif.id, warehouseScopedRolls).totalYards >= motif.minStockYards) {
-        return false;
-      }
-      if (statusFilter !== 'ALL' || ageFilter !== 'ALL') return matchingRollMotifIds.has(motif.id);
-      if (!q) return true;
-      const fType = typeMap.get(motif.fabricTypeId);
-      const directMatch =
-        motif.motifCode.toLowerCase().includes(q) ||
-        motif.motifName.toLowerCase().includes(q) ||
-        motif.colorVariant.toLowerCase().includes(q) ||
-        (fType?.name.toLowerCase().includes(q) ?? false);
-      return directMatch || matchingRollMotifIds.has(motif.id);
-    });
-  }, [fabricMotifs, filteredRolls, motifFilter, statusFilter, ageFilter, search, typeMap, warehouseFilter, lowStockOnly, warehouseScopedRolls]);
-
   const visibleRolls = useMemo(
     () => filteredRolls.slice(0, visibleLimit),
     [filteredRolls, visibleLimit],
@@ -183,14 +159,25 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
     );
   }, [warehouseScopedRolls, motifFilter]);
 
+  const showBulkPrint =
+    resolvedCanPrintQr && motifFilter !== 'ALL' && selectedMotifActiveRolls.length > 0;
+
   const countLabel =
-    viewStyle === 'grid'
-      ? filteredMotifs.length !== fabricMotifs.length
-        ? `${filteredMotifs.length} / ${fabricMotifs.length} Motif`
-        : `${fabricMotifs.length} Motif`
-      : search.trim().length > 0 || filteredRolls.length !== warehouseScopedRolls.length
-        ? `${filteredRolls.length} / ${warehouseScopedRolls.length} Roll`
-        : `${warehouseScopedRolls.length} Roll`;
+    search.trim().length > 0 || filteredRolls.length !== warehouseScopedRolls.length
+      ? `${filteredRolls.length} / ${warehouseScopedRolls.length} Roll`
+      : `${warehouseScopedRolls.length} Roll`;
+
+  const handleOpenMotifDirectory = () => {
+    if (onOpenMotifDirectory) {
+      onOpenMotifDirectory();
+      return;
+    }
+    navigateToTab('dashboard', {
+      focusSection: 'inventory_directory',
+      directoryCategory: 'kain',
+      directoryStockStatus: 'all',
+    });
+  };
 
   return (
     <div
@@ -253,125 +240,74 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
           <div
-            role="group"
-            aria-label="Tampilan stok kain"
-            className="inline-flex rounded-xl border border-alora-border-strong bg-white p-0.5 shadow-2xs"
+            className={
+              showBulkPrint
+                ? 'grid w-full grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:flex sm:w-auto sm:items-center'
+                : 'flex items-center'
+            }
           >
             <button
               type="button"
-              data-testid="fabric-view-list"
-              aria-pressed={viewStyle === 'list'}
-              aria-controls="alora-fabric-stock-table"
-              onClick={() => setViewStyle('list')}
-              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                viewStyle === 'list'
-                  ? 'bg-alora-navy text-white'
-                  : 'text-[#334155] hover:bg-alora-linen hover:text-alora-navy'
-              }`}
+              data-testid="fabric-open-motif-directory"
+              onClick={handleOpenMotifDirectory}
+              className="group inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-[0.6875rem] font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-alora-stone sm:min-h-10 sm:px-3 sm:text-xs"
             >
-              <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Daftar Roll</span>
+              <span>Lacak &amp; Rekap Motif</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink transition-transform duration-150 group-hover:translate-x-[3px]"
+                aria-hidden="true"
+              />
             </button>
-            <button
-              type="button"
-              data-testid="fabric-view-grid"
-              aria-pressed={viewStyle === 'grid'}
-              aria-controls="alora-fabric-stock-table"
-              onClick={() => setViewStyle('grid')}
-              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                viewStyle === 'grid'
-                  ? 'bg-alora-navy text-white'
-                  : 'text-[#334155] hover:bg-alora-linen hover:text-alora-navy'
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Kartu Motif</span>
-            </button>
+
+            {showBulkPrint ? (
+              <button
+                type="button"
+                onClick={() => onPrintRolls(selectedMotifActiveRolls)}
+                className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-10 sm:px-3.5 sm:text-xs"
+              >
+                <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold" />
+                <span>Cetak QR ({selectedMotifActiveRolls.length})</span>
+              </button>
+            ) : null}
           </div>
-
-          {resolvedCanPrintQr &&
-          motifFilter !== 'ALL' &&
-          selectedMotifActiveRolls.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => onPrintRolls(selectedMotifActiveRolls)}
-              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-            >
-              <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold" />
-              <span>Cetak QR ({selectedMotifActiveRolls.length})</span>
-            </button>
-          ) : null}
-
-          {lowStockOnly && viewStyle === 'grid' ? (
-            <button
-              type="button"
-              onClick={() => setLowStockOnly(false)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2.5 py-1 text-xs font-semibold text-alora-danger-ink hover:bg-white"
-            >
-              <span>Filter: Stok Menipis ×</span>
-            </button>
-          ) : null}
 
           <StatusBadge label={countLabel} tone="neutral" size="sm" />
         </div>
       </div>
 
-      {viewStyle === 'grid' ? (
-        <div className="p-2.5 sm:p-4">
-          <FabricMotifSummaryGrid
-            fabricMotifs={filteredMotifs}
-            fabricRolls={warehouseScopedRolls}
-            filteredRolls={filteredRolls}
-            activeStatusFilter={statusFilter}
-            hasActiveSearch={search.trim().length > 0}
-            motifFilter={motifFilter}
-            canPrintQr={resolvedCanPrintQr}
-            onToggleMotifFilter={(motifId) => {
-              setMotifFilter(motifId);
-              setViewStyle('list');
-              setVisibleLimit(GUDANG_LIST_PAGE_STEP);
-              setTableRevealSeq((seq) => seq + 1);
-            }}
-            onPrintRolls={onPrintRolls}
-          />
-        </div>
-      ) : (
-        <>
-          <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-            <FabricStockMobileCards
-              rolls={visibleRolls}
-              warehouses={warehouses}
-              motifMap={motifMap}
-              typeMap={typeMap}
-              spkMap={spkMap}
-              showFinancials={showFinancials}
-              currentUser={currentUser}
-              canPrintQr={resolvedCanPrintQr}
-              onPrintRoll={(roll, motif) => onPrintRolls([roll], motif)}
-            />
+      <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
+        <FabricStockMobileCards
+          rolls={visibleRolls}
+          warehouses={warehouses}
+          motifMap={motifMap}
+          typeMap={typeMap}
+          spkMap={spkMap}
+          showFinancials={showFinancials}
+          currentUser={currentUser}
+          canPrintQr={resolvedCanPrintQr}
+          onPrintRoll={(roll, motif) => onPrintRolls([roll], motif)}
+        />
 
-            <FabricStockDesktopTable
-              rolls={visibleRolls}
-              warehouses={warehouses}
-              motifMap={motifMap}
-              typeMap={typeMap}
-              spkMap={spkMap}
-              showFinancials={showFinancials}
-              currentUser={currentUser}
-              canPrintQr={resolvedCanPrintQr}
-              onPrintRoll={(roll, motif) => onPrintRolls([roll], motif)}
-            />
-          </div>
+        <FabricStockDesktopTable
+          rolls={visibleRolls}
+          warehouses={warehouses}
+          motifMap={motifMap}
+          typeMap={typeMap}
+          spkMap={spkMap}
+          showFinancials={showFinancials}
+          currentUser={currentUser}
+          canPrintQr={resolvedCanPrintQr}
+          onPrintRoll={(roll, motif) => onPrintRolls([roll], motif)}
+        />
+      </div>
 
-          <ListLoadMoreBar
-            shownCount={visibleRolls.length}
-            totalCount={filteredRolls.length}
-            step={GUDANG_LIST_PAGE_STEP}
-            unitLabel="Roll"
-            onLoadMore={() => setVisibleLimit((prev) => prev + GUDANG_LIST_PAGE_STEP)}
-          />
-        </>
-      )}
+      <ListLoadMoreBar
+        shownCount={visibleRolls.length}
+        totalCount={filteredRolls.length}
+        step={GUDANG_LIST_PAGE_STEP}
+        unitLabel="Roll"
+        onLoadMore={() => setVisibleLimit((prev) => prev + GUDANG_LIST_PAGE_STEP)}
+      />
     </div>
   );
 };

@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AloraSelect, MarqueeTextInput, NumericInput } from '../../components/shared';
 import { createInitialAloraState, createRichDemoAloraState, RICH_DEMO_TOTAL_ASSET_RP,
 } from '../../data/seedIndex';
-import { FabricMotifSummaryGrid } from '../../features/gudang-kain/FabricMotifSummaryGrid';
 import { FabricStockDesktopTable } from '../../features/gudang-kain/FabricStockDesktopTable';
 import { FabricStockMobileCards } from '../../features/gudang-kain/FabricStockMobileCards';
 import { FgBatchMobileCards } from '../../features/gudang-jadi/FgBatchMobileCards';
@@ -15,7 +14,7 @@ import { FgStockScanInTab } from '../../features/gudang-jadi/FgStockScanInTab';
 import { SteamBatchHistoryCard } from '../../features/produksi-wip/SteamBatchHistoryCard';
 import type { AloraDataset } from '../../store/storeTypes';
 import { AloraStoreProvider } from '../../store/useAloraStore';
-import type { FabricRollStatus, UserRole } from '../../types';
+import type { UserRole } from '../../types';
 import {
   resolveActualFabricRollLocation,
   resolveActualFgBatchLocation,
@@ -102,7 +101,7 @@ function calcVal(s: AloraDataset) {
 }
 
 describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll Comfort (#23), Global Placeholders (#25)', () => {
-  it('#22 MAYOR: Kartu Motif rack health, yards, Aman/Stok Menipis, and QR count remain truthful under Di Meja Cutting & non-rack filters', () => {
+  it('#22 MAYOR (SSOT R29.3): Motif rack health, yards, and Aman/Stok Menipis remain truthful when sibling rolls are Di Meja Cutting', () => {
     const kaya = createRichDemoAloraState();
     const targetMotif = kaya.fabricMotifs[0];
     const base = kaya.fabricRolls[0];
@@ -113,30 +112,16 @@ describe('R19 Package A — Data Sync (#22), Actual Location Truth (#26), Scroll
       { ...base, id: 'r-cut-1', qrCode: 'ALR-R-900003', motifId: targetMotif.id, status: 'issued_to_cutting' as const, rackLocation: 'RAK-A1', yardInitial: 95 },
       { ...base, id: 'r-cut-2', qrCode: 'ALR-R-900004', motifId: targetMotif.id, status: 'issued_to_cutting' as const, rackLocation: 'RAK-A2', yardInitial: 90 },
     ];
-
-    const nonRackFilters: FabricRollStatus[] = ['issued_to_cutting', 'karantina_retur', 'consumed_in_spk'];
-    for (const activeFilter of nonRackFilters) {
-      const filtered = activeFilter === 'issued_to_cutting'
-        ? customRolls.filter((r) => r.motifId === targetMotif.id && r.status === 'issued_to_cutting')
-        : [];
-      const html = renderToStaticMarkup(
-        React.createElement(FabricMotifSummaryGrid, {
-          fabricMotifs: [targetMotif], fabricRolls: customRolls, filteredRolls: filtered,
-          activeStatusFilter: activeFilter, hasActiveSearch: false, motifFilter: 'ALL',
-          canPrintQr: true, onToggleMotifFilter: () => undefined, onPrintRolls: () => undefined,
-        }),
-      );
-      expect(html).toContain('Aman');
-      expect(html).not.toContain('Stok Menipis');
-      expect(html).not.toContain('0 Roll • 0 Yd');
-      expect(html).toContain('2 Roll •');
-      expect(html).toContain('Cetak QR (2)');
-      expect(html).toContain('RAK-A1, RAK-A2');
-      expect(html).toContain('data-testid="motif-filter-context"');
-      if (activeFilter === 'issued_to_cutting') {
-        expect(html).toContain('Saringan: 2 Roll Di Meja Cutting');
-      }
-    }
+    const dirItems = buildWarehouseDirectoryItems({
+      fabricTypes: kaya.fabricTypes, fabricMotifs: [targetMotif], fabricRolls: customRolls,
+      remnantPermakStocks: [], fgBatches: [], inventoryItems: [], models: [], spks: [], spkMotifs: [],
+    });
+    const motifDir = dirItems.find((i) => i.entityKind === 'motif' && i.entityId === targetMotif.id)!;
+    expect(motifDir.statusLabel).toBe('Persediaan Aman');
+    expect(motifDir.isLowStock).toBe(false);
+    expect(motifDir.readyQtyLabel).toMatch(/^2 Roll • /);
+    expect(motifDir.offRackQtyParts).toEqual(['Cutting 2 Roll']);
+    expect(motifDir.activeLocations).toEqual(['RAK-A1', 'RAK-A2', 'Di Meja Cutting']);
   });
 
   it('#26: Actual location resolver & Dashboard directory reflect real floor/quarantine/steam positions with 0% Rp and Rp 0 drift', () => {

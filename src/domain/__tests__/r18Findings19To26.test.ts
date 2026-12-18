@@ -13,7 +13,6 @@ import { WarehouseInventoryDirectoryPanel } from '../../features/dashboard/Wareh
 import { FgBatchMobileCards } from '../../features/gudang-jadi/FgBatchMobileCards';
 import { FgStockDesktopTable } from '../../features/gudang-jadi/FgStockDesktopTable';
 import { GudangJadiPage } from '../../features/gudang-jadi/GudangJadiPage';
-import { FabricMotifSummaryGrid } from '../../features/gudang-kain/FabricMotifSummaryGrid';
 import { FabricScanSpkTab } from '../../features/gudang-kain/FabricScanSpkTab';
 import { FabricStockTable } from '../../features/gudang-kain/FabricStockTable';
 import { GudangKainPage } from '../../features/gudang-kain/GudangKainPage';
@@ -166,15 +165,6 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
     expect(stockListHtml).not.toContain('Label QR');
     expect(stockListHtml).not.toContain('>Label</th>');
 
-    const motifGridHtml = renderToStaticMarkup(
-      React.createElement(FabricMotifSummaryGrid, {
-        fabricMotifs: seed.fabricMotifs, fabricRolls: seed.fabricRolls, motifFilter: 'ALL',
-        canPrintQr: true, onToggleMotifFilter: () => undefined, onPrintRolls: () => undefined,
-      }),
-    );
-    expect(motifGridHtml).toContain('Cetak QR (');
-    expect(motifGridHtml).not.toContain('>QR (');
-
     const steamHtml = renderToStaticMarkup(
       React.createElement(SteamBatchHistoryCard, {
         canPrintQr: true, spks: seed.spks, spkMotifs: seed.spkMotifs, models: seed.models,
@@ -222,20 +212,16 @@ describe('R18 Package — Findings #19 through #26 + Stock Status Filter', () =>
     expect(fgMobileHtml).not.toContain('Cetak Label');
   });
 
-  it('#22: FabricStockTable merges motif cards & roll table into single-source Daftar Roll (default) | Kartu Motif toggle', () => {
+  it('#22 (updated R29.3): FabricStockTable renders Daftar Roll directly without duplicate Kartu Motif toggle and exposes directory shortcut', () => {
     const seed = createInitialAloraState();
     const listHtml = renderAsRole(seed, 'ringkas', 'admin_gudang', React.createElement(FabricStockTable, { onPrintRolls: () => undefined }));
-    expect(listHtml).toContain('data-testid="fabric-view-list"');
-    expect(listHtml).toContain('data-testid="fabric-view-grid"');
-    expect(listHtml).toContain('Daftar Roll');
-    expect(listHtml).toContain('Kartu Motif');
+    expect(listHtml).not.toContain('data-testid="fabric-view-grid"');
+    expect(listHtml).not.toContain('Kartu Motif');
     expect(listHtml).not.toContain('Mode Daftar');
     expect(listHtml).not.toContain('Mode Kartu');
+    expect(listHtml).toContain('data-testid="fabric-open-motif-directory"');
+    expect(listHtml).toContain('Lacak &amp; Rekap Motif');
     expect(listHtml).toContain('<table');
-
-    const gridHtml = renderAsRole(seed, 'ringkas', 'admin_gudang', React.createElement(FabricStockTable, { initialViewStyle: 'grid', onPrintRolls: () => undefined }));
-    expect(gridHtml).not.toContain('<table');
-    expect(gridHtml).toContain('Pratinjau motif');
   });
 
   it('#23 & #24: ListLoadMoreBar shows exact remaining count, CSS releases mobile scroll trap, and dual hero buttons align side-by-side', async () => {

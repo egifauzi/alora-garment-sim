@@ -78,7 +78,7 @@ export const GudangKainPage: React.FC = () => {
     }
     if (navIntent.spkId) setExternalSpkId(navIntent.spkId);
     if (navIntent.statusFilter) {
-      setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, statusFilter: navIntent.statusFilter as FabricRollStatus | 'ALL', viewStyle: 'list' }));
+      setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, statusFilter: navIntent.statusFilter as FabricRollStatus | 'ALL' }));
     }
     if (navIntent.focusSection === 'smart_subtab') triggerSmartJump();
     if (navIntent.focusSection === 'scan_out_spk' && showSpkRackTab) { setSubTab('scan_spk'); setFocusScanOutSeq((seq) => seq + 1); }
@@ -114,6 +114,9 @@ export const GudangKainPage: React.FC = () => {
   }, [triggerSmartJump]);
   const handleScanInEntryHandled = useCallback(() => setScanInEntryRequest(null), []);
   const returTabBadgeCount = stats.pickupReturCount + stats.karantinaCount;
+  const openMotifDirectory = useCallback((stockStatus: 'all' | 'minimum') => {
+    navigateToTab('dashboard', { focusSection: 'inventory_directory', directoryCategory: 'kain', directoryStockStatus: stockStatus });
+  }, [navigateToTab]);
   const jumpToKainSubTab = (nextTab: GudangKainSubTab, filterPatch?: Omit<FabricStockJumpFilterRequest, 'seq'>) => {
     handleSelectSubTab(nextTab);
     if (filterPatch) setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...filterPatch }));
@@ -156,7 +159,8 @@ export const GudangKainPage: React.FC = () => {
           {showFinancials && stats.kainAlertCount > 0 ? (
             <button
               type="button"
-              onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'ALL', viewStyle: 'grid', lowStockOnly: true })}
+              data-testid="gudang-kain-low-stock-pill"
+              onClick={() => openMotifDirectory('minimum')}
               className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-semibold tabular-nums text-alora-danger-ink hover:bg-white"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-danger" />
@@ -203,7 +207,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={`${formatQty(stats.inStockYards, 'Yard')} siap pakai`}
           accent="navy"
           icon={<Layers className="h-4 w-4" />}
-          onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'in_stock', viewStyle: 'list', lowStockOnly: false })}
+          onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'in_stock' })}
         />
         <MetricCard
           label="Menunggu Scan Masuk"
@@ -211,7 +215,7 @@ export const GudangKainPage: React.FC = () => {
           sublabel={pendingSublabel}
           accent={stats.pendingCount > 0 ? 'gold' : 'neutral'}
           icon={<Clock className="h-4 w-4" />}
-          onClick={() => showSpkRackTab ? jumpToKainSubTab('scan_spk') : jumpToKainSubTab('stok_masuk', { statusFilter: 'pending_scan_in', viewStyle: 'list', lowStockOnly: false })}
+          onClick={() => showSpkRackTab ? jumpToKainSubTab('scan_spk') : jumpToKainSubTab('stok_masuk', { statusFilter: 'pending_scan_in' })}
         />
         <MetricCard
           label="Di Rak Retur"
@@ -237,7 +241,7 @@ export const GudangKainPage: React.FC = () => {
             sublabel="Di bawah batas minimum"
             accent={stats.kainAlertCount > 0 ? 'danger' : 'emerald'}
             icon={<AlertTriangle className="h-4 w-4" />}
-            onClick={() => jumpToKainSubTab('stok_masuk', { statusFilter: 'ALL', viewStyle: 'grid', lowStockOnly: stats.kainAlertCount > 0 })}
+            onClick={() => openMotifDirectory('minimum')}
           />
         )}
       </div>
@@ -258,7 +262,7 @@ export const GudangKainPage: React.FC = () => {
                 onJumpToScanIn={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanPanelSeq((seq) => seq + 1); triggerSmartJump(); }}
               />
             ) : null}
-            <FabricStockTable onPrintRolls={handlePrintRolls} canPrintQr={canPrintQr} jumpFilterRequest={stockJumpReq} warehouseFilter={effectiveWarehouseId} />
+            <FabricStockTable onPrintRolls={handlePrintRolls} onOpenMotifDirectory={() => openMotifDirectory('all')} canPrintQr={canPrintQr} jumpFilterRequest={stockJumpReq} warehouseFilter={effectiveWarehouseId} />
           </div>
         ) : null}
 

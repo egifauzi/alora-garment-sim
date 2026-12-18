@@ -307,7 +307,7 @@ describe('S4 Gate 2 Challenger Adversarial Probes (F-20..F-23, E2, R2)', () => {
       }
     }
 
-    const changedS4Ui = cp.execSync('git diff --name-only 7a34768 -- src/components src/features', { cwd: repoRoot, encoding: 'utf8' })
+    const changedS4Ui = cp.execSync('git diff --name-only --diff-filter=d 7a34768 -- src/components src/features', { cwd: repoRoot, encoding: 'utf8' })
       .trim().split(/\r?\n/).filter(Boolean);
     const mobileTapViolations: string[] = [];
     for (const rel of changedS4Ui) {

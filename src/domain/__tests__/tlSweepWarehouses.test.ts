@@ -99,7 +99,7 @@ describe('Wave 2 — Family A/B/C Pattern Sweep in Warehouses (gudang-kain, guda
     expect(pageHtml).toContain('Ke Panel Scan Roll');
     expect(pageHtml).toContain('Ke Scan Keluar SPK');
     expect(pageHtml).toContain('id="alora-fabric-stock-table"');
-    expect(pageHtml).toContain('aria-controls="alora-fabric-stock-table"');
+    expect(pageHtml).toContain('data-testid="fabric-open-motif-directory"');
 
     const grnHtml = renderWithStoreUser(
       seed,

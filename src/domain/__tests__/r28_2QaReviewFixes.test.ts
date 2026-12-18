@@ -97,10 +97,7 @@ describe('R28.2 QA & Code Review Medium Fixes (1–4)', () => {
     const css = await readSrc('index.css');
     expect(css).toContain('button:not(:disabled):not(.alora-card-overlay-btn):active');
 
-    for (const rel of [
-      'features/dashboard/WarehouseDirectoryMobileRow.tsx',
-      'features/gudang-kain/FabricMotifSummaryGrid.tsx',
-    ]) {
+    for (const rel of ['features/dashboard/WarehouseDirectoryMobileRow.tsx']) {
       const src = await readSrc(rel);
       expect(src, `${rel} missing after:z-[1]`).toMatch(/alora-card-overlay-btn[^"]*after:inset-0 after:z-\[1\]/);
     }

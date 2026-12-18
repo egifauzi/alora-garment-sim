@@ -17,7 +17,6 @@ import thermalLabelModalSrc from '../../components/shared/ThermalLabelModal.tsx?
 import printA4ModalSrc from '../../components/shared/PrintA4Modal.tsx?raw';
 import aloraPrintPortalSrc from '../../components/shared/AloraPrintPortal.tsx?raw';
 import gudangJadiSrc from '../../features/gudang-jadi/GudangJadiPage.tsx?raw';
-import fabricMotifGridSrc from '../../features/gudang-kain/FabricMotifSummaryGrid.tsx?raw';
 import zeroDriftSrc from '../../features/finance-hpp/ZeroDriftAssetTab.tsx?raw';
 import roleHomeSrc from '../../features/dashboard/RoleWorkspaceHomeSection.tsx?raw';
 import insightsStripSrc from '../../features/dashboard/OperationalInsightsStrip.tsx?raw';
@@ -89,7 +88,6 @@ describe('R22 Mandatory Regression Guards: Camera, Simple Unified Print, Odd Gri
       );
 
       expect(gudangJadiSrc).toContain('defaultPreset="50x30"');
-      expect(fabricMotifGridSrc).toContain('setPreviewMotif(null)');
 
       for (const src of [thermalLabelModalSrc, printA4ModalSrc]) {
         expect(src).not.toContain('PDF ');

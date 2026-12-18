@@ -13,7 +13,6 @@ import { TopNavHeader } from '../../features/auth/TopNavHeader';
 import { WarehouseDirectoryViews } from '../../features/dashboard/WarehouseDirectoryViews';
 import { LaporanValuasiPage } from '../../features/finance-hpp/LaporanValuasiPage';
 import { GudangJadiPage } from '../../features/gudang-jadi/GudangJadiPage';
-import { FabricMotifSummaryGrid } from '../../features/gudang-kain/FabricMotifSummaryGrid';
 import { GudangKainPage } from '../../features/gudang-kain/GudangKainPage';
 import { ProduksiWipPage } from '../../features/produksi-wip/ProduksiWipPage';
 import { SpkKoordinatorPage } from '../../features/spk-koordinator/SpkKoordinatorPage';
@@ -312,19 +311,6 @@ describe('R20 Bundle B — Responsive Navbar, Single Motif Preview, Deduplicated
       expect(viewHtml).toContain('AREA-TERIMA, RAK-A1, Di Meja Cutting, Rak Retur');
       expect(viewHtml).toContain('data-text-marquee-active=');
     }
-
-    const motifGridHtml = renderToStaticMarkup(
-      React.createElement(FabricMotifSummaryGrid, {
-        fabricMotifs: [mtf005],
-        fabricRolls: multiZoneRolls,
-        activeStatusFilter: 'issued_to_cutting',
-        motifFilter: 'ALL',
-        canPrintQr: true,
-        onToggleMotifFilter: () => undefined,
-        onPrintRolls: () => undefined,
-      }),
-    );
-    expect(motifGridHtml).toContain('data-text-marquee-active=');
 
     const marqueeSpanHtml = renderToStaticMarkup(
       React.createElement(OverflowMarqueeText, { text: 'AREA-TERIMA, RAK-A1, Di Meja Cutting, Rak Retur' }),

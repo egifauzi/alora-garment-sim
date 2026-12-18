@@ -3,10 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialAloraState, createRichDemoAloraState } from '../../data/seedIndex';
 import { WarehouseDirectoryViews } from '../../features/dashboard/WarehouseDirectoryViews';
-import { FabricMotifSummaryGrid } from '../../features/gudang-kain/FabricMotifSummaryGrid';
 import { FabricStockMobileCards } from '../../features/gudang-kain/FabricStockMobileCards';
 import { buildWarehouseDirectoryItems } from '../warehouseDirectoryEngine';
-import { formatQty } from '../../utils/formatters';
 import { findNodes, fireClick, mountReactTree } from './reactTestHost';
 
 interface NodeFs { readFileSync(p: string, e: 'utf8'): string; }
@@ -30,7 +28,6 @@ const OWNED_FILES = [
   'features/dashboard/WarehouseDirectoryMobileRow.tsx',
   'features/dashboard/WarehouseInventoryDirectoryPanel.tsx',
   'features/dashboard/ExecutiveAssetBanner.tsx',
-  'features/gudang-kain/FabricMotifSummaryGrid.tsx',
   'features/gudang-kain/FabricStockMobileCards.tsx',
   'features/gudang-kain/FabricStockTable.tsx',
 ] as const;
@@ -165,33 +162,6 @@ describe('R28.2 Batch 3A: Mobile Kartu (1-col since R29.1), compact Daftar, Prat
     expect(onPreview).toHaveBeenCalledTimes(2);
     expect(onNavigate).toHaveBeenCalledWith(item.targetTab, item.targetIntent);
     tree.unmount();
-  });
-
-  it('3. renders FabricMotifSummaryGrid as 2-col on mobile while preserving motif details, filter context, and Cetak QR', () => {
-    const state = createRichDemoAloraState();
-    const motif = state.fabricMotifs[0]!;
-    const html = renderToStaticMarkup(
-      React.createElement(FabricMotifSummaryGrid, {
-        fabricMotifs: [motif],
-        fabricRolls: state.fabricRolls,
-        filteredRolls: state.fabricRolls.filter((r) => r.status === 'in_stock'),
-        activeStatusFilter: 'in_stock',
-        motifFilter: 'ALL',
-        canPrintQr: true,
-        onToggleMotifFilter: () => undefined,
-        onPrintRolls: () => undefined,
-      }),
-    );
-    expect(html).toContain('grid-cols-2');
-    expect(html).toContain('sm:grid-cols-[repeat(auto-fill,minmax(min(100%,265px),1fr))]');
-    expect(html).toContain(motif.motifCode);
-    expect(html).toContain(motif.motifName);
-    expect(html).toContain(motif.colorVariant);
-    expect(html).toContain(`Min ${formatQty(motif.minStockYards, 'Yd')}`);
-    expect(html).toContain('data-testid="motif-filter-context"');
-    expect(html).toContain('Cetak QR (');
-    expect(html).not.toContain('>QR (');
-    expect(html).not.toMatch(/karantina/i);
   });
 
   it('4. preserves all FabricStockMobileCards info, compact row testid, min-h-11 Cetak QR, and financial gating', () => {
