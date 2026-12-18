@@ -113,7 +113,7 @@ export const WarehouseDirectoryTable: React.FC<WarehouseDirectoryTableProps> = (
                   type="button"
                   aria-label={`Pratinjau ${item.name}`}
                   onClick={() => onPreviewItem(item)}
-                  className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                  className="inline-flex min-h-11 items-center gap-1 lg:min-h-10 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
                 >
                   <ZoomIn className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
                   <span>Pratinjau</span>
@@ -122,7 +122,7 @@ export const WarehouseDirectoryTable: React.FC<WarehouseDirectoryTableProps> = (
                   <button
                     type="button"
                     onClick={() => onNavigateTab(item.targetTab, item.targetIntent)}
-                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-navy"
+                    className="inline-flex min-h-11 items-center gap-1 lg:min-h-10 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-navy"
                   >
                     <span>{item.actionLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />

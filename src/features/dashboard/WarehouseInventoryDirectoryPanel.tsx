@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Warehouse, X } from 'lucide-react';
-import { ListLoadMoreBar, ScannerModal, SwatchPreviewModal } from '../../components/shared';
+import { ListLoadMoreBar, ScannerModal, ThermalLabelModal } from '../../components/shared';
 import {
   canActorAccessWarehouse,
   filterWarehousesForActor,
@@ -17,13 +17,13 @@ import {
   type DirectoryCategory,
   type DirectoryStockStatus,
   type WarehouseDirectoryFilterState,
-  type WarehouseDirectoryItem,
 } from '../../domain/warehouseDirectoryEngine';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type NavIntent, type NavTabId } from '../../types';
-import { canViewFinancials, normalizeQrPayload } from '../../utils/formatters';
+import { canViewFinancials } from '../../utils/formatters';
 import { WarehouseDirectoryActiveChips } from './WarehouseDirectoryActiveChips';
 import { WarehouseDirectoryFilterPanel } from './WarehouseDirectoryFilterPanel';
+import { TraceInspectorDrawer } from './TraceInspectorDrawer';
 import { WarehouseDirectoryToolbar, type DirectoryViewStyle } from './WarehouseDirectoryToolbar';
 import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
 import { computeWarehouseDirectoryCounts } from './warehouseDirectoryCounts';
@@ -31,7 +31,7 @@ import {
   DIRECTORY_FILTER_RESET_PATCH,
   describeActiveDirectoryFilters,
 } from './warehouseDirectoryFilterLabels';
-import { findDirectoryItemByQr } from './warehouseDirectoryQrLookup';
+import { useDirectoryTraceInspector } from './useDirectoryTraceInspector';
 
 const DIRECTORY_PAGE_STEP = 24;
 
@@ -47,11 +47,6 @@ export interface WarehouseInventoryDirectoryPanelProps {
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
   jumpRequest?: WarehouseDirectoryJumpRequest | null;
   sectionRef?: React.RefObject<HTMLElement | null>;
-}
-
-interface QrNotice {
-  ok: boolean;
-  text: string;
 }
 
 const WH_CHIP_BASE =
@@ -84,10 +79,8 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
   const [warehouseId, setWarehouseId] = useState<string>(() => resolveScopedInitialWarehouse());
   const [viewStyle, setViewStyle] = useState<DirectoryViewStyle>('grid');
   const [visibleLimit, setVisibleLimit] = useState(DIRECTORY_PAGE_STEP);
-  const [previewItem, setPreviewItem] = useState<WarehouseDirectoryItem | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  const [qrNotice, setQrNotice] = useState<QrNotice | null>(null);
   const lastJumpSeqRef = useRef(0);
   const assignedWhKey = (currentUser?.assignedWarehouseIds ?? []).join(',');
   const { category, stockStatus, query } = filter;
@@ -135,6 +128,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     [currentUser, warehouses],
   );
   const showAllWarehouseChip = !currentUser || isWarehouseUnrestrictedActor(currentUser) || activeWarehouses.length > 1;
+  const trace = useDirectoryTraceInspector(multiWh, includeFinancials, allowedIds);
 
   const rawDirectoryItems = useMemo(
     () =>
@@ -191,16 +185,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
   const handleScanCommit = (codes: string[]) => {
     setScanOpen(false);
-    const raw = codes[0];
-    if (!raw) return;
-    const clean = normalizeQrPayload(raw);
-    const found = findDirectoryItemByQr(raw, allItems, fgUnits, fgBatches);
-    if (found) {
-      setPreviewItem(found);
-      setQrNotice({ ok: true, text: `Kode QR "${clean}" cocok dengan ${found.name} (${found.categoryLabel}).` });
-    } else {
-      setQrNotice({ ok: false, text: `Kode QR "${clean}" tidak ditemukan di direktori persediaan.` });
-    }
+    if (codes[0]) trace.scanQr(codes[0]);
   };
 
   return (
@@ -280,21 +265,21 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           onViewStyleChange={setViewStyle}
         />
 
-        {qrNotice ? (
+        {trace.qrNotice ? (
           <div
             role="status"
             data-testid="directory-qr-notice"
             className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
-              qrNotice.ok
+              trace.qrNotice.ok
                 ? 'border-alora-success-border bg-alora-success-soft text-alora-success-ink'
                 : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
             }`}
           >
-            <span className="min-w-0 break-words">{qrNotice.text}</span>
+            <span className="min-w-0 break-words">{trace.qrNotice.text}</span>
             <button
               type="button"
               aria-label="Tutup pemberitahuan QR"
-              onClick={() => setQrNotice(null)}
+              onClick={trace.dismissQrNotice}
               className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg sm:min-h-10 sm:min-w-10"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -326,7 +311,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         viewStyle={viewStyle}
         allowedTabs={allowedTabs}
         onNavigateTab={onNavigateTab}
-        onPreviewItem={setPreviewItem}
+        onPreviewItem={trace.openItem}
       />
 
       <ListLoadMoreBar
@@ -349,25 +334,23 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         />
       ) : null}
 
-      <SwatchPreviewModal
-        open={Boolean(previewItem)}
-        entityKind={previewItem?.previewKind}
-        title={previewItem?.name ?? ''}
-        subtitle={previewItem ? `${previewItem.categoryLabel} • ${previewItem.subtitle}` : undefined}
-        primaryImageSrc={previewItem?.photoUrl}
-        primaryCode={previewItem?.code}
-        colorHint={previewItem?.colorHint}
-        facts={previewItem?.previewFacts}
-        swatches={previewItem?.swatches}
-        action={
-          previewItem && allowedTabs.includes(previewItem.targetTab)
-            ? {
-                label: previewItem.actionLabel,
-                onClick: () => onNavigateTab(previewItem.targetTab, previewItem.targetIntent),
-              }
-            : undefined
-        }
-        onClose={() => setPreviewItem(null)}
+      <TraceInspectorDrawer
+        detail={trace.detail}
+        backLabel={trace.backLabel}
+        allowedTabs={allowedTabs}
+        canPrintLabels={trace.canPrintLabels}
+        onDrill={trace.drill}
+        onBack={trace.canGoBack ? trace.back : undefined}
+        onClose={trace.close}
+        onNavigateTab={onNavigateTab}
+        onPrintQr={trace.printQr}
+      />
+
+      <ThermalLabelModal
+        open={trace.printItems !== null}
+        items={trace.printItems ?? []}
+        companyName={trace.companyName}
+        onClose={trace.closePrint}
       />
     </section>
   );

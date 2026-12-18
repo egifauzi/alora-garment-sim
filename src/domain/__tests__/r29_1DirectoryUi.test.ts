@@ -11,10 +11,10 @@ import {
   describeActiveDirectoryFilters,
 } from '../../features/dashboard/warehouseDirectoryFilterLabels';
 import { resolveDirectoryIntent } from '../../features/dashboard/warehouseDirectoryNavIntent';
-import { findDirectoryItemByQr } from '../../features/dashboard/warehouseDirectoryQrLookup';
 import { CATEGORY_BADGE_TONE } from '../../features/dashboard/warehouseDirectoryTones';
 import type { AloraDataset } from '../../store/storeTypes';
 import { AloraStoreProvider } from '../../store/useAloraStore';
+import { resolveQrToTraceTarget } from '../warehouseTraceResolver';
 import type { UserRole } from '../../types';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import {
@@ -205,19 +205,19 @@ describe('R29.1 Directory UI: slider, collapsible filter, 1-col cards', () => {
     expect(listHtml).not.toContain('Rp ');
   });
 
-  it('5. QR scan resolves rolls, polybag units (to parent batch) and rejects unknown codes', () => {
+  it('5. QR scan is wired to the trace resolver (rolls, polybag units) and unknown codes resolve to null', () => {
     const state = createRichDemoAloraState();
-    const items = buildItems(state);
-    const roll = items.find((i) => i.category === 'roll_kain')!;
-    expect(findDirectoryItemByQr(roll.code.toLowerCase(), items, state.fgUnits, state.fgBatches)?.id).toBe(roll.id);
+    const params = { ...state, includeFinancials: false };
+    const roll = state.fabricRolls[0]!;
+    expect(resolveQrToTraceTarget(roll.qrCode.toLowerCase(), params)).toEqual({ kind: 'roll', id: roll.id });
     const unit = state.fgUnits[0];
     if (unit) {
-      const parent = state.fgBatches.find((b) => b.id === unit.batchId)!;
-      const found = findDirectoryItemByQr(unit.unitQr, items, state.fgUnits, state.fgBatches);
-      expect(found?.code).toBe(parent.batchQr);
+      expect(resolveQrToTraceTarget(unit.unitQr, params)).toEqual({
+        kind: 'fg_batch', id: unit.batchId, highlightUnitQr: unit.unitQr,
+      });
     }
-    expect(findDirectoryItemByQr('ZZ-TIDAK-ADA-999', items, state.fgUnits, state.fgBatches)).toBeNull();
-    expect(findDirectoryItemByQr('   ', items, state.fgUnits, state.fgBatches)).toBeNull();
+    expect(resolveQrToTraceTarget('ZZ-TIDAK-ADA-999', params)).toBeNull();
+    expect(resolveQrToTraceTarget('   ', params)).toBeNull();
   });
 
   it('6. navIntent deep link validates category and stock status, defaulting to all', () => {

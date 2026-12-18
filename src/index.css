@@ -1702,6 +1702,8 @@ html[data-alora-pull-navy="true"] body {
   .alora-surface-enter,
   .alora-stagger > *,
   .alora-modal-enter,
+  .alora-drawer-sheet-up,
+  .alora-drawer-slide-right,
   .alora-toast-enter,
   .alora-select-popover,
   .alora-scrim-frost,
@@ -1950,5 +1952,38 @@ html[data-alora-pull-navy="true"] body {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
       0 8px 18px -8px rgba(11, 29, 58, 0.12);
+  }
+}
+
+/* R29.2 — Trace Inspector drawer: GPU-only enter (transform + opacity) */
+@keyframes aloraDrawerSheetUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aloraDrawerSlideRight {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.alora-drawer-sheet-up {
+  animation: aloraDrawerSheetUp 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (min-width: 640px) {
+  .alora-drawer-slide-right {
+    animation: aloraDrawerSlideRight 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 }
