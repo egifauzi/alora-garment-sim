@@ -145,7 +145,7 @@ describe('R29.2 Trace Inspector Drawer UI', () => {
     const kaya = createRichDemoAloraState();
     const base = kaya.fabricRolls[0]!;
     const secret: FabricRoll = {
-      ...base, id: 'r-ui-sec', qrCode: 'ALR-R-UISEC', pricePerYardRp: 32_000, priceStatus: 'confirmed',
+      ...base, id: 'r-ui-sec', qrCode: 'ALR-R-UISEC', status: 'in_stock', pricePerYardRp: 32_000, priceStatus: 'confirmed',
       priceCorrectionNote: 'Rp 32.000', rollHistory: [{
         at: '2026-12-08T10:00:00+07:00', actorName: 'QC', action: 'gelar_defective',
         reason: 'Cacat kain', yardRemoved: 50, removedValueRp: 1_250_000,

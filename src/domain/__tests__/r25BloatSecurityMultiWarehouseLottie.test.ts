@@ -174,7 +174,8 @@ describe('R25 End-to-End — Bloat B1-B8, Go-Live Gate, Multi-Warehouse UI, Pric
       category: 'kain', stockStatus: 'all', query: '', warehouseId: SECONDARY_WAREHOUSE_ID,
     });
     expect(bpItems.length).toBeGreaterThan(0);
-    expect(smbItems.length).toBe(0);
+    expect(smbItems.filter((i) => i.sortQty > 0).length).toBe(0);
+    expect(smbItems.every((i) => i.stockStatus === 'habis')).toBe(true);
   });
 
   it('2. Go-Live Security Gate: locks DEV panel & backdoor when active, renders Owner readiness panel, and hardens SQL RPCs', () => {

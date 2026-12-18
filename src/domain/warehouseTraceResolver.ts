@@ -50,7 +50,9 @@ function resolveMotifTrace(
   if (!motif) return null;
   const allMotifRolls = params.fabricRolls.filter((r) => r.motifId === motif.id);
   const motifRolls = allMotifRolls.filter(tlCtx.scope.isRollAllowed);
-  const activeRolls = motifRolls.filter((r) => r.status === 'in_stock' || r.status === 'pending_scan_in');
+  const inStockRolls = motifRolls.filter((r) => r.status === 'in_stock');
+  const pendingScanInRolls = motifRolls.filter((r) => r.status === 'pending_scan_in');
+  const activeRolls = [...inStockRolls, ...pendingScanInRolls];
   const inTransitRolls = motifRolls.filter((r) => r.status === 'in_transit_warehouse');
   const cuttingRolls = motifRolls.filter((r) => r.status === 'issued_to_cutting');
   const floorRolls = motifRolls.filter((r) => r.status === 'menunggu_kembali_rak' || r.status === 'ditahan_meja_gelar');
@@ -65,16 +67,19 @@ function resolveMotifTrace(
     activeRolls: allMotifRolls.filter((r) => r.status === 'in_stock' || r.status === 'pending_scan_in'),
     inTransitRolls: allMotifRolls.filter((r) => r.status === 'in_transit_warehouse'),
     trackedRolls: allMotifRolls.filter((r) => !isRollArchived(r)),
+    archivedRolls: allMotifRolls.filter(isRollArchived),
+    fallbackWarehouseIds: tlCtx.scope.fallbackWarehouseIds,
     extraZones: [], baseRackSummary: '', warehouses: tlCtx.scope.pool,
   });
   if (tlCtx.scope.allowedSet && motifRolls.length === 0 && !tlCtx.scope.hasAnyAllowed(whCheck.warehouseIds)) {
     return null;
   }
 
-  const rackYards = activeRolls.reduce((s, r) => s + r.yardInitial, 0);
+  const inStockYards = inStockRolls.reduce((s, r) => s + r.yardInitial, 0);
+  const pendingScanInYards = pendingScanInRolls.reduce((s, r) => s + r.yardInitial, 0);
   const inTransitYards = inTransitRolls.reduce((s, r) => s + r.yardInitial, 0);
-  const totalYards = rackYards + inTransitYards;
-  const isZero = activeRolls.length === 0 && totalYards <= 0;
+  const totalYards = inStockYards + pendingScanInYards + inTransitYards;
+  const isZero = totalYards <= 0;
   const isLow = isZero || totalYards < motif.minStockYards;
   const stockStatus = isZero ? 'habis' : isLow ? 'minimum' : 'aman';
   const statusLabel = isZero ? DIRECTORY_STATUS_LABELS.depleted : isLow ? DIRECTORY_STATUS_LABELS.low : DIRECTORY_STATUS_LABELS.safe;
@@ -94,6 +99,7 @@ function resolveMotifTrace(
   }
   const activeLocations = Array.from(activeLocSet);
   const offRackQtyParts: string[] = [];
+  if (pendingScanInRolls.length > 0) offRackQtyParts.push(`Area Terima ${pendingScanInRolls.length} Roll (${formatQty(pendingScanInYards, 'Yd')})`);
   if (inTransitRolls.length > 0) offRackQtyParts.push(`Transit ${inTransitRolls.length} Roll (${formatQty(inTransitYards, 'Yd')})`);
   if (cuttingRolls.length > 0) offRackQtyParts.push(`Cutting ${cuttingRolls.length} Roll`);
   if (floorRolls.length > 0) offRackQtyParts.push(`Produksi ${floorRolls.length} Roll`);
@@ -111,6 +117,8 @@ function resolveMotifTrace(
   const whMeta = resolveKainWarehouseMeta({
     activeRolls, inTransitRolls,
     trackedRolls: [...cuttingRolls, ...floorRolls, ...pickupRolls, ...returRolls, ...supReturRolls],
+    archivedRolls: motifRolls.filter(isRollArchived),
+    fallbackWarehouseIds: tlCtx.scope.fallbackWarehouseIds,
     extraZones: [], baseRackSummary: activeLocations.join(', ') || 'Stok Rak Kosong',
     warehouses: tlCtx.scope.showWh ? tlCtx.scope.pool : undefined,
   });
@@ -138,7 +146,7 @@ function resolveMotifTrace(
     aging: { ...aging, oldestActiveRollQr: findOldestActiveRollQr(motifRolls, now) },
     warehouseSummary: tlCtx.scope.showWh ? whMeta.warehouseSummary : undefined,
     fabricTypeName: fTypeName, colorVariant: motif.colorVariant, stockStatus, activeLocations,
-    readyQtyLabel: `${activeRolls.length} Roll • ${formatQty(rackYards, 'Yd')}`,
+    readyQtyLabel: `${inStockRolls.length} Roll • ${formatQty(inStockYards, 'Yd')}`,
     offRackQtyParts, minStockLabel: `Min ${formatQty(motif.minStockYards, 'Yd')}`,
     permakMeters, permakLabel: permakMeters > 0 ? formatQty(permakMeters, 'm') : undefined,
     suppliers, supplierSummary,
@@ -224,7 +232,7 @@ function resolveRollTrace(
     sjReturNumber: sj?.sjNumber,
     spk: spk ? buildSpkLinkItem(spk, model) : undefined,
     model: model ? { id: model.id, code: model.modelCode, name: model.modelName, target: { kind: 'model', id: model.id } } : undefined,
-    previousSpks, canPrintQr: true,
+    previousSpks, canPrintQr: !archived,
     targetTab: 'gudang_kain', targetIntent: { subTab: isReturFlow ? 'retur_supplier' : 'stok_masuk' },
     actionLabel: 'Buka Gudang Kain', timeline: events, timelineHasFallback: hasFallback,
   };
@@ -281,7 +289,10 @@ export function resolveQrToTraceTarget(
   }
   const inv = params.inventoryItems.find((i) => matchesTraceQr(i.skuCode, clean, stripped));
   if (inv) {
-    const whMeta = resolveAccessoryWarehouseMeta({ inv, rack: resolveInventoryRackLocation(inv), warehouses: scope.pool });
+    const whMeta = resolveAccessoryWarehouseMeta({
+      inv, rack: resolveInventoryRackLocation(inv),
+      warehouses: scope.pool, fallbackWarehouseIds: scope.fallbackWarehouseIds,
+    });
     return scope.hasAnyAllowed(whMeta.warehouseIds) ? { kind: 'aksesoris', id: inv.id } : null;
   }
   const model = params.models.find((m) => matchesTraceQr(m.modelCode, clean, stripped));

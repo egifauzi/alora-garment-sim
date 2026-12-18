@@ -1,4 +1,8 @@
 import type { PreviewSwatchItem } from '../components/shared/SwatchPreviewModal';
+import {
+  normalizeInventoryStockByWarehouse, resolveDefaultWarehouseId, resolveEntityWarehouseId,
+} from '../data/seedWarehouses';
+import type { InventoryItem } from '../types';
 import { formatQty, formatRp, normalizeQrPayload } from '../utils/formatters';
 import { formatGarmentSizeDisplay } from '../utils/sizeBreakdownFormatters';
 import { resolveActualFgBatchLocation } from './actualLocationResolver';
@@ -134,7 +138,7 @@ export function resolveFgBatchTrace(
     motif: motif ? { id: motif.id, code: motif.motifCode, name: motif.motifName, target: { kind: 'motif', id: motif.id } } : undefined,
     originRolls: buildOriginRollItems(allowedSpkRolls, sm?.motifId, motifMap),
     spkAccessories: buildSpkAccessoryItems(batch.spkId, allowedTxs, invMap),
-    outboundSummaries, highlightUnitQr: target.highlightUnitQr, canPrintQr: true,
+    outboundSummaries, highlightUnitQr: target.highlightUnitQr, canPrintQr: !isArchived,
     targetTab: 'gudang_jadi', targetIntent: { subTab: isPendingOnly ? 'scan_masuk_uap' : 'stok_ready' },
     actionLabel: 'Buka Gudang Jadi', timeline: events, timelineHasFallback: hasFallback,
   };
@@ -146,10 +150,31 @@ export function resolveAccessoryTrace(
   tlCtx: TraceTimelineContext,
   now: Date | string,
 ): AccessoryTraceDetail | null {
-  const inv = params.inventoryItems.find((i) => i.id === id);
-  if (!inv) return null;
+  const rawInv = params.inventoryItems.find((i) => i.id === id);
+  if (!rawInv) return null;
+  let inv: InventoryItem = rawInv;
+  if (tlCtx.scope.allowedSet !== null) {
+    const defaultWhId = resolveDefaultWarehouseId(tlCtx.scope.pool);
+    const rawMap = normalizeInventoryStockByWarehouse(rawInv, defaultWhId);
+    const scopedMap: Record<string, number> = {};
+    let scopedStock = 0;
+    let hasKey = Object.keys(rawInv.stockByWarehouse ?? {}).some((k) =>
+      tlCtx.scope.allowedSet!.has(resolveEntityWarehouseId(k, tlCtx.scope.pool)),
+    );
+    for (const [k, qty] of Object.entries(rawMap)) {
+      const rk = resolveEntityWarehouseId(k, tlCtx.scope.pool);
+      if (!tlCtx.scope.allowedSet.has(rk)) continue;
+      scopedMap[rk] = (scopedMap[rk] ?? 0) + qty;
+      scopedStock += Math.max(0, qty);
+      hasKey = true;
+    }
+    if (!hasKey && rawInv.currentStock > 0) return null;
+    inv = { ...rawInv, currentStock: scopedStock, stockByWarehouse: scopedMap, inTransitQty: Math.min(scopedStock, Math.max(0, rawInv.inTransitQty ?? 0)) };
+  }
   const rack = resolveInventoryRackLocation(inv);
-  const whMeta = resolveAccessoryWarehouseMeta({ inv, rack, warehouses: tlCtx.scope.pool });
+  const whMeta = resolveAccessoryWarehouseMeta({
+    inv, rack, warehouses: tlCtx.scope.pool, fallbackWarehouseIds: tlCtx.scope.fallbackWarehouseIds,
+  });
   if (tlCtx.scope.allowedSet && !tlCtx.scope.hasAnyAllowed(whMeta.warehouseIds)) return null;
   const txs = (params.inventoryTransactions ?? [])
     .filter((t) => t.itemId === inv.id && tlCtx.scope.isInvTxAllowed(t));
@@ -219,7 +244,10 @@ export function resolveModelTrace(
   const spkIdSet = new Set(modelSpks.map((s) => s.id));
   const allReadyFg = params.fgBatches.filter((b) => spkIdSet.has(b.spkId) && b.status === 'in_stock' && b.inStockPcs > 0);
   const readyFg = allReadyFg.filter(tlCtx.scope.isBatchAllowed);
-  const whCheck = resolveModelWarehouseMeta({ readyFgBatches: allReadyFg, baseRackSummary: '', warehouses: tlCtx.scope.pool });
+  const whCheck = resolveModelWarehouseMeta({
+    readyFgBatches: allReadyFg, baseRackSummary: '',
+    warehouses: tlCtx.scope.pool, fallbackWarehouseIds: tlCtx.scope.fallbackWarehouseIds,
+  });
   if (tlCtx.scope.allowedSet && readyFg.length === 0 && !tlCtx.scope.hasAnyAllowed(whCheck.warehouseIds)) return null;
   const activeSpkCount = modelSpks.filter((s) => s.status !== 'completed').length;
   const readyFgPcs = readyFg.reduce((s, b) => s + b.inStockPcs, 0);

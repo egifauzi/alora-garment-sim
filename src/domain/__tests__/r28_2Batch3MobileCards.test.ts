@@ -69,7 +69,7 @@ describe('R28.2 Batch 3A: Mobile Kartu (1-col since R29.1), compact Daftar, Prat
     expect(gridHtml).toContain('md:grid-cols-2');
     expect(gridHtml).not.toMatch(/(^|\s|")grid-cols-2\s+gap-3/);
     expect(gridHtml).toContain('lg:grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))]');
-    expect(gridHtml).toContain('alora-card-interactive');
+    expect(gridHtml).toContain('alora-directory-card');
     expect(gridHtml).toContain('Pratinjau');
     expect(gridHtml).not.toMatch(/>\s*Lihat\s*</);
     expect(gridHtml).not.toContain('Lihat');

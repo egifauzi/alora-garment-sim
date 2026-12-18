@@ -59,7 +59,7 @@ export function describeActiveDirectoryFilters(
   }
   if (filter.agingTier !== 'all') {
     const label = AGING_FILTER_OPTIONS.find((o) => o.value === filter.agingTier)?.shortLabel ?? filter.agingTier;
-    chips.push({ key: 'agingTier', label: `Aging: ${label}`, patch: { agingTier: 'all' } });
+    chips.push({ key: 'agingTier', label: `Umur: ${label}`, patch: { agingTier: 'all' } });
   }
   if (filter.fabricTypeId !== 'all') {
     const label = options.fabricTypes.find((o) => o.value === filter.fabricTypeId)?.label ?? filter.fabricTypeId;

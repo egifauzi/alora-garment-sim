@@ -1744,6 +1744,7 @@ html[data-alora-pull-navy="true"] body {
 
   .alora-directory-card,
   .alora-directory-card:hover,
+  .alora-directory-card:active,
   .alora-card-interactive,
   .alora-card-interactive:hover,
   .alora-card-interactive:active,
@@ -1939,6 +1940,10 @@ html[data-alora-pull-navy="true"] body {
 
 /* R29.1 — Directory card: GPU-only hover polish (transform / border-color / box-shadow) */
 .alora-directory-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 6px -1px rgba(11, 29, 58, 0.06),
+    0 1px 2px rgba(11, 29, 58, 0.04);
   transition:
     transform 200ms var(--ease-out-atelier),
     border-color 200ms var(--ease-standard),
@@ -1953,6 +1958,14 @@ html[data-alora-pull-navy="true"] body {
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
       0 8px 18px -8px rgba(11, 29, 58, 0.12);
   }
+
+  .alora-directory-card[data-low-stock='true']:hover {
+    border-color: var(--color-alora-warning-border);
+  }
+}
+
+.alora-directory-card:active {
+  transform: scale(0.992);
 }
 
 /* R29.2 — Trace Inspector drawer: GPU-only enter (transform + opacity) */

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Warehouse, X } from 'lucide-react';
 import { ListLoadMoreBar, ScannerModal, ThermalLabelModal } from '../../components/shared';
 import {
@@ -9,8 +10,6 @@ import {
   resolveActorScopedDefaultWarehouseId,
 } from '../../domain/warehouseAccessGuards';
 import {
-  buildWarehouseDirectoryItems,
-  collectDirectoryFilterOptions,
   countActiveDirectoryFilters,
   createDefaultDirectoryFilterState,
   filterWarehouseDirectoryItems,
@@ -26,12 +25,12 @@ import { WarehouseDirectoryFilterPanel } from './WarehouseDirectoryFilterPanel';
 import { TraceInspectorDrawer } from './TraceInspectorDrawer';
 import { WarehouseDirectoryToolbar, type DirectoryViewStyle } from './WarehouseDirectoryToolbar';
 import { WarehouseDirectoryViews } from './WarehouseDirectoryViews';
-import { computeWarehouseDirectoryCounts } from './warehouseDirectoryCounts';
 import {
   DIRECTORY_FILTER_RESET_PATCH,
   describeActiveDirectoryFilters,
 } from './warehouseDirectoryFilterLabels';
 import { useDirectoryTraceInspector } from './useDirectoryTraceInspector';
+import { useWarehouseDirectoryData } from './useWarehouseDirectoryData';
 
 const DIRECTORY_PAGE_STEP = 24;
 
@@ -39,6 +38,7 @@ export interface WarehouseDirectoryJumpRequest {
   seq: number;
   category: DirectoryCategory;
   stockStatus: DirectoryStockStatus;
+  warehouseId?: string;
 }
 
 export interface WarehouseInventoryDirectoryPanelProps {
@@ -59,11 +59,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
   jumpRequest,
   sectionRef,
 }) => {
-  const {
-    fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-    fgUnits, inventoryItems, inventoryTransactions, models, spks, spkMotifs,
-    warehouses, companySettings, currentUser,
-  } = useAloraStore();
+  const { warehouses, companySettings, currentUser } = useAloraStore();
   const multiWh = isMultiWarehouseEnabled(companySettings);
   const includeFinancials = canViewFinancials(currentUser);
 
@@ -112,7 +108,12 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
       stockStatus: jumpRequest.stockStatus,
     }));
     setWarehouseId((prev) => {
+      const requested = jumpRequest.warehouseId;
+      if (requested && requested !== 'all' && (!currentUser || canActorAccessWarehouse(currentUser, requested, warehouses))) {
+        return requested;
+      }
       if (!currentUser || isWarehouseUnrestrictedActor(currentUser)) return 'all';
+      if (requested === 'all') return resolveScopedInitialWarehouse();
       if (prev !== 'all' && canActorAccessWarehouse(currentUser, prev, warehouses)) return prev;
       return resolveScopedInitialWarehouse();
     });
@@ -128,40 +129,15 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     [currentUser, warehouses],
   );
   const showAllWarehouseChip = !currentUser || isWarehouseUnrestrictedActor(currentUser) || activeWarehouses.length > 1;
-  const trace = useDirectoryTraceInspector(multiWh, includeFinancials, allowedIds);
-
-  const rawDirectoryItems = useMemo(
-    () =>
-      buildWarehouseDirectoryItems({
-        fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-        fgUnits, inventoryItems, inventoryTransactions, models, spks, spkMotifs,
-        warehouses: multiWh ? warehouses : undefined, includeFinancials,
-      }),
-    [
-      fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
-      fgUnits, inventoryItems, inventoryTransactions, models, spks, spkMotifs,
-      warehouses, multiWh, includeFinancials,
-    ],
+  const { items: allItems, counts, chipCounts, filterOptions } = useWarehouseDirectoryData({
+    multiWh, includeFinancials, allowedIds, warehouseId, category,
+  });
+  const traceWarehouseIds = useMemo(
+    () => (multiWh ? (warehouseId !== 'all' ? [warehouseId] : allowedIds) : null),
+    [multiWh, warehouseId, allowedIds],
   );
-
-  const allItems = useMemo(() => {
-    if (!multiWh || allowedIds === null) return rawDirectoryItems;
-    const allowedSet = new Set(allowedIds);
-    return rawDirectoryItems.filter((item) => item.warehouseIds.some((id) => allowedSet.has(id)));
-  }, [rawDirectoryItems, allowedIds, multiWh]);
-
-  const scopeParams = useMemo(
-    () => ({ multiWh, warehouseId, category }),
-    [multiWh, warehouseId, category],
-  );
-  const { warehouseScopedTotal, warehouseScopedLowStock, warehouseCounts, categoryTabs } = useMemo(
-    () => computeWarehouseDirectoryCounts(allItems, scopeParams),
-    [allItems, scopeParams],
-  );
-  const filterOptions = useMemo(
-    () => collectDirectoryFilterOptions(allItems, scopeParams),
-    [allItems, scopeParams],
-  );
+  const trace = useDirectoryTraceInspector(multiWh, includeFinancials, traceWarehouseIds);
+  const { warehouseScopedTotal, categoryScopedLowStock, categoryTabs } = counts;
 
   const filteredItems = useMemo(
     () => filterWarehouseDirectoryItems(allItems, { ...filter, warehouseId: multiWh ? warehouseId : 'all' }),
@@ -178,6 +154,27 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
   const handleResetFilters = () => patchFilter(DIRECTORY_FILTER_RESET_PATCH);
 
+  const handleSelectCategory = (next: DirectoryCategory) => {
+    const keepFabric = next === 'all' || next === 'kain' || next === 'roll_kain';
+    const keepAccessory = next === 'all' || next === 'aksesoris';
+    patchFilter({
+      category: next,
+      ...(keepFabric ? {} : { fabricTypeId: 'all' }),
+      ...(keepAccessory ? {} : { accessoryCategory: 'all' as const }),
+    });
+  };
+
+  const buildEmptyActions = (): Array<{ label: string; onClick: () => void }> => {
+    if (filteredItems.length > 0 || category !== 'all' || stockStatus !== 'habis' || query.trim()) return [];
+    const whScope = multiWh ? warehouseId : 'all';
+    const rolls = filterWarehouseDirectoryItems(allItems, { category: 'roll_kain', stockStatus: 'habis', query: '', warehouseId: whScope }).length;
+    const goods = filterWarehouseDirectoryItems(allItems, { category: 'barang_jadi', stockStatus: 'habis', query: '', warehouseId: whScope }).length;
+    return [
+      ...(rolls > 0 ? [{ label: `Lihat ${rolls} Roll Kain Habis`, onClick: () => handleSelectCategory('roll_kain') }] : []),
+      ...(goods > 0 ? [{ label: `Lihat ${goods} Barang Jadi Terkirim`, onClick: () => handleSelectCategory('barang_jadi') }] : []),
+    ];
+  };
+
   const handleSelectWarehouse = (nextWhId: string) => {
     setWarehouseId(nextWhId);
     setVisibleLimit(DIRECTORY_PAGE_STEP);
@@ -187,6 +184,15 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
     setScanOpen(false);
     if (codes[0]) trace.scanQr(codes[0]);
   };
+
+  const thermalModal = (
+    <ThermalLabelModal
+      open={trace.printItems !== null}
+      items={trace.printItems ?? []}
+      companyName={trace.companyName}
+      onClose={trace.closePrint}
+    />
+  );
 
   return (
     <section
@@ -220,7 +226,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
           }`}
         >
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="tabular-nums">Stok Menipis ({warehouseScopedLowStock})</span>
+          <span className="tabular-nums">Stok Menipis ({categoryScopedLowStock})</span>
         </button>
       </div>
 
@@ -228,8 +234,8 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         {multiWh && activeWarehouses.length > 0 && (
           <div role="group" aria-label="Filter lokasi gudang" className="flex flex-wrap items-center gap-1.5">
             {[
-              ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: warehouseScopedTotal }] : []),
-              ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: warehouseCounts.get(wh.id) ?? 0 })),
+              ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: chipCounts.warehouseScopedTotal }] : []),
+              ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: chipCounts.warehouseCounts.get(wh.id) ?? 0 })),
             ].map((wh) => {
               const active = warehouseId === wh.id;
               return (
@@ -253,7 +259,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         <WarehouseDirectoryToolbar
           categoryTabs={categoryTabs}
           category={category}
-          onSelectCategory={(next) => patchFilter({ category: next })}
+          onSelectCategory={handleSelectCategory}
           query={query}
           onQueryChange={(next) => patchFilter({ query: next })}
           onScanQr={() => setScanOpen(true)}
@@ -312,6 +318,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         allowedTabs={allowedTabs}
         onNavigateTab={onNavigateTab}
         onPreviewItem={trace.openItem}
+        emptyActions={buildEmptyActions()}
       />
 
       <ListLoadMoreBar
@@ -346,12 +353,7 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
         onPrintQr={trace.printQr}
       />
 
-      <ThermalLabelModal
-        open={trace.printItems !== null}
-        items={trace.printItems ?? []}
-        companyName={trace.companyName}
-        onClose={trace.closePrint}
-      />
+      {typeof document !== 'undefined' ? createPortal(thermalModal, document.body) : thermalModal}
     </section>
   );
 };

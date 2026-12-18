@@ -24,7 +24,7 @@ export const TraceMotifSection: React.FC<MotifSectionProps> = ({ detail, onDrill
         <TraceStatGrid
           items={[
             { label: 'Siap di Rak', value: detail.readyQtyLabel },
-            { label: 'Stok Minimum', value: detail.minStockLabel },
+            { label: 'Batas Minimum', value: detail.minStockLabel },
             { label: 'Jenis Bahan', value: `${detail.fabricTypeName} • ${detail.colorVariant}` },
             { label: 'Supplier', value: detail.supplierSummary },
           ]}

@@ -13,6 +13,7 @@ interface WarehouseDirectoryViewsProps {
   allowedTabs: readonly NavTabId[];
   onNavigateTab: (tab: NavTabId, intent?: NavIntent) => void;
   onPreviewItem: (item: WarehouseDirectoryItem) => void;
+  emptyActions?: ReadonlyArray<{ label: string; onClick: () => void }>;
 }
 
 export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = ({
@@ -21,6 +22,7 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
   allowedTabs,
   onNavigateTab,
   onPreviewItem,
+  emptyActions = [],
 }) => {
   if (items.length === 0) {
     return (
@@ -29,6 +31,20 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
           title="Tidak ada item persediaan yang cocok."
           description="Ubah kata kunci pencarian, kategori, atau filter untuk melihat seluruh isi gudang."
         />
+        {emptyActions.length > 0 ? (
+          <div className="mt-3 grid grid-cols-1 gap-1.5 sm:flex sm:justify-center" data-testid="directory-empty-actions">
+            {emptyActions.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                onClick={action.onClick}
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-navy bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy/90 sm:min-h-10"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   }

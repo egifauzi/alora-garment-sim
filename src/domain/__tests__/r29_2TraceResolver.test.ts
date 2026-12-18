@@ -73,7 +73,7 @@ describe('R29.2 Part A — Read-Only Trace Inspector Resolver & WIB Timeline', (
 
   it('2. renders rollHistory translations AND timestamp fallback with SJ Retur & transfers + previousSpks', () => {
     const kaya = createRichDemoAloraState();
-    const seedRoll = kaya.fabricRolls.find((r) => !(r.rollHistory?.length) && r.sjReturId)!;
+    const seedRoll = kaya.fabricRolls.find((r) => !(r.rollHistory?.length) && r.sjReturId && r.status === 'karantina_retur')!;
     const transfer: WarehouseTransferRecord = {
       id: 'trf-1', sjNumber: 'SJ-TRF-901',
       fromWarehouseId: DEFAULT_WAREHOUSE_ID, toWarehouseId: SECONDARY_WAREHOUSE_ID,

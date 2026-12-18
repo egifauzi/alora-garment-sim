@@ -33,7 +33,8 @@ export const WarehouseDirectoryGridCard: React.FC<WarehouseDirectoryGridCardProp
   return (
     <div
       data-testid="directory-grid-card"
-      className={`alora-card-interactive alora-directory-card group flex min-w-0 flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-2xs sm:p-4 ${
+      data-low-stock={item.isLowStock ? 'true' : 'false'}
+      className={`alora-directory-card group flex min-w-0 flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-2xs sm:p-4 ${
         item.isLowStock ? 'border-alora-warning-border' : 'border-alora-border'
       }`}
     >

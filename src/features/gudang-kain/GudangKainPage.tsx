@@ -115,8 +115,13 @@ export const GudangKainPage: React.FC = () => {
   const handleScanInEntryHandled = useCallback(() => setScanInEntryRequest(null), []);
   const returTabBadgeCount = stats.pickupReturCount + stats.karantinaCount;
   const openMotifDirectory = useCallback((stockStatus: 'all' | 'minimum') => {
-    navigateToTab('dashboard', { focusSection: 'inventory_directory', directoryCategory: 'kain', directoryStockStatus: stockStatus });
-  }, [navigateToTab]);
+    navigateToTab('dashboard', {
+      focusSection: 'inventory_directory',
+      directoryCategory: 'kain',
+      directoryStockStatus: stockStatus,
+      ...(multiWh ? { directoryWarehouseId: effectiveWarehouseId === 'ALL' ? 'all' : effectiveWarehouseId } : {}),
+    });
+  }, [navigateToTab, multiWh, effectiveWarehouseId]);
   const jumpToKainSubTab = (nextTab: GudangKainSubTab, filterPatch?: Omit<FabricStockJumpFilterRequest, 'seq'>) => {
     handleSelectSubTab(nextTab);
     if (filterPatch) setStockJumpReq((prev) => ({ seq: (prev?.seq ?? 0) + 1, ...filterPatch }));
@@ -241,7 +246,7 @@ export const GudangKainPage: React.FC = () => {
             sublabel="Di bawah batas minimum"
             accent={stats.kainAlertCount > 0 ? 'danger' : 'emerald'}
             icon={<AlertTriangle className="h-4 w-4" />}
-            onClick={() => openMotifDirectory('minimum')}
+            onClick={() => openMotifDirectory(stats.kainAlertCount > 0 ? 'minimum' : 'all')}
           />
         )}
       </div>

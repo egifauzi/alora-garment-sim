@@ -90,8 +90,8 @@ describe('R29.1 Directory UI: slider, collapsible filter, 1-col cards', () => {
     for (const role of ['admin_gudang', 'admin_produksi'] as const) {
       const html = renderPanelAsRole(kaya, role);
       expect(html).toContain('Direktori &amp; Pelacakan Persediaan');
-      expect(html).toContain('data-testid="directory-view-grid" aria-pressed="true"');
-      expect(html).toContain('data-testid="directory-view-list" aria-pressed="false"');
+      expect(html).toContain('data-testid="directory-view-grid" aria-label="Kartu" aria-pressed="true"');
+      expect(html).toContain('data-testid="directory-view-list" aria-label="Daftar" aria-pressed="false"');
       expect(html.indexOf('>Kartu<')).toBeGreaterThan(-1);
       expect(html.indexOf('>Kartu<')).toBeLessThan(html.indexOf('>Daftar<'));
       expect(html.match(/data-testid="directory-lens-low"/g)).toHaveLength(1);
@@ -155,7 +155,7 @@ describe('R29.1 Directory UI: slider, collapsible filter, 1-col cards', () => {
     expect(countActiveDirectoryFilters(filter)).toBe(4);
     const chips = describeActiveDirectoryFilters(filter, options);
     expect(chips.map((c) => c.label)).toEqual([
-      'Status: Stok Menipis', 'Supplier: PT Sinar Sandang', 'Aging: Stok Lama', 'Urut: Umur stok tertua',
+      'Status: Stok Menipis', 'Supplier: PT Sinar Sandang', 'Umur: Stok Lama', 'Urut: Umur stok tertua',
     ]);
     expect(chips[0]!.patch).toEqual({ stockStatus: 'all' });
     const html = renderToStaticMarkup(

@@ -36,6 +36,7 @@ export interface DirectoryBuilderContext {
   pendingUnitsByBatch: ReadonlyMap<string, number>;
   invTxByItem: ReadonlyMap<string, readonly InventoryTransaction[]>;
   warehouses?: readonly WarehouseSite[];
+  fallbackWarehouseIds?: readonly string[];
   showWh: boolean;
   includeFinancials: boolean;
   now: Date | string;
@@ -97,7 +98,7 @@ export function buildRollDirectoryItem(
     agingLabel: isArchived ? undefined : agingMeta.badgeLabel,
     agingHighlighted: isArchived ? false : agingMeta.isHighlighted,
     agingMeta, sortQty: isArchived ? 0 : qtyYards,
-    sortUpdatedMs: getRollLatestTimestampMs(roll), canPrintQr: true,
+    sortUpdatedMs: getRollLatestTimestampMs(roll), canPrintQr: !isArchived,
     ...(priceMeta?.pricePerYardRp !== undefined ? { pricePerYardRp: priceMeta.pricePerYardRp } : {}),
     ...(priceMeta ? { priceLabel: priceMeta.priceLabel } : {}),
     photoUrl: motif?.photoUrl || undefined, motifStack: [], colorHint: motif?.colorVariant,
@@ -208,7 +209,7 @@ export function buildFgDirectoryItem(
     agingLabel: ageDays !== null ? formatAgeBadgeLabel(ageDays, ageMeta.statusLabel) : undefined,
     agingHighlighted: ageMeta.isHighlighted,
     sortQty: isArchived ? 0 : qtyDisplay,
-    sortUpdatedMs: parseTimestampMs(batch.scannedInAt, batch.createdAt), canPrintQr: true,
+    sortUpdatedMs: parseTimestampMs(batch.scannedInAt, batch.createdAt), canPrintQr: !isArchived,
     photoUrl: model?.samplePhotoUrl || motif?.photoUrl || undefined,
     secondaryPhotoUrl: motif?.photoUrl || undefined,
     motifStack: fgMotifStack, colorHint: motif?.colorVariant ?? model?.category,
@@ -239,7 +240,9 @@ export function buildAccessoryDirectoryItem(
   ctx: DirectoryBuilderContext,
 ): WarehouseDirectoryItem {
   const rack = resolveInventoryRackLocation(inv);
-  const whMeta = resolveAccessoryWarehouseMeta({ inv, rack, warehouses: ctx.warehouses });
+  const whMeta = resolveAccessoryWarehouseMeta({
+    inv, rack, warehouses: ctx.warehouses, fallbackWarehouseIds: ctx.fallbackWarehouseIds,
+  });
   const isZero = inv.currentStock <= 0;
   const isLowStock = isZero || inv.currentStock <= inv.minStock;
   const stockStatus = isZero ? 'habis' : isLowStock ? 'minimum' : 'aman';
@@ -318,6 +321,7 @@ export function buildModelDirectoryItem(
     readyFgBatches: readyFg,
     baseRackSummary: rackLocations.length > 0 ? rackLocations.join(', ') : 'Katalog Master',
     warehouses: ctx.warehouses,
+    fallbackWarehouseIds: ctx.fallbackWarehouseIds,
   });
   const zones: DirectoryPositionZone[] = [];
   if (readyPcs > 0) zones.push('siap_jual');

@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Printer, X } from 'lucide-react';
 import { OverflowMarqueeText, SwatchPreviewModal, type PreviewEntityKind } from '../../components/shared';
 import type { TraceTarget, WarehouseTraceDetail } from '../../domain/warehouseTraceTypes';
@@ -42,6 +43,8 @@ export const TraceInspectorDrawer: React.FC<TraceInspectorDrawerProps> = ({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const titleId = useId();
+  const lastKeyRef = useRef('');
   const open = detail !== null;
   const detailKey = detail ? `${detail.kind}:${detail.id}` : '';
 
@@ -60,6 +63,11 @@ export const TraceInspectorDrawer: React.FC<TraceInspectorDrawerProps> = ({
     setZoomOpen(false);
     const body = bodyRef.current;
     if (body && typeof body.scrollTo === 'function') body.scrollTo({ top: 0 });
+    const hadPrevious = lastKeyRef.current !== '' && detailKey !== '';
+    lastKeyRef.current = detailKey;
+    if (hadPrevious && typeof dialogRef.current?.focus === 'function') {
+      dialogRef.current.focus({ preventScroll: true });
+    }
   }, [detailKey]);
 
   if (!detail) return null;
@@ -67,12 +75,11 @@ export const TraceInspectorDrawer: React.FC<TraceInspectorDrawerProps> = ({
   const canJump = allowedTabs.includes(detail.targetTab);
   const canPrint = canPrintLabels && detail.canPrintQr;
 
-  return (
+  const headerTitle = backLabel && backLabel === detail.name ? detail.code : detail.name;
+
+  const node = (
     <>
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Laci pelacakan ${detail.name}`}
       data-testid="trace-inspector-drawer"
       data-trace-kind={detail.kind}
       onClick={onClose}
@@ -80,6 +87,9 @@ export const TraceInspectorDrawer: React.FC<TraceInspectorDrawerProps> = ({
     >
       <div
         ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="alora-drawer-sheet-up alora-drawer-slide-right flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-alora-border-strong bg-white shadow-2xl focus:outline-none sm:h-full sm:max-h-none sm:rounded-none sm:rounded-l-2xl"
@@ -105,8 +115,9 @@ export const TraceInspectorDrawer: React.FC<TraceInspectorDrawerProps> = ({
             ) : null}
             <div className="min-w-0 flex-1">
               <div className="alora-type-overline text-alora-gold-light">Laci Pelacakan</div>
-              <div className="min-w-0 overflow-hidden text-sm font-bold text-alora-linen">
-                <OverflowMarqueeText text={detail.name} />
+              <div id={titleId} className="min-w-0 overflow-hidden text-sm font-bold text-alora-linen">
+                <span className="sr-only">Laci pelacakan </span>
+                <OverflowMarqueeText text={headerTitle} />
               </div>
             </div>
           </div>
@@ -191,4 +202,5 @@ export const TraceInspectorDrawer: React.FC<TraceInspectorDrawerProps> = ({
     />
     </>
   );
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 };

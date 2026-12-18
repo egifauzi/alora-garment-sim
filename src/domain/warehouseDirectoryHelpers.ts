@@ -1,32 +1,13 @@
 import {
-  getWarehouseNameById,
-  normalizeInventoryStockByWarehouse,
-  resolveDefaultWarehouseId,
-  resolveEntityWarehouseId,
-  SEED_WAREHOUSES,
+  getWarehouseNameById, normalizeInventoryStockByWarehouse,
+  resolveDefaultWarehouseId, resolveEntityWarehouseId, SEED_WAREHOUSES,
 } from '../data/seedWarehouses';
-import type {
-  FabricRoll,
-  FabricRollStatus,
-  FinishedGoodsBatch,
-  InventoryItem,
-  WarehouseSite,
-} from '../types';
+import type { FabricRoll, FabricRollStatus, FinishedGoodsBatch, InventoryItem, WarehouseSite } from '../types';
 import { formatQty, formatRp } from '../utils/formatters';
-import {
-  isStoredWarehouseRackCode,
-  resolveActualFabricRollLocation,
-} from './actualLocationResolver';
-import {
-  ACTIVE_WAREHOUSE_AGING_STATUSES,
-  getFabricAgingMeta,
-  type FabricAgingTier,
-} from './fabricAgingHelper';
+import { isStoredWarehouseRackCode, resolveActualFabricRollLocation } from './actualLocationResolver';
+import { ACTIVE_WAREHOUSE_AGING_STATUSES, getFabricAgingMeta, type FabricAgingTier } from './fabricAgingHelper';
 import { isReturRackCode } from './spkRollAndQuarantineMetrics';
-import {
-  DEFAULT_SUPPLIER_PLACEHOLDER,
-  type DirectoryPositionZone,
-} from './warehouseDirectoryTypes';
+import { DEFAULT_SUPPLIER_PLACEHOLDER, type DirectoryPositionZone } from './warehouseDirectoryTypes';
 
 export interface DirectoryWarehouseMeta {
   warehouseIds: string[];
@@ -35,11 +16,7 @@ export interface DirectoryWarehouseMeta {
   searchTokens: string[];
 }
 
-function resolvePool(warehouses?: readonly WarehouseSite[]): {
-  hasExplicit: boolean;
-  pool: readonly WarehouseSite[];
-  defaultWhId: string;
-} {
+function resolvePool(warehouses?: readonly WarehouseSite[]) {
   const hasExplicit = Boolean(warehouses && warehouses.length > 0);
   const pool = hasExplicit ? warehouses! : SEED_WAREHOUSES;
   return { hasExplicit, pool, defaultWhId: resolveDefaultWarehouseId(pool) };
@@ -87,10 +64,22 @@ function resolveSingleAssetWarehouseMeta(params: {
   };
 }
 
+function applyWarehouseFallback(
+  whIdSet: Set<string>,
+  fallbackWarehouseIds: readonly string[] | undefined,
+  defaultWhId: string,
+): void {
+  if (whIdSet.size > 0) return;
+  for (const id of fallbackWarehouseIds ?? []) whIdSet.add(id);
+  if (whIdSet.size === 0) whIdSet.add(defaultWhId);
+}
+
 export function resolveKainWarehouseMeta(params: {
   activeRolls: readonly FabricRoll[];
   inTransitRolls: readonly FabricRoll[];
   trackedRolls: readonly FabricRoll[];
+  archivedRolls?: readonly FabricRoll[];
+  fallbackWarehouseIds?: readonly string[];
   extraZones: readonly string[];
   baseRackSummary: string;
   warehouses?: readonly WarehouseSite[];
@@ -114,11 +103,12 @@ export function resolveKainWarehouseMeta(params: {
     }
   }
   if (whIdSet.size === 0) {
-    for (const roll of params.trackedRolls) {
-      whIdSet.add(resolveEntityWarehouseId(roll.warehouseId, pool));
-    }
+    for (const roll of params.trackedRolls) whIdSet.add(resolveEntityWarehouseId(roll.warehouseId, pool));
   }
-  if (whIdSet.size === 0) whIdSet.add(defaultWhId);
+  if (whIdSet.size === 0 && params.archivedRolls) {
+    for (const roll of params.archivedRolls) whIdSet.add(resolveEntityWarehouseId(roll.warehouseId, pool));
+  }
+  applyWarehouseFallback(whIdSet, params.fallbackWarehouseIds, defaultWhId);
 
   const warehouseIds = Array.from(whIdSet);
   const activeEntries = Array.from(byWh.entries());
@@ -130,6 +120,8 @@ export function resolveKainWarehouseMeta(params: {
     );
     if (transitCount > 0) parts.push(`Transit: ${transitCount} Roll`);
     warehouseSummary = parts.join(' • ');
+  } else if (activeEntries.length === 0 && transitCount === 0 && warehouseIds.length > 1) {
+    warehouseSummary = 'Belum ada stok di rak';
   } else {
     const primaryName = getWarehouseNameById(warehouseIds[0], pool);
     warehouseSummary = transitCount > 0 ? `${primaryName} • Transit: ${transitCount} Roll` : primaryName;
@@ -157,30 +149,22 @@ export function resolveKainWarehouseMeta(params: {
 }
 
 export function resolveRollWarehouseMeta(params: {
-  roll: FabricRoll;
-  baseRackSummary: string;
-  warehouses?: readonly WarehouseSite[];
+  roll: FabricRoll; baseRackSummary: string; warehouses?: readonly WarehouseSite[];
 }): DirectoryWarehouseMeta {
   return resolveSingleAssetWarehouseMeta({
-    warehouseId: params.roll.warehouseId,
-    isTransit: params.roll.status === 'in_transit_warehouse',
+    warehouseId: params.roll.warehouseId, isTransit: params.roll.status === 'in_transit_warehouse',
     transitTargetWarehouseId: params.roll.transitTargetWarehouseId,
-    baseRackSummary: params.baseRackSummary,
-    warehouses: params.warehouses,
+    baseRackSummary: params.baseRackSummary, warehouses: params.warehouses,
   });
 }
 
 export function resolveFgWarehouseMeta(params: {
-  batch: FinishedGoodsBatch;
-  baseRackSummary: string;
-  warehouses?: readonly WarehouseSite[];
+  batch: FinishedGoodsBatch; baseRackSummary: string; warehouses?: readonly WarehouseSite[];
 }): DirectoryWarehouseMeta {
   return resolveSingleAssetWarehouseMeta({
-    warehouseId: params.batch.warehouseId,
-    isTransit: params.batch.status === 'in_transit_warehouse',
+    warehouseId: params.batch.warehouseId, isTransit: params.batch.status === 'in_transit_warehouse',
     transitTargetWarehouseId: params.batch.transitTargetWarehouseId,
-    baseRackSummary: params.baseRackSummary,
-    warehouses: params.warehouses,
+    baseRackSummary: params.baseRackSummary, warehouses: params.warehouses,
   });
 }
 
@@ -188,6 +172,7 @@ export function resolveAccessoryWarehouseMeta(params: {
   inv: InventoryItem;
   rack: string;
   warehouses?: readonly WarehouseSite[];
+  fallbackWarehouseIds?: readonly string[];
 }): DirectoryWarehouseMeta {
   const { hasExplicit, pool, defaultWhId } = resolvePool(params.warehouses);
   const stockMap = normalizeInventoryStockByWarehouse(params.inv, defaultWhId);
@@ -198,13 +183,17 @@ export function resolveAccessoryWarehouseMeta(params: {
     merged.set(resolvedId, (merged.get(resolvedId) ?? 0) + qty);
   }
   const entries = Array.from(merged.entries());
-  const warehouseIds = entries.length > 0 ? entries.map(([id]) => id) : [defaultWhId];
+  const whIdSet = new Set<string>(entries.map(([id]) => id));
+  applyWarehouseFallback(whIdSet, params.fallbackWarehouseIds, defaultWhId);
+  const warehouseIds = Array.from(whIdSet);
   const inTransit = Math.min(Math.max(0, params.inv.currentStock), Math.max(0, params.inv.inTransitQty ?? 0));
   let warehouseSummary: string;
   if (entries.length > 1 || inTransit > 0) {
     const parts = entries.map(([id, qty]) => `${getWarehouseNameById(id, pool)}: ${formatQty(qty, params.inv.unit)}`);
     if (inTransit > 0) parts.push(`Transit: ${formatQty(inTransit, params.inv.unit)}`);
     warehouseSummary = parts.length > 0 ? parts.join(' • ') : getWarehouseNameById(defaultWhId, pool);
+  } else if (entries.length === 0 && warehouseIds.length > 1) {
+    warehouseSummary = 'Belum ada stok di rak';
   } else {
     warehouseSummary = getWarehouseNameById(warehouseIds[0], pool);
   }
@@ -221,6 +210,7 @@ export function resolveModelWarehouseMeta(params: {
   readyFgBatches: readonly FinishedGoodsBatch[];
   baseRackSummary: string;
   warehouses?: readonly WarehouseSite[];
+  fallbackWarehouseIds?: readonly string[];
 }): DirectoryWarehouseMeta {
   const { hasExplicit, pool, defaultWhId } = resolvePool(params.warehouses);
   const pcsByWh = new Map<string, number>();
@@ -229,7 +219,9 @@ export function resolveModelWarehouseMeta(params: {
     pcsByWh.set(whId, (pcsByWh.get(whId) ?? 0) + batch.inStockPcs);
   }
   const entries = Array.from(pcsByWh.entries()).filter(([, pcs]) => pcs > 0);
-  const warehouseIds = entries.length > 0 ? entries.map(([id]) => id) : [defaultWhId];
+  const whIdSet = new Set<string>(entries.map(([id]) => id));
+  applyWarehouseFallback(whIdSet, params.fallbackWarehouseIds, defaultWhId);
+  const warehouseIds = Array.from(whIdSet);
   const warehouseSummary =
     entries.length > 1
       ? entries.map(([id, pcs]) => `${getWarehouseNameById(id, pool)}: ${formatQty(pcs, 'Pcs')}`).join(' • ')
@@ -354,7 +346,7 @@ export function resolveMotifAging(motifRolls: readonly FabricRoll[], now: Date |
     agingTier: tierMeta.tier,
     agingHighlighted: tierMeta.isHighlighted,
     agingLabel: tierMeta.statusLabel ? `Umur: ${rangeText} • ${tierMeta.statusLabel}` : `Umur: ${rangeText}`,
-    agingRangeLabel: rangeText,
+    agingRangeLabel: minDays === maxDays ? undefined : rangeText,
   };
 }
 

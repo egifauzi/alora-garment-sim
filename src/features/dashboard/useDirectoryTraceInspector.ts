@@ -76,6 +76,14 @@ export function useDirectoryTraceInspector(
     if (top && detail === null) setStack([]);
   }, [top, detail]);
 
+  const userId = currentUser?.id;
+  const userRole = currentUser?.role;
+  useEffect(() => {
+    setStack([]);
+    setPrintItems(null);
+    setQrNotice(null);
+  }, [userId, userRole]);
+
   const openItem = useCallback((item: WarehouseDirectoryItem) => {
     setStack([{ kind: item.entityKind, id: item.entityId }]);
   }, []);
@@ -98,9 +106,11 @@ export function useDirectoryTraceInspector(
     [params],
   );
 
+  const canPrintLabels = hasRoleCapability(currentUser, 'owner') || hasRoleCapability(currentUser, 'admin_gudang');
+
   const printQr = useCallback(
     (unitQr?: string) => {
-      if (!detail || (detail.kind !== 'roll' && detail.kind !== 'fg_batch')) return;
+      if (!canPrintLabels || !detail || (detail.kind !== 'roll' && detail.kind !== 'fg_batch')) return;
       const items = buildTraceThermalItems(
         detail,
         { fabricRolls, fabricMotifs, fabricTypes, fgBatches, fgUnits, spks, models, warehouses, multiWh },
@@ -108,14 +118,14 @@ export function useDirectoryTraceInspector(
       );
       if (items.length > 0) setPrintItems(items);
     },
-    [detail, fabricRolls, fabricMotifs, fabricTypes, fgBatches, fgUnits, spks, models, warehouses, multiWh],
+    [canPrintLabels, detail, fabricRolls, fabricMotifs, fabricTypes, fgBatches, fgUnits, spks, models, warehouses, multiWh],
   );
 
   return {
     detail,
     backLabel: previousDetail?.name,
     canGoBack: stack.length > 1,
-    canPrintLabels: hasRoleCapability(currentUser, 'owner') || hasRoleCapability(currentUser, 'admin_gudang'),
+    canPrintLabels,
     printItems,
     companyName: companySettings.companyName,
     qrNotice,

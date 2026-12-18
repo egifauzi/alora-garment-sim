@@ -30,6 +30,7 @@ export interface NavIntent {
   statusFilter?: string;
   directoryCategory?: string;
   directoryStockStatus?: string;
+  directoryWarehouseId?: string;
 }
 
 export interface ActiveNavIntent extends NavIntent {

@@ -27,7 +27,7 @@ interface WarehouseDirectoryToolbarProps {
 }
 
 const SEGMENT_BASE =
-  'inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-10';
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-10 sm:min-w-0';
 
 export const WarehouseDirectoryToolbar: React.FC<WarehouseDirectoryToolbarProps> = ({
   categoryTabs, category, onSelectCategory, query, onQueryChange, onScanQr,
@@ -74,11 +74,12 @@ export const WarehouseDirectoryToolbar: React.FC<WarehouseDirectoryToolbarProps>
       </button>
     </div>
 
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
-          data-testid="directory-filter-toggle"
+          data-testid="dir-filter-btn"
+          aria-label="Filter dan Urutkan"
           aria-expanded={filterOpen}
           aria-controls="warehouse-directory-filter-panel"
           onClick={onToggleFilter}
@@ -89,7 +90,8 @@ export const WarehouseDirectoryToolbar: React.FC<WarehouseDirectoryToolbarProps>
           }`}
         >
           <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Filter &amp; Urutkan</span>
+          <span className="sm:hidden">Filter</span>
+          <span className="hidden sm:inline">Filter &amp; Urutkan</span>
           {activeFilterCount > 0 ? (
             <span
               data-testid="directory-filter-badge"
@@ -99,33 +101,38 @@ export const WarehouseDirectoryToolbar: React.FC<WarehouseDirectoryToolbarProps>
             </span>
           ) : null}
         </button>
-        <StatusBadge label={countLabel} tone="neutral" size="sm" className="tabular-nums" />
+        <span data-testid="dir-count-badge" className="shrink-0">
+          <StatusBadge label={countLabel} tone="neutral" size="sm" className="whitespace-nowrap tabular-nums" />
+        </span>
       </div>
 
       <div
         role="group"
+        data-testid="dir-view-toggle"
         aria-label="Tampilan direktori gudang"
         className="inline-flex shrink-0 rounded-xl border border-alora-border-strong bg-white p-0.5"
       >
         <button
           type="button"
           data-testid="directory-view-grid"
+          aria-label="Kartu"
           aria-pressed={viewStyle === 'grid'}
           onClick={() => onViewStyleChange('grid')}
           className={`${SEGMENT_BASE} ${viewStyle === 'grid' ? 'bg-alora-navy text-white' : 'text-alora-navy hover:bg-alora-linen'}`}
         >
           <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Kartu</span>
+          <span className="sr-only sm:not-sr-only">Kartu</span>
         </button>
         <button
           type="button"
           data-testid="directory-view-list"
+          aria-label="Daftar"
           aria-pressed={viewStyle === 'list'}
           onClick={() => onViewStyleChange('list')}
           className={`${SEGMENT_BASE} ${viewStyle === 'list' ? 'bg-alora-navy text-white' : 'text-alora-navy hover:bg-alora-linen'}`}
         >
           <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Daftar</span>
+          <span className="sr-only sm:not-sr-only">Daftar</span>
         </button>
       </div>
     </div>

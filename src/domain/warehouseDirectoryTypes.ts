@@ -144,6 +144,8 @@ export interface BuildWarehouseDirectoryParams {
   spkMotifs: readonly SpkMotifItem[];
   warehouses?: readonly WarehouseSite[];
   includeWarehouseMeta?: boolean;
+  allowedWarehouseIds?: readonly string[] | null;
+  selectedWarehouseId?: string;
   includeFinancials?: boolean;
   now?: Date | string;
 }

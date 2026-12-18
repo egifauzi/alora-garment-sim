@@ -7,6 +7,8 @@ import type {
 export interface DirectoryCountSummary {
   warehouseScopedTotal: number;
   warehouseScopedLowStock: number;
+  categoryScopedTotal: number;
+  categoryScopedLowStock: number;
   warehouseCounts: Map<string, number>;
   categoryTabs: Array<{ id: DirectoryCategory; label: string; count: number }>;
   statusTabs: Array<{ id: DirectoryStockStatus; label: string; count: number }>;
@@ -70,6 +72,8 @@ export function computeWarehouseDirectoryCounts(
   return {
     warehouseScopedTotal: allPrimaryActive,
     warehouseScopedLowStock,
+    categoryScopedTotal: statusAll,
+    categoryScopedLowStock: statusLow,
     warehouseCounts,
     categoryTabs: [
       { id: 'all', label: 'Semua', count: allPrimaryActive },

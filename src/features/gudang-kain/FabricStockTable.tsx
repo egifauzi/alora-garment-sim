@@ -176,6 +176,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
       focusSection: 'inventory_directory',
       directoryCategory: 'kain',
       directoryStockStatus: 'all',
+      ...(warehouseFilter && warehouseFilter !== 'ALL' ? { directoryWarehouseId: warehouseFilter } : {}),
     });
   };
 
@@ -254,7 +255,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
             >
               <span>Lacak &amp; Rekap Motif</span>
               <ArrowRight
-                className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink transition-transform duration-150 group-hover:translate-x-[3px]"
+                className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink transition-transform duration-150 group-hover:translate-x-[3px] motion-reduce:transform-none"
                 aria-hidden="true"
               />
             </button>

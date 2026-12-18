@@ -1,4 +1,10 @@
-import type { FabricMotif, FabricRoll, InventoryTransaction } from '../types';
+import {
+  normalizeInventoryStockByWarehouse,
+  resolveDefaultWarehouseId,
+  resolveEntityWarehouseId,
+  SEED_WAREHOUSES,
+} from '../data/seedWarehouses';
+import type { FabricMotif, FabricRoll, InventoryItem, InventoryTransaction, WarehouseSite } from '../types';
 import { formatQty } from '../utils/formatters';
 import { resolveActualFabricRollLocation } from './actualLocationResolver';
 import {
@@ -29,7 +35,8 @@ function buildKainDirectoryItem(
   ctx: DirectoryBuilderContext,
 ): WarehouseDirectoryItem {
   const fType = ctx.typeMap.get(motif.fabricTypeId);
-  const activeRolls: FabricRoll[] = [];
+  const inStockRolls: FabricRoll[] = [];
+  const pendingScanInRolls: FabricRoll[] = [];
   const inTransitRolls: FabricRoll[] = [];
   const cuttingRolls: FabricRoll[] = [];
   const floorHoldRolls: FabricRoll[] = [];
@@ -40,7 +47,8 @@ function buildKainDirectoryItem(
   const settledReturRolls: FabricRoll[] = [];
 
   for (const roll of motifRolls) {
-    if (roll.status === 'in_stock' || roll.status === 'pending_scan_in') activeRolls.push(roll);
+    if (roll.status === 'in_stock') inStockRolls.push(roll);
+    else if (roll.status === 'pending_scan_in') pendingScanInRolls.push(roll);
     else if (roll.status === 'in_transit_warehouse') inTransitRolls.push(roll);
     else if (roll.status === 'issued_to_cutting') cuttingRolls.push(roll);
     else if (roll.status === 'menunggu_kembali_rak' || roll.status === 'ditahan_meja_gelar') floorHoldRolls.push(roll);
@@ -51,10 +59,14 @@ function buildKainDirectoryItem(
     else if (roll.status === 'selesai_retur') settledReturRolls.push(roll);
   }
 
-  const rackYards = activeRolls.reduce((sum, r) => sum + r.yardInitial, 0);
+  const activeRolls = motifRolls.filter(
+    (r) => r.status === 'in_stock' || r.status === 'pending_scan_in',
+  );
+  const inStockYards = inStockRolls.reduce((sum, r) => sum + r.yardInitial, 0);
+  const pendingScanInYards = pendingScanInRolls.reduce((sum, r) => sum + r.yardInitial, 0);
   const inTransitYards = inTransitRolls.reduce((sum, r) => sum + r.yardInitial, 0);
-  const totalYards = rackYards + inTransitYards;
-  const isZero = activeRolls.length === 0 && totalYards <= 0;
+  const totalYards = inStockYards + pendingScanInYards + inTransitYards;
+  const isZero = totalYards <= 0;
   const isLowStock = isZero || totalYards < motif.minStockYards;
   const stockStatus = isZero ? 'habis' : isLowStock ? 'minimum' : 'aman';
   const statusLabel = isZero
@@ -109,13 +121,18 @@ function buildKainDirectoryItem(
       ...cuttingRolls, ...floorHoldRolls, ...pickupReturRolls,
       ...returRackRolls, ...supplierReturnRolls,
     ],
+    archivedRolls: [...consumedRolls, ...settledReturRolls],
+    fallbackWarehouseIds: ctx.fallbackWarehouseIds,
     extraZones,
     baseRackSummary,
     warehouses: ctx.warehouses,
   });
 
-  const readyQtyLabel = `${activeRolls.length} Roll • ${formatQty(rackYards, 'Yd')}`;
+  const readyQtyLabel = `${inStockRolls.length} Roll • ${formatQty(inStockYards, 'Yd')}`;
   const offRackQtyParts: string[] = [];
+  if (pendingScanInRolls.length > 0) {
+    offRackQtyParts.push(`Area Terima ${pendingScanInRolls.length} Roll (${formatQty(pendingScanInYards, 'Yd')})`);
+  }
   if (inTransitRolls.length > 0) {
     offRackQtyParts.push(`Transit ${inTransitRolls.length} Roll (${formatQty(inTransitYards, 'Yd')})`);
   }
@@ -125,7 +142,7 @@ function buildKainDirectoryItem(
   if (returRackRolls.length > 0) offRackQtyParts.push(`Rak Retur ${returRackRolls.length} Roll`);
   if (supplierReturnRolls.length > 0) offRackQtyParts.push(`Retur Supplier ${supplierReturnRolls.length} Roll`);
   if (permakMeters > 0) offRackQtyParts.push(`Permak ${formatQty(permakMeters, 'm')}`);
-  const qtyLabel = [`${activeRolls.length} Roll (${formatQty(rackYards, 'Yd')})`, ...offRackQtyParts].join(' • ');
+  const qtyLabel = [`${inStockRolls.length} Roll (${formatQty(inStockYards, 'Yd')})`, ...offRackQtyParts].join(' • ');
 
   const { suppliers, supplierSummary } = collectUniqueSuppliers(motifRolls.map((r) => r.supplierName));
   const aging = resolveMotifAging(motifRolls, ctx.now);
@@ -206,20 +223,58 @@ function buildKainDirectoryItem(
   };
 }
 
+function resolveEffectiveWarehouseSet(
+  showWh: boolean,
+  allowedWarehouseIds: readonly string[] | null | undefined,
+  selectedWarehouseId: string | undefined,
+  pool: readonly WarehouseSite[],
+): ReadonlySet<string> | null {
+  if (!showWh) return null;
+  let set: Set<string> | null =
+    allowedWarehouseIds != null
+      ? new Set(allowedWarehouseIds.map((id) => resolveEntityWarehouseId(id, pool)))
+      : null;
+  const sel = selectedWarehouseId?.trim();
+  if (sel && sel.toLowerCase() !== 'all') {
+    const resolvedSel = resolveEntityWarehouseId(sel, pool);
+    set = set === null ? new Set([resolvedSel]) : new Set([...set].filter((id) => id === resolvedSel));
+  }
+  return set;
+}
+
 export function buildWarehouseDirectoryItems(
   params: BuildWarehouseDirectoryParams,
 ): WarehouseDirectoryItem[] {
   const {
     fabricTypes, fabricMotifs, fabricRolls, remnantPermakStocks, fgBatches,
     fgUnits = [], inventoryItems, inventoryTransactions = [], models, spks,
-    spkMotifs, warehouses, includeWarehouseMeta, includeFinancials = false,
-    now = new Date(),
+    spkMotifs, warehouses, includeWarehouseMeta, allowedWarehouseIds,
+    selectedWarehouseId, includeFinancials = false, now = new Date(),
   } = params;
   const showWh = includeWarehouseMeta ?? Boolean(warehouses && warehouses.length > 0);
-  const motifMap = new Map(fabricMotifs.map((m) => [m.id, m]));
+  const pool = warehouses && warehouses.length > 0 ? warehouses : SEED_WAREHOUSES;
+  const defaultWhId = resolveDefaultWarehouseId(pool);
+  const allowedSet = resolveEffectiveWarehouseSet(showWh, allowedWarehouseIds, selectedWarehouseId, pool);
+  const fallbackWarehouseIds = !showWh
+    ? undefined
+    : allowedSet !== null
+      ? Array.from(allowedSet)
+      : pool.filter((w) => w.isActive).map((w) => w.id);
+
+  const isWhAllowed = (id?: string, transit?: boolean, targetId?: string) => {
+    if (!allowedSet) return true;
+    if (allowedSet.has(resolveEntityWarehouseId(id, pool))) return true;
+    return Boolean(transit && targetId && allowedSet.has(resolveEntityWarehouseId(targetId, pool)));
+  };
+
+  const allRollCountByMotif = new Map<string, number>();
   const rollsByMotif = new Map<string, FabricRoll[]>();
   const rollsBySpk = new Map<string, FabricRoll[]>();
+  const scopedRolls: FabricRoll[] = [];
   for (const roll of fabricRolls) {
+    allRollCountByMotif.set(roll.motifId, (allRollCountByMotif.get(roll.motifId) ?? 0) + 1);
+    if (!isWhAllowed(roll.warehouseId, roll.status === 'in_transit_warehouse', roll.transitTargetWarehouseId)) continue;
+    scopedRolls.push(roll);
     const byMotif = rollsByMotif.get(roll.motifId) ?? [];
     byMotif.push(roll);
     rollsByMotif.set(roll.motifId, byMotif);
@@ -229,6 +284,23 @@ export function buildWarehouseDirectoryItems(
       rollsBySpk.set(roll.spkId, bySpk);
     }
   }
+
+  const allReadyBatchBySpk = new Set<string>();
+  const scopedBatches = fgBatches.filter((batch) => {
+    if (batch.status === 'in_stock' && batch.inStockPcs > 0) allReadyBatchBySpk.add(batch.spkId);
+    return isWhAllowed(batch.warehouseId, batch.status === 'in_transit_warehouse', batch.transitTargetWarehouseId);
+  });
+  const scopedBatchIds = new Set(scopedBatches.map((b) => b.id));
+  const scopedReadyBatchBySpk = new Set(
+    scopedBatches.filter((b) => b.status === 'in_stock' && b.inStockPcs > 0).map((b) => b.spkId),
+  );
+  const pendingUnitsByBatch = new Map<string, number>();
+  for (const unit of fgUnits) {
+    if (unit.status === 'pending_scan_in' && scopedBatchIds.has(unit.batchId)) {
+      pendingUnitsByBatch.set(unit.batchId, (pendingUnitsByBatch.get(unit.batchId) ?? 0) + 1);
+    }
+  }
+
   const permakByMotif = new Map<string, number>();
   const permakUpdatedByMotif = new Map<string, string>();
   for (const reserve of remnantPermakStocks) {
@@ -238,51 +310,83 @@ export function buildWarehouseDirectoryItems(
       permakUpdatedByMotif.set(reserve.motifId, reserve.updatedAt);
     }
   }
-  const pendingUnitsByBatch = new Map<string, number>();
-  for (const unit of fgUnits) {
-    if (unit.status === 'pending_scan_in') {
-      pendingUnitsByBatch.set(unit.batchId, (pendingUnitsByBatch.get(unit.batchId) ?? 0) + 1);
-    }
-  }
+
   const invTxByItem = new Map<string, InventoryTransaction[]>();
   for (const tx of inventoryTransactions) {
+    if (allowedSet && (tx.warehouseId || tx.toWarehouseId)) {
+      const okFrom = Boolean(tx.warehouseId && allowedSet.has(resolveEntityWarehouseId(tx.warehouseId, pool)));
+      const okTo = Boolean(tx.toWarehouseId && allowedSet.has(resolveEntityWarehouseId(tx.toWarehouseId, pool)));
+      if (!okFrom && !okTo) continue;
+    }
     const list = invTxByItem.get(tx.itemId) ?? [];
     list.push(tx);
     invTxByItem.set(tx.itemId, list);
   }
 
+  const motifMap = new Map(fabricMotifs.map((m) => [m.id, m]));
   const ctx: DirectoryBuilderContext = {
-    fabricMotifs, fgBatches, spks, spkMotifs,
+    fabricMotifs, fgBatches: scopedBatches, spks, spkMotifs,
     typeMap: new Map(fabricTypes.map((t) => [t.id, t])),
     motifMap,
     modelMap: new Map(models.map((m) => [m.id, m])),
     spkMap: new Map(spks.map((s) => [s.id, s])),
     spkMotifMap: new Map(spkMotifs.map((sm) => [sm.id, sm])),
     rollsBySpk, pendingUnitsByBatch, invTxByItem,
-    warehouses, showWh, includeFinancials, now,
+    warehouses: showWh ? pool : undefined,
+    fallbackWarehouseIds, showWh, includeFinancials, now,
   };
 
   const items: WarehouseDirectoryItem[] = [];
   for (const motif of fabricMotifs) {
     if (motif.isActive === false) continue;
+    const motifRolls = rollsByMotif.get(motif.id) ?? [];
+    const totalGlobalRolls = allRollCountByMotif.get(motif.id) ?? 0;
+    if (allowedSet !== null && motifRolls.length === 0 && totalGlobalRolls > 0) continue;
     items.push(buildKainDirectoryItem(
-      motif, rollsByMotif.get(motif.id) ?? [],
+      motif, motifRolls,
       permakByMotif.get(motif.id) ?? 0, permakUpdatedByMotif.get(motif.id), ctx,
     ));
   }
-  for (const roll of fabricRolls) {
+  for (const roll of scopedRolls) {
     const motif = motifMap.get(roll.motifId);
     if (motif && motif.isActive === false) continue;
     items.push(buildRollDirectoryItem(roll, ctx));
   }
-  for (const batch of fgBatches) {
+  for (const batch of scopedBatches) {
     items.push(buildFgDirectoryItem(batch, ctx));
   }
   for (const inv of inventoryItems) {
-    items.push(buildAccessoryDirectoryItem(inv, ctx));
+    let targetInv: InventoryItem = inv;
+    if (allowedSet !== null) {
+      const rawMap = normalizeInventoryStockByWarehouse(inv, defaultWhId);
+      const scopedMap: Record<string, number> = {};
+      let scopedStock = 0;
+      let hasKeyInScope = Object.keys(inv.stockByWarehouse ?? {}).some((k) =>
+        allowedSet.has(resolveEntityWarehouseId(k, pool)),
+      );
+      for (const [k, qty] of Object.entries(rawMap)) {
+        const rk = resolveEntityWarehouseId(k, pool);
+        if (!allowedSet.has(rk)) continue;
+        scopedMap[rk] = (scopedMap[rk] ?? 0) + qty;
+        scopedStock += Math.max(0, qty);
+        hasKeyInScope = true;
+      }
+      if (!hasKeyInScope && inv.currentStock > 0) continue;
+      targetInv = {
+        ...inv, currentStock: scopedStock, stockByWarehouse: scopedMap,
+        inTransitQty: Math.min(scopedStock, Math.max(0, inv.inTransitQty ?? 0)),
+      };
+    }
+    items.push(buildAccessoryDirectoryItem(targetInv, ctx));
   }
   for (const model of models) {
     if (!model.isActive) continue;
+    if (allowedSet !== null) {
+      const modelSpkIds = spks.filter((s) => s.modelId === model.id && s.status !== 'cancelled').map((s) => s.id);
+      const hasGlobalReady = modelSpkIds.some((id) => allReadyBatchBySpk.has(id));
+      const hasScopedReady = modelSpkIds.some((id) => scopedReadyBatchBySpk.has(id));
+      if (hasGlobalReady && !hasScopedReady) continue;
+    }
     items.push(buildModelDirectoryItem(model, ctx));
   }
   return items;

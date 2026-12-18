@@ -27,6 +27,8 @@ import type {
 
 const RP_AMOUNT_RE =
   /(?:Rp\.?\s*[\d.,]+(?:\s*(?:rb|ribu|jt|juta|\/[a-zA-Z]+))?|\bRp\b\.?)/gi;
+const FREE_TEXT_PRICE_RE =
+  /\bharga\s+(?:beli|jual|satuan|per\s*\w+)?\s*[\d.,]+(?:\s*(?:rb|ribu|jt|juta))?(?:\s*\/\s*[a-z]+)?/gi;
 
 export function sanitizeTraceText(
   raw: string | undefined,
@@ -41,6 +43,7 @@ export function sanitizeTraceText(
   if (includeFinancials) return safeTerm;
   const stripped = safeTerm
     .replace(RP_AMOUNT_RE, '')
+    .replace(FREE_TEXT_PRICE_RE, 'harga [disembunyikan]')
     .replace(/\(\s*\)/g, '')
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.;:])/g, '$1')
@@ -159,6 +162,7 @@ export interface TraceWarehouseScope {
   pool: readonly WarehouseSite[];
   showWh: boolean;
   allowedSet: ReadonlySet<string> | null;
+  fallbackWarehouseIds?: readonly string[];
   hasAnyAllowed: (warehouseIds: readonly string[]) => boolean;
   isRollAllowed: (roll: FabricRoll) => boolean;
   isBatchAllowed: (batch: FinishedGoodsBatch) => boolean;
@@ -175,6 +179,11 @@ export function buildTraceWarehouseScope(
   const allowedSet = showWh && params.allowedWarehouseIds != null
     ? new Set(params.allowedWarehouseIds)
     : null;
+  const fallbackWarehouseIds = !showWh
+    ? undefined
+    : allowedSet !== null
+      ? Array.from(allowedSet)
+      : pool.filter((w) => w.isActive).map((w) => w.id);
   const hasAnyAllowed = (ids: readonly string[]) =>
     !allowedSet || ids.some((id) => allowedSet.has(resolveEntityWarehouseId(id, pool)));
   const isRollAllowed = (roll: FabricRoll) => {
@@ -205,7 +214,7 @@ export function buildTraceWarehouseScope(
     getWarehouseNameById(resolveEntityWarehouseId(id, pool), pool);
 
   return {
-    pool, showWh, allowedSet, hasAnyAllowed,
+    pool, showWh, allowedSet, fallbackWarehouseIds, hasAnyAllowed,
     isRollAllowed, isBatchAllowed, isTransferAllowed, isInvTxAllowed, getWarehouseName,
   };
 }

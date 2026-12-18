@@ -40,7 +40,7 @@ export const TraceInspectorTimeline: React.FC<TraceInspectorTimelineProps> = ({ 
             />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] font-semibold tabular-nums text-[#334155]">
               <span>{event.dateWib}</span>
-              <span>{event.timeWib} WIB</span>
+              <span>{event.timeWib || '—'}</span>
               {event.isEstimatedFallback ? <StatusBadge label="Perkiraan" tone="neutral" size="sm" /> : null}
             </div>
             <div className="break-words text-sm font-semibold leading-snug text-[#14171A]">{event.title}</div>

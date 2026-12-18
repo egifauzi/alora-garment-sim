@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Printer } from 'lucide-react';
 import { formatQty } from '../../utils/formatters';
 import type {
@@ -22,7 +22,15 @@ interface FgBatchSectionProps {
   onPrintUnit: (unitQr: string) => void;
 }
 
-export const TraceFgBatchSection: React.FC<FgBatchSectionProps> = ({ detail, onDrill, canPrint, onPrintUnit }) => (
+export const TraceFgBatchSection: React.FC<FgBatchSectionProps> = ({ detail, onDrill, canPrint, onPrintUnit }) => {
+  const unitsRef = useRef<HTMLDivElement | null>(null);
+  const highlightKey = detail.highlightUnitQr ?? '';
+  useEffect(() => {
+    if (!highlightKey) return;
+    const row = unitsRef.current?.querySelector('[data-testid="trace-fg-unit-highlighted"]');
+    if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+  }, [highlightKey, detail.id]);
+  return (
   <>
     <TraceSection title="Rincian Stok">
       <TraceStatGrid
@@ -106,7 +114,7 @@ export const TraceFgBatchSection: React.FC<FgBatchSectionProps> = ({ detail, onD
 
     {detail.trackingMode === 'per_pcs' && detail.units.length > 0 ? (
       <TraceSection title="Unit Polybag" count={detail.units.length}>
-        <div className="space-y-1.5" data-testid="trace-fg-units">
+        <div ref={unitsRef} className="space-y-1.5" data-testid="trace-fg-units">
           {detail.units.map((unit) => (
             <TraceDrillRow
               key={unit.id}
@@ -151,7 +159,8 @@ export const TraceFgBatchSection: React.FC<FgBatchSectionProps> = ({ detail, onD
       </TraceSection>
     ) : null}
   </>
-);
+  );
+};
 
 export const TraceAccessorySection: React.FC<{ detail: AccessoryTraceDetail; onDrill: TraceDrillHandler }> = ({
   detail, onDrill,

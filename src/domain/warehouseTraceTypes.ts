@@ -266,7 +266,7 @@ export interface RollTraceDetail extends WarehouseTraceBase {
   spk?: TraceSpkLinkItem;
   model?: TraceEntityRef;
   previousSpks: TraceSpkLinkItem[];
-  canPrintQr: true;
+  canPrintQr: boolean;
 }
 
 export interface FgBatchTraceDetail extends WarehouseTraceBase {
@@ -300,7 +300,7 @@ export interface FgBatchTraceDetail extends WarehouseTraceBase {
   spkAccessories: TraceSpkAccessoryItem[];
   outboundSummaries: TraceOutboundSummaryItem[];
   highlightUnitQr?: string;
-  canPrintQr: true;
+  canPrintQr: boolean;
 }
 
 export interface AccessoryTraceDetail extends WarehouseTraceBase {

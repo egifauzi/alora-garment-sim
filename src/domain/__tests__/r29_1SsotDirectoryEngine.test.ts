@@ -192,8 +192,9 @@ describe('R29.1 Part A — SSOT Warehouse Directory Engine, Filter/Sort & Counts
 
     const dk = items.find((i) => i.entityId === 'm-dk')!;
     expect(dk.entityKind).toBe('motif');
-    expect(dk.readyQtyLabel).toBe('2 Roll • 200 Yd');
+    expect(dk.readyQtyLabel).toBe('1 Roll • 100 Yd');
     expect(dk.offRackQtyParts).toEqual([
+      'Area Terima 1 Roll (100 Yd)',
       'Transit 1 Roll (100 Yd)',
       'Cutting 1 Roll',
       'Produksi 1 Roll',
@@ -229,7 +230,7 @@ describe('R29.1 Part A — SSOT Warehouse Directory Engine, Filter/Sort & Counts
     const rollConsumed = items.find((i) => i.id === 'dir-roll-r9')!;
     const rollSettled = items.find((i) => i.id === 'dir-roll-r10')!;
     const rollRetur = items.find((i) => i.id === 'dir-roll-r7')!;
-    expect(rollConsumed).toMatchObject({ isPrimaryEntity: false, isArchivedDepleted: true, stockStatus: 'habis', isLowStock: false, statusLabel: 'Terpakai SPK', canPrintQr: true });
+    expect(rollConsumed).toMatchObject({ isPrimaryEntity: false, isArchivedDepleted: true, stockStatus: 'habis', isLowStock: false, statusLabel: 'Terpakai SPK', canPrintQr: false });
     expect(rollSettled).toMatchObject({ isPrimaryEntity: false, isArchivedDepleted: true, stockStatus: 'habis', isLowStock: false, statusLabel: 'Selesai Retur' });
     expect(rollRetur.qtyLabel).toBe('60 Yd');
     expect(rollRetur.isArchivedDepleted).toBe(false);

@@ -15,6 +15,7 @@ export function parseDirectoryStockStatus(raw: string | undefined): DirectorySto
 export interface ResolvedDirectoryIntent {
   category: DirectoryCategory;
   stockStatus: DirectoryStockStatus;
+  warehouseId?: string;
 }
 
 export function resolveDirectoryIntent(
@@ -24,5 +25,6 @@ export function resolveDirectoryIntent(
   return {
     category: parseDirectoryCategory(intent.directoryCategory ?? intent.subTab),
     stockStatus: parseDirectoryStockStatus(intent.directoryStockStatus ?? intent.statusFilter),
+    ...(intent.directoryWarehouseId?.trim() ? { warehouseId: intent.directoryWarehouseId.trim() } : {}),
   };
 }
