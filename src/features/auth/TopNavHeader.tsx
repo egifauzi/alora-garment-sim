@@ -225,12 +225,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
 
       {/* Row 2: Frosted Warm Linen Horizontal Touch-Scrollable Tab Bar */}
       <div className="alora-glass-linen relative border-b border-alora-border">
-        <div className="alora-shell-container flex items-center justify-between gap-3 py-1.5">
+        <div className="alora-shell-container flex items-center justify-between gap-3 py-1.5 xl:gap-2 2xl:gap-3">
           <HorizontalScrollSlider
             as="nav"
             ariaLabel="Navigasi Modul"
             className="flex-1"
-            trackClassName="no-scrollbar flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 scroll-px-10"
+            trackClassName="no-scrollbar flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 scroll-px-10 xl:gap-1 2xl:gap-1.5"
             activeKey={activeTab}
             leftTestId="topnav-chevron-left"
             rightTestId="topnav-chevron-right"
@@ -246,14 +246,14 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
 
               return (
                 <React.Fragment key={tab.id}>
-                  {showDivider && <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-alora-border/70" />}
+                  {showDivider && <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-alora-border/70 xl:mx-0 2xl:mx-0.5" />}
                   <button
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => onSelectTab(tab.id)}
                     onPointerEnter={() => onPrefetchTab?.(tab.id)}
                     onFocus={() => onPrefetchTab?.(tab.id)}
-                    className={`alora-topnav-tab relative inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 ${
+                    className={`alora-topnav-tab relative inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 sm:flex-none sm:px-3.5 xl:gap-1 xl:px-2 2xl:gap-1.5 2xl:px-3.5 ${
                       isActive ? 'text-white' : 'border border-transparent text-alora-muted hover:bg-[#E2DDD2] hover:text-[#14171A]'
                     }`}
                   >
@@ -282,7 +282,7 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
           </HorizontalScrollSlider>
 
           <div className="hidden shrink-0 items-center gap-1.5 xl:flex">
-            <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none text-alora-navy">
+            <span className="inline-flex items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold leading-none text-alora-navy xl:px-2 2xl:px-2.5">
               {roleSpec.shortBadge}
             </span>
             {currentUser.extraCapabilities.map((cap) => (
@@ -294,12 +294,12 @@ export const TopNavHeader: React.FC<TopNavHeaderProps> = ({
               </span>
             ))}
             {canViewFinancials(currentUser) ? (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold leading-none text-alora-success-ink">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold leading-none text-alora-success-ink xl:px-2 2xl:px-2.5">
                 <ShieldCheck className="h-3 w-3 text-alora-success" />
                 <span>Akses Finansial</span>
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold leading-none text-alora-gold-ink">
+              <span className="inline-flex items-center rounded-lg border border-alora-gold/35 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold leading-none text-alora-gold-ink xl:px-2 2xl:px-2.5">
                 <span>{ROLE_DOMAIN_BADGE[currentUser.role]}</span>
               </span>
             )}

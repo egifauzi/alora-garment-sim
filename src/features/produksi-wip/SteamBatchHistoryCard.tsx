@@ -5,7 +5,7 @@ import {
   type GarmentGrade, type MasterModel, type ProductionSpk, type SpkMotifItem, type WarehouseSite,
 } from '../../types';
 import {
-  buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, ListLoadMoreBar, ListSearchBar,
+  buildSpkMotifSwatchStack, EmptyState, EntityThumbnail, HorizontalScrollSlider, ListLoadMoreBar, ListSearchBar,
   LogTimestampCells, LogTimestampGrid, StatusBadge, type ThermalLabelItem,
 } from '../../components/shared';
 import { resolveEntityWarehouseId, SEED_WAREHOUSES } from '../../data/seedWarehouses';
@@ -141,13 +141,20 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
   );
 
   const gradeFilterSlot = fgBatches.length > 0 ? (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <HorizontalScrollSlider
+      ariaLabel="Filter grade batch serah terima"
+      activeKey={gradeFilter}
+      fadeBg="linen"
+      className="w-full min-w-0 max-w-full sm:w-auto"
+      trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
+    >
       {([['ALL', 'Semua'], ['A', 'Grade A'], ['B', 'Grade B']] as const).map(([gradeKey, label]) => (
         <button
           key={gradeKey}
           type="button"
+          data-active={gradeFilter === gradeKey ? 'true' : undefined}
           onClick={() => { setGradeFilter(gradeKey); dispatchList({ type: 'query', query: listState.query }); }}
-          className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+          className={`inline-flex min-h-11 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-9 sm:flex-none ${
             gradeFilter === gradeKey
               ? 'border-alora-navy bg-alora-navy text-white'
               : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
@@ -156,7 +163,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
           {label}
         </button>
       ))}
-    </div>
+    </HorizontalScrollSlider>
   ) : undefined;
 
   return (
@@ -197,7 +204,7 @@ export const SteamBatchHistoryCard: React.FC<SteamBatchHistoryCardProps> = ({
       ) : (
         <>
           <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleBatches.map((b) => {
                 const spk = spks.find((s) => s.id === b.spkId);
                 const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;

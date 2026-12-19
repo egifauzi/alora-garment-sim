@@ -17,6 +17,8 @@ export const PengaturanPage: React.FC = () => {
     warehouses,
     companySettings,
     isCloudLedgerActive,
+    isDevSession,
+    isDevToolsEnabled,
     navigateToTab,
     updateCompanySettings,
     upsertWarehouseSite,
@@ -52,6 +54,8 @@ export const PengaturanPage: React.FC = () => {
 
   const showPayroll = Boolean(companySettings.enablePayrollModule);
   const showMultiWh = isMultiWarehouseEnabled(companySettings);
+  const isDevActive = Boolean(isDevToolsEnabled && isDevSession);
+  const showPayrollCard = showPayroll || isDevActive;
 
   if (!hasRoleCapability(currentUser, 'owner') || !currentUser) {
     return (
@@ -159,7 +163,7 @@ export const PengaturanPage: React.FC = () => {
 
       <div className="alora-stagger grid gap-6 lg:grid-cols-12">
         {/* 1. Identitas Resmi Pabrik */}
-        <section className={`overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs ${showPayroll ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+        <section className={`overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs ${showPayrollCard ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alora-border bg-alora-linen px-5 py-4">
             <div className="flex items-center gap-2.5">
               <Building2 className="h-4 w-4 text-alora-navy" />
@@ -244,7 +248,7 @@ export const PengaturanPage: React.FC = () => {
         </section>
 
         {/* 2. Sakelar Modul Payroll Borongan */}
-        {showPayroll ? (
+        {showPayrollCard ? (
         <section className="flex flex-col justify-between overflow-hidden rounded-2xl border border-alora-border bg-white shadow-2xs lg:col-span-5">
           <div>
             <div className="flex items-center justify-between border-b border-alora-border bg-alora-linen px-5 py-4">
@@ -302,7 +306,9 @@ export const PengaturanPage: React.FC = () => {
           </div>
 
           <div className="border-t border-alora-border bg-alora-linen px-5 py-3 text-xs text-alora-muted">
-            Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.
+            {isDevActive && !showPayroll
+              ? 'Hanya tampil di sesi DEV agar Anda dapat mengaktifkan kembali modul. Saat disembunyikan, nilai upah tetap dihitung otomatis ke HPP Barang Jadi.'
+              : 'Catatan: Saat modul disembunyikan, nilai upah jahit dan kancing dari hasil lolos QC tetap dihitung otomatis ke dalam HPP Barang Jadi.'}
           </div>
         </section>
         ) : null}
@@ -323,6 +329,7 @@ export const PengaturanPage: React.FC = () => {
         users={users}
         companySettings={companySettings}
         isCloudLedgerActive={isCloudLedgerActive}
+        isDevSession={isDevActive}
         defaultSqlGuideOpen={false}
         onUpdateCompanySettings={updateCompanySettings}
         afterServerConfirm={afterServerConfirm}

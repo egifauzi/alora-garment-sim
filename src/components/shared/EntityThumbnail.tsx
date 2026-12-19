@@ -42,10 +42,15 @@ const SIZE_CLASSES: Record<NonNullable<EntityThumbnailProps['size']>, string> = 
   lg: 'h-11 w-11',
 };
 
-function buildFallbackText(fallbackCode: string | undefined, alt: string): string {
-  const source = (fallbackCode?.trim() || alt.trim()).replace(/^MTF-|^MDL-/i, '');
-  const compact = source.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  return (compact || 'IMG').slice(0, 4);
+export function buildEntityFallbackMonogram(fallbackCode: string | undefined, alt: string): string {
+  const strippedCode = (fallbackCode ?? '')
+    .trim()
+    .replace(/^(?:MTF|MDL)-/i, '')
+    .replace(/[^A-Za-z0-9]/g, '')
+    .toUpperCase();
+  if (strippedCode.length >= 2) return strippedCode.slice(0, 4);
+  if (alt.replace(/[^A-Za-z0-9]/g, '').length > 0) return buildMonogramInitials(alt);
+  return strippedCode || 'AL';
 }
 
 export function buildSpkMotifSwatchStack(
@@ -155,7 +160,8 @@ const MiniMotifSwatch: React.FC<{ item: EntitySecondarySwatch; frameClassName: s
   }
 
   const swatch = resolveSwatchStyle(item.colorHint, item.fallbackCode || item.alt);
-  const initials = buildMonogramInitials(item.alt || item.fallbackCode || 'AL');
+  const altAlphaLen = item.alt.replace(/[^A-Za-z0-9]/g, '').length;
+  const initials = buildMonogramInitials(altAlphaLen >= 2 ? item.alt : (item.fallbackCode || item.alt || 'AL'));
   return (
     <span
       aria-label={item.alt}
@@ -217,7 +223,7 @@ export const EntityThumbnail: React.FC<EntityThumbnailProps> = ({
   const hasFallbackImg = Boolean(!hasPrimary && fallbackSrc && fallbackSrc.trim().length > 0 && !fallbackError);
   const stackCount = secondaryItems?.length ?? 0;
   const hasLegacySecondary = Boolean(stackCount === 0 && secondarySrc && secondarySrc.trim().length > 0 && !secError);
-  const fallbackLabel = buildFallbackText(fallbackCode, alt);
+  const fallbackLabel = buildEntityFallbackMonogram(fallbackCode, alt);
   const stackMarginClass =
     stackCount >= 4 ? 'mr-5' : stackCount === 3 ? 'mr-3.5' : stackCount === 2 ? 'mr-2.5' : '';
   const stackSlice = secondaryItems && stackCount >= 2 ? sliceMaxFourSwatches(secondaryItems) : null;

@@ -153,7 +153,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
       ) : (
         <>
           <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-            <div className="max-md:divide-y max-md:divide-alora-border md:grid md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full max-md:divide-y max-md:divide-alora-border md:grid md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleAssignments.map((sa) => {
                 const spk = spkMap.get(sa.spkId);
                 const mdl = spk ? modelMap.get(spk.modelId) : undefined;
@@ -169,7 +169,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                 const netSizeLabel = formatSizeCountsCompact(getNetAssignmentSizeBreakdown(sa));
 
                 return (
-                  <div key={sa.id} className="flex items-start justify-between gap-3 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:shadow-2xs">
+                  <div key={sa.id} className="flex min-w-0 flex-col gap-2.5 p-3 text-xs sm:flex-row sm:items-start sm:justify-between sm:p-4 md:flex-col md:items-stretch md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5 md:shadow-2xs">
                     <div className="flex min-w-0 items-start gap-2.5">
                       <EntityThumbnail
                         src={mdl?.samplePhotoUrl ?? mtf?.photoUrl}
@@ -218,12 +218,12 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                     </div>
 
                     {canWrite && uninspected > 0 && (
-                      <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+                      <div className="alora-odd-last-full grid w-full shrink-0 grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center md:grid md:w-full md:grid-cols-2">
                         {onOpenQuickSampling ? (
                           <button
                             type="button"
                             onClick={() => onOpenQuickSampling(sa)}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2.5 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+                            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:min-h-9 sm:px-3 sm:text-xs"
                           >
                             <ClipboardCheck className="h-3.5 w-3.5 shrink-0" /> Cek QC
                           </button>
@@ -231,7 +231,7 @@ export const SewingAssignmentsCard: React.FC<SewingAssignmentsCardProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenTransfer(sa)}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2.5 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-white"
+                          className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-white sm:min-h-9 sm:px-3 sm:text-xs"
                         >
                           <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" /> Oper
                         </button>

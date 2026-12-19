@@ -337,7 +337,7 @@ export const PeriodAnalyticsTab: React.FC<PeriodAnalyticsTabProps> = ({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+              <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
                 {channelStats.map((ch) => (
                   <div key={ch.channel} className="min-w-0 space-y-1.5 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                     <div className="flex items-center justify-between font-bold text-[#14171A]">

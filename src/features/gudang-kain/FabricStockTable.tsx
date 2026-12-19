@@ -243,7 +243,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
           <div
             className={
               showBulkPrint
-                ? 'grid w-full grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:flex sm:w-auto sm:items-center'
+                ? 'grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center'
                 : 'flex items-center'
             }
           >
@@ -251,7 +251,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               type="button"
               data-testid="fabric-open-motif-directory"
               onClick={handleOpenMotifDirectory}
-              className="group inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-[0.6875rem] font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-alora-stone sm:min-h-10 sm:px-3 sm:text-xs"
+              className="group inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy transition-colors hover:border-alora-navy hover:bg-alora-stone sm:min-h-10 sm:gap-1.5 sm:px-3 sm:text-xs"
             >
               <span>Lacak &amp; Rekap Motif</span>
               <ArrowRight
@@ -264,7 +264,7 @@ export const FabricStockTable: React.FC<FabricStockTableProps> = ({
               <button
                 type="button"
                 onClick={() => onPrintRolls(selectedMotifActiveRolls)}
-                className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2.5 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-10 sm:px-3.5 sm:text-xs"
+                className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-xs"
               >
                 <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold" />
                 <span>Cetak QR ({selectedMotifActiveRolls.length})</span>

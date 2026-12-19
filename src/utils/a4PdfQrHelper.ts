@@ -66,37 +66,56 @@ export function hasBoxBlockerDescendant(el: Element): boolean {
   );
 }
 
-function collectVisibleNodeText(el: Element, out: string[]): void {
-  if (isHiddenFromPrint(el) || el.tagName.toLowerCase() === 'svg') return;
+const NO_SPACE_AFTER_RE = /[\s([{\u2018\u201c/-]$/;
+const NO_SPACE_BEFORE_RE = /^[\s)\]},.;:!?\u2019\u201d/]|^-(?!\d)/;
+
+function pushVisibleChunk(chunk: string, state: { out: string[]; pendingSpace: boolean }): void {
+  if (!chunk) return;
+  if (
+    state.pendingSpace &&
+    state.out.length > 0 &&
+    !NO_SPACE_BEFORE_RE.test(chunk) &&
+    !NO_SPACE_AFTER_RE.test(state.out[state.out.length - 1])
+  ) {
+    state.out.push(' ');
+  }
+  state.pendingSpace = false;
+  state.out.push(chunk);
+}
+
+function collectVisibleNodeText(el: Element, state: { out: string[]; pendingSpace: boolean }): void {
+  const tag = el.tagName.toLowerCase();
+  if (isHiddenFromPrint(el) || tag === 'svg') return;
+  if (tag === 'br') { state.pendingSpace = state.out.length > 0; return; }
   const childNodes = el.childNodes;
   if (childNodes && childNodes.length > 0) {
     for (const node of Array.from(childNodes)) {
       if (node.nodeType === 3) {
-        if (node.textContent) out.push(node.textContent);
+        if (node.textContent) pushVisibleChunk(node.textContent, state);
       } else if (node.nodeType === 1) {
-        if (out.length > 0) out.push(' ');
-        collectVisibleNodeText(node as Element, out);
-        out.push(' ');
+        const beforeLen = state.out.length;
+        if (beforeLen > 0) state.pendingSpace = true;
+        collectVisibleNodeText(node as Element, state);
+        if (state.out.length > beforeLen) state.pendingSpace = true;
       }
     }
     return;
   }
   const children = Array.from(el.children ?? []);
-  if (children.length === 0) {
-    if (el.textContent) out.push(el.textContent);
-    return;
-  }
+  if (children.length === 0) { pushVisibleChunk(el.textContent ?? '', state); return; }
   for (const child of children) {
-    if (out.length > 0) out.push(' ');
-    collectVisibleNodeText(child, out);
+    const beforeLen = state.out.length;
+    if (beforeLen > 0) state.pendingSpace = true;
+    collectVisibleNodeText(child, state);
+    if (state.out.length > beforeLen) state.pendingSpace = true;
   }
 }
 
 export function cleanVisibleText(el: Element | null | undefined): string {
   if (!el) return '';
-  const parts: string[] = [];
-  collectVisibleNodeText(el, parts);
-  return parts.join('').replace(/\s+/g, ' ').trim();
+  const state = { out: [] as string[], pendingSpace: false };
+  collectVisibleNodeText(el, state);
+  return state.out.join('').replace(/\s+/g, ' ').trim();
 }
 
 function subpathToRect(rawPts: ReadonlyArray<readonly [number, number]>): QrModuleRect | null {

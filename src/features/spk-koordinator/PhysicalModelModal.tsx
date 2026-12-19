@@ -330,9 +330,9 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="physical-model-photo" className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-stone">
-                  <ImagePlus className="h-3.5 w-3.5" />
+              <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
+                <label htmlFor="physical-model-photo" className="inline-flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-alora-navy bg-white px-2 py-1.5 text-center text-[0.6875rem] font-semibold leading-tight text-alora-navy hover:bg-alora-stone sm:whitespace-nowrap sm:px-3 sm:text-xs">
+                  <ImagePlus className="h-3.5 w-3.5 shrink-0" />
                   <span>{compressing ? 'Memproses foto...' : 'Unggah Foto Sampel'}</span>
                   <input id="physical-model-photo" name="samplePhoto" type="file" accept="image/*" disabled={!canWrite || compressing} onChange={handlePhotoChange} className="hidden" />
                 </label>
@@ -343,9 +343,9 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
                       setSamplePhotoUrl('');
                       setPhotoInfo(null);
                     }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs text-alora-danger hover:bg-alora-danger-soft"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger hover:bg-alora-danger-soft sm:px-2.5 sm:text-xs"
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> Hapus
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" /> Hapus
                   </button>
                 )}
               </div>
@@ -354,11 +354,11 @@ export const PhysicalModelModal: React.FC<PhysicalModelModalProps> = ({
           </div>
 
           {canWrite && (
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button type="button" disabled={isConfirming} onClick={handleCloseSafe} className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-45">
+            <div className="grid w-full grid-cols-2 gap-1.5 pt-2 sm:flex sm:w-auto sm:items-center sm:justify-end sm:gap-2">
+              <button type="button" disabled={isConfirming} onClick={handleCloseSafe} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-45 sm:px-4 sm:text-xs">
                 Batal
               </button>
-              <button type="submit" disabled={isConfirming} className="min-h-11 rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-55">
+              <button type="submit" disabled={isConfirming} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:opacity-55 sm:px-5 sm:text-xs">
                 {isConfirming ? 'Menyimpan...' : 'Simpan Model'}
               </button>
             </div>

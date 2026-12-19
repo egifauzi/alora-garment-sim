@@ -331,18 +331,18 @@ export const CreateSpkFormCard: React.FC<CreateSpkFormCardProps> = ({
             <SpkWarehouseStockSummary motifRows={motifRows} activeMotifs={activeMotifs} fabricRolls={fabricRolls} warehouses={warehouses} />
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:justify-between sm:gap-2">
             <button
               type="button"
               onClick={resetFormToDefaults}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen sm:px-3.5 sm:text-xs"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Reset Isian
             </button>
             <button
               type="submit"
-              className="min-h-11 w-full rounded-xl bg-alora-navy px-6 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light sm:w-auto"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:px-6 sm:py-2.5 sm:text-xs"
             >
               Terbitkan SPK ({totalTargetRolls} Roll)
             </button>

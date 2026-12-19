@@ -167,12 +167,12 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
           {blockedAlert ? (
             <div role="alert" className="flex flex-col gap-2.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft p-3.5 text-xs text-alora-danger-ink sm:flex-row sm:items-center sm:justify-between">
               <p className="font-medium leading-relaxed">{blockedAlert.message}</p>
-              <div className="flex shrink-0 items-center gap-2">
-                <button type="button" disabled={isBusy} onClick={() => toggleActive(blockedAlert.type, false)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45">
-                  <Archive className="h-3.5 w-3.5 text-alora-gold-light" />
+              <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:shrink-0 sm:items-center sm:gap-2">
+                <button type="button" disabled={isBusy} onClick={() => toggleActive(blockedAlert.type, false)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-alora-navy px-2 py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                  <Archive className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
                   <span>{toggleMut.isSubmitting ? 'Menyimpan...' : 'Arsipkan Saja'}</span>
                 </button>
-                <button type="button" disabled={isBusy} onClick={() => setBlockedAlert(null)} className="inline-flex min-h-10 items-center rounded-lg border border-alora-danger-border bg-white px-2.5 py-1.5 text-xs font-medium text-alora-danger-ink hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45">
+                <button type="button" disabled={isBusy} onClick={() => setBlockedAlert(null)} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-medium text-alora-danger-ink hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-2.5 sm:text-xs">
                   Tutup
                 </button>
               </div>
@@ -193,22 +193,22 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
                 {activeTypes.map((ft) => {
                   const usedCount = motifCountByType.get(ft.id) ?? 0;
                   return (
-                    <div key={ft.id} className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div key={ft.id} className="flex flex-col gap-2.5 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="font-mono text-xs font-bold text-alora-navy">{ft.code}</span>
                           <span className="text-xs font-semibold text-[#14171A]">{ft.name}</span>
                           <StatusBadge label={`${usedCount} Motif`} tone={usedCount > 0 ? 'info' : 'neutral'} size="sm" />
                         </div>
                         {ft.description ? <p className="mt-0.5 text-xs text-alora-muted">{ft.description}</p> : null}
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button type="button" disabled={isBusy} onClick={() => toggleActive(ft, false)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white disabled:cursor-not-allowed disabled:opacity-45">
-                          <Archive className="h-3.5 w-3.5" />
+                      <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:shrink-0 sm:items-center sm:gap-2">
+                        <button type="button" disabled={isBusy} onClick={() => toggleActive(ft, false)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-white disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                          <Archive className="h-3.5 w-3.5 shrink-0" />
                           <span>Arsipkan</span>
                         </button>
-                        <button type="button" disabled={isBusy} onClick={() => handleRequestDelete(ft, usedCount)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-45">
-                          <Trash2 className="h-3.5 w-3.5 text-alora-danger" />
+                        <button type="button" disabled={isBusy} onClick={() => handleRequestDelete(ft, usedCount)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                          <Trash2 className="h-3.5 w-3.5 shrink-0 text-alora-danger" />
                           <span>Hapus</span>
                         </button>
                       </div>
@@ -233,9 +233,9 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
                 {archivedTypes.map((ft) => {
                   const usedCount = motifCountByType.get(ft.id) ?? 0;
                   return (
-                    <div key={ft.id} className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div key={ft.id} className="flex flex-col gap-2.5 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="font-mono text-xs font-bold text-alora-muted">{ft.code}</span>
                           <span className="text-xs font-semibold text-[#14171A]">{ft.name}</span>
                           <StatusBadge label="Arsip" tone="neutral" size="sm" />
@@ -243,14 +243,14 @@ export const ManageFabricTypesModal: React.FC<ManageFabricTypesModalProps> = ({
                         </div>
                         {ft.description ? <p className="mt-0.5 text-xs text-alora-muted">{ft.description}</p> : null}
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button type="button" disabled={isBusy} onClick={() => toggleActive(ft, true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-success-border bg-alora-success-soft px-3 py-1.5 text-xs font-semibold text-alora-success-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-45">
-                          <RotateCcw className="h-3.5 w-3.5" />
+                      <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:shrink-0 sm:items-center sm:gap-2">
+                        <button type="button" disabled={isBusy} onClick={() => toggleActive(ft, true)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-success-border bg-alora-success-soft px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-success-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                           <span>Pulihkan</span>
                         </button>
                         {usedCount === 0 ? (
-                          <button type="button" disabled={isBusy} onClick={() => { deleteMut.clearSubmitError(); setDeleteTarget(ft); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-45">
-                            <Trash2 className="h-3.5 w-3.5 text-alora-danger" />
+                          <button type="button" disabled={isBusy} onClick={() => { deleteMut.clearSubmitError(); setDeleteTarget(ft); }} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-danger-border bg-alora-danger-soft px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                            <Trash2 className="h-3.5 w-3.5 shrink-0 text-alora-danger" />
                             <span>Hapus Permanen</span>
                           </button>
                         ) : null}

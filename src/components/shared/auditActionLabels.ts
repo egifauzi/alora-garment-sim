@@ -1,0 +1,97 @@
+const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
+  ADD_FABRIC_TYPE: 'Tambah Jenis Bahan',
+  ARCHIVE_FABRIC_TYPE: 'Arsipkan Jenis Bahan',
+  RESTORE_FABRIC_TYPE: 'Aktifkan Jenis Bahan',
+  DELETE_FABRIC_TYPE: 'Hapus Jenis Bahan',
+  GRN_FABRIC_ROLLS: 'Terima Roll Kain',
+  FABRIC_GRN: 'Terima Roll Kain',
+  SCAN_IN_FABRIC: 'Scan Masuk Kain',
+  SCAN_IN_ROLL: 'Scan Masuk Roll',
+  SCAN_OUT_FABRIC_SPK: 'Scan Keluar Kain ke SPK',
+  SCAN_OUT_ROLL: 'Scan Keluar Roll',
+  SCAN_IN_RETURN_FROM_GELAR: 'Kembali Kain dari Gelar',
+  SCAN_IN_RETUR_RACK: 'Masuk Rak Retur',
+  REMOVE_DEFECTIVE_ROLL_VALUE: 'Catat Roll Cacat',
+  SURAT_JALAN_RETUR: 'Buat Surat Jalan Retur',
+  SJ_RETUR_SHIPPED: 'Kirim Retur ke Supplier',
+  SJ_RETUR_SETTLED: 'Selesaikan Retur Supplier',
+  SETTLE_ROLL_PRICE: 'Konfirmasi Harga Roll',
+  CORRECT_ROLL_PRICE: 'Koreksi Harga Roll',
+  CREATE_SPK: 'Buat SPK Baru',
+  CANCEL_SPK: 'Batalkan SPK',
+  RESUME_PAUSED_SPK: 'Lanjutkan SPK',
+  ADD_SPK_MOTIF: 'Tambah Motif SPK',
+  REMOVE_SPK_MOTIF: 'Hapus Motif SPK',
+  DROP_SPK_MOTIF: 'Tarik Motif SPK',
+  UPDATE_SPK_MOTIF_TARGET: 'Ubah Target Motif SPK',
+  UPSERT_MODEL: 'Simpan Master Model',
+  UPSERT_WORKER: 'Simpan Data Pekerja',
+  GELAR_BATCH_INSPECTION: 'Cek Gelar Kain',
+  SAVE_CUTTING: 'Simpan Hasil Potong',
+  PERMAK_ADDED: 'Tambah Cadangan Permak',
+  WASTE_ADDED: 'Catat Sisa Majun',
+  WASTE_SOLD: 'Jual Sisa Majun',
+  ASSIGN_SEWING: 'Bagi Garapan Jahit',
+  TRANSFER_SEWING: 'Oper Garapan Jahit',
+  ASSIGN_BUTTONING: 'Bagi Garapan Kancing',
+  QC_INPROCESS_LOGGED: 'Catat QC Berjalan',
+  QC_INSPECTION: 'Pemeriksaan QC Akhir',
+  REJECT_DISPOSITION: 'Tindak Lanjut Area Reject',
+  STEAM_TO_FG: 'Steam ke Gudang Jadi',
+  FG_SCAN_IN: 'Scan Masuk Barang Jadi',
+  SCAN_IN_FG_BATCH: 'Scan Masuk Batch Jadi',
+  SCAN_IN_FG_UNITS: 'Scan Masuk Satuan Jadi',
+  OUTBOUND_FG: 'Pengiriman Barang Jadi',
+  CUSTOMER_RETURN: 'Retur Pelanggan',
+  RESOLVE_RETURN_QC: 'Putuskan QC Retur',
+  ADD_INVENTORY_ITEM: 'Tambah Aksesoris & Part',
+  EDIT_INVENTORY_ITEM: 'Ubah Aksesoris & Part',
+  INV_OPNAME: 'Opname Stok Aksesoris',
+  INV_IN: 'Aksesoris Masuk',
+  INV_OUT: 'Aksesoris Keluar',
+  SET_INVENTORY_ITEM_PRICE: 'Atur Harga Aksesoris',
+  ADJUST_INVENTORY_ITEM_PRICE: 'Sesuaikan Harga Aksesoris',
+  ADD_WAREHOUSE_SITE: 'Tambah Lokasi Gudang',
+  UPDATE_WAREHOUSE_SITE: 'Ubah Lokasi Gudang',
+  WAREHOUSE_TRANSFER_OUT: 'Kirim Transfer Gudang',
+  WAREHOUSE_TRANSFER_INSTANT: 'Transfer Gudang Langsung',
+  WAREHOUSE_TRANSFER_RECEIVE: 'Terima Transfer Gudang',
+  WAREHOUSE_TRANSFER_CANCEL: 'Batal Transfer Gudang',
+  CREATE_WAREHOUSE_TRANSFER: 'Buat Transfer Gudang',
+  RECEIVE_WAREHOUSE_TRANSFER: 'Terima Transfer Gudang',
+  CANCEL_WAREHOUSE_TRANSFER: 'Batal Transfer Gudang',
+  COMMIT_PAYROLL: 'Simpan Rekap Upah',
+  PAYROLL_PAID: 'Bayar Upah Borongan',
+  ADJUST_PAYROLL_LEDGER: 'Koreksi Catatan Upah',
+  CREATE_USER_ACCOUNT: 'Tambah Akun Pengguna',
+  UPDATE_USER_ACCESS: 'Ubah Akses Pengguna',
+  UPDATE_USER_IDENTITY: 'Ubah Profil Pengguna',
+  RESET_USER_PIN: 'Atur Ulang PIN Pengguna',
+  UPDATE_COMPANY_SETTINGS: 'Ubah Pengaturan Pabrik',
+  GO_LIVE_LOCKED: 'Kunci Mode Produksi',
+  LEDGER_UPDATE: 'Pembaruan Catatan Pabrik',
+};
+
+const ACRONYM_TOKENS: ReadonlySet<string> = new Set([
+  'SPK',
+  'QC',
+  'QR',
+  'FG',
+  'SJ',
+  'PIN',
+  'GRN',
+]);
+
+export function formatAuditActionLabel(actionCode: string): string {
+  const normalized = actionCode.trim().toUpperCase();
+  if (!normalized) return 'Aktivitas Pabrik';
+  const mapped = AUDIT_ACTION_LABELS[normalized];
+  if (mapped) return mapped;
+  const words = normalized
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((token) =>
+      ACRONYM_TOKENS.has(token) ? token : `${token[0]}${token.slice(1).toLowerCase()}`,
+    );
+  return words.length > 0 ? words.join(' ') : 'Aktivitas Pabrik';
+}

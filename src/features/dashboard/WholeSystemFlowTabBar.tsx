@@ -5,8 +5,8 @@ import type { GuideTabId } from './wholeSystemFlowData';
 
 const TABS: ReadonlyArray<{ id: GuideTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'alur', label: 'Alur 12 Tahap (Hulu - Hilir)', icon: Layers },
-  { id: 'usecase', label: 'Diagram Use Case', icon: Network },
-  { id: 'peran', label: '6 Peran User & 4 Pihak Non-User', icon: Users },
+  { id: 'usecase', label: 'Peta Peran & Tugas', icon: Network },
+  { id: 'peran', label: '6 Peran Login & 4 Mitra Tanpa Akun Login', icon: Users },
   { id: 'kasus', label: '5 Skenario Kasus Lapangan', icon: GitBranch },
   { id: 'kamus', label: 'Kamus Kode', icon: BookOpen },
 ];

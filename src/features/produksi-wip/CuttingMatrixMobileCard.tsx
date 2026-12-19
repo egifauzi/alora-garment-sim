@@ -1,10 +1,10 @@
 import React from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { FabricMotif, GarmentSize, SpkMotifItem } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { SIZED_GARMENT_SIZES } from '../../utils/sizeBreakdownFormatters';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
-import type { CuttingSizeMode, MotifMatrixDraft } from './cuttingMatrixHelpers';
+import { formatZeroYardCuttingWarning, type CuttingSizeMode, type MotifMatrixDraft } from './cuttingMatrixHelpers';
 import { CuttingMatrixRowActions } from './CuttingMatrixRowActions';
 import { CuttingSizeModeSwitch, formatCuttingSizeModeLabel } from './CuttingSizeModeSwitch';
 
@@ -16,6 +16,7 @@ export interface CuttingMatrixMobileRow {
   assignedPcs: number;
   totalDraftPcs: number;
   totalCutPcs: number;
+  netUsedYards?: number;
   savedSummary: string;
   currentPermak: number;
   rowLocked: boolean;
@@ -50,10 +51,11 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
   onSave,
 }) => {
   const {
-    sm, mtf, draft, sizeMode, assignedPcs, totalDraftPcs, totalCutPcs, savedSummary,
+    sm, mtf, draft, sizeMode, assignedPcs, totalDraftPcs, totalCutPcs, netUsedYards, savedSummary,
     currentPermak, rowLocked, isSavedLocked, isEditingSaved, isDirty,
   } = row;
   const rowDisabled = !canWrite || rowLocked || isSavedLocked;
+  const showZeroYardWarning = canWrite && !rowLocked && !isSavedLocked && totalDraftPcs > 0 && netUsedYards === 0;
   const modeLabel = formatCuttingSizeModeLabel(sizeMode);
 
   return (
@@ -205,6 +207,15 @@ export const CuttingMatrixMobileCard: React.FC<CuttingMatrixMobileCardProps> = (
               onSave={() => onSave(sm)}
             />
           </div>
+          {showZeroYardWarning ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3 py-2 text-xs font-medium text-alora-warning-ink"
+            >
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-alora-warning" aria-hidden="true" />
+              <span>{formatZeroYardCuttingWarning(totalDraftPcs)}</span>
+            </div>
+          ) : null}
         </>
       ) : (
         <div className="space-y-2">

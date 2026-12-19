@@ -272,25 +272,25 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid w-full grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
                 <button
                   type="button" disabled={!selectedQuickItem}
                   onClick={() => selectedQuickItem && setModal({ kind: 'tx', txType: 'in', item: selectedQuickItem })}
-                  className="min-h-11 sm:min-h-10 rounded-xl border border-alora-success-border bg-alora-success-soft px-4 py-2 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-success-border bg-alora-success-soft px-2 py-2 text-[0.6875rem] font-semibold text-alora-success-ink hover:bg-alora-success-badge disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3.5 sm:text-xs"
                 >
                   + Stok Masuk
                 </button>
                 <button
                   type="button" disabled={!selectedQuickItem}
                   onClick={() => selectedQuickItem && setModal({ kind: 'tx', txType: 'out', item: selectedQuickItem })}
-                  className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3.5 sm:text-xs"
                 >
                   - Keluar Produksi
                 </button>
                 <button
                   type="button" disabled={!selectedQuickItem}
                   onClick={() => selectedQuickItem && setModal({ kind: 'tx', txType: 'return_from_spk', item: selectedQuickItem })}
-                  className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy disabled:cursor-not-allowed disabled:opacity-45"
+                  className="col-span-2 inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:border-alora-navy disabled:cursor-not-allowed disabled:opacity-45 sm:col-span-1 sm:min-h-10 sm:px-3.5 sm:text-xs"
                 >
                   Retur dari SPK
                 </button>

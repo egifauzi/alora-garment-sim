@@ -165,7 +165,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
       ) : (
         <>
           <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleReturns.map((cr) => {
                 const batch = fgBatches.find((b) => b.id === cr.batchId);
                 const spk = spks.find((s) => s.id === cr.spkId);
@@ -222,13 +222,13 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                         />
                       )}
                       {canWrite && cr.status === 'pending_qc' && (
-                        <div className="flex items-center gap-2">
+                        <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
                           {cr.originalGrade !== 'B' && (
                             <button
                               type="button"
                               disabled={isSubmitting}
                               onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'A' }); }}
-                              className="min-h-11 sm:min-h-10 rounded-xl bg-alora-success px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-55"
+                              className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-success px-2 py-1.5 text-[0.6875rem] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10 sm:px-3 sm:text-xs"
                             >
                               Grade A
                             </button>
@@ -237,7 +237,7 @@ export const CustomerReturnQcCard: React.FC<CustomerReturnQcCardProps> = ({
                             type="button"
                             disabled={isSubmitting}
                             onClick={() => { clearSubmitError(); setPendingDecision({ ret: cr, finalGrade: 'B' }); }}
-                            className="min-h-11 sm:min-h-10 rounded-xl border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger disabled:cursor-not-allowed disabled:opacity-55"
+                            className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-danger-border bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10 sm:px-3 sm:text-xs"
                           >
                             {cr.originalGrade === 'B' ? 'Tetap Grade B' : 'Grade B'}
                           </button>

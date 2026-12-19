@@ -47,11 +47,11 @@ export function buildMonogramInitials(nameOrLabel: string): string {
     .replace(/^(?:MTF|MDL)-[A-Z0-9-]+(?:\s*[—–-]\s*)?/i, '')
     .replace(/\([^)]*\)/g, '')
     .trim();
-  const words = cleaned.split(/\s+/).filter(Boolean);
+  const words = cleaned.split(/[^A-Za-z0-9]+/).filter(Boolean);
   if (words.length >= 2) {
     return `${words[0][0]}${words[1][0]}`.toUpperCase();
   }
-  const single = (words[0] ?? nameOrLabel).replace(/[^A-Za-z0-9]/g, '');
+  const single = (words[0] ?? nameOrLabel.replace(/^(?:MTF|MDL)-/i, '')).replace(/[^A-Za-z0-9]/g, '');
   return (single.slice(0, 2) || 'AL').toUpperCase();
 }
 

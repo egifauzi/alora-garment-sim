@@ -10,10 +10,10 @@ const SILENT_PRINT_WATCHDOG_MS = 700;
 let activePortalCount = 0;
 let activeTitleRestore: (() => void) | null = null;
 
-function isIosTouchDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent ?? '';
-  return /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
+export function isIosTouchDevice(ua?: string, maxTouchPoints?: number): boolean {
+  const resolvedUa = ua ?? (typeof navigator !== 'undefined' ? (navigator.userAgent ?? '') : '');
+  const touchPoints = maxTouchPoints ?? (typeof navigator !== 'undefined' ? (navigator.maxTouchPoints ?? 0) : 0);
+  return /iPad|iPhone|iPod/i.test(resolvedUa) || (/Macintosh/i.test(resolvedUa) && touchPoints > 1);
 }
 
 export function detectIosStandaloneWebApp(): boolean {

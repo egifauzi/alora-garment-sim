@@ -311,18 +311,18 @@ export const ModelTariffEditorPanel: React.FC<ModelTariffEditorPanelProps> = ({
             ) : null}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen hover:text-[#14171A]"
+            className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen hover:text-[#14171A] sm:px-4 sm:text-xs"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleValidateSave}
-            className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3 sm:px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:px-5 sm:text-xs"
           >
             <Save className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" /> Simpan Tarif
           </button>

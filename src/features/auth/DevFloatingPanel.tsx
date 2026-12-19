@@ -42,7 +42,11 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
   if (!isDevToolsEnabled || !isDevSession) return null;
 
   const roleLabel = currentUser ? ROLE_PERMISSIONS[currentUser.role].label : '-';
+  const shortRoleLabel = currentUser ? ROLE_PERMISSIONS[currentUser.role].shortBadge : '-';
   const datasetLabel = simulationPreset === 'ringkas' ? 'Sedang (Ringkas)' : simulationPreset === 'kaya' ? 'Besar (Demo Kaya)' : 'Kosong';
+  const footerMobileText = isCloudLedgerActive ? `Demo Live v${cloudVersion} • ${shortRoleLabel}` : `DEV • ${shortRoleLabel}`;
+  const footerDesktopText = isCloudLedgerActive ? `Supabase Demo Live (v${cloudVersion}) • Dataset: ${datasetLabel} • Aktif: ${roleLabel}` : `Mode Simulasi DEV • Aktif: ${roleLabel}`;
+  const footerTextCls = isCloudLedgerActive ? 'text-xs font-medium tabular-nums text-[#334155]' : 'text-xs font-medium text-[#334155]';
 
   return (
     <>
@@ -249,13 +253,10 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
       ) : (
         <div className="alora-vt-dev alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2">
           <div className="alora-shell-container flex items-center justify-between gap-2">
-            {isCloudLedgerActive ? (
-              <span data-cloud-ledger-live="true" className="min-w-0">
-                <OverflowMarqueeText text={`Supabase Demo Live (v${cloudVersion}) • Dataset: ${datasetLabel} • Aktif: ${roleLabel}`} className="text-xs font-medium tabular-nums text-[#334155]" />
-              </span>
-            ) : (
-              <OverflowMarqueeText text={`Mode Simulasi DEV • Aktif: ${roleLabel}`} className="text-xs font-medium text-[#334155]" />
-            )}
+            <span data-cloud-ledger-live={isCloudLedgerActive ? 'true' : undefined} className="min-w-0 flex-1">
+              <span className="block sm:hidden"><OverflowMarqueeText text={footerMobileText} className={footerTextCls} /></span>
+              <span className="hidden sm:block"><OverflowMarqueeText text={footerDesktopText} className={footerTextCls} /></span>
+            </span>
             <div className="flex shrink-0 items-center gap-1.5">
               {onOpenGuide && <FooterGuideButton onClick={onOpenGuide} />}
               <button type="button" aria-label="Buka Panel Kendali DEV" onClick={() => setOpen(true)} className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-alora-gold/60 bg-alora-navy px-3.5 py-1.5 text-xs font-bold tracking-wide text-alora-gold-light shadow-sm hover:bg-alora-navy-light">
@@ -269,11 +270,7 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
       <DevDatasetResetDialog
         action={confirmAction}
         isCloudLedgerActive={isCloudLedgerActive}
-        onLocalConfirm={(act) => {
-          if (act === 'clear') clearAllOperationalData();
-          else if (act === 'seed_ringkas') loadSimulationDataset('ringkas');
-          else if (act === 'seed_kaya') loadSimulationDataset('kaya');
-        }}
+        onLocalConfirm={(act) => (act === 'clear' ? clearAllOperationalData() : loadSimulationDataset(act === 'seed_ringkas' ? 'ringkas' : 'kaya'))}
         onCloudConfirm={requestCloudDatasetReset}
         onCancel={() => setConfirmAction(null)}
         onSuccessClose={() => { setConfirmAction(null); setOpen(false); }}

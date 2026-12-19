@@ -281,7 +281,7 @@ describe('Package 1 + 2.5/2.6 + 4.2/4.3/4.5 — SPK Post-Issue Edit, Cancel, Pau
         onResumePausedSpk: () => ({ ok: true, message: 'OK', data: spk }),
       })
     );
-    expect(tableHtml).toContain('Ditunda (Kain Cacat)');
+    expect(tableHtml).toContain('Kendala Kain Cacat');
     expect(tableHtml).toContain('Ditunda (3 hari)');
     expect(tableHtml).toContain('Semua roll cacat luntur di Meja Gelar');
     expect(tableHtml).toContain('Lanjutkan SPK');

@@ -6,7 +6,7 @@ import { hasRoleCapability } from '../../utils/formatters';
 import { isMultiWarehouseEnabled } from '../../types';
 
 export const DevShowcaseModulesSection: React.FC = () => {
-  const { currentUser, companySettings, updateCompanySettings, afterServerConfirm } = useAloraStore();
+  const { currentUser, companySettings, isCloudLedgerActive, updateCompanySettings, afterServerConfirm } = useAloraStore();
   const multiWhMut = useConfirmedMutation(afterServerConfirm);
   const payrollMut = useConfirmedMutation(afterServerConfirm);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -26,7 +26,7 @@ export const DevShowcaseModulesSection: React.FC = () => {
         setNotice({
           ok: true,
           text: next
-            ? 'Modul Multi-Gudang diaktifkan di server.'
+            ? (isCloudLedgerActive ? 'Modul Multi-Gudang diaktifkan di server.' : 'Modul Multi-Gudang diaktifkan.')
             : 'Modul Multi-Gudang disembunyikan (mode 1 gudang Bojong Parang).',
         });
       },
@@ -45,7 +45,7 @@ export const DevShowcaseModulesSection: React.FC = () => {
         setNotice({
           ok: true,
           text: next
-            ? 'Modul Payroll Borongan diaktifkan di server.'
+            ? (isCloudLedgerActive ? 'Modul Payroll Borongan diaktifkan di server.' : 'Modul Payroll Borongan diaktifkan.')
             : 'Modul Payroll Borongan disembunyikan dari showcase.',
         });
       },
@@ -57,7 +57,7 @@ export const DevShowcaseModulesSection: React.FC = () => {
     <div className="border-t border-white/12 pt-3">
       <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.01em] text-alora-gold-light">
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Sakelar Modul Showcase (Server)</span>
+        <span>{isCloudLedgerActive ? 'Sakelar Modul Showcase (Server)' : 'Sakelar Modul Showcase'}</span>
       </div>
       <div className="space-y-1.5">
         <button
@@ -100,7 +100,9 @@ export const DevShowcaseModulesSection: React.FC = () => {
       </div>
       {!canToggle ? (
         <p className="mt-1.5 text-xs text-[#E6DEC8]/80">
-          Pindah ke peran Owner untuk mengubah sakelar modul server.
+          {isCloudLedgerActive
+            ? 'Pindah ke peran Owner untuk mengubah sakelar modul server.'
+            : 'Pindah ke peran Owner untuk mengubah sakelar modul.'}
         </p>
       ) : null}
       {notice ? (

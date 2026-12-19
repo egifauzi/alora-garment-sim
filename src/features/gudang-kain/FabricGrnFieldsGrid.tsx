@@ -95,22 +95,22 @@ export const FabricGrnFieldsGrid: React.FC<FabricGrnFieldsGridProps> = ({
             <label htmlFor="grn-fabric-type" className="text-xs font-semibold text-[#14171A]">
               Jenis Bahan <span className="text-alora-danger">*</span>
             </label>
-            <div className="flex items-center gap-1.5">
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
               <button
                 type="button"
                 aria-expanded={Boolean(showNewType)}
                 aria-controls={newTypeFormId}
                 onClick={onToggleNewType}
-                className="inline-flex min-h-10 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-white"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-2 py-1 text-[0.6875rem] font-semibold text-alora-navy hover:bg-white sm:min-h-10 sm:px-2.5 sm:text-xs"
               >
                 {showNewType ? 'Tutup Jenis Bahan' : '+ Jenis Bahan Baru'}
               </button>
               <button
                 type="button"
                 onClick={onOpenManageTypes}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-alora-border bg-white px-2 py-1 text-[0.6875rem] font-semibold text-[#334155] hover:border-alora-navy hover:text-alora-navy sm:min-h-10 sm:px-2.5 sm:text-xs"
               >
-                <Settings2 className="h-3 w-3" />
+                <Settings2 className="h-3 w-3 shrink-0" />
                 <span>Kelola Jenis Bahan</span>
               </button>
             </div>

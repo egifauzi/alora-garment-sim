@@ -77,7 +77,7 @@ export const QcReworkQueueCard: React.FC<QcReworkQueueCardProps> = ({
           <span>Tidak ada baju yang sedang menunggu pemeriksaan ulang Rework.</span>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+        <div className="alora-odd-last-full alora-odd-last-full-lg-3 grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
           {openReworkItems.map((item) => {
             const spk = spks.find((s) => s.id === item.spkId);
             const mdl = spk ? models.find((m) => m.id === spk.modelId) : undefined;

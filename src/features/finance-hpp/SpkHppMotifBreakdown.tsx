@@ -39,7 +39,7 @@ export const SpkHppMotifBreakdown: React.FC<SpkHppMotifBreakdownProps> = ({
   currentUser,
 }) => (
   <div className="alora-surface-enter border-t border-alora-border bg-white p-3.5 sm:p-4">
-    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:hidden">
+    <div className="alora-odd-last-full grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:hidden">
       {motifs.map((mb) => {
         const estSell = model?.sellingPriceEstimateRp ?? 0;
         const marginRp = mb.unitHppGradeAExact > 0 ? estSell - mb.unitHppGradeAExact : 0;

@@ -6,7 +6,7 @@ import type {
   RemnantPermakStock, SewingAssignment, SizeCutBreakdown, SpkMotifItem, UserProfile, WasteLog,
 } from '../../types';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
-import { AloraSelect, EntityThumbnail, buildSpkMotifSwatchStack, StatusBadge, type AloraSelectOption } from '../../components/shared';
+import { AloraSelect, EntityThumbnail, HorizontalScrollSlider, buildSpkMotifSwatchStack, StatusBadge, type AloraSelectOption } from '../../components/shared';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { CuttingMatrixCard } from './CuttingMatrixCard';
 import { CuttingRejectModal } from './CuttingRejectModal';
@@ -98,7 +98,7 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
     [activeCuttingSpks, selectedSpkId],
   );
   const motifsInSpk = useMemo(
-    () => (activeSpk ? spkMotifs.filter((sm) => sm.spkId === activeSpk.id) : []),
+    () => (activeSpk ? spkMotifs.filter((sm) => sm.spkId === activeSpk.id && !sm.droppedAt) : []),
     [activeSpk, spkMotifs],
   );
   const spkRolls = useMemo(
@@ -239,29 +239,39 @@ export const TabMejaGelarCutting: React.FC<TabMejaGelarCuttingProps> = ({
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-2 rounded-b-2xl bg-white px-4 py-2.5 sm:px-5">
-          <span className="text-xs font-medium text-alora-muted">Lompat ke:</span>
-          <button
-            type="button"
-            onClick={() => jumpToSection(matrixRef)}
-            className="min-h-10 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
+        <div className="flex flex-col gap-1.5 rounded-b-2xl bg-white px-4 py-2.5 sm:flex-row sm:items-center sm:gap-2.5 sm:px-5">
+          <span className="shrink-0 text-xs font-medium text-alora-muted">Lompat ke</span>
+          <HorizontalScrollSlider
+            as="nav"
+            ariaLabel="Lompat ke bagian Meja Gelar dan Cutting"
+            fadeBg="white"
+            leftTestId="cutting-jump-chevron-left"
+            rightTestId="cutting-jump-chevron-right"
+            className="min-w-0 flex-1"
+            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
           >
-            Matriks Cutting
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpToSection(rollsRef)}
-            className="min-h-10 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
-          >
-            Roll SPK ({spkRolls.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpToSection(permakWasteRef)}
-            className="min-h-10 rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"
-          >
-            Permak &amp; Majun
-          </button>
+            <button
+              type="button"
+              onClick={() => jumpToSection(matrixRef)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white sm:min-h-9"
+            >
+              Matriks Cutting
+            </button>
+            <button
+              type="button"
+              onClick={() => jumpToSection(rollsRef)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white sm:min-h-9"
+            >
+              Roll SPK ({spkRolls.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => jumpToSection(permakWasteRef)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white sm:min-h-9"
+            >
+              Permak &amp; Majun
+            </button>
+          </HorizontalScrollSlider>
         </div>
       </div>
 

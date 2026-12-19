@@ -109,7 +109,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                 Alur Sistem Lengkap: Supplier hingga Marketplace
               </h2>
             </div>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
               <button
                 type="button"
                 data-testid="flow-guide-download-pdf-btn"
@@ -139,11 +139,11 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
           <div className="flex-1 overflow-y-auto bg-alora-stone/55 p-4 sm:p-6">
             {activeTab === 'alur' && (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-border bg-white p-3">
+                <div className="flex flex-col gap-2 rounded-xl border border-alora-border bg-white p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <span className="text-xs font-semibold text-alora-muted">Saring fase operasional:</span>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
                     {PHASE_FILTERS.map((f) => (
-                      <button key={f.id} type="button" onClick={() => setPhaseFilter(f.id)} className={`min-h-10 rounded-lg border px-3 py-1.5 text-xs font-semibold ${phaseFilter === f.id ? 'border-alora-gold bg-alora-gold-muted text-alora-gold-ink' : 'border-alora-border bg-alora-linen text-[#14171A] hover:border-alora-gold'}`}>
+                      <button key={f.id} type="button" onClick={() => setPhaseFilter(f.id)} className={`inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-2 py-1.5 text-[0.6875rem] font-semibold sm:min-h-10 sm:px-3 sm:text-xs ${phaseFilter === f.id ? 'border-alora-gold bg-alora-gold-muted text-alora-gold-ink' : 'border-alora-border bg-alora-linen text-[#14171A] hover:border-alora-gold'}`}>
                         {f.label}
                       </button>
                     ))}
@@ -199,11 +199,11 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-alora-gold/45 bg-alora-gold-muted/70 px-4 py-3">
                   <div>
                     <div className="font-display text-sm font-bold text-[#14171A]">Visualisasi Relasi Aktor &amp; Modul</div>
-                    <p className="text-xs text-alora-muted">Lihat pemetaan interaktif 6 peran login, 10 Use Case inti &amp; 4 mitra fisik pada diagram vektor.</p>
+                    <p className="text-xs text-alora-muted">Lihat pemetaan interaktif 6 peran login, 10 tugas inti &amp; 4 mitra fisik tanpa akun login.</p>
                   </div>
                   <button type="button" onClick={() => setActiveTab('usecase')} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
                     <Network className="h-4 w-4 text-alora-gold-light" />
-                    <span>Buka Diagram Use Case Interaktif</span>
+                    <span>Buka Peta Peran &amp; Tugas Interaktif</span>
                   </button>
                 </div>
 
@@ -235,7 +235,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-display flex items-center gap-1.5 text-sm font-bold text-[#14171A]">
                       <Users className="h-4 w-4 text-alora-navy" />
-                      <span>4 Pihak Non-Pengguna (Mitra Fisik Tanpa Login)</span>
+                      <span>4 Mitra Tanpa Akun Login (Mitra Fisik)</span>
                     </h3>
                     <span className="text-xs text-alora-muted">Serah terima dicatat penuh oleh pengguna penghubung</span>
                   </div>
@@ -282,25 +282,25 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
             )}
           </div>
 
-          <div className="alora-modal-sticky-footer flex flex-wrap items-center justify-between gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-6">
+          <div className="alora-modal-sticky-footer flex flex-col gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <span className="text-xs text-alora-muted">Zona waktu WIB (Asia/Jakarta) • Konservasi buku besar Selisih Rp 0</span>
-            <div className="alora-odd-last-full grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
               <button
                 type="button"
                 onClick={() => void handleDownloadPdf()}
                 disabled={pdfState === 'busy'}
-                className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-gold-muted px-3.5 py-2 text-xs font-semibold text-alora-gold-ink hover:bg-alora-gold/30 disabled:opacity-60"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-gold-muted px-2 py-2 text-[0.6875rem] font-semibold text-alora-gold-ink hover:bg-alora-gold/30 disabled:opacity-60 sm:min-h-10 sm:px-3.5 sm:text-xs"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{pdfLabel}</span>
               </button>
               {canPrintA4 && (
-                <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-navy/25 bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:border-alora-gold">
-                  <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />
+                <button type="button" onClick={() => setPrintA4Open(true)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-navy/25 bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-gold sm:min-h-10 sm:px-3.5 sm:text-xs">
+                  <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
                   <span>Cetak Diagram A4</span>
                 </button>
               )}
-              <button type="button" onClick={onClose} className="min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
+              <button type="button" onClick={onClose} className="min-h-11 min-w-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:min-h-10">
                 Tutup Panduan
               </button>
             </div>
@@ -311,7 +311,7 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
       {printA4Open && optionalStore !== null && (
         <PrintA4Modal
           open={printA4Open}
-          documentTitle="Peta Alur Sistem & Use Case Alora Garment"
+          documentTitle="Peta Alur Sistem & Peran Tugas Alora Garment"
           documentCode="SOP-SIM-ALORA-01"
           subtitle="Alur 12 Tahap Hulu-Hilir, Cabang Produksi & Matriks 6 Peran / 4 Mitra"
           signatures={[{ roleTitle: 'Disusun Oleh' }, { roleTitle: 'Diperiksa Koordinator' }, { roleTitle: 'Disetujui Owner' }]}
@@ -328,13 +328,13 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
             </section>
             <section className="break-inside-avoid pt-2">
               <h4 className="mb-2 border-b border-alora-border pb-1 text-xs font-bold uppercase tracking-wide text-[#0B1D3A]">
-                2. Diagram Use Case (6 Aktor Login &amp; 4 Mitra Fisik Non-User)
+                2. Peta Peran &amp; Tugas (6 Peran Login &amp; 4 Mitra Fisik Tanpa Akun Login)
               </h4>
               <WholeSystemUseCaseSvgView printMode guideFlags={guideFlags} />
             </section>
             <section className="break-inside-avoid pt-2">
               <h4 className="mb-2 border-b border-alora-border pb-1 text-xs font-bold uppercase tracking-wide text-[#0B1D3A]">
-                3. Ringkasan Matriks 6 Peran Login &amp; 4 Pihak Non-User
+                3. Ringkasan Matriks 6 Peran Login &amp; 4 Mitra Tanpa Akun Login
               </h4>
               <table className="w-full border-collapse border border-alora-border text-left text-xs">
                 <caption className="sr-only">Ringkasan 6 Peran Login SIM Alora Garment</caption>
@@ -356,10 +356,10 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                 </tbody>
               </table>
               <table className="mt-3 w-full border-collapse border border-alora-border text-left text-xs">
-                <caption className="sr-only">Ringkasan 4 Pihak Non-User Fisik Alora Garment</caption>
+                <caption className="sr-only">Ringkasan 4 Mitra Fisik Tanpa Akun Login Alora Garment</caption>
                 <thead>
                   <tr className="bg-alora-linen">
-                    <th scope="col" className="border border-alora-border px-2 py-1.5 font-semibold">Mitra Non-User</th>
+                    <th scope="col" className="border border-alora-border px-2 py-1.5 font-semibold">Mitra Tanpa Akun Login</th>
                     <th scope="col" className="border border-alora-border px-2 py-1.5 font-semibold">Penghubung</th>
                     <th scope="col" className="border border-alora-border px-2 py-1.5 font-semibold">Bukti Fisik</th>
                   </tr>

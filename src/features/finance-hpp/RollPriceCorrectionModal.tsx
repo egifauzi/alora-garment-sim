@@ -4,7 +4,7 @@ import { ConfirmDialog, EntityThumbnail, MarqueeTextInput, NumericInput } from '
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { ActionResult, UserProfile } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult, type UserProfile } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 
 export interface RollPriceCorrectionTarget {
@@ -22,15 +22,17 @@ export interface RollPriceCorrectionTarget {
 interface RollPriceCorrectionModalProps {
   target: RollPriceCorrectionTarget | null;
   currentUser: UserProfile;
+  showWarehouse?: boolean;
   onCorrect: (params: { rollIds: string[]; newPricePerYardRp: number; reason?: string }) => ActionResult;
   onFeedback: (res: ActionResult<unknown>) => void;
   onClose: () => void;
 }
 
 export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> = ({
-  target, currentUser, onCorrect, onFeedback, onClose,
+  target, currentUser, showWarehouse, onCorrect, onFeedback, onClose,
 }) => {
   const optionalStore = useOptionalAloraStore();
+  const showWh = showWarehouse ?? (optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true);
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const { isSubmitting, submitError, clearSubmitError, runConfirmedMutation } =
@@ -191,7 +193,7 @@ export const RollPriceCorrectionModal: React.FC<RollPriceCorrectionModalProps> =
                 </div>
               ) : null}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-alora-border pt-2 text-xs text-alora-muted">
-                <span>Memperbarui seluruh roll lintas gudang &amp; HPP SPK serentak.</span>
+                <span>{showWh ? 'Memperbarui seluruh roll lintas gudang & HPP SPK serentak.' : 'Memperbarui seluruh roll & HPP SPK serentak.'}</span>
               </div>
             </div>
 

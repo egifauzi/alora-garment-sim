@@ -54,7 +54,7 @@ export const FabricStockMobileCards: React.FC<FabricStockMobileCardsProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-2.5 md:p-3 lg:hidden">
+    <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-2.5 md:p-3 lg:hidden">
       {rolls.map((roll) => {
         const motif = motifMap.get(roll.motifId);
         const fType = motif ? typeMap.get(motif.fabricTypeId) : undefined;

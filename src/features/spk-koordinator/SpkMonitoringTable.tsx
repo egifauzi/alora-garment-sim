@@ -185,7 +185,7 @@ export const SpkMonitoringTable: React.FC<SpkMonitoringTableProps> = (props) => 
         <>
           <div className="lg:max-h-[65vh] lg:overflow-y-auto">
             {/* Mobile Card List (< lg) — Recessed Warm Stone tray with independent SPK cards */}
-            <div className="grid grid-cols-1 items-start gap-3.5 bg-alora-stone/85 p-2 sm:p-3.5 md:grid-cols-2 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 items-start gap-3.5 bg-alora-stone/85 p-2 sm:p-3.5 md:grid-cols-2 lg:hidden">
               {visibleRows.map((row, rowIdx) => (
                 <SpkMonitoringMobileCard
                   key={row.spk.id}

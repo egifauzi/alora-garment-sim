@@ -238,13 +238,13 @@ export const GelarBatchRollCard: React.FC<GelarBatchRollCardProps> = ({
 
           <div>
             <span className="mb-1 block text-xs font-semibold text-[#14171A]">Template Catatan Cacat</span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="alora-odd-last-full grid grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
               {DEFECT_NOTE_CHIPS.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   onClick={() => onChange({ ...entry, reason: chip })}
-                  className={`min-h-10 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  className={`inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border px-2 py-1 text-[0.6875rem] font-semibold sm:min-h-9 sm:px-2.5 sm:text-xs ${
                     entry.reason.toLowerCase() === chip
                       ? 'border-alora-danger bg-alora-danger text-white'
                       : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-linen'

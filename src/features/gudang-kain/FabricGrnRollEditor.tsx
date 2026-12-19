@@ -146,21 +146,21 @@ export const NewFabricTypeForm: React.FC<NewFabricTypeFormProps> = ({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
+      <div className="grid w-full grid-cols-2 gap-1.5 pt-0.5 sm:flex sm:w-auto sm:items-center sm:justify-end sm:gap-2">
         <button
           type="button"
           disabled={busy}
           onClick={() => {
             if (!busy) onClose();
           }}
-          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-medium text-[#14171A] hover:bg-alora-stone disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10 sm:px-4 sm:text-xs"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 sm:min-h-10 shrink-0 whitespace-nowrap rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10 sm:px-4 sm:text-xs"
         >
           {busy ? 'Menyimpan...' : 'Simpan Jenis Bahan'}
         </button>

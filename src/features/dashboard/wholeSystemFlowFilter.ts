@@ -54,7 +54,7 @@ export function resolveFlowGuideDataset(flags?: FlowGuideFeatureFlags): Resolved
       ucCases: UC_CASES,
       ucLinks: UC_LINKS,
       stage3PdfSubtitle:
-        'Detail Pelaku, Input, Output & Cabang Operasional (Tahap 01 s/d 12) dari Hulu Kain hingga Payroll Zero-Leak',
+        'Detail Pelaku, Input, Output & Cabang Operasional (Tahap 01 s/d 12) dari Hulu Kain hingga Payroll Selisih Rp 0',
     };
   }
 
@@ -64,8 +64,8 @@ export function resolveFlowGuideDataset(flags?: FlowGuideFeatureFlags): Resolved
           '12',
           'hilir',
           'Hilir & Keuangan',
-          'Pengiriman Marketplace/Grosir & Valuasi Zero-Leak',
-          'Admin Gudang -> Marketplace/Grosir/Pasar (Non-User); Admin Finance & Owner',
+          'Pengiriman Marketplace/Grosir & Valuasi Selisih Rp 0',
+          'Admin Gudang -> Marketplace/Grosir/Pasar (Tanpa Akun Login); Admin Finance & Owner',
           'Pengiriman stok keluar, pelunasan nota tertunda, retur supplier, dan Valuasi Aset.',
           'Stok keluar tercatat akurat dan Valuasi Aset menjaga konservasi Selisih Rp 0.',
           'Retur pelanggan masuk kembali lewat QC pemeriksaan ulang agar hanya unit layak yang kembali ke stok ready.',

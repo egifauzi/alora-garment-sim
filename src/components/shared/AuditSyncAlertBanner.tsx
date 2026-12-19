@@ -7,6 +7,7 @@ import {
 import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { AuditLogEntry } from '../../types';
 import { canViewFinancials } from '../../utils/formatters';
+import { formatAuditActionLabel } from './auditActionLabels';
 import { LogTimestampGrid } from './LogTimestampPair';
 import { StatusBadge } from './StatusBadge';
 
@@ -138,8 +139,11 @@ export const AuditSyncAlertBanner: React.FC = () => {
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-semibold text-[#14171A]">{item.entry.actorName}</span>
-                    <span className="rounded bg-alora-linen px-1.5 py-0.5 text-xs font-medium text-alora-navy">
-                      {item.entry.actionCode}
+                    <span
+                      data-action-code={item.entry.actionCode}
+                      className="rounded bg-alora-linen px-1.5 py-0.5 text-xs font-medium text-alora-navy"
+                    >
+                      {formatAuditActionLabel(item.entry.actionCode)}
                     </span>
                   </div>
                   <p className="break-words leading-snug text-alora-muted">

@@ -74,7 +74,7 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
   }
 
   return (
-    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+    <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {items.map((item) => {
         const branchQty = getAccessoryBranchQty(item, activeWhFilter, defaultWhId);
         const isCritical = branchQty <= item.minStock;
@@ -211,22 +211,22 @@ export const InventoryItemsMobileCards: React.FC<InventoryItemsMobileCardsProps>
                       Retur SPK
                     </button>
                   </div>
-                  <div className={showFinancials ? 'grid grid-cols-2 gap-2' : ''}>
+                  <div className={showFinancials ? 'grid w-full grid-cols-2 gap-1.5' : ''}>
                     <button
                       type="button"
                       onClick={() => onOpenModal({ kind: 'edit_item', item })}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-2 text-xs font-semibold text-[#14171A]"
+                      className="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] sm:gap-1.5 sm:px-3 sm:text-xs"
                     >
-                      <Pencil className="h-3.5 w-3.5 text-[#334155]" />
+                      <Pencil className="h-3.5 w-3.5 shrink-0 text-[#334155]" />
                       <span>Edit Master &amp; Foto</span>
                     </button>
                     {showFinancials ? (
                       <button
                         type="button"
                         onClick={() => onOpenModal({ kind: 'set_price', item })}
-                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-alora-gold/50 bg-alora-gold-muted px-3 py-2 text-xs font-semibold text-alora-gold-ink"
+                        className="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-gold/50 bg-alora-gold-muted px-2 py-2 text-[0.6875rem] font-semibold text-alora-gold-ink sm:gap-1.5 sm:px-3 sm:text-xs"
                       >
-                        <Coins className="h-3.5 w-3.5" />
+                        <Coins className="h-3.5 w-3.5 shrink-0" />
                         <span>{priceActionLabel}</span>
                       </button>
                     ) : null}
@@ -299,7 +299,7 @@ export const InventoryTxMobileCards: React.FC<InventoryTxMobileCardsProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+    <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {transactions.map((tx) => {
         const item = itemMap.get(tx.itemId);
         const spk = tx.spkId ? spkMap.get(tx.spkId) : undefined;

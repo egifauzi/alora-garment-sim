@@ -260,19 +260,19 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
                 inputClassName="rounded-xl bg-white font-bold text-[#14171A]"
               />
             </div>
-            <div className="flex items-center justify-end gap-2 md:col-span-3">
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:justify-end sm:gap-2 md:col-span-3">
               <button
                 type="button"
                 disabled={addMut.isSubmitting}
                 onClick={() => { if (!addMut.isSubmitting) { addMut.clearSubmitError(); setAddFormOpen(false); } }}
-                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={addMut.isSubmitting}
-                className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3.5 sm:text-xs"
               >
                 {addMut.isSubmitting ? 'Menyimpan...' : 'Simpan Motif'}
               </button>
@@ -315,7 +315,7 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
                 </p>
               )}
             </div>
-            <div className="flex items-center justify-end gap-2">
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:justify-end sm:gap-2">
               <button
                 type="button"
                 disabled={cancelMut.isSubmitting}
@@ -325,14 +325,14 @@ export const SpkMotifEditControls: React.FC<SpkMotifEditControlsProps> = ({
                   setCancelError(null);
                   cancelMut.clearSubmitError();
                 }}
-                className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={cancelMut.isSubmitting}
-                className="min-h-10 rounded-xl bg-alora-danger px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-danger px-2 py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-alora-danger-hover disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3.5 sm:text-xs"
               >
                 Lanjut Batalkan SPK
               </button>

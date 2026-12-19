@@ -155,6 +155,21 @@ export function formatSavedCuttingSummary(sizes: SizeCutBreakdown): string {
   return parts.length > 0 ? parts.join(' • ') : 'Belum ada hasil potong';
 }
 
+export function getMotifNetUsedYards(
+  fabricRolls: readonly FabricRoll[],
+  spkId: string | undefined,
+  motifId: string
+): number {
+  if (!spkId) return 0;
+  return fabricRolls
+    .filter((r) => r.spkId === spkId && r.motifId === motifId && isRollUsableForSpk(r))
+    .reduce((sum, r) => sum + Math.max(0, r.yardUsedInSpk), 0);
+}
+
+export function formatZeroYardCuttingWarning(totalDraftPcs: number): string {
+  return `Belum ada roll kain motif ini yang di-Scan-Out ke Meja Gelar (0 Yard terpakai), namun hasil potong diisi ${totalDraftPcs} Pcs.`;
+}
+
 export function computeCuttingMatrixWarnings(params: {
   pendingConfirmMotif: SpkMotifItem | null;
   drafts: Record<string, MotifMatrixDraft>;
@@ -185,22 +200,14 @@ export function computeCuttingMatrixWarnings(params: {
   }
   if (totalDraftPcs <= 0) return warnings;
 
-  const issuedRolls = fabricRolls.filter(
-    (r) =>
-      r.spkId === activeSpk?.id &&
-      r.motifId === pendingConfirmMotif.motifId &&
-      isRollUsableForSpk(r)
-  );
-  const netUsedYards = issuedRolls.reduce((sum, r) => sum + Math.max(0, r.yardUsedInSpk), 0);
+  const netUsedYards = getMotifNetUsedYards(fabricRolls, activeSpk?.id, pendingConfirmMotif.motifId);
 
   if (netUsedYards > 0 && totalDraftPcs > netUsedYards * 3) {
     warnings.push(
       `Total potong (${totalDraftPcs} Pcs) jauh melampaui estimasi wajar kain terpakai (${formatQty(netUsedYards, 'Yard')}). Periksa kembali angka sebelum menyimpan.`
     );
   } else if (netUsedYards === 0) {
-    warnings.push(
-      `Belum ada roll kain motif ini yang di-Scan-Out ke Meja Gelar (0 Yard terpakai), namun hasil potong diisi ${totalDraftPcs} Pcs.`
-    );
+    warnings.push(formatZeroYardCuttingWarning(totalDraftPcs));
   }
   return warnings;
 }

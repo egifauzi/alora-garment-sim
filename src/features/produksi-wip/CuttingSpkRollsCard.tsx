@@ -164,7 +164,7 @@ export const CuttingSpkRollsCard: React.FC<CuttingSpkRollsCardProps> = ({
       ) : (
         <>
           <div className="max-h-64 overflow-y-auto lg:max-h-80 lg:overflow-x-auto">
-            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleRolls.map((r) => {
                 const mtf = fabricMotifs.find((m) => m.id === r.motifId);
                 const loc = resolveActualFabricRollLocation(r);

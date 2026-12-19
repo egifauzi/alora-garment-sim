@@ -258,12 +258,7 @@ export function resolveWarehouseTraceDetail(
     case 'motif': return resolveMotifTrace(target.id, params, tlCtx, now);
     case 'roll': return resolveRollTrace(target.id, params, tlCtx, now);
     case 'fg_batch': return resolveFgBatchTrace(target, params, tlCtx, now);
-    case 'aksesoris': {
-      const detail = resolveAccessoryTrace(target.id, params, tlCtx, now);
-      if (!detail) return null;
-      const supplier = params.inventoryItems.find((i) => i.id === target.id)?.supplierName?.trim();
-      return supplier ? { ...detail, supplierSummary: supplier } : detail;
-    }
+    case 'aksesoris': return resolveAccessoryTrace(target.id, params, tlCtx, now);
     case 'model': return resolveModelTrace(target.id, params, tlCtx, now);
   }
 }

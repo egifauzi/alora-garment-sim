@@ -80,18 +80,18 @@ export function isStrictlyFinancialAuditEntry(
 export function redactFinancialAuditSummary(summary: string, showFinancials: boolean): string {
   if (showFinancials) return summary;
   const hadFinancialMarker =
-    /(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+/i.test(summary) ||
+    /(?:[+-]\s*)?\b(?:Rp\.?|IDR)\s*[+-]?[\d.,]+/i.test(summary) ||
     /\b\d+(?:[.,]\d+)?%/.test(summary) ||
     summary.includes('[Nominal Disembunyikan]') ||
     summary.includes('[Persentase Disembunyikan]') ||
     /Harga faktur|penyesuaian harga|koreksi harga/i.test(summary);
   let redacted = summary
     .replace(
-      /\s*[•|-]?\s*Nilai dikeluarkan dari buku:\s*(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/gi,
+      /\s*[•|-]?\s*Nilai dikeluarkan dari buku:\s*(?:[+-]\s*)?\b(?:Rp\.?|IDR)\s*[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?/gi,
       ''
     )
     .replace(
-      /[Dd]ikoreksi\s+(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?\s*->\s*(?:[+-]\s*)?\bRp\s?[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?(?:\s*\([^•\n]*\))?/g,
+      /[Dd]ikoreksi\s+(?:[+-]\s*)?\b(?:Rp\.?|IDR)\s*[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?\s*->\s*(?:[+-]\s*)?\b(?:Rp\.?|IDR)\s*[+-]?[\d.,]+(?:\s*\/\s*[a-zA-Z]+)?(?:\s*\([^•\n]*\))?/gi,
       'Harga faktur diperbarui Finance ([Nominal Disembunyikan])'
     );
   if (

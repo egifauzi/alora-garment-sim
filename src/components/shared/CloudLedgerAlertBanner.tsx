@@ -52,7 +52,7 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
     : null;
   const badgeLabel =
     effectiveNotice.kind === 'reset_epoch_changed'
-      ? 'Dataset Direset'
+      ? 'Data Demo Diatur Ulang'
       : effectiveNotice.kind === 'version_conflict'
       ? 'Konflik Versi'
       : effectiveNotice.kind === 'remote_update_while_editing'

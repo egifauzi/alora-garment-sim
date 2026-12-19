@@ -12,6 +12,7 @@ import {
   SETTLEMENT_LABELS,
   SJ_RETUR_STATUS_META,
   deriveSjReturStageInfo,
+  normalizeReturSupplierKey,
   padRollNum,
 } from './fabricUiHelpers';
 
@@ -92,13 +93,13 @@ export const KarantinaMobileList: React.FC<KarantinaMobileListProps> = ({
 
   return (
     <div className="lg:hidden">
-      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5">
+      <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5">
         {rolls.map((roll) => {
           const motif = motifMap.get(roll.motifId);
           const checked = selectedRollIds.includes(roll.id);
           const disabledBySupplier =
-            Boolean(lockedSupplier) &&
-            lockedSupplier !== roll.supplierName &&
+            lockedSupplier !== null &&
+            normalizeReturSupplierKey(lockedSupplier) !== normalizeReturSupplierKey(roll.supplierName) &&
             !checked;
 
           const checkboxId = `retur-mobile-chk-${roll.id}`;
@@ -230,7 +231,7 @@ export const SjReturMobileList: React.FC<SjReturMobileListProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+    <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
       {suratJalans.map((sj) => {
         const idSet = new Set(sj.rollIds);
         const rolls = fabricRolls.filter((r) => idSet.has(r.id));

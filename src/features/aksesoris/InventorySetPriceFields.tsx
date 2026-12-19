@@ -7,7 +7,8 @@ import {
   OverflowMarqueeText,
   StatusBadge,
 } from '../../components/shared';
-import type { InventoryItem, UserProfile, WarehouseSite } from '../../types';
+import { useOptionalAloraStore } from '../../store/useAloraStore';
+import { isMultiWarehouseEnabled, type InventoryItem, type UserProfile, type WarehouseSite } from '../../types';
 import { formatQty, formatRp } from '../../utils/formatters';
 import { AccessoryWarehouseStockChips } from './AccessoryWarehouseStrip';
 
@@ -18,6 +19,7 @@ export interface InventorySetPriceFieldsProps {
   item: InventoryItem;
   currentUser: UserProfile | null;
   warehouses?: readonly WarehouseSite[];
+  showWarehouse?: boolean;
   unitPriceInput: string;
   onChangeUnitPriceInput: (v: string) => void;
   reason: string;
@@ -28,11 +30,14 @@ export const InventorySetPriceFields: React.FC<InventorySetPriceFieldsProps> = (
   item,
   currentUser,
   warehouses,
+  showWarehouse,
   unitPriceInput,
   onChangeUnitPriceInput,
   reason,
   onChangeReason,
 }) => {
+  const optionalStore = useOptionalAloraStore();
+  const showWh = showWarehouse ?? (optionalStore ? isMultiWarehouseEnabled(optionalStore.companySettings) : true);
   const isAdjustment = item.unitPriceRp > 0;
   const parsedNewPrice = unitPriceInput.trim() !== '' && Number.isFinite(Number(unitPriceInput))
     ? Math.max(0, Math.round(Number(unitPriceInput)))
@@ -69,7 +74,9 @@ export const InventorySetPriceFields: React.FC<InventorySetPriceFieldsProps> = (
 
       <div className="rounded-xl border border-alora-border bg-alora-linen px-3.5 py-2.5 text-xs text-alora-muted">
         {isAdjustment
-          ? 'Penyesuaian harga satuan memperbarui nilai persediaan lintas gudang secara serentak sambil menjaga biaya historis SPK tetap konsisten.'
+          ? (showWh
+            ? 'Penyesuaian harga satuan memperbarui nilai persediaan lintas gudang secara serentak sambil menjaga biaya historis SPK tetap konsisten.'
+            : 'Penyesuaian harga satuan memperbarui nilai persediaan secara serentak sambil menjaga biaya historis SPK tetap konsisten.')
           : 'Harga satuan baru memperbarui nilai persediaan gudang dan melengkapi mutasi SPK barang ini yang belum memiliki harga.'}
       </div>
 

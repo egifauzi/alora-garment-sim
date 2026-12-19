@@ -100,34 +100,39 @@ export const ProductionFlowInfographic: React.FC<ProductionFlowInfographicProps>
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <span className="alora-type-caption hidden xl:inline">
             {headerHint}
           </span>
-          {onCriticalStockJump && (
-            <button
-              type="button"
-              data-testid="production-flow-critical-stock-btn"
-              onClick={onCriticalStockJump}
-              className={`alora-tactile-card inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold tabular-nums transition-colors ${
-                criticalStockCount > 0
-                  ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink hover:bg-alora-danger-badge'
-                  : 'border-alora-success-border bg-alora-success-soft text-alora-success-ink hover:bg-alora-success-badge'
-              }`}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Stok Kritis ({criticalStockCount})</span>
-            </button>
-          )}
-          {onOpenFlowGuide && (
-            <button
-              type="button"
-              onClick={onOpenFlowGuide}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-alora-navy/20 bg-alora-navy px-3 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-alora-navy-light"
-            >
-              <BookOpen className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
-              <span>Panduan Alur Lengkap</span>
-            </button>
+          {(onCriticalStockJump || onOpenFlowGuide) && (
+            <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
+              {onCriticalStockJump && (
+                <button
+                  type="button"
+                  data-testid="production-flow-critical-stock-btn"
+                  onClick={onCriticalStockJump}
+                  className={`alora-tactile-card inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-2 text-[0.6875rem] font-semibold tabular-nums transition-colors sm:min-h-10 sm:px-3 sm:text-xs ${
+                    criticalStockCount > 0
+                      ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink hover:bg-alora-danger-badge'
+                      : 'border-alora-success-border bg-alora-success-soft text-alora-success-ink hover:bg-alora-success-badge'
+                  }`}
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Stok Kritis ({criticalStockCount})</span>
+                </button>
+              )}
+              {onOpenFlowGuide && (
+                <button
+                  type="button"
+                  onClick={onOpenFlowGuide}
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-navy/20 bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white shadow-2xs hover:bg-alora-navy-light sm:min-h-10 sm:px-3 sm:text-xs"
+                >
+                  <BookOpen className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
+                  <span className="sm:hidden">Panduan Alur</span>
+                  <span className="hidden sm:inline">Panduan Alur Lengkap</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

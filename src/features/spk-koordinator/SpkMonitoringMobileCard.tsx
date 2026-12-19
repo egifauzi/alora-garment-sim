@@ -69,8 +69,7 @@ export const SpkMonitoringMobileCard: React.FC<SpkMonitoringMobileCardProps> = (
             <span className="font-mono text-xs font-bold text-alora-navy">{spk.spkCode}</span>
             {spk.isUrgent ? <StatusBadge label="Urgent" tone="danger" size="sm" /> : null}
             {showWh ? <StatusBadge label={resolveSpkWarehouseCode(spk.warehouseId, warehouses)} tone="neutral" size="sm" /> : null}
-            <StatusBadge label={badge.label} tone={badge.tone} />
-            {pausedBadge && <StatusBadge label={pausedBadge} tone="warning" />}
+            <StatusBadge label={pausedBadge ?? badge.label} tone={badge.tone} />
             {spk.titikKancing > 0 && (
               <StatusBadge label={`${spk.titikKancing} Titik`} tone="gold" />
             )}

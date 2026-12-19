@@ -65,6 +65,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
 
   const isDisarmed = quietBoot && (splashActive || !credentialsArmed);
 
+  const handleQuietFocus = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
+    if (splashActive) { e.currentTarget.blur(); return; }
+    if (tabArmedRef.current || e.relatedTarget !== null) { armCredentials(); return; }
+    try { if (e.currentTarget.matches?.(':focus-visible')) armCredentials(); } catch { /* ignore unsupported selector */ }
+  }, [splashActive, armCredentials]);
+
+  const handleQuietKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isDisarmed && e.key !== 'Escape') armCredentials();
+  }, [isDisarmed, armCredentials]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingRef.current || isSubmitting) return;
@@ -262,7 +272,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
                     onPointerDown={quietBoot ? armCredentials : undefined}
                     onTouchStart={quietBoot ? armCredentials : undefined}
                     onMouseDown={quietBoot ? armCredentials : undefined}
-                    onFocus={quietBoot ? (e) => { if (splashActive) { e.currentTarget.blur(); return; } if (tabArmedRef.current) armCredentials(); } : undefined}
+                    onClick={quietBoot ? armCredentials : undefined}
+                    onKeyDown={quietBoot ? handleQuietKeyDown : undefined}
+                    onFocus={quietBoot ? handleQuietFocus : undefined}
                     placeholder="cth: gudang atau nama@aloragarment.id"
                     autoComplete={isDisarmed ? 'off' : 'username'} autoCorrect="off" autoCapitalize="none" spellCheck={false}
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-3 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:pr-3.5 sm:placeholder:text-sm disabled:cursor-not-allowed disabled:opacity-65"
@@ -284,7 +296,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ quietBoot = false, splashA
                     onPointerDown={quietBoot ? armCredentials : undefined}
                     onTouchStart={quietBoot ? armCredentials : undefined}
                     onMouseDown={quietBoot ? armCredentials : undefined}
-                    onFocus={quietBoot ? (e) => { if (splashActive) { e.currentTarget.blur(); return; } if (tabArmedRef.current) armCredentials(); } : undefined}
+                    onClick={quietBoot ? armCredentials : undefined}
+                    onKeyDown={quietBoot ? handleQuietKeyDown : undefined}
+                    onFocus={quietBoot ? handleQuietFocus : undefined}
                     placeholder={isSupabaseAuthMode ? 'Masukkan kata sandi akun kerja' : 'Masukkan PIN atau kata sandi'}
                     autoComplete={isDisarmed ? 'off' : 'current-password'}
                     className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-alora-linen pl-9 pr-12 py-2.5 text-sm text-[#14171A] placeholder:text-xs transition-colors focus:border-alora-navy focus:bg-white focus:outline-none sm:pl-10 sm:placeholder:text-sm disabled:cursor-not-allowed disabled:opacity-65"

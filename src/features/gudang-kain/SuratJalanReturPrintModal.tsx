@@ -304,12 +304,12 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
               </p>
             )}
           </div>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:justify-end sm:gap-2">
             <button
               type="button"
               disabled={busy}
               onClick={handleCloseSafe}
-              className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-4 sm:text-xs"
             >
               Batal
             </button>
@@ -317,7 +317,7 @@ export const SettleReturModal: React.FC<SettleReturModalProps> = ({
               type="button"
               disabled={!amountValid || busy}
               onClick={() => setConfirmOpen(true)}
-              className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-4 sm:text-xs"
             >
               {busy ? 'Menyimpan...' : 'Lanjut Konfirmasi'}
             </button>

@@ -280,7 +280,7 @@ export const InventoryMasterTableCard: React.FC<
                                     type="button"
                                     onClick={() => onOpenModal({ kind: 'set_price', item })}
                                     aria-label={`${priceActionLabel} ${item.name}`}
-                                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
+                                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
                                   >
                                     <Coins className="h-3.5 w-3.5" />
                                     <span>{priceActionLabel}</span>
@@ -290,7 +290,7 @@ export const InventoryMasterTableCard: React.FC<
                                   type="button"
                                   onClick={() => onOpenModal({ kind: 'edit_item', item })}
                                   aria-label={`Edit master ${item.name}`}
-                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                                 >
                                   <Pencil className="h-3.5 w-3.5 text-[#334155]" />
                                   <span>Edit</span>
@@ -298,7 +298,7 @@ export const InventoryMasterTableCard: React.FC<
                                 <button
                                   type="button"
                                   onClick={() => onOpenModal({ kind: 'tx', txType: 'opname', item })}
-                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 whitespace-nowrap rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
                                 >
                                   <ClipboardCheck className="h-3.5 w-3.5 text-alora-gold" />
                                   <span>Hitung Opname</span>
@@ -311,7 +311,7 @@ export const InventoryMasterTableCard: React.FC<
                                     type="button"
                                     onClick={() => onOpenModal({ kind: 'set_price', item })}
                                     aria-label={`${priceActionLabel} ${item.name}`}
-                                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
+                                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-gold/50 bg-alora-gold-muted px-2.5 py-1 text-xs font-semibold text-alora-gold-ink hover:border-alora-navy"
                                   >
                                     <Coins className="h-3.5 w-3.5" />
                                     <span>{priceActionLabel}</span>
@@ -321,7 +321,7 @@ export const InventoryMasterTableCard: React.FC<
                                   type="button"
                                   onClick={() => onOpenModal({ kind: 'edit_item', item })}
                                   aria-label={`Edit master ${item.name}`}
-                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+                                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
                                 >
                                   <Pencil className="h-3.5 w-3.5 text-[#334155]" />
                                   <span>Edit</span>
@@ -329,21 +329,21 @@ export const InventoryMasterTableCard: React.FC<
                                 <button
                                   type="button"
                                   onClick={() => onOpenModal({ kind: 'tx', txType: 'in', item })}
-                                  className="min-h-11 sm:min-h-10 rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge"
+                                  className="min-h-11 sm:min-h-10 whitespace-nowrap rounded-lg border border-alora-success-border bg-alora-success-soft px-2.5 py-1 text-xs font-semibold text-alora-success-ink hover:bg-alora-success-badge"
                                 >
                                   + Masuk
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => onOpenModal({ kind: 'tx', txType: 'out', item })}
-                                  className="min-h-11 sm:min-h-10 rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                                  className="min-h-11 sm:min-h-10 whitespace-nowrap rounded-lg bg-alora-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-alora-navy-light"
                                 >
                                   - Keluar
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => onOpenModal({ kind: 'tx', txType: 'return_from_spk', item })}
-                                  className="min-h-11 sm:min-h-10 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
+                                  className="min-h-11 sm:min-h-10 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-navy"
                                 >
                                   Retur SPK
                                 </button>

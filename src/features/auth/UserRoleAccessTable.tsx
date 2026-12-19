@@ -188,27 +188,27 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
   );
 
   const renderAccountActions = (u: UserProfile, mobile = false) => (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={mobile ? 'grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center' : 'flex items-center gap-1.5'}>
       <button type="button" onClick={() => setModalRequest({ mode: 'edit_identity', user: u })}
-        className={`inline-flex items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen ${mobile ? 'min-h-10' : 'min-h-9'}`}>
-        <Pencil className="h-3 w-3" /><span>Edit</span>
+        className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white py-1 font-semibold text-alora-navy hover:bg-alora-linen ${mobile ? 'min-h-11 min-w-0 px-2 text-[0.6875rem] sm:min-h-10 sm:px-2.5 sm:text-xs' : 'lg:min-h-9 px-2.5 text-xs'}`}>
+        <Pencil className="h-3 w-3 shrink-0" /><span>Edit</span>
       </button>
       <button type="button" onClick={() => setModalRequest({ mode: 'reset_pin', user: u })}
-        className={`inline-flex items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:bg-alora-linen hover:text-alora-navy ${mobile ? 'min-h-10' : 'min-h-9'}`}>
-        <KeyRound className="h-3 w-3" /><span>Atur PIN</span>
+        className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white py-1 font-semibold text-[#334155] hover:bg-alora-linen hover:text-alora-navy ${mobile ? 'min-h-11 min-w-0 px-2 text-[0.6875rem] sm:min-h-10 sm:px-2.5 sm:text-xs' : 'lg:min-h-9 px-2.5 text-xs'}`}>
+        <KeyRound className="h-3 w-3 shrink-0" /><span>Atur PIN</span>
       </button>
     </div>
   );
 
   const renderCapabilityButtons = (u: UserProfile) => (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
       {EXTRA_CAPABILITY_OPTIONS.filter((opt) => opt.role !== u.role).map((opt) => {
         const checked = u.extraCapabilities.includes(opt.role);
         const isGudangCombo = u.role === 'admin_gudang' && opt.role === 'admin_inventory';
         return (
           <button
             key={opt.role} type="button" onClick={() => toggleExtraCapability(u, opt.role)}
-            className={`inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-1.5 text-[0.6875rem] font-medium leading-tight transition-colors sm:min-h-10 sm:px-3 sm:text-xs ${
               checked
                 ? 'border-alora-navy bg-alora-navy text-white'
                 : isGudangCombo
@@ -256,7 +256,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+          <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
             {users.map((u) => {
               const isSelfOwner = u.id === currentUser.id && u.role === 'owner';
               const effectiveCount = getEffectiveAllowedTabs(u, companySettings.enablePayrollModule).length;
@@ -328,7 +328,7 @@ export const UserRoleAccessTable: React.FC<UserRoleAccessTableProps> = ({
       )}
 
       <OwnerAccountManagerModal
-        request={modalRequest} warehouses={resolvedWarehouses} afterServerConfirm={afterServerConfirm}
+        request={modalRequest} warehouses={resolvedWarehouses} showMultiWarehouse={showMultiWh} afterServerConfirm={afterServerConfirm}
         onClose={() => setModalRequest(null)} onCreateUser={onCreateUser} onUpdateIdentity={onUpdateIdentity}
         onResetPin={onResetPin} onSuccess={onFeedback}
       />

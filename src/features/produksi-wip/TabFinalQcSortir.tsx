@@ -270,7 +270,7 @@ export const TabFinalQcSortir: React.FC<TabFinalQcSortirProps> = ({
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-alora-success-badge text-alora-success"><CheckCircle2 className="h-5 w-5" /></div>
                 <p className="text-sm font-semibold text-[#14171A]">Seluruh garapan penjahit ini telah selesai diperiksa Final QC.</p>
                 {inlineSavedSummary ? <div className="mx-auto max-w-md rounded-xl border border-alora-success-border bg-alora-success-soft px-3.5 py-2 text-xs font-medium text-alora-success-ink">{inlineSavedSummary}</div> : null}
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="flex w-full items-center justify-center">
                   {renderPostSaveActions()}
                 </div>
               </div>

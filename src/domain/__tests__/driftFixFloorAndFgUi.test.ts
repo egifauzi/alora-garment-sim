@@ -111,7 +111,8 @@ describe('Drift Fix Wave 2B — Floor UI (A2, A3 Cancelled Lock, A6 Grade B QR &
       })
     );
     expect(emptyHtml).toContain('Batch Grade B &amp; Cetak Label QR (0)');
-    expect(emptyHtml).toContain('50×30mm');
+    expect(emptyHtml).toContain('stiker thermal');
+    expect(emptyHtml).not.toContain('50×30mm');
 
     const qcRes = applyRecordQcInspection(state, produksi, {
       sewingAssignmentId: 'sew-002', buttoningAssignmentId: 'btn-002', passedGradeAPcs: 28,

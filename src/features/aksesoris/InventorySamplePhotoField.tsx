@@ -107,30 +107,30 @@ export const InventorySamplePhotoField: React.FC<
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={photoInputId} className="sr-only">
-          Unggah foto barang
-        </label>
-        <input
-          id={photoInputId}
-          name="inventoryPhoto"
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileChange}
-          className="hidden"
-          aria-label="Unggah Foto Sampel per-SKU"
-        />
+      <label htmlFor={photoInputId} className="sr-only">
+        Unggah foto barang
+      </label>
+      <input
+        id={photoInputId}
+        name="inventoryPhoto"
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+        aria-label="Unggah Foto Sampel per-SKU"
+      />
+      <div className={photoUrl ? 'grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2' : 'flex items-center gap-2'}>
         <button
           type="button"
           disabled={compressing}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-navy disabled:opacity-50"
+          className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-navy disabled:opacity-50 sm:min-h-10 sm:px-3 sm:text-xs"
         >
-          <Camera className="h-3.5 w-3.5 text-alora-gold-ink" />
+          <Camera className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
           <span>
             {compressing
-              ? 'Memproses foto terkompresi...'
+              ? 'Memproses foto...'
               : photoUrl
               ? 'Ganti Foto Sampel'
               : 'Unggah Foto Sampel'}
@@ -145,9 +145,9 @@ export const InventorySamplePhotoField: React.FC<
               setSizeInfo(null);
               setErrorMsg(null);
             }}
-            className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-alora-danger-badge"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-danger-border bg-alora-danger-soft px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-danger-ink hover:bg-alora-danger-badge sm:min-h-10 sm:px-3 sm:text-xs"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
             <span>Hapus Foto</span>
           </button>
         ) : null}

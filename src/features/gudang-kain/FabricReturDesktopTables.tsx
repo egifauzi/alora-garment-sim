@@ -12,6 +12,7 @@ import {
   SETTLEMENT_LABELS,
   SJ_RETUR_STATUS_META,
   deriveSjReturStageInfo,
+  normalizeReturSupplierKey,
   padRollNum,
 } from './fabricUiHelpers';
 
@@ -74,8 +75,8 @@ export const KarantinaDesktopTable: React.FC<KarantinaDesktopTableProps> = ({
             const motif = motifMap.get(roll.motifId);
             const checked = selectedRollIds.includes(roll.id);
             const disabledBySupplier =
-              Boolean(lockedSupplier) &&
-              lockedSupplier !== roll.supplierName &&
+              lockedSupplier !== null &&
+              normalizeReturSupplierKey(lockedSupplier) !== normalizeReturSupplierKey(roll.supplierName) &&
               !checked;
 
             const checkboxId = `retur-desktop-chk-${roll.id}`;

@@ -9,7 +9,7 @@ import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/use
 import {
   buildCuttingConfirmDetails, buildInitialCuttingDrafts, buildInitialCuttingSizeModes,
   clearOppositeModeSizes, computeCuttingMatrixWarnings, formatSavedCuttingSummary,
-  getCuttingMatrixLockNote, hasOppositeModeCuttingQty, isCuttingDraftDirty,
+  getCuttingMatrixLockNote, getMotifNetUsedYards, hasOppositeModeCuttingQty, isCuttingDraftDirty,
   isCuttingMatrixLockedSpk, isCuttingMotifRowLocked, patchCuttingDraftPermak,
   patchCuttingDraftSize, resolveInitialCuttingSizeMode, sumCutSizes,
   type CuttingSizeMode, type MotifMatrixDraft,
@@ -251,14 +251,15 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
         const isEditingSaved = canWrite && !rowLocked && hasSaved && editingMotifIds.has(sm.id);
         const isSavedLocked = canWrite && !rowLocked && hasSaved && !editingMotifIds.has(sm.id);
         const sizeMode = canWrite ? (sizeModes[sm.id] ?? resolveInitialCuttingSizeMode(sm.sizeCutBreakdown)) : resolveInitialCuttingSizeMode(sm.sizeCutBreakdown);
+        const netUsedYards = getMotifNetUsedYards(fabricRolls, activeSpk?.id, sm.motifId);
         return {
           sm, mtf, draft, sizeMode, assignedPcs: assignedPcsByMotif.get(sm.id) ?? 0,
-          totalDraftPcs: sumCutSizes(draft.sizes), totalCutPcs,
+          totalDraftPcs: sumCutSizes(draft.sizes), totalCutPcs, netUsedYards,
           savedSummary: formatSavedCuttingSummary(sm.sizeCutBreakdown), currentPermak,
           rowLocked, isSavedLocked, isEditingSaved, isDirty: isCuttingDraftDirty(draft, sm),
         };
       }),
-    [motifsInSpk, fabricMotifs, drafts, sizeModes, remnantPermakStocks, lockedMotifIds, editingMotifIds, assignedPcsByMotif, canWrite],
+    [motifsInSpk, fabricMotifs, fabricRolls, activeSpk?.id, drafts, sizeModes, remnantPermakStocks, lockedMotifIds, editingMotifIds, assignedPcsByMotif, canWrite],
   );
 
   return (
@@ -295,7 +296,7 @@ export const CuttingMatrixCard: React.FC<CuttingMatrixCardProps> = ({
         </div>
       ) : (
         <>
-          <div className={`grid grid-cols-1 gap-3 p-3.5 lg:hidden ${rows.length > 1 ? 'md:grid-cols-2' : ''}`}>
+          <div className={`grid grid-cols-1 gap-3 p-3.5 lg:hidden ${rows.length > 1 ? 'alora-odd-last-full md:grid-cols-2' : ''}`}>
             {rows.map((row) => (
               <CuttingMatrixMobileCard
                 key={row.sm.id} row={row} canWrite={canWrite} isSubmitting={isSubmitting}

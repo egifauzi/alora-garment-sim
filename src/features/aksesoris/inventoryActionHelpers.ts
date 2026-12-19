@@ -99,6 +99,7 @@ export function buildInventoryModalCopy(params: {
   unit: string;
   minStock: number;
   photoUrl: string;
+  supplierName?: string;
   inUnitPriceInput: string;
   qty: number;
   warehouseId: string;
@@ -137,11 +138,16 @@ export function buildInventoryModalCopy(params: {
       ? 'Perubahan identitas master dan foto sampel akan disimpan tanpa mengubah jumlah stok sistem.'
       : modal.kind === 'set_price'
         ? (isPriceAdjust
-          ? 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang sambil menjaga biaya historis SPK tetap akurat.'
+          ? (params.showWarehouse === false
+            ? 'Harga satuan baru memperbarui nilai stok aksesoris sambil menjaga biaya historis SPK tetap akurat.'
+            : 'Harga satuan baru memperbarui nilai stok aksesoris lintas gudang sambil menjaga biaya historis SPK tetap akurat.')
           : 'Harga satuan akan memperbarui nilai stok aksesoris dan melengkapi mutasi SPK yang belum memiliki harga.')
         : 'Perubahan akan langsung memperbarui saldo persediaan aksesoris dan riwayat mutasi.';
 
   if (modal.kind === 'add_item' || modal.kind === 'edit_item') {
+    const existingSupplier = modal.kind === 'edit_item' ? (modal.item.supplierName?.trim() ?? '') : '';
+    const trimmedSupplier = params.supplierName !== undefined ? params.supplierName.trim() : existingSupplier;
+    const showSupplierRow = Boolean(trimmedSupplier || existingSupplier);
     return {
       modalTitle, confirmTitle, confirmDescription,
       confirmDetails: [
@@ -149,6 +155,7 @@ export function buildInventoryModalCopy(params: {
         { label: 'Kategori / Satuan', value: `${params.category.charAt(0).toUpperCase()}${params.category.slice(1)} / ${params.unit}` },
         { label: 'Stok Minimum', value: `${params.minStock} ${params.unit}` },
         { label: 'Foto Sampel', value: params.photoUrl.trim() ? 'Foto terkompresi terpasang' : 'Ikon Kategori Otomatis (belum diunggah)' },
+        ...(showSupplierRow ? [{ label: 'Supplier', value: trimmedSupplier || 'Belum tercatat' }] : []),
       ],
     };
   }

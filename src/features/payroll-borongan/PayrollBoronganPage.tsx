@@ -256,7 +256,7 @@ export const PayrollBoronganPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
             <button
               type="button"
               aria-expanded={showAddWorker}
@@ -268,15 +268,15 @@ export const PayrollBoronganPage: React.FC = () => {
                   return next;
                 });
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-alora-linen sm:px-3.5 sm:text-xs"
             >
               {showAddWorker ? (
                 <>
-                  <X className="h-3.5 w-3.5 text-[#334155]" /> Tutup Form Pekerja
+                  <X className="h-3.5 w-3.5 shrink-0 text-[#334155]" /> Tutup Form Pekerja
                 </>
               ) : (
                 <>
-                  <UserPlus className="h-3.5 w-3.5 text-alora-navy" /> Pekerja Baru
+                  <UserPlus className="h-3.5 w-3.5 shrink-0 text-alora-navy" /> Pekerja Baru
                 </>
               )}
             </button>
@@ -288,9 +288,11 @@ export const PayrollBoronganPage: React.FC = () => {
                 subtitle: includePaid ? 'Pratinjau Rekap Upah (Termasuk Baris Lunas & Belum Lunas)' : 'Pratinjau Rekap Upah Belum Dibayar',
                 summary: visibleSummary,
               })}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-alora-navy bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:px-3.5 sm:text-xs"
             >
-              <Printer className="h-3.5 w-3.5" /> Cetak Rekap &amp; Slip A4
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">Cetak Rekap A4</span>
+              <span className="hidden sm:inline">Cetak Rekap &amp; Slip A4</span>
             </button>
           </div>
         </div>

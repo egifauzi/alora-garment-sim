@@ -11,7 +11,8 @@ import type {
 } from '../../types';
 import { formatDateWib, formatQty, hasRoleCapability, normalizeQrPayload } from '../../utils/formatters';
 import {
-  AloraSelect, type BadgeTone, ConfirmDialog, EmptyState, MarqueeTextInput, ScannerModal, StatusBadge,
+  AloraSelect, type BadgeTone, ConfirmDialog, EmptyState, HorizontalScrollSlider,
+  MarqueeTextInput, OverflowMarqueeText, ScannerModal, StatusBadge,
 } from '../shared';
 
 export interface WarehouseTransferHistoryDrawerProps {
@@ -193,15 +194,20 @@ export const WarehouseTransferHistoryDrawer: React.FC<WarehouseTransferHistoryDr
                   && canActorAccessWarehouse(currentUser, trf.fromWarehouseId, warehouses);
 
                 return (
-                  <div key={trf.id} className="space-y-2.5 rounded-xl border border-alora-border bg-white p-3.5 shadow-2xs">
+                  <div key={trf.id} className="space-y-2.5 rounded-xl border border-alora-border bg-white p-2.5 shadow-2xs sm:p-3.5">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 space-y-1 text-xs">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="alora-code-mono font-bold text-alora-navy">{trf.sjNumber}</span>
+                        <HorizontalScrollSlider
+                          ariaLabel={`Status dan label ${trf.sjNumber}`}
+                          fadeBg="white"
+                          chevronHideClass="sm:hidden"
+                          trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible [&>*]:shrink-0"
+                        >
+                          <span className="alora-code-mono shrink-0 whitespace-nowrap font-bold text-alora-navy">{trf.sjNumber}</span>
                           <StatusBadge label={badge.label} tone={badge.tone} size="sm" />
                           <StatusBadge label={ASSET_LABELS[trf.assetKind]} tone="neutral" size="sm" />
                           <StatusBadge label={trf.mode === 'instant' ? 'Langsung' : '2-Tahap'} tone="gold" size="sm" />
-                        </div>
+                        </HorizontalScrollSlider>
                         <div className="font-semibold text-[#14171A] tabular-nums">
                           {fromName} → {toName} • {trf.items.length} item ({formatQty(totalQty, unit)})
                         </div>
@@ -218,38 +224,38 @@ export const WarehouseTransferHistoryDrawer: React.FC<WarehouseTransferHistoryDr
                         {trf.cancelReason ? <div className="font-medium text-alora-danger-ink">Alasan batal: {trf.cancelReason}</div> : null}
                       </div>
                       {onPrintTransfer ? (
-                        <button type="button" onClick={() => onPrintTransfer(trf)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy">
-                          <Printer className="h-3.5 w-3.5 text-alora-navy" aria-hidden="true" />
+                        <button type="button" onClick={() => onPrintTransfer(trf)} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy sm:min-h-10 sm:w-auto">
+                          <Printer className="h-3.5 w-3.5 shrink-0 text-alora-navy" aria-hidden="true" />
                           <span>Cetak SJ A4</span>
                         </button>
                       ) : null}
                     </div>
 
                     {canReceive || canCancel ? (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-alora-border pt-2.5">
+                      <div className="flex w-full flex-col gap-2 border-t border-alora-border pt-2.5 sm:flex-row sm:flex-wrap sm:items-center">
                         {canReceive && trf.assetKind !== 'accessory' ? (
-                          <MarqueeTextInput id={`hist-rack-${trf.id}`} name={`histRack_${trf.id}`} type="text" autoComplete="off" aria-label={`Rak tujuan ${trf.sjNumber}`} value={rackById[trf.id] ?? ''} onChange={(e) => setRackById((p) => ({ ...p, [trf.id]: e.target.value.toUpperCase() }))} placeholder="Rak tujuan (opsional)" wrapperClassName="w-40" className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none" />
+                          <MarqueeTextInput id={`hist-rack-${trf.id}`} name={`histRack_${trf.id}`} type="text" autoComplete="off" aria-label={`Rak tujuan ${trf.sjNumber}`} value={rackById[trf.id] ?? ''} onChange={(e) => setRackById((p) => ({ ...p, [trf.id]: e.target.value.toUpperCase() }))} placeholder="Rak tujuan (opsional)" wrapperClassName="w-full sm:w-40" className="min-h-11 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs uppercase text-[#14171A] focus:border-alora-navy focus:outline-none sm:min-h-10" />
                         ) : null}
                         {canReceive ? (
-                          <>
-                            <button type="button" disabled={mut.isSubmitting} onClick={() => { primeScanAudio(); setScanTarget(trf); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-navy bg-white px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-alora-linen disabled:opacity-45">
-                              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Scan QR Terima</span>
+                          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
+                            <button type="button" disabled={mut.isSubmitting} onClick={() => { primeScanAudio(); setScanTarget(trf); }} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-navy bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                              <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <OverflowMarqueeText text="Scan QR Terima" />
                             </button>
-                            <button type="button" disabled={mut.isSubmitting} onClick={() => { mut.clearSubmitError(); setConfirmState({ kind: 'receive', transfer: trf, targetRack: rackById[trf.id]?.trim().toUpperCase() || undefined }); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45">
-                              <CheckCircle2 className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
-                              <span>Terima Kiriman</span>
+                            <button type="button" disabled={mut.isSubmitting} onClick={() => { mut.clearSubmitError(); setConfirmState({ kind: 'receive', transfer: trf, targetRack: rackById[trf.id]?.trim().toUpperCase() || undefined }); }} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-alora-navy px-2 py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" aria-hidden="true" />
+                              <OverflowMarqueeText text="Terima Kiriman" />
                             </button>
-                          </>
+                          </div>
                         ) : null}
                         {canCancel ? (
-                          <>
-                            <MarqueeTextInput id={`hist-cancel-reason-${trf.id}`} name={`histCancelReason_${trf.id}`} type="text" autoComplete="off" aria-label={`Alasan pembatalan ${trf.sjNumber}`} value={cancelReasonById[trf.id] ?? ''} onChange={(e) => setCancelReasonById((p) => ({ ...p, [trf.id]: e.target.value }))} placeholder="Alasan batal (opsional)" wrapperClassName="w-44" className="min-h-10 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
-                            <button type="button" disabled={mut.isSubmitting} onClick={() => { mut.clearSubmitError(); setConfirmState({ kind: 'cancel', transfer: trf, reason: cancelReasonById[trf.id]?.trim() || undefined }); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:opacity-45">
-                              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                          <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+                            <MarqueeTextInput id={`hist-cancel-reason-${trf.id}`} name={`histCancelReason_${trf.id}`} type="text" autoComplete="off" aria-label={`Alasan pembatalan ${trf.sjNumber}`} value={cancelReasonById[trf.id] ?? ''} onChange={(e) => setCancelReasonById((p) => ({ ...p, [trf.id]: e.target.value }))} placeholder="Alasan batal (opsional)" wrapperClassName="w-full sm:w-44" className="min-h-11 w-full rounded-lg border border-alora-border-strong bg-white px-2.5 py-1.5 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none sm:min-h-10" />
+                            <button type="button" disabled={mut.isSubmitting} onClick={() => { mut.clearSubmitError(); setConfirmState({ kind: 'cancel', transfer: trf, reason: cancelReasonById[trf.id]?.trim() || undefined }); }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-danger-border bg-alora-danger-soft px-3 py-1.5 text-xs font-semibold text-alora-danger-ink hover:bg-white disabled:opacity-45 sm:min-h-10 sm:w-auto">
+                              <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               <span>Batalkan Transfer</span>
                             </button>
-                          </>
+                          </div>
                         ) : null}
                       </div>
                     ) : null}

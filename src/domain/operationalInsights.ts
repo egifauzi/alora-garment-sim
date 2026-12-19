@@ -327,7 +327,9 @@ export function buildOperationalInsights(params: BuildOperationalInsightsParams)
         category: 'Tarif Model',
         title: 'Model Aktif Belum Memiliki Tarif Lengkap',
         metricBadge: `${zeroRateModels} Model`,
-        detail: `Lengkapi ${missingParts.join(', ')} yang masih Rp 0 agar perhitungan HPP dan upah borongan akurat.`,
+        detail: `Lengkapi ${missingParts.join(', ')} yang masih Rp 0 agar perhitungan ${
+          params.enablePayrollModule ? 'HPP dan upah borongan' : 'HPP'
+        } akurat.`,
         actionLabel: 'Lengkapi Tarif Model',
         targetTab: 'laporan_valuasi',
         targetIntent: { subTab: 'hpp_tarif' },

@@ -253,18 +253,18 @@ export const QcPanelReworkSection: React.FC<QcPanelReworkSectionProps> = ({
                 : `Melebihi saldo kain permak (${formatQty(permakBalanceMeters, 'm')}).`}
           </span>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2 grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2">
           <button
             type="button"
             onClick={() => onRouteToGradeB('habis_bahan')}
-            className="min-h-11 sm:min-h-10 rounded-lg bg-alora-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-alora-danger-hover"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg bg-alora-danger px-2 py-1.5 text-center text-[0.6875rem] font-semibold leading-tight text-white hover:bg-alora-danger-hover sm:min-h-10 sm:whitespace-nowrap sm:px-3 sm:text-xs"
           >
             Ke Grade B (Habis Bahan / Permak Habis)
           </button>
           <button
             type="button"
             onClick={() => onRouteToGradeB('kesalahan_penjahit')}
-            className="min-h-11 sm:min-h-10 rounded-lg border border-alora-danger-border bg-white px-3 py-1.5 text-xs font-semibold text-alora-danger-ink"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-alora-danger-border bg-white px-2 py-1.5 text-center text-[0.6875rem] font-semibold leading-tight text-alora-danger-ink sm:min-h-10 sm:whitespace-nowrap sm:px-3 sm:text-xs"
           >
             Ke Grade B (Kesalahan Penjahit)
           </button>

@@ -13,7 +13,7 @@ import {
   resolveModelWarehouseMeta,
 } from './warehouseDirectoryHelpers';
 import {
-  ACCESSORY_CATEGORY_LABELS, DEFAULT_SUPPLIER_PLACEHOLDER, DIRECTORY_STATUS_LABELS,
+  ACCESSORY_CATEGORY_LABELS, DIRECTORY_STATUS_LABELS,
 } from './warehouseDirectoryTypes';
 import {
   buildOriginRollItems, buildSpkAccessoryItems, buildSpkLinkItem,
@@ -222,7 +222,7 @@ export function resolveAccessoryTrace(
     subCategory: inv.category, subCategoryLabel, stockStatus, rackLocation: rack,
     currentStock: inv.currentStock, unit: inv.unit, minStock: inv.minStock,
     inTransitQty: Math.min(Math.max(0, inv.currentStock), Math.max(0, inv.inTransitQty ?? 0)),
-    supplierSummary: DEFAULT_SUPPLIER_PLACEHOLDER,
+    supplierSummary: collectUniqueSuppliers([inv.supplierName]).supplierSummary,
     ...(tlCtx.includeFinancials ? { unitPriceRp: inv.unitPriceRp, priceLabel: `${formatRp(inv.unitPriceRp)}/${inv.unit}` } : {}),
     linkedSpks, canPrintQr: false,
     targetTab: 'aksesoris_sparepart', targetIntent: { subTab: 'daftar_barang' },

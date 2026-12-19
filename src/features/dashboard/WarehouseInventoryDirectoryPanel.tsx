@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Warehouse, X } from 'lucide-react';
-import { ListLoadMoreBar, ScannerModal, ThermalLabelModal } from '../../components/shared';
+import { HorizontalScrollSlider, ListLoadMoreBar, ScannerModal, ThermalLabelModal } from '../../components/shared';
 import {
   canActorAccessWarehouse,
   filterWarehousesForActor,
@@ -232,28 +232,35 @@ export const WarehouseInventoryDirectoryPanel: React.FC<WarehouseInventoryDirect
 
       <div className="space-y-3 border-b border-alora-border bg-white px-4 py-3 sm:px-5">
         {multiWh && activeWarehouses.length > 0 && (
-          <div role="group" aria-label="Filter lokasi gudang" className="flex flex-wrap items-center gap-1.5">
-            {[
-              ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: chipCounts.warehouseScopedTotal }] : []),
-              ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: chipCounts.warehouseCounts.get(wh.id) ?? 0 })),
-            ].map((wh) => {
-              const active = warehouseId === wh.id;
-              return (
-                <button
-                  key={wh.id} type="button" data-testid={`directory-wh-${wh.id}`} aria-pressed={active}
-                  onClick={() => handleSelectWarehouse(wh.id)}
-                  className={`${WH_CHIP_BASE} ${
-                    active ? 'border-alora-gold bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-alora-muted hover:border-alora-navy/50 hover:text-alora-navy'
-                  }`}
-                >
-                  <span>{wh.name}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-alora-navy'}`}>
-                    {wh.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <HorizontalScrollSlider
+            ariaLabel="Filter lokasi gudang"
+            activeKey={warehouseId}
+            fadeBg="white"
+          >
+            <div role="group" aria-label="Filter lokasi gudang" className="flex flex-nowrap items-center gap-1.5">
+              {[
+                ...(showAllWarehouseChip ? [{ id: 'all', name: 'Semua Gudang', count: chipCounts.warehouseScopedTotal }] : []),
+                ...activeWarehouses.map((wh) => ({ id: wh.id, name: wh.name, count: chipCounts.warehouseCounts.get(wh.id) ?? 0 })),
+              ].map((wh) => {
+                const active = warehouseId === wh.id;
+                return (
+                  <button
+                    key={wh.id} type="button" data-testid={`directory-wh-${wh.id}`} aria-pressed={active}
+                    data-active={active ? 'true' : undefined}
+                    onClick={() => handleSelectWarehouse(wh.id)}
+                    className={`${WH_CHIP_BASE} ${
+                      active ? 'border-alora-gold bg-alora-navy text-white' : 'border-alora-border bg-alora-linen text-alora-muted hover:border-alora-navy/50 hover:text-alora-navy'
+                    }`}
+                  >
+                    <span>{wh.name}</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums ${active ? 'bg-white/15 text-alora-gold-light' : 'bg-white text-alora-navy'}`}>
+                      {wh.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </HorizontalScrollSlider>
         )}
 
         <WarehouseDirectoryToolbar

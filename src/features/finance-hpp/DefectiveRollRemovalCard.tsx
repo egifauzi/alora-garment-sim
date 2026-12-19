@@ -60,7 +60,7 @@ export const DefectiveRollRemovalCard: React.FC<DefectiveRollRemovalCardProps> =
       </div>
     ) : (
       <>
-        <div className="grid grid-cols-1 gap-2.5 p-3.5 md:grid-cols-2 lg:hidden">
+        <div className="alora-odd-last-full grid grid-cols-1 gap-2.5 p-3.5 md:grid-cols-2 lg:hidden">
           {events.map((ev) => (
             <div
               key={ev.rollId}

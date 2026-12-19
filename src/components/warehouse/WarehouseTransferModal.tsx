@@ -216,12 +216,12 @@ export const WarehouseTransferModal: React.FC<WarehouseTransferModalProps> = ({
                 </div>
 
                 {assetKind === 'fabric_roll' ? (
-                  <div className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-2.5 rounded-xl border border-alora-border bg-alora-linen p-2.5 sm:p-3.5">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <label htmlFor="wh-trf-roll-search" className="text-xs font-semibold text-[#14171A]">Pilih Roll Kain di {fromName} ({draft.selectedRollIds.length} dipilih)</label>
-                      <div className="flex items-center gap-1.5">
-                        <button type="button" disabled={busy || rollsAtFrom.length === 0} onClick={() => patch({ selectedRollIds: rollsAtFrom.map((r) => r.id) })} className="min-h-11 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-stone disabled:opacity-45">Pilih Semua</button>
-                        <button type="button" disabled={busy || draft.selectedRollIds.length === 0} onClick={() => patch({ selectedRollIds: [] })} className="min-h-11 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:bg-alora-stone disabled:opacity-45">Reset</button>
+                      <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
+                        <button type="button" disabled={busy || rollsAtFrom.length === 0} onClick={() => patch({ selectedRollIds: rollsAtFrom.map((r) => r.id) })} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2 py-1 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-stone disabled:opacity-45 sm:min-h-10 sm:px-2.5 sm:text-xs">Pilih Semua</button>
+                        <button type="button" disabled={busy || draft.selectedRollIds.length === 0} onClick={() => patch({ selectedRollIds: [] })} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border bg-white px-2 py-1 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-stone disabled:opacity-45 sm:min-h-10 sm:px-2.5 sm:text-xs">Reset</button>
                       </div>
                     </div>
                     <WarehouseTransferScannerBar assetKind="fabric_roll" fromWarehouseName={fromName} disabled={busy} allRollsAtFrom={allRollsAtFrom} allFabricRolls={fabricRolls} motifMap={motifMap} selectedRollIds={draft.selectedRollIds} onChangeSelectedRollIds={(ids) => patch({ selectedRollIds: ids })} batchesAtFrom={batchesAtFrom} selectedBatch={selectedBatch} selectedBatchUnits={selectedBatchUnits} fgUnits={fgUnits} manualUnitPick={draft.manualUnitPick} selectedUnitQrs={draft.selectedUnitQrs} onSelectFgBatch={handleSelectFgBatchFromScan} onApplyScannedFgUnits={handleApplyScannedFgUnits} />

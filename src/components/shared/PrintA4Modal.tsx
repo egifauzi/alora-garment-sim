@@ -11,7 +11,12 @@ import {
 } from '../../utils/a4PdfDocumentBuilder';
 import { formatDateWib } from '../../utils/formatters';
 import { AloraPrintBrandLockup } from '../brand/AloraPrintBrandLockup';
-import { AloraPrintPortal, detectIosStandaloneWebApp, triggerSynchronousPrint } from './AloraPrintPortal';
+import {
+  AloraPrintPortal,
+  detectIosStandaloneWebApp,
+  isIosTouchDevice,
+  triggerSynchronousPrint,
+} from './AloraPrintPortal';
 
 export interface SignatureColumn {
   roleTitle: string;
@@ -33,8 +38,14 @@ export interface PrintA4ModalProps {
 export function buildA4PrintPageCss(pdfOrientation: A4PdfOrientation = 'portrait'): string {
   return `@page { size: A4 ${pdfOrientation === 'landscape' ? 'landscape' : 'portrait'}; margin: 12mm; }`;
 }
-const SILENT_PRINT_NOTICE =
+const IOS_SILENT_PRINT_NOTICE =
   'Dialog cetak tidak terbuka otomatis. Buka halaman ini di Safari untuk cetak langsung ke printer.';
+const DEFAULT_SILENT_PRINT_NOTICE =
+  'Dialog cetak tidak terbuka otomatis. Pastikan popup/cetak browser diizinkan atau gunakan tombol Cetak dari menu browser.';
+
+export function getA4SilentPrintNotice(ua?: string, maxTouchPoints?: number): string {
+  return isIosTouchDevice(ua, maxTouchPoints) ? IOS_SILENT_PRINT_NOTICE : DEFAULT_SILENT_PRINT_NOTICE;
+}
 
 export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   open,
@@ -68,7 +79,7 @@ export const PrintA4Modal: React.FC<PrintA4ModalProps> = ({
   const handlePrint = (): void => {
     setStatusNotice(null);
     triggerSynchronousPrint(printTitle, {
-      onSilentNoOp: () => setStatusNotice(SILENT_PRINT_NOTICE),
+      onSilentNoOp: () => setStatusNotice(getA4SilentPrintNotice()),
     });
   };
 

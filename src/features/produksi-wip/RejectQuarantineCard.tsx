@@ -9,7 +9,7 @@ import type { UpdateRejectDispositionPayload } from '../../store/storeTypes';
 import { formatSizeCountsCompact } from '../../domain/qcSizeAndReworkEngine';
 import {
   AloraSelect, buildSpkMotifSwatchStack, ConfirmDialog, EmptyState, EntityThumbnail,
-  ListLoadMoreBar, ListSearchBar, LogTimestampCells, LogTimestampGrid, MarqueeTextInput,
+  HorizontalScrollSlider, ListLoadMoreBar, ListSearchBar, LogTimestampCells, LogTimestampGrid, MarqueeTextInput,
   OverflowMarqueeText, StatusBadge, type BadgeTone,
 } from '../../components/shared';
 import { useConfirmedMutation } from '../../hooks/useConfirmedMutation';
@@ -108,19 +108,25 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
   };
 
   const filterSlot = rejectRecords.length > 0 ? (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <HorizontalScrollSlider
+      ariaLabel="Filter status area reject"
+      activeKey={statusFilter}
+      fadeBg="linen"
+      className="w-full min-w-0 max-w-full sm:w-auto"
+      trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
+    >
       {([['all', 'Semua'], ['di_karantina', 'Di Area Reject'], ['resolved', 'Selesai Disposisi']] as const).map(([key, label]) => (
         <button
-          key={key} type="button"
+          key={key} type="button" data-active={statusFilter === key ? 'true' : undefined}
           onClick={() => { setStatusFilter(key); dispatchList({ type: 'query', query: listState.query }); }}
-          className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+          className={`inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-9 ${
             statusFilter === key ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
           }`}
         >
           {label}
         </button>
       ))}
-    </div>
+    </HorizontalScrollSlider>
   ) : undefined;
 
   return (
@@ -184,7 +190,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
       ) : (
         <>
           <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleRows.map(({ rec, spk, mdl, mtf, wrk, sizes }) => (
                 <div key={rec.id} className="min-w-0 space-y-2 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                   <div className="flex items-start justify-between gap-2">

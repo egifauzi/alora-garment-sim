@@ -28,6 +28,10 @@ import { joinThermalParts } from '../../utils/thermalLabelLayout';
 
 export const GUDANG_LIST_PAGE_STEP = 25;
 
+export function normalizeReturSupplierKey(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
 export const FABRIC_STATUS_META: Record<
   FabricRollStatus,
   { label: string; tone: BadgeTone }

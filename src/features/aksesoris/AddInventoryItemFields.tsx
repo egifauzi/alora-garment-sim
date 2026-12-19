@@ -1,5 +1,5 @@
 import React from 'react';
-import { AloraSelect, MarqueeTextInput, NumericInput } from '../../components/shared';
+import { AloraSelect, HorizontalScrollSlider, MarqueeTextInput, NumericInput } from '../../components/shared';
 import type { InventoryCategory } from '../../types';
 import type { StorageQuotaSnapshot } from '../../utils/storageQuota';
 import { InventorySamplePhotoField } from './InventorySamplePhotoField';
@@ -80,7 +80,12 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
           <span className="mb-1.5 block text-xs font-semibold text-[#334155]">
             Pilihan Cepat Komponen Pabrik:
           </span>
-          <div className="flex flex-wrap gap-2">
+          <HorizontalScrollSlider
+            ariaLabel="Pilihan cepat komponen pabrik"
+            fadeBg="white"
+            className="w-full max-w-full"
+            trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5"
+          >
             {ITEM_PRESETS.map((p) => (
               <button
                 key={p.sku}
@@ -92,12 +97,12 @@ export const AddInventoryItemFields: React.FC<AddInventoryItemFieldsProps> = ({
                   onChangeUnit(p.unit);
                   onChangeMinStock(p.min);
                 }}
-                className="inline-flex min-h-10 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-navy hover:bg-white sm:min-h-10"
               >
                 {p.name}
               </button>
             ))}
-          </div>
+          </HorizontalScrollSlider>
         </div>
       )}
 

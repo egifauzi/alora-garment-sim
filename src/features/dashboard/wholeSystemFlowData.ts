@@ -86,7 +86,7 @@ export const PHASE_FILTERS: ReadonlyArray<{ id: PhaseFilter; label: string }> = 
 ];
 
 export const FLOW_STAGES: readonly StageRow[] = [
-  ['01', 'hulu', 'Hulu Kain', 'Kedatangan Kain & GRN', 'Supplier (Non-User) -> Admin Gudang',
+  ['01', 'hulu', 'Hulu Kain', 'Kedatangan Kain & GRN', 'Supplier (Tanpa Akun Login) -> Admin Gudang',
     'Supplier, bahan, motif, panjang yard/roll, harga beli atau status Menunggu Nota.', 'Data roll resmi beserta kode QR unik per roll (ALR-R-*).',
     'Jika nota belum datang, aktifkan Menunggu Nota agar kain tetap bisa diproses fisik sambil menunggu Finance.'],
   ['02', 'hulu', 'Hulu Kain', 'Cetak & Tempel Label Roll', 'Admin Gudang',
@@ -104,28 +104,28 @@ export const FLOW_STAGES: readonly StageRow[] = [
   ['06', 'produksi', 'Produksi & QC', 'Gelar, Cutting, Permak & Majun', 'Admin Produksi',
     'Matriks hasil potong per motif & ukuran (ALL/S/M/L/XL), cadangan permak (m), limbah majun (kg) + jual majun.', 'Kuota pcs hasil potong terkunci per ukuran, cadangan permak tercatat, majun siap dijual pada tanggal bebas.',
     'Aksesoris pendukung SPK (benang, resleting, kancing) dikeluarkan Admin Inventory sesuai kebutuhan.'],
-  ['07', 'produksi', 'Produksi & QC', 'Bagi Garapan Jahit & Kancing', 'Admin Produksi -> Penjahit / CMT / Tukang Kancing (Non-User)',
+  ['07', 'produksi', 'Produksi & QC', 'Bagi Garapan Jahit & Kancing', 'Admin Produksi -> Penjahit / CMT / Tukang Kancing (Tanpa Akun Login)',
     'Pembagian kuota pcs per penjahit, oper garapan bila perlu, dan catat kancing bila model punya titik kancing.', 'Progres garapan jahit & kancing terlacak per pekerja sebagai dasar perhitungan upah borongan.',
     'Jika model tanpa kancing (model tanpa titik kancing), tahap kancing dilewati otomatis.'],
   ['08', 'produksi', 'Produksi & QC', 'Final QC per Pcs & Ukuran', 'Admin Produksi',
     'Barang jahit masuk fisik langsung ke QC tanpa scan; input per ukuran per penjahit: Grade A, Grade B, Rework, Reject.', 'Hasil sortir kualitas tercatat akurat per penjahit, motif, dan ukuran secara real-time.',
     'Grade A dan Grade B langsung membentuk batch QR siap gudang; Rework dan Reject dipisah ke jalur fisik khusus.'],
-  ['09', 'produksi', 'Produksi & QC', 'Label QR per Ukuran & Uap Fleksibel', 'Admin Produksi -> Bagian Uap & Packing (Non-User)',
+  ['09', 'produksi', 'Produksi & QC', 'Label QR per Ukuran & Uap Fleksibel', 'Admin Produksi -> Bagian Uap & Packing (Tanpa Akun Login)',
     'Sistem langsung membuat 1 Batch QR per Ukuran & Grade dari Final QC lalu cetak label sekali klik.', 'Label ditempel di ikatan/polybag; uap fisik dilakukan fleksibel di lantai tanpa input ulang sistem.',
-    'Grade B tetap boleh diuap secara fisik sesuai kebutuhan model tanpa larangan kaku maupun double-entry.'],
+    'Grade B tetap boleh diuap secara fisik sesuai kebutuhan model tanpa larangan kaku maupun pencatatan ganda.'],
   ['10', 'produksi', 'Produksi & QC', 'Siklus Rework & Area Reject Fisik', 'Admin Produksi & Admin Finance',
     'Rework kembali fisik ke penjahit (bukan stok, belum upah) lalu diperiksa ulang; Reject dicatat di BP-REJECT-01.', 'Rework lulus naik A / turun B / Reject tanpa bayar ganda; Reject tercatat lokasi fisik & status disposisi.',
     'Disposisi Reject (Diambil Penjahit / Majun-BS) memberi pengingat langsung ke Finance saat koreksi upah.'],
   ['11', 'hilir', 'Hilir & Keuangan', 'Scan Masuk & Stok Gudang Jadi', 'Admin Gudang',
     'Scan QR batch/polybag masuk rak BP-FG-A1 atau BP-FG-GRADE-B.', 'Stok siap jual tersortir akurat per model, motif, ukuran, dan grade (mode per batch maupun per pcs).',
     'Riwayat setiap batch/unit dapat diperiksa langsung kapan saja lewat pindai QR cepat.'],
-  ['12', 'hilir', 'Hilir & Keuangan', 'Pengiriman Marketplace/Grosir & Payroll Zero-Leak', 'Admin Gudang -> Marketplace/Grosir/Pasar (Non-User); Admin Finance & Owner',
+  ['12', 'hilir', 'Hilir & Keuangan', 'Pengiriman Marketplace/Grosir & Payroll Selisih Rp 0', 'Admin Gudang -> Marketplace/Grosir/Pasar (Tanpa Akun Login); Admin Finance & Owner',
     'Pengiriman stok keluar, koreksi Grade B/Reject, Payroll borongan periode fleksibel, dan Valuasi Aset.', 'Stok keluar tercatat, slip upah terbit akurat, dan Valuasi Aset menjaga konservasi Selisih Rp 0.',
     'Retur pelanggan masuk kembali lewat QC pemeriksaan ulang agar hanya unit layak yang kembali ke stok ready.'],
 ];
 
 export const SYSTEM_ROLES: readonly RoleRow[] = [
-  ['Owner', true, '100% Rp Terbuka', 'Semua Modul & Pengaturan', 'Valuasi aset, HPP/tarif, toggle Payroll, kelola akun & akses tambahan. Hanya memantau pada aktivitas scan lantai (tanpa input).'],
+  ['Owner', true, '100% Rp Terbuka', 'Semua Modul & Pengaturan', 'Valuasi aset, HPP/tarif, sakelar Gaji Borongan, kelola akun & akses tambahan. Hanya memantau pada aktivitas scan lantai (tanpa input).'],
   ['Admin Finance', true, '100% Rp Terbuka', 'Dashboard, Gudang Kain (Nota), Valuasi, Payroll', 'Lengkapi harga Menunggu Nota, tutup retur supplier, hitung COGS/HPP, koreksi Grade B/Reject, dan jalankan Payroll fleksibel.'],
   ['Koordinator Produksi', false, '0% Rp (Fisik Saja)', 'Dashboard, Perencanaan SPK, Monitor Gudang, Produksi & Aksesoris', 'Terbitkan SPK Multi-Motif, kelola Master Model fisik, pantau Min-Stock Alerts, dan kawal seluruh WIP fisik.'],
   ['Admin Gudang', false, '0% Rp (Fisik Saja)', 'Dashboard, Gudang Kain, Gudang Jadi (+ Aksesoris bila diberi akses tambahan)', 'Input GRN kain, cetak label 4 ukuran, Scan-In/Out, Surat Jalan Retur, Dual-Mode FG (per batch atau per pcs), dan kirim Marketplace/Grosir.'],
@@ -141,7 +141,7 @@ export const NON_USER_PARTIES: readonly NonUserRow[] = [
 ];
 
 export const FIELD_CASES: readonly CaseRow[] = [
-  ['01', 'K-14 Zero-Leak', 'Roll Cacat di Meja Gelar -> Rak Retur & Pemotongan Nilai Aset',
+  ['01', 'Selisih Rp 0', 'Roll Cacat di Meja Gelar -> Rak Retur & Pemotongan Nilai Aset',
     'SPK memakai 2 roll Polkadot Navy (masing-masing 80 yd x Rp 40.000/yd). Saat gelar Roll 1, 20 yd layak potong dan 60 yd belang pabrik. Roll 2 masih utuh.',
     ['Admin Produksi scan Roll 1: catat 60 yd cacat -> status Rak Retur, SPK otomatis Ditunda (Kain Cacat).', 'Roll 2 utuh dipilih Dikembalikan ke Rak lalu di-scan terima Admin Gudang (Serah Terima 2 Tahap) kembali ke BP-A1.', 'Gudang Kain kirim fisik 60 yd via Surat Jalan Retur; Finance tutup dokumen retur atau catat refund.'],
     '60 yd cacat (Rp 2.400.000) langsung keluar dari nilai aset buku (non-aset); 20 yd terpakai (Rp 800.000) masuk WIP SPK; Roll 2 (Rp 3.200.000) utuh di rak. Selisih Rp 0.'],
@@ -157,22 +157,22 @@ export const FIELD_CASES: readonly CaseRow[] = [
     'Pada sortir Final QC Size XL Penjahit B, ditemukan 1 pcs sobek fatal pisau obras dan tidak dapat diperbaiki.',
     ['Admin Produksi mencatat 1 pcs Reject; unit otomatis tercatat pada lokasi fisik BP-REJECT-01 dan diblokir dari stok FG.', 'Status disposisi fisik diperbarui menjadi Diambil Penjahit atau dipindahkan ke Majun-BS.', 'Saat Payroll ditutup, banner koreksi Finance otomatis menampilkan pengingat 1 pcs Reject atas nama Penjahit B.'],
     'Unit reject tidak mungkin tercampur ke rak siap jual, posisi fisiknya jelas, dan potongan upah terverifikasi objektif.'],
-  ['05', 'Uap Fleksibel', 'Uap Fisik Fleksibel di Lantai Tanpa Double-Entry Sistem',
+  ['05', 'Uap Fleksibel', 'Uap Fisik Fleksibel di Lantai Tanpa Pencatatan Ganda',
     'Hasil Final QC menghasilkan 24 pcs Size L Grade A dan 4 pcs Size L Grade B yang keduanya tetap diuap sebelum dikemas.',
     ['Saat Final QC disimpan, sistem langsung membuat 1 Batch QR L-Grade A (24 pcs) dan 1 Batch QR L-Grade B (4 pcs).', 'Admin Produksi cetak stiker QR sekali klik lalu menyerahkan fisik ke Bagian Uap & Packing.', 'Bagian Uap & Packing menguap dan mengemas kedua grade sesuai kebutuhan lantai tanpa login atau input ulang di aplikasi.'],
     'Admin Gudang langsung men-scan masuk 2 batch tersebut ke rak BP-FG-A1 & BP-FG-GRADE-B. Cepat di lantai, nol kerja input ganda.'],
 ];
 
 export const FLOW_SVG_NODES: readonly FlowSvgNode[] = [
-  { id: 'fn-sup', stageNum: '01', phase: 'hulu', tone: 'external', badge: 'NON-USER', title: 'Supplier Kain', subtitle: 'Kirim roll, nota & retur', x: 34, y: 50, w: 166, h: 92, actorOverride: 'Supplier Kain & Aksesoris (Non-User)', inputOverride: 'Pesanan bahan/motif atau pengganti retur cacat.', outputOverride: 'Fisik roll kain, Surat Jalan Datang & Nota Pembelian.', ruleOverride: 'Mitra fisik tanpa akun login; serah terima dicatat penuh oleh Gudang & Finance.' },
+  { id: 'fn-sup', stageNum: '01', phase: 'hulu', tone: 'external', badge: 'TANPA LOGIN', title: 'Supplier Kain', subtitle: 'Kirim roll, nota & retur', x: 34, y: 50, w: 166, h: 92, actorOverride: 'Supplier Kain & Aksesoris (Tanpa Akun Login)', inputOverride: 'Pesanan bahan/motif atau pengganti retur cacat.', outputOverride: 'Fisik roll kain, Surat Jalan Datang & Nota Pembelian.', ruleOverride: 'Mitra fisik tanpa akun login; serah terima dicatat penuh oleh Gudang & Finance.' },
   { id: 'fn-01', stageNum: '01', phase: 'hulu', tone: 'stage', badge: '01', title: 'GRN & Menunggu Nota', subtitle: 'Admin Gudang / Finance', x: 219, y: 50, w: 166, h: 92 },
   { id: 'fn-02', stageNum: '02', phase: 'hulu', tone: 'stage', badge: '02', title: 'Cetak QR (4 Ukuran)', subtitle: '50x30 s/d 100x50 mm', x: 404, y: 50, w: 166, h: 92 },
   { id: 'fn-03', stageNum: '03', phase: 'hulu', tone: 'stage', badge: '03', title: 'Scan Masuk Rak', subtitle: 'BP-A1 & antrean scan', x: 589, y: 50, w: 166, h: 92 },
   { id: 'fn-04', stageNum: '04', phase: 'hulu', tone: 'stage', badge: '04', title: 'SPK Multi-Motif', subtitle: 'Koordinator & Model', x: 774, y: 50, w: 166, h: 92 },
   { id: 'fn-05', stageNum: '05', phase: 'hulu', tone: 'stage', badge: '05', title: 'Scan Keluar Gelar', subtitle: 'Masuk Meja Cutting WIP', x: 959, y: 50, w: 166, h: 92 },
   { id: 'fn-06', stageNum: '06', phase: 'produksi', tone: 'stage', badge: '06', title: 'Gelar, Cutting, Permak & Majun', subtitle: 'Matriks size, permak (m), majun', x: 34, y: 224, w: 208, h: 82 },
-  { id: 'fn-07', stageNum: '07', phase: 'produksi', tone: 'stage', badge: '07', title: 'Bagi Jahit, Oper & QC Proses', subtitle: 'Penjahit / CMT (Non-User)', x: 298, y: 224, w: 214, h: 82 },
-  { id: 'fn-knc', stageNum: '07', phase: 'produksi', tone: 'branch', badge: 'CABANG', title: 'Kancing (Titik > 0)', subtitle: 'Otomatis lewat bila 0', x: 568, y: 224, w: 194, h: 82, actorOverride: 'Admin Produksi -> Tukang Kancing (Non-User)', ruleOverride: 'Aktif hanya jika Master Model memiliki titik kancing; model tanpa kancing langsung ke Final QC.' },
+  { id: 'fn-07', stageNum: '07', phase: 'produksi', tone: 'stage', badge: '07', title: 'Bagi Jahit, Oper & QC Proses', subtitle: 'Penjahit / CMT (Tanpa Login)', x: 298, y: 224, w: 214, h: 82 },
+  { id: 'fn-knc', stageNum: '07', phase: 'produksi', tone: 'branch', badge: 'CABANG', title: 'Kancing (Titik > 0)', subtitle: 'Otomatis lewat bila 0', x: 568, y: 224, w: 194, h: 82, actorOverride: 'Admin Produksi -> Tukang Kancing (Tanpa Akun Login)', ruleOverride: 'Aktif hanya jika Master Model memiliki titik kancing; model tanpa kancing langsung ke Final QC.' },
   { id: 'fn-08', stageNum: '08', phase: 'produksi', tone: 'stage', badge: '08', title: 'Final QC per Ukuran', subtitle: 'Grade A, B, Rework & Reject (Tanpa Scan)', x: 818, y: 224, w: 307, h: 82 },
   { id: 'fn-cacat', stageNum: '05', phase: 'produksi', tone: 'danger', badge: 'CABANG', title: 'Roll Cacat -> Rak Retur', subtitle: 'SJ Retur Non-Aset (Rp 0)', x: 34, y: 360, w: 160, h: 80, actorOverride: 'Admin Produksi -> Admin Gudang -> Supplier', ruleOverride: 'Yard cacat langsung keluar dari aset buku (non-aset) dengan SJ Retur A4; menjaga Selisih Rp 0.' },
   { id: 'fn-utuh', stageNum: '05', phase: 'produksi', tone: 'warning', badge: 'CABANG', title: 'Roll Utuh -> Rak / Alih', subtitle: 'Kembali 2 Tahap / Alih SPK', x: 204, y: 360, w: 160, h: 80, actorOverride: 'Admin Produksi <-> Admin Gudang', ruleOverride: 'Roll sisa utuh bisa kembali ke rak via Serah Terima 2 Tahap, dialihkan ke SPK lain, atau ditahan di produksi.' },
@@ -181,12 +181,12 @@ export const FLOW_SVG_NODES: readonly FlowSvgNode[] = [
   { id: 'fn-reject', stageNum: '10', phase: 'produksi', tone: 'danger', badge: 'REJECT', title: 'Reject -> Area Reject', subtitle: 'BP-REJECT-01 & Disposisi', x: 692, y: 360, w: 154, h: 80, ruleOverride: 'Diblokir dari rak FG; lokasi fisik & disposisi (Diambil Penjahit / Majun-BS) memberi pengingat koreksi upah Finance.' },
   { id: 'fn-gradea', stageNum: '08', phase: 'produksi', tone: 'success', badge: 'LULUS A', title: 'Grade A -> Batch QR', subtitle: 'Siap rak BP-FG-A1', x: 854, y: 360, w: 130, h: 80, ruleOverride: 'Otomatis membuat 1 Batch QR per Ukuran Grade A saat Final QC disimpan, masuk perhitungan upah penuh.' },
   { id: 'fn-gradeb', stageNum: '08', phase: 'produksi', tone: 'branch', badge: 'LULUS B', title: 'Grade B -> Batch QR', subtitle: 'Siap rak BP-FG-GRADE-B', x: 992, y: 360, w: 133, h: 80, ruleOverride: 'Membentuk Batch QR Grade B terpisah dengan catatan penyebab (kain/penjahit/rework) untuk evaluasi Finance.' },
-  { id: 'fn-09', stageNum: '09', phase: 'hilir', tone: 'external', badge: '09', title: 'Batch QR per Ukuran & Uap Fleksibel', subtitle: 'Admin Produksi -> Uap & Packing (Non-User)', x: 34, y: 536, w: 330, h: 80 },
+  { id: 'fn-09', stageNum: '09', phase: 'hilir', tone: 'external', badge: '09', title: 'Batch QR per Ukuran & Uap Fleksibel', subtitle: 'Admin Produksi -> Uap & Packing (Tanpa Login)', x: 34, y: 536, w: 330, h: 80 },
   { id: 'fn-11', stageNum: '11', phase: 'hilir', tone: 'stage', badge: '11', title: 'Scan Masuk Gudang Jadi', subtitle: 'Admin Gudang (Mode Batch / Per-Pcs)', x: 414, y: 536, w: 330, h: 80 },
-  { id: 'fn-12', stageNum: '12', phase: 'hilir', tone: 'external', badge: '12', title: 'Pengiriman Marketplace / Grosir', subtitle: 'Mitra Non-User + Retur via QC Ulang', x: 794, y: 536, w: 331, h: 80 },
+  { id: 'fn-12', stageNum: '12', phase: 'hilir', tone: 'external', badge: '12', title: 'Pengiriman Marketplace / Grosir', subtitle: 'Mitra Tanpa Login + Retur via QC Ulang', x: 794, y: 536, w: 331, h: 80 },
   { id: 'fn-fin-nota', stageNum: '03', phase: 'hilir', tone: 'finance', badge: 'FINANCE', title: 'Pelunasan Nota & Retur Supplier', subtitle: 'Harga Menunggu Nota & refund non-aset', x: 34, y: 698, w: 330, h: 66, actorOverride: 'Admin Finance & Owner (100% Rp)', ruleOverride: 'Melengkapi harga Menunggu Nota mengkalibrasi ulang valuasi rak dan HPP SPK secara otomatis.' },
   { id: 'fn-fin-pay', stageNum: '12', phase: 'hilir', tone: 'finance', badge: 'PAYROLL', title: 'Payroll Borongan (Sakelar Owner)', subtitle: 'Periode fleksibel, koreksi Grade B & Reject', x: 414, y: 698, w: 330, h: 66, actorOverride: 'Owner (Sakelar) & Admin Finance', ruleOverride: 'Periode payroll menerima tanggal bebas (WIB), otomatis menampilkan pengingat potongan Grade B & Reject.' },
-  { id: 'fn-fin-val', stageNum: '12', phase: 'hilir', tone: 'finance', badge: 'ZERO-LEAK', title: 'Valuasi Aset & Selisih Rp 0', subtitle: 'Kain + WIP + FG + Aksesoris + Majun', x: 794, y: 698, w: 331, h: 66, actorOverride: 'Owner & Admin Finance (100% Rp)', ruleOverride: 'Setiap rupiah bahan masuk terkonservasi utuh ke rak, WIP, FG, COGS, atau non-aset dengan Selisih Rp 0.' },
+  { id: 'fn-fin-val', stageNum: '12', phase: 'hilir', tone: 'finance', badge: 'SELISIH RP 0', title: 'Valuasi Aset & Selisih Rp 0', subtitle: 'Kain + WIP + FG + Aksesoris + Majun', x: 794, y: 698, w: 331, h: 66, actorOverride: 'Owner & Admin Finance (100% Rp)', ruleOverride: 'Setiap rupiah bahan masuk terkonservasi utuh ke rak, WIP, FG, COGS, atau non-aset dengan Selisih Rp 0.' },
 ];
 
 export const FLOW_SVG_EDGES: readonly FlowSvgEdge[] = [
@@ -241,10 +241,10 @@ export const UC_CASES: readonly UcCase[] = [
 ];
 
 export const UC_NON_USER_ACTORS: readonly UcActor[] = [
-  { id: 'uc-ext-sup', kind: 'non_user', name: 'Supplier Kain & Aksesoris', pill: 'Non-User', canSeeRp: false, subtitle: 'Kirim roll, nota & terima retur', scope: 'Mitra pasokan hulu tanpa login; mengirim roll/aksesoris, nota resmi & menerima retur fisik cacat.', input: 'Pesanan kain/aksesoris & Surat Jalan Retur A4.', output: 'Fisik roll/aksesoris, nota harga & pengganti GRN baru.', evidence: 'Surat Jalan Datang, Nota Pembelian, SJ Retur A4.', y: 92 },
-  { id: 'uc-ext-jht', kind: 'non_user', name: 'Penjahit / CMT / Kancing', pill: 'Non-User', canSeeRp: false, subtitle: 'Garapan jahit, kancing & rework', scope: 'Pekerja borongan tanpa login; menerima potongan, setor hasil ke meja QC, perbaiki Rework & terima upah.', input: 'Kuota potongan, komponen kancing & unit Rework fisik.', output: 'Pakaian jadi siap QC & perbaikan Rework tanpa upah ganda.', evidence: 'Catatan Garapan SPK, Rekap QC & Slip Payroll.', y: 266 },
-  { id: 'uc-ext-uap', kind: 'non_user', name: 'Bagian Uap & Packing', pill: 'Non-User', canSeeRp: false, subtitle: 'Uap fleksibel & kemas polybag QR', scope: 'Tim finishing lantai tanpa login; menguap Grade A maupun Grade B secara fleksibel & mengemas polybag.', input: 'Barang lulus Final QC berlabel QR per ukuran & grade.', output: 'Ikatan/polybag rapi siap di-scan masuk Admin Gudang.', evidence: 'Stiker QR Batch per Ukuran & Grade.', y: 430 },
-  { id: 'uc-ext-mkt', kind: 'non_user', name: 'Marketplace / Grosir / Pasar', pill: 'Non-User', canSeeRp: false, subtitle: 'Terima kiriman FG & kirim retur', scope: 'Kanal penjualan fisik/daring tanpa login; menerima pengiriman stok FG & mengirim retur kendala kualitas.', input: 'Paket pengiriman stok FG dari Gudang Jadi.', output: 'Konfirmasi penerimaan barang atau retur pelanggan.', evidence: 'Catatan Pengiriman Keluar & Form Retur Pelanggan.', y: 568 },
+  { id: 'uc-ext-sup', kind: 'non_user', name: 'Supplier Kain & Aksesoris', pill: 'Tanpa Login', canSeeRp: false, subtitle: 'Kirim roll, nota & terima retur', scope: 'Mitra pasokan hulu tanpa login; mengirim roll/aksesoris, nota resmi & menerima retur fisik cacat.', input: 'Pesanan kain/aksesoris & Surat Jalan Retur A4.', output: 'Fisik roll/aksesoris, nota harga & pengganti GRN baru.', evidence: 'Surat Jalan Datang, Nota Pembelian, SJ Retur A4.', y: 92 },
+  { id: 'uc-ext-jht', kind: 'non_user', name: 'Penjahit / CMT / Kancing', pill: 'Tanpa Login', canSeeRp: false, subtitle: 'Garapan jahit, kancing & rework', scope: 'Pekerja borongan tanpa login; menerima potongan, setor hasil ke meja QC, perbaiki Rework & terima upah.', input: 'Kuota potongan, komponen kancing & unit Rework fisik.', output: 'Pakaian jadi siap QC & perbaikan Rework tanpa upah ganda.', evidence: 'Catatan Garapan SPK, Rekap QC & Slip Payroll.', y: 266 },
+  { id: 'uc-ext-uap', kind: 'non_user', name: 'Bagian Uap & Packing', pill: 'Tanpa Login', canSeeRp: false, subtitle: 'Uap fleksibel & kemas polybag QR', scope: 'Tim finishing lantai tanpa login; menguap Grade A maupun Grade B secara fleksibel & mengemas polybag.', input: 'Barang lulus Final QC berlabel QR per ukuran & grade.', output: 'Ikatan/polybag rapi siap di-scan masuk Admin Gudang.', evidence: 'Stiker QR Batch per Ukuran & Grade.', y: 430 },
+  { id: 'uc-ext-mkt', kind: 'non_user', name: 'Marketplace / Grosir / Pasar', pill: 'Tanpa Login', canSeeRp: false, subtitle: 'Terima kiriman FG & kirim retur', scope: 'Kanal penjualan fisik/daring tanpa login; menerima pengiriman stok FG & mengirim retur kendala kualitas.', input: 'Paket pengiriman stok FG dari Gudang Jadi.', output: 'Konfirmasi penerimaan barang atau retur pelanggan.', evidence: 'Catatan Pengiriman Keluar & Form Retur Pelanggan.', y: 568 },
 ];
 
 export const UC_LINKS: readonly UcLink[] = [

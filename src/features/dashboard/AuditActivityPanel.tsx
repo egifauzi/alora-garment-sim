@@ -35,12 +35,16 @@ function resolveSyncStatus(
 const INITIAL_VISIBLE_LOGS = 5;
 const MAX_EXPANDED_LOGS = 25;
 
-const PAYROLL_AUDIT_ACTIONS = new Set(['COMMIT_PAYROLL', 'PAYROLL_PAID', 'ADJUST_PAYROLL_LEDGER']);
+const PAYROLL_AUDIT_ACTIONS = new Set([
+  'COMMIT_PAYROLL', 'PAYROLL_PAID', 'ADJUST_PAYROLL_LEDGER', 'TOGGLE_PAYROLL_MODULE',
+]);
 const MULTI_WH_AUDIT_ACTIONS = new Set([
-  'ADD_WAREHOUSE_SITE', 'UPDATE_WAREHOUSE_SITE',
+  'ADD_WAREHOUSE_SITE', 'UPDATE_WAREHOUSE_SITE', 'TOGGLE_MULTI_WAREHOUSE',
   'WAREHOUSE_TRANSFER_INSTANT', 'WAREHOUSE_TRANSFER_OUT', 'WAREHOUSE_TRANSFER_RECEIVE', 'WAREHOUSE_TRANSFER_CANCEL',
   'CREATE_WAREHOUSE_TRANSFER', 'RECEIVE_WAREHOUSE_TRANSFER', 'CANCEL_WAREHOUSE_TRANSFER',
 ]);
+const PAYROLL_SETTINGS_RE = /\b(payroll|upah borongan|gaji borongan|aturan penyesuaian grade b)\b/i;
+const MULTI_WH_SETTINGS_RE = /\b(multi[-\s]?gudang|transfer antar gudang|gudang cabang)\b/i;
 
 export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   auditLogs,
@@ -56,8 +60,14 @@ export const AuditActivityPanel: React.FC<AuditActivityPanelProps> = ({
   const hideMultiWhLogs = Boolean(store && !isMultiWarehouseEnabled(store.companySettings));
   const visibleAuditLogs = auditLogs.filter((log) => {
     if (!showFinancials && isStrictlyFinancialAuditEntry(log)) return false;
-    if (hidePayrollLogs && PAYROLL_AUDIT_ACTIONS.has(log.actionCode)) return false;
-    if (hideMultiWhLogs && MULTI_WH_AUDIT_ACTIONS.has(log.actionCode)) return false;
+    if (hidePayrollLogs) {
+      if (PAYROLL_AUDIT_ACTIONS.has(log.actionCode)) return false;
+      if (log.actionCode === 'UPDATE_COMPANY_SETTINGS' && PAYROLL_SETTINGS_RE.test(log.summary)) return false;
+    }
+    if (hideMultiWhLogs) {
+      if (MULTI_WH_AUDIT_ACTIONS.has(log.actionCode)) return false;
+      if (log.actionCode === 'UPDATE_COMPANY_SETTINGS' && MULTI_WH_SETTINGS_RE.test(log.summary)) return false;
+    }
     return true;
   });
   const hasOverflow = visibleAuditLogs.length > INITIAL_VISIBLE_LOGS;

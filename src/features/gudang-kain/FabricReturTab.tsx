@@ -11,7 +11,7 @@ import { KarantinaDesktopTable } from './FabricReturDesktopTables';
 import { KarantinaMobileList } from './FabricReturMobileCards';
 import { FabricReturPickupBanner } from './FabricReturPickupBanner';
 import { FabricSjReturSection } from './FabricSjReturSection';
-import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls } from './fabricUiHelpers';
+import { GUDANG_LIST_PAGE_STEP, filterPendingOrKarantinaRolls, normalizeReturSupplierKey } from './fabricUiHelpers';
 import { SettleReturModal, SuratJalanReturPrintModal } from './SuratJalanReturPrintModal';
 
 interface CreateSjConfirmSnapshot {
@@ -129,7 +129,7 @@ export const FabricReturTab: React.FC<FabricReturTabProps> = ({
       setSelectedRollIds((prev) => prev.filter((id) => id !== rollId));
       return;
     }
-    if (lockedSupplier && lockedSupplier !== supplierName) {
+    if (lockedSupplier !== null && normalizeReturSupplierKey(lockedSupplier) !== normalizeReturSupplierKey(supplierName)) {
       onNotify(
         false,
         `Satu Surat Jalan Retur hanya untuk satu supplier (${lockedSupplier}).`,

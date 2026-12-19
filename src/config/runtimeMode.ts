@@ -164,7 +164,7 @@ export function auditGoLiveSecurityReadiness(params: {
       detail:
         weakPinUsers.length === 0
           ? isSupabaseAuthEnabled
-            ? 'Autentikasi server aktif; PIN plaintext demo telah dibersihkan dari ledger.'
+            ? 'Login akun server aktif; PIN sementara uji coba sudah dibersihkan dari catatan.'
             : `Seluruh ${activeUserCount} akun aktif menggunakan PIN non-demo.`
           : `${weakPinUsers.length} akun aktif masih memakai PIN lemah/demo.`,
     },
@@ -183,26 +183,26 @@ export function auditGoLiveSecurityReadiness(params: {
       passed: isProductionLocked,
       severity: 'blocker',
       detail: isProductionLocked
-        ? 'Reset simulasi & hapus data operasional terkunci di runtime.'
+        ? 'Reset simulasi & hapus data operasional terkunci otomatis saat aplikasi berjalan.'
         : 'Mode Go-Live Lockdown belum diaktifkan pada Pengaturan Perusahaan.',
     },
     {
       id: 'cloud_ledger_active',
-      label: 'Sinkronisasi Server Data Pabrik (Supabase) aktif',
+      label: 'Sinkronisasi Server Data Pabrik aktif',
       passed: params.isCloudLedgerActive,
       severity: 'recommended',
       detail: params.isCloudLedgerActive
-        ? 'Buku besar bersama tersinkron ke server cloud.'
-        : 'Aplikasi berjalan pada penyimpanan lokal perangkat (disarankan aktifkan server cloud).',
+        ? 'Data pabrik bersama tersinkron ke server pusat.'
+        : 'Aplikasi berjalan pada penyimpanan lokal perangkat (disarankan aktifkan server pusat).',
     },
     {
       id: 'supabase_auth_cutover',
-      label: 'Cutover Autentikasi Server (Supabase Auth)',
+      label: 'Aktivasi Login Akun Server',
       passed: isSupabaseAuthEnabled,
       severity: 'recommended',
       detail: isSupabaseAuthEnabled
-        ? 'Autentikasi kata sandi Supabase Auth & verifikasi peran server aktif.'
-        : 'Masih memakai login PIN demo lokal; siapkan akun Auth dan aktifkan autentikasi server saat cutover penuh.',
+        ? 'Autentikasi kata sandi server & verifikasi peran aktif.'
+        : 'Masih memakai login PIN sementara; siapkan akun login server saat mulai dipakai penuh.',
     },
   ];
 

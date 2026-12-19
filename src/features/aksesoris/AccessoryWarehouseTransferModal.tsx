@@ -212,11 +212,11 @@ export const AccessoryWarehouseTransferModal: React.FC<AccessoryWarehouseTransfe
               />
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-alora-border pt-3.5">
-              <button type="button" disabled={isSubmitting} onClick={handleSafeClose} className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 font-semibold text-alora-muted hover:bg-alora-linen disabled:opacity-55">
+            <div className="grid w-full grid-cols-2 gap-1.5 border-t border-alora-border pt-3.5 sm:flex sm:w-auto sm:justify-end sm:gap-2">
+              <button type="button" disabled={isSubmitting} onClick={handleSafeClose} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-muted hover:bg-alora-linen disabled:opacity-55 sm:min-h-10 sm:px-4 sm:text-xs">
                 Batal
               </button>
-              <button type="submit" disabled={isSubmitting || availableAtFrom <= 0} className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 font-semibold text-white hover:bg-alora-navy-light disabled:opacity-55">
+              <button type="submit" disabled={isSubmitting || availableAtFrom <= 0} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:opacity-55 sm:min-h-10 sm:px-4 sm:text-xs">
                 Lanjut Konfirmasi
               </button>
             </div>

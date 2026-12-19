@@ -160,13 +160,13 @@ export const GudangKainPage: React.FC = () => {
             <p className="alora-type-caption mt-1">{headerMeta.subtitle}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:self-start">
+        <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:shrink-0 sm:gap-2 sm:self-start">
           {showFinancials && stats.kainAlertCount > 0 ? (
             <button
               type="button"
               data-testid="gudang-kain-low-stock-pill"
               onClick={() => openMotifDirectory('minimum')}
-              className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-semibold tabular-nums text-alora-danger-ink hover:bg-white"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3 py-2 text-xs font-semibold tabular-nums text-alora-danger-ink hover:bg-white sm:min-h-10 sm:w-auto"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-alora-danger" />
               <span>{stats.kainAlertCount} Motif Stok Menipis</span>
@@ -177,7 +177,7 @@ export const GudangKainPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanOutSeq((seq) => seq + 1); }}
-                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 sm:px-3.5 py-2 text-[0.6875rem] sm:text-xs font-semibold text-[#14171A] hover:bg-white"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-white sm:min-h-10 sm:px-3.5 sm:text-xs"
               >
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-alora-navy" />
                 <span className="sm:hidden">Scan Keluar SPK</span>
@@ -186,7 +186,7 @@ export const GudangKainPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setScanInTriggerSeq(0); setSubTab('scan_spk'); setFocusScanPanelSeq((seq) => seq + 1); }}
-                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 sm:px-4 py-2 text-[0.6875rem] sm:text-xs font-semibold text-white hover:bg-alora-navy-light"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-10 sm:px-4 sm:text-xs"
               >
                 <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
                 <span className="sm:hidden">Panel Scan Roll</span>
@@ -232,7 +232,7 @@ export const GudangKainPage: React.FC = () => {
         />
         {showFinancials ? (
           <MetricCard
-            label="Valuasi Kain di Rak"
+            label="Total Valuasi Kain"
             value={formatRp(stats.scopedRawFabricRp, currentUser)}
             sublabel={stats.kainAlertCount > 0 ? `${stats.kainAlertCount} motif stok menipis` : 'Berdasarkan harga beli roll'}
             accent="gold"

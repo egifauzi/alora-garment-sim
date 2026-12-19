@@ -224,8 +224,9 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
           </div>
 
           {/* Mobile Asset Cards */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
-            {assetRows.map((row) => (
+          <div className="space-y-2.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {assetRows.map((row) => (
               <div
                 key={row.bucket}
                 className="min-w-0 rounded-xl border border-alora-border bg-alora-linen p-3.5"
@@ -244,7 +245,8 @@ export const ZeroDriftAssetTab: React.FC<ZeroDriftAssetTabProps> = ({
                 </div>
               </div>
             ))}
-            <div className="rounded-xl border border-alora-gold/45 bg-alora-navy p-4 text-white sm:col-span-2">
+            </div>
+            <div className="rounded-xl border border-alora-gold/45 bg-alora-navy p-4 text-white">
               <div className="text-xs font-medium text-[#E6DEC8]">
                 Total Persediaan Aktif di Dalam Pabrik
               </div>

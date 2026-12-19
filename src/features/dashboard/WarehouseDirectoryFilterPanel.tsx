@@ -62,7 +62,7 @@ export const WarehouseDirectoryFilterPanel: React.FC<WarehouseDirectoryFilterPan
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-3">
           <span className="block text-xs font-semibold text-alora-navy">Status Stok</span>
-          <div role="group" aria-label="Status stok" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label="Status stok" className="alora-odd-last-full grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
             {STOCK_STATUS_FILTER_OPTIONS.map((opt) => {
               const active = filter.stockStatus === opt.value;
               return (
@@ -72,7 +72,7 @@ export const WarehouseDirectoryFilterPanel: React.FC<WarehouseDirectoryFilterPan
                   data-testid={`directory-status-${opt.value}`}
                   aria-pressed={active}
                   onClick={() => onChange({ stockStatus: opt.value })}
-                  className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition-colors sm:min-h-10 ${
+                  className={`inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border px-2 py-1 text-[0.6875rem] font-semibold transition-colors sm:min-h-10 sm:px-3 sm:text-xs ${
                     active
                       ? 'border-alora-navy bg-alora-navy text-white'
                       : 'border-alora-border-strong bg-white text-alora-navy hover:bg-alora-stone'

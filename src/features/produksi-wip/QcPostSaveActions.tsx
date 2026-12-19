@@ -12,16 +12,16 @@ export interface QcPostSaveActionsProps {
 }
 
 const SECONDARY_BTN =
-  'inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen';
+  'inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-center text-[0.6875rem] font-semibold leading-tight text-alora-navy hover:bg-alora-linen sm:min-h-9 sm:whitespace-nowrap sm:px-3.5 sm:text-xs';
 
 /** Tombol lanjutan setelah hasil Final QC tersimpan. */
 export const QcPostSaveActions: React.FC<QcPostSaveActionsProps> = ({
   printableBatchCount, canPrintQr, onPrint, labelMotifId, onOpenLabelTab, hasNextPending, onPickNext,
 }) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
     {canPrintQr && printableBatchCount > 0 ? (
-      <button type="button" onClick={onPrint} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light">
-        <Printer className="h-3.5 w-3.5 text-alora-gold-light" /> Cetak Label Hasil QC ({printableBatchCount})
+      <button type="button" onClick={onPrint} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-9 sm:px-3.5 sm:text-xs">
+        <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" /> {printableBatchCount > 1 ? `Cetak QR (${printableBatchCount})` : 'Cetak QR'}
       </button>
     ) : null}
     {labelMotifId && onOpenLabelTab ? (

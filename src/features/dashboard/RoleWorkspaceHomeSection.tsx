@@ -97,8 +97,8 @@ export const RoleWorkspaceHomeSection: React.FC<RoleWorkspaceHomeSectionProps> =
             <div
               className={
                 hasQuickJump
-                  ? 'alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
-                  : 'flex flex-wrap items-center gap-2.5 self-start lg:self-center'
+                  ? 'alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
+                  : 'alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2.5 lg:shrink-0 lg:self-center'
               }
             >
               {spkMonitorQuickJump && (

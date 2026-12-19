@@ -75,6 +75,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyScrollRef = useRef<HTMLFormElement>(null);
   const activeSpksRef = useRef(activeSpks);
   activeSpksRef.current = activeSpks;
   const eligibleReturnSpksRef = useRef(eligibleReturnSpks);
@@ -123,10 +124,12 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
 
   useEffect(() => {
     if (!modal || typeof window === 'undefined') return;
+    if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
     const raf = window.requestAnimationFrame(() => {
       if (dialogRef.current) {
         findFirstRevealableField(dialogRef.current)?.focus({ preventScroll: true });
       }
+      if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
     });
     return () => window.cancelAnimationFrame(raf);
   }, [modal]);
@@ -151,7 +154,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     if (err) {
       setFormError(err);
       onNotify(false, err);
-      dialogRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+      bodyScrollRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
       return;
     }
     setFormError(null); clearSubmitError(); setConfirmOpen(true);
@@ -208,24 +211,19 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
     : 0;
   const opnameDelta = modal.kind === 'tx' && modal.txType === 'opname' ? cleanDecimalQty(qty - stockAtSelectedWh) : 0;
   const { modalTitle, confirmTitle, confirmDescription, confirmDetails } = buildInventoryModalCopy({
-    modal, skuCode, itemName, category, unit, minStock, photoUrl,
+    modal, skuCode, itemName, category, unit, minStock, photoUrl, supplierName,
     inUnitPriceInput, qty, warehouseId, notes, warehouses, currentUser,
     showWarehouse: showMultiWh,
   });
-  const trimmedSupplier = supplierName.trim();
-  const resolvedConfirmDetails =
-    isMasterForm && (trimmedSupplier || (modal.kind === 'edit_item' && modal.item.supplierName?.trim()))
-      ? [...confirmDetails, { label: 'Supplier', value: trimmedSupplier || 'Belum tercatat' }]
-      : confirmDetails;
 
   return (
     <>
       <div className="alora-scrim-frost fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4">
         <div
           ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="inv-modal-title"
-          className="alora-modal-enter max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
+          className="alora-modal-enter flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-alora-border bg-white shadow-xl focus:outline-none sm:rounded-2xl"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-alora-border bg-alora-navy px-4 py-3 text-white sm:px-5">
             <h3 id="inv-modal-title" className="font-display text-sm font-bold">{modalTitle}</h3>
             <button
               type="button" disabled={isSubmitting} onClick={handleSafeClose} aria-label="Tutup dialog"
@@ -235,7 +233,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
             </button>
           </div>
 
-          <form onSubmit={handleValidate} className="space-y-4 p-4 text-xs sm:p-5">
+          <form ref={bodyScrollRef} onSubmit={handleValidate} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs sm:p-5">
             {formError ? (
               <div role="alert" className="rounded-xl border border-alora-danger-border bg-alora-danger-soft px-3.5 py-2.5 text-xs font-medium text-alora-danger-ink">
                 {formError}
@@ -257,7 +255,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
               />
             ) : modal.kind === 'set_price' ? (
               <InventorySetPriceFields
-                item={modal.item} currentUser={currentUser} warehouses={warehouses}
+                item={modal.item} currentUser={currentUser} warehouses={warehouses} showWarehouse={showMultiWh}
                 unitPriceInput={inUnitPriceInput} onChangeUnitPriceInput={(v) => { setFormError(null); setInUnitPriceInput(v); }}
                 reason={notes} onChangeReason={(v) => { setFormError(null); setNotes(v); }}
               />
@@ -281,16 +279,16 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
               />
             )}
 
-            <div className="flex justify-end gap-2 border-t border-alora-border pt-3.5">
+            <div className="grid w-full grid-cols-2 gap-1.5 border-t border-alora-border pt-3.5 sm:flex sm:w-auto sm:justify-end sm:gap-2">
               <button
                 type="button" disabled={isSubmitting} onClick={handleSafeClose}
-                className="min-h-11 sm:min-h-10 rounded-xl border border-alora-border-strong bg-white px-4 py-2 font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10 sm:px-4 sm:text-xs"
               >
                 Batal
               </button>
               <button
                 type="submit" disabled={isSubmitting}
-                className="min-h-11 sm:min-h-10 rounded-xl bg-alora-navy px-4 py-2 font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10 sm:px-4 sm:text-xs"
               >
                 Lanjut Konfirmasi
               </button>
@@ -304,7 +302,7 @@ export const InventoryActionModal: React.FC<InventoryActionModalProps> = ({
         title={confirmTitle}
         description={confirmDescription}
         variant={modal.kind === 'tx' && modal.txType === 'opname' && opnameDelta < 0 ? 'danger' : 'navy'}
-        details={resolvedConfirmDetails}
+        details={confirmDetails}
         isSubmitting={isSubmitting}
         errorMessage={submitError}
         onConfirm={handleExecute}

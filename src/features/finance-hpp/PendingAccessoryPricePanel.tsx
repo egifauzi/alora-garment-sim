@@ -88,7 +88,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
         onSetInventoryItemPrice({
           itemId: item.id,
           unitPriceRp,
-          reason: reason || (isUpdate ? 'Penyesuaian harga satuan lintas gudang dari Laporan Valuasi' : 'Konfirmasi harga satuan barang baru'),
+          reason: reason || (isUpdate ? (showWh ? 'Penyesuaian harga satuan lintas gudang dari Laporan Valuasi' : 'Penyesuaian harga satuan dari Laporan Valuasi') : 'Konfirmasi harga satuan barang baru'),
           applyToPendingOnly: true,
         }),
       onConfirmed: (res) => {
@@ -143,7 +143,7 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
             ) : null}
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 sm:flex sm:w-auto sm:flex-row sm:gap-2">
           {isUpdate ? (
             <MarqueeTextInput
               id={`alora-acc-reason-${item.id}`}
@@ -154,7 +154,8 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
               onChange={(e) => setReasonDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
               placeholder="Alasan penyesuaian (opsional)"
               aria-label={`Alasan penyesuaian harga untuk ${item.name}`}
-              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none sm:w-44"
+              wrapperClassName="col-span-2 sm:col-span-1 sm:w-44"
+              className="min-h-11 sm:min-h-10 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none"
             />
           ) : null}
           <label htmlFor={inputId} className="sr-only">{`Harga satuan Rp untuk ${item.name}`}</label>
@@ -165,13 +166,13 @@ export const PendingAccessoryPricePanel: React.FC<PendingAccessoryPricePanelProp
             ariaLabel={`Harga satuan Rp untuk ${item.name}`}
             onChange={(next) => setPriceDrafts((prev) => ({ ...prev, [item.id]: String(next) }))}
             onChangeNullable={(next) => setPriceDrafts((prev) => ({ ...prev, [item.id]: next === null ? '' : String(next) }))}
-            className="w-full sm:w-44" inputClassName="rounded-xl bg-white px-3.5 text-xs"
+            className="w-full min-w-0 sm:w-44" inputClassName="rounded-xl bg-white px-3 text-xs sm:px-3.5"
           />
           <button
             type="button" onClick={() => requestSave(item, isUpdate)}
             className={isUpdate
-              ? 'min-h-11 sm:min-h-10 shrink-0 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen'
-              : 'min-h-11 sm:min-h-10 shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light'}
+              ? 'inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:px-4 sm:text-xs'
+              : 'inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2.5 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:px-4 sm:text-xs'}
           >
             {isUpdate ? 'Sesuaikan Harga' : 'Simpan Harga'}
           </button>

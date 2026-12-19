@@ -287,13 +287,13 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
 
               <div>
                 <div id="cutting-reject-defect-group" className="mb-1.5 block text-xs font-semibold text-[#14171A]">Jenis Cacat</div>
-                <div role="group" aria-labelledby="cutting-reject-defect-group" className="flex flex-wrap gap-2">
+                <div role="group" aria-labelledby="cutting-reject-defect-group" className="alora-odd-last-full grid grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2">
                   {DEFECT_PRESETS.map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setDefectCategory(preset)}
-                      className={`min-h-11 sm:min-h-10 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                      className={`inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border px-2 py-1.5 text-[0.6875rem] font-semibold sm:min-h-10 sm:px-3 sm:text-xs ${
                         defectCategory === preset
                           ? 'border-alora-danger bg-alora-danger text-white'
                           : 'border-alora-border-strong bg-alora-linen text-[#14171A]'
@@ -319,19 +319,19 @@ export const CuttingRejectModal: React.FC<CuttingRejectModalProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="grid w-full grid-cols-2 gap-1.5 pt-2 sm:flex sm:w-auto sm:items-center sm:justify-end sm:gap-2">
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleCloseModal}
-                  className="min-h-11 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-[#334155] disabled:cursor-not-allowed disabled:opacity-55 sm:px-4 sm:text-xs"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={!canWrite || isSubmitting}
-                  className="min-h-11 rounded-xl bg-alora-danger px-5 py-2 text-xs font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45"
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-danger px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-danger-hover disabled:opacity-45 sm:px-5 sm:text-xs"
                 >
                   Pindahkan ke Rak Retur
                 </button>

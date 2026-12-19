@@ -5,7 +5,7 @@ import { useOptionalAloraStore } from '../../store/useAloraStore';
 import type { ActionResult, ProductionSpk } from '../../types';
 import type { ResumePausedSpkPayload } from '../../store/storeTypes';
 import { formatSpkPausedDaysBadge } from '../../utils/formatters';
-import { ConfirmDialog, StatusBadge } from '../../components/shared';
+import { ConfirmDialog } from '../../components/shared';
 import { useSyncSpkActiveDialog, type OnSpkActiveDialogChange } from './spkActiveDialogState';
 
 export interface SpkPausedBannerProps {
@@ -56,11 +56,8 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
     >
       <div className="flex min-w-0 flex-1 items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" aria-hidden="true" />
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-alora-warning-ink">Ditunda (Kain Cacat)</span>
-            {pausedDaysLabel && <StatusBadge label={pausedDaysLabel} tone="warning" />}
-          </div>
+        <div className="min-w-0 space-y-0.5">
+          <span className="block font-semibold text-alora-warning-ink">Kendala Kain Cacat</span>
           {spk.pauseReason && (
             <p className="leading-snug text-alora-warning-ink">{spk.pauseReason}</p>
           )}

@@ -180,12 +180,12 @@ export const GelarBatchScanModal: React.FC<GelarBatchScanModalProps> = ({
                   wrapperClassName="flex-1"
                   className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3.5 py-2 text-xs uppercase tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none"
                 />
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => { if (!qrInput.trim()) return; ingestQrCode(qrInput); setQrInput(''); }} className="min-h-11 flex-1 rounded-xl border border-alora-navy bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none">
+                <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:gap-2">
+                  <button type="button" onClick={() => { if (!qrInput.trim()) return; ingestQrCode(qrInput); setQrInput(''); }} className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-navy bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:bg-alora-linen sm:flex-none sm:px-4 sm:text-xs">
                     Tambah QR
                   </button>
-                  <button type="button" onClick={() => { primeScanAudio(); setCameraModalOpen(true); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone sm:flex-none">
-                    <Camera className="h-4 w-4" />
+                  <button type="button" onClick={() => { primeScanAudio(); setCameraModalOpen(true); }} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-alora-linen px-2 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-alora-stone sm:flex-none sm:px-3.5 sm:text-xs">
+                    <Camera className="h-4 w-4 shrink-0" />
                     <span>Kamera / Pilih QR</span>
                   </button>
                 </div>

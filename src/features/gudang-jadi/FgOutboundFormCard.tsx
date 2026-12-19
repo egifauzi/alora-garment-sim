@@ -326,7 +326,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
           ) : null}
 
           {selectedBatch?.trackingMode === 'per_pcs' ? (
-            <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-4">
+            <div className="space-y-3 rounded-xl border border-alora-border bg-alora-linen p-3 sm:p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-[#334155]">
                   Tersedia{' '}
@@ -335,11 +335,11 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   </strong>{' '}
                   di batch ini. Scan fisik polybag atau kirim seluruh sisa batch.
                 </div>
-                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:flex-row">
+                <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-1.5 sm:flex sm:w-auto sm:flex-row">
                   <button
                     type="button"
                     onClick={onOpenScanner}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:px-4"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-alora-navy px-2 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:px-4 sm:text-xs"
                   >
                     <QrCode className="h-4 w-4 shrink-0 text-alora-gold" />
                     <span>Scan QR Polybag</span>
@@ -347,7 +347,7 @@ export const FgOutboundFormCard: React.FC<FgOutboundFormCardProps> = ({
                   <button
                     type="button"
                     onClick={onFullRemainingClearance}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:border-alora-navy sm:px-4"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-center text-[0.6875rem] font-semibold leading-tight text-[#14171A] hover:border-alora-navy sm:whitespace-nowrap sm:px-4 sm:text-xs"
                   >
                     <CheckSquare className="h-4 w-4 shrink-0 text-alora-success" />
                     <span>

@@ -6,7 +6,7 @@ import { reconcileAssignedAndDefaultWarehouse } from '../../domain/warehouseAcce
 import { useConfirmedMutation, type AfterServerConfirmFn } from '../../hooks/useConfirmedMutation';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
-import type { ActionResult, UserProfile, UserRole, WarehouseSite } from '../../types';
+import { isMultiWarehouseEnabled, type ActionResult, type UserProfile, type UserRole, type WarehouseSite } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
 import { UserWarehouseAccessFields } from './UserWarehouseAccessFields';
 
@@ -18,6 +18,7 @@ export type OwnerAccountModalRequest =
 interface OwnerAccountManagerModalProps {
   request: OwnerAccountModalRequest | null;
   warehouses?: WarehouseSite[];
+  showMultiWarehouse?: boolean;
   afterServerConfirm?: AfterServerConfirmFn;
   onClose: () => void;
   onCreateUser: (params: {
@@ -45,12 +46,15 @@ const EXTRA_CAPABILITY_OPTIONS: Array<{ role: UserRole; label: string }> = [
 ];
 
 export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> = ({
-  request, warehouses, afterServerConfirm, onClose, onCreateUser, onUpdateIdentity, onResetPin, onSuccess,
+  request, warehouses, showMultiWarehouse, afterServerConfirm, onClose, onCreateUser, onUpdateIdentity, onResetPin, onSuccess,
 }) => {
   const titleId = useId();
   const extraCapsLabelId = useId();
-  const storeWarehouses = useOptionalAloraStore()?.warehouses ?? [];
-  const resolvedWarehouses = warehouses ?? storeWarehouses;
+  const store = useOptionalAloraStore();
+  const showMultiWh =
+    showMultiWarehouse ??
+    (store ? isMultiWarehouseEnabled(store.companySettings) : Boolean(warehouses && warehouses.length > 0));
+  const resolvedWarehouses = showMultiWh ? (warehouses ?? store?.warehouses ?? []) : [];
 
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
@@ -108,7 +112,7 @@ export const OwnerAccountManagerModal: React.FC<OwnerAccountManagerModalProps> =
     request.user.isActive &&
     ((request.user.pinCode ?? '').trim().length < 4 || WEAK_DEMO_PINS.has((request.user.pinCode ?? '').trim()));
   const existingWarehouseName =
-    request.mode !== 'create' && request.user.defaultWarehouseId
+    showMultiWh && request.mode !== 'create' && request.user.defaultWarehouseId
       ? resolvedWarehouses.find((w) => w.id === request.user.defaultWarehouseId)?.name ?? request.user.defaultWarehouseId
       : null;
 

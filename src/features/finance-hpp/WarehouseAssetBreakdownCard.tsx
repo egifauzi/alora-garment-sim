@@ -37,6 +37,7 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
     [dataset, optionalStore, fabricRolls, inventoryItems],
   );
   const breakdown = useMemo(() => computeWarehouseAssetBreakdown(effectiveDataset, report), [effectiveDataset, report]);
+  const showWh = dataset || optionalStore ? isMultiWarehouseEnabled((dataset ?? optionalStore)!.companySettings) : true;
   if (optionalStore && !isMultiWarehouseEnabled(optionalStore.companySettings)) return null;
   const { inTransit } = breakdown;
   const hasTransit =
@@ -54,7 +55,9 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
           <div>
             <h3 className="alora-type-subheading">Sebaran Aset &amp; Stok per Lokasi Gudang</h3>
             <p className="alora-type-caption mt-0.5">
-              Posisi kain roll, barang jadi siap jual, aksesoris, dan stok transit lintas gudang.
+              {showWh
+                ? 'Posisi kain roll, barang jadi siap jual, aksesoris, dan stok transit lintas gudang.'
+                : 'Posisi kain roll, barang jadi siap jual, dan aksesoris di gudang.'}
             </p>
           </div>
         </div>
@@ -65,7 +68,7 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
       </div>
 
       {/* Mobile Cards */}
-      <div className="grid grid-cols-1 gap-2.5 p-3.5 md:grid-cols-2 lg:hidden">
+      <div className="alora-odd-last-full grid grid-cols-1 gap-2.5 p-3.5 pb-2.5 md:grid-cols-2 lg:hidden">
         {breakdown.sites.map((site) => (
           <div key={site.warehouseId} className="min-w-0 rounded-xl border border-alora-border bg-alora-linen p-3.5 text-xs tabular-nums">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -93,9 +96,11 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
             </dl>
           </div>
         ))}
+      </div>
 
+      <div className="space-y-2.5 px-3.5 pb-3.5 lg:hidden">
         {hasTransit ? (
-          <div className="min-w-0 rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3.5 text-xs tabular-nums md:col-span-2">
+          <div className="min-w-0 rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3.5 text-xs tabular-nums">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 font-display text-sm font-bold text-alora-warning-ink">
                 <Truck className="h-4 w-4 shrink-0" />
@@ -111,7 +116,7 @@ export const WarehouseAssetBreakdownCard: React.FC<WarehouseAssetBreakdownCardPr
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2.5 text-xs font-bold tabular-nums md:col-span-2">
+        <div className="flex items-center justify-between rounded-xl border border-alora-border-strong bg-alora-linen px-3.5 py-2.5 text-xs font-bold tabular-nums">
           <span className="text-[#14171A]">Total Aset Gudang &amp; Transit</span>
           <span className="font-display text-sm text-alora-navy">{rp(breakdown.totalWarehouseAndTransitAssetsRp)}</span>
         </div>

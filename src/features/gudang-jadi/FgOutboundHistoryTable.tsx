@@ -128,7 +128,7 @@ export const FgOutboundHistoryTable: React.FC<FgOutboundHistoryTableProps> = ({
             <EmptyState title={emptyTitle} description={emptyDescription} />
           </div>
         ) : (
-          <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+          <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
             {visibleLogs.map((out) => {
               const batch = batchMap.get(out.batchId);
               const spk = spkMap.get(out.spkId);

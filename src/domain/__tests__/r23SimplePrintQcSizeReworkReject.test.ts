@@ -232,7 +232,7 @@ describe('R23 Regression Suite: Simple Print, Per-Size QC, Rework Loop, Direct F
       React.createElement(WholeSystemFlowModal, { open: true, onClose: () => undefined }),
     );
     expect(flowHtml).toContain('Alur 12 Tahap (Hulu - Hilir)');
-    expect(flowHtml).toContain('6 Peran User &amp; 4 Pihak Non-User');
+    expect(flowHtml).toContain('6 Peran Login &amp; 4 Mitra Tanpa Akun Login');
     expect(flowHtml).toContain('5 Skenario Kasus Lapangan');
     expect(flowHtml).toContain('Final QC per Pcs &amp; Ukuran');
   });

@@ -110,7 +110,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
     <svg
       viewBox="0 0 1120 716"
       role={printMode ? 'img' : 'group'}
-      aria-label="Diagram Use Case SIM Alora Garment: 6 Peran Login, 10 Use Case Inti & 4 Mitra Fisik Non-User"
+      aria-label="Peta Peran & Tugas SIM Alora Garment: 6 Peran Login, 10 Tugas Inti & 4 Mitra Fisik Tanpa Akun Login"
       className="block h-auto w-full select-none"
       style={!printMode && zoomDetail ? { minWidth: '1000px' } : undefined}
     >
@@ -119,7 +119,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         6 AKTOR LOGIN (SIM)
       </text>
       <text x="983" y="42" textAnchor="middle" fill="#7A5326" fontSize="11" fontWeight="700" letterSpacing="0.06em" fontFamily="Plus Jakarta Sans, Inter, sans-serif">
-        4 MITRA FISIK (NON-USER)
+        4 MITRA FISIK (TANPA AKUN)
       </text>
 
       <rect x="324" y="16" width="472" height="684" rx="14" fill="#FAF9F5" stroke="#0B1D3A" strokeWidth="1.8" />
@@ -194,13 +194,13 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         const nameLines = wrapTwoLines(partner.name, 22);
         const subLines = wrapTwoLines(partner.subtitle, 26);
         return (
-          <g key={partner.id} opacity={isRelated ? 1 : 0.24} {...bindInteractive(partner.id, `Mitra Non-User ${partner.name}`)}>
+          <g key={partner.id} opacity={isRelated ? 1 : 0.24} {...bindInteractive(partner.id, `Mitra Tanpa Akun Login ${partner.name}`)}>
             {isSelected && <rect x="861" y={partner.y - 3} width="244" height="118" rx="13" fill="none" stroke="#B5895A" strokeWidth="2.8" />}
             <rect x="864" y={partner.y} width="238" height="112" rx="10" fill="#F5F3EC" stroke={isSelected ? '#0B1D3A' : '#7A5326'} strokeWidth={isSelected ? 2 : 1.4} strokeDasharray="5 3.5" />
             <circle cx="864" cy={partner.y + 56} r="3" fill="#7A5326" />
             {renderStickIcon(885, partner.y + 56, '#7A5326', true)}
-            <rect x="905" y={partner.y + 12} width="60" height="16" rx="8" fill="#F5EFE6" stroke="#B5895A" strokeWidth="0.9" />
-            <text x="935" y={partner.y + 23} textAnchor="middle" fill="#7A5326" fontSize="8.8" fontWeight="700" fontFamily="Inter, sans-serif">{partner.pill}</text>
+            <rect x="905" y={partner.y + 12} width="72" height="16" rx="8" fill="#F5EFE6" stroke="#B5895A" strokeWidth="0.9" />
+            <text x="941" y={partner.y + 23} textAnchor="middle" fill="#7A5326" fontSize="8.8" fontWeight="700" fontFamily="Inter, sans-serif">{partner.pill}</text>
             <text x="905" y={partner.y + 44} fill="#14171A" fontSize="11.2" fontWeight="700" fontFamily="Plus Jakarta Sans, Inter, sans-serif">
               {nameLines.map((line, idx) => <tspan key={idx} x="905" dy={idx === 0 ? 0 : 13.5}>{line}</tspan>)}
             </text>
@@ -219,7 +219,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         {svgElement}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
           <span>Garis solid kiri: interaksi akun login di dalam SIM Alora Garment</span>
-          <span>Garis putus-putus kanan: serah terima fisik &amp; bukti dokumen mitra Non-User</span>
+          <span>Garis putus-putus kanan: serah terima fisik &amp; bukti dokumen mitra tanpa akun login</span>
           <span>Catatan: Admin Gudang dapat diberi akses Inventory via akses tambahan</span>
         </div>
       </div>
@@ -240,17 +240,17 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
     <div className="space-y-3 rounded-2xl border border-alora-border bg-white p-3.5 shadow-2xs sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-sm font-bold text-[#14171A]">Diagram Use Case Interaktif: 6 Aktor Login, 10 Use Case &amp; 4 Mitra Fisik</h3>
-          <p className="text-xs text-alora-muted">Klik aktor atau kapsul Use Case untuk menyorot relasi terhubung dan meredupkan jalur lain.</p>
+          <h3 className="font-display text-sm font-bold text-[#14171A]">Peta Peran &amp; Tugas Interaktif: 6 Peran Login, 10 Tugas Inti &amp; 4 Mitra Fisik</h3>
+          <p className="text-xs text-alora-muted">Klik peran atau kapsul tugas untuk menyorot relasi terhubung dan meredupkan jalur lain.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="alora-odd-last-full grid w-full grid-cols-2 items-center gap-1.5 sm:flex sm:w-auto">
           {activeSelection && (
-            <button type="button" onClick={() => setSelectedId(null)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
-              <RotateCcw className="h-3.5 w-3.5 text-alora-gold-ink" />
+            <button type="button" onClick={() => setSelectedId(null)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-[#14171A] hover:border-alora-gold sm:min-h-10 sm:px-3 sm:text-xs">
+              <RotateCcw className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
               <span>Reset Sorotan</span>
             </button>
           )}
-          <button type="button" onClick={() => setZoomDetail((prev) => !prev)} aria-pressed={zoomDetail} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-navy/25 bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-gold hover:bg-alora-gold-muted">
+          <button type="button" onClick={() => setZoomDetail((prev) => !prev)} aria-pressed={zoomDetail} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-navy/25 bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-gold hover:bg-alora-gold-muted sm:min-h-10 sm:px-3 sm:text-xs">
             {zoomDetail ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span>{zoomDetail ? 'Tampilan Penuh' : 'Perbesar Detail'}</span>
           </button>
@@ -266,7 +266,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-alora-muted">
         <span>Garis solid: akses pengguna login SIM</span>
-        <span>Garis putus-putus: serah terima fisik Non-User</span>
+        <span>Garis putus-putus: serah terima fisik mitra tanpa akun login</span>
         <span>Pill Emas: 100% Rp Terbuka</span>
         <span>Pill Navy: Fisik 0% Rp</span>
       </div>
@@ -305,7 +305,7 @@ export const WholeSystemUseCaseSvgView: React.FC<WholeSystemUseCaseSvgViewProps>
         </div>
       ) : (
         <div className="rounded-xl border border-alora-divider bg-alora-linen px-3.5 py-2.5 text-xs text-alora-muted">
-          Klik salah satu dari 6 Aktor Login, 10 Use Case di dalam batas SIM, atau 4 Mitra Non-User untuk membuka Kartu Wewenang, Input, Output &amp; Bukti Fisik.
+          Klik salah satu dari 6 Peran Login, 10 Tugas Inti di dalam batas SIM, atau 4 Mitra Tanpa Akun Login untuk membuka Kartu Wewenang, Input, Output &amp; Bukti Fisik.
         </div>
       )}
     </div>

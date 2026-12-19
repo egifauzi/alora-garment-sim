@@ -15,6 +15,7 @@ export interface GoLiveSecurityGateCardProps {
   companySettings: CompanySettings;
   isCloudLedgerActive: boolean;
   supabaseAuthEnabled?: boolean;
+  isDevSession?: boolean;
   defaultSqlGuideOpen?: boolean;
   onUpdateCompanySettings: (patch: Partial<Omit<CompanySettings, 'id' | 'updatedAt'>>) => ActionResult;
   afterServerConfirm?: AfterServerConfirmFn;
@@ -27,11 +28,12 @@ const PHASE2_AUTH_CUTOVER_SQL = "SELECT alora_demo.set_go_live_security_mode(TRU
 const VERCEL_AUTH_ENV_LINE = 'VITE_ENABLE_SUPABASE_AUTH=true';
 
 export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
-  users, companySettings, isCloudLedgerActive, supabaseAuthEnabled, defaultSqlGuideOpen = true,
+  users, companySettings, isCloudLedgerActive, supabaseAuthEnabled, isDevSession, defaultSqlGuideOpen = true,
   onUpdateCompanySettings, afterServerConfirm, onJumpToUsers, onFeedback,
 }) => {
   const store = useOptionalAloraStore();
   const isAuthCutoverActive = supabaseAuthEnabled ?? store?.isSupabaseAuthMode ?? IS_SUPABASE_AUTH_ENABLED;
+  const canViewTechnicalGuide = isDevSession ?? (store ? Boolean(store.isDevToolsEnabled && store.isDevSession) : true);
   const lockdownMutation = useConfirmedMutation(afterServerConfirm);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [showSqlGuide, setShowSqlGuide] = useState(defaultSqlGuideOpen);
@@ -134,7 +136,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
                 <StatusBadge label={isLocked ? 'Terkunci' : 'Belum Terkunci'} tone={isLocked ? 'success' : 'warning'} size="sm" />
               </div>
               <p className="text-xs leading-relaxed text-alora-muted">
-                Mengaktifkan lockdown menyembunyikan Panel Uji Coba, memblokir akses cepat Uji Coba, dan memblokir seluruh reset atau hapus data simulasi.
+                Mengaktifkan kunci produksi menyembunyikan Panel Uji Coba, memblokir akses cepat Uji Coba, dan memblokir seluruh reset atau hapus data simulasi.
               </p>
               {isLocked && companySettings.goLiveActivatedAt && (
                 <p className="text-xs font-medium tabular-nums text-alora-success-ink">
@@ -198,6 +200,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
           ))}
         </ul>
 
+        {canViewTechnicalGuide ? (
         <div className="overflow-hidden rounded-xl border border-alora-border bg-alora-linen">
           <button
             type="button" aria-expanded={showSqlGuide} onClick={() => setShowSqlGuide((p) => !p)}
@@ -264,6 +267,11 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
             </div>
           )}
         </div>
+        ) : (
+          <div className="rounded-xl border border-alora-border bg-alora-linen px-4 py-3 text-xs text-alora-muted">
+            Pengaturan penguncian server dan aktivasi login akun lanjutan dikelola oleh tim teknis saat mulai dipakai penuh.
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

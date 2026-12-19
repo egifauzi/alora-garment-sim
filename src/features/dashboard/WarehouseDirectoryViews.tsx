@@ -68,7 +68,7 @@ export const WarehouseDirectoryViews: React.FC<WarehouseDirectoryViewsProps> = (
 
   return (
     <div className="lg:max-h-[65vh] lg:overflow-y-auto">
-      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-2.5 md:p-3 lg:hidden">
+      <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-2.5 md:p-3 lg:hidden">
         {items.map((item) => (
           <WarehouseDirectoryMobileRow
             key={item.id}

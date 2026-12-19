@@ -197,30 +197,32 @@ export const SpkMotifTargetRowControl: React.FC<SpkMotifTargetRowControlProps> =
                 setTargetError(null);
                 targetMut.clearSubmitError();
               }}
-              className="w-40"
+              className="w-full sm:w-40"
               inputClassName="rounded-xl bg-white font-bold text-[#14171A]"
             />
-            <button
-              type="button"
-              disabled={targetMut.isSubmitting}
-              onClick={handleSave}
-              className="min-h-10 rounded-xl bg-alora-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {targetMut.isSubmitting ? 'Menyimpan...' : 'Simpan'}
-            </button>
-            <button
-              type="button"
-              disabled={targetMut.isSubmitting}
-              onClick={() => {
-                if (targetMut.isSubmitting) return;
-                setEditing(false);
-                setTargetError(null);
-                targetMut.clearSubmitError();
-              }}
-              className="min-h-10 rounded-xl border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Batal
-            </button>
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
+              <button
+                type="button"
+                disabled={targetMut.isSubmitting}
+                onClick={handleSave}
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2 py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3.5 sm:text-xs"
+              >
+                {targetMut.isSubmitting ? 'Menyimpan...' : 'Simpan'}
+              </button>
+              <button
+                type="button"
+                disabled={targetMut.isSubmitting}
+                onClick={() => {
+                  if (targetMut.isSubmitting) return;
+                  setEditing(false);
+                  setTargetError(null);
+                  targetMut.clearSubmitError();
+                }}
+                className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-[#334155] hover:bg-alora-linen disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:px-3 sm:text-xs"
+              >
+                Batal
+              </button>
+            </div>
           </div>
           {activeError && (
             <p role="alert" className="text-xs font-semibold text-alora-danger">

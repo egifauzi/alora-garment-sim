@@ -225,19 +225,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 Gagal memuat tampilan modul yang dipilih. Periksa koneksi jaringan atau coba muat ulang.
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="alora-odd-last-full grid w-full shrink-0 grid-cols-2 items-center gap-1.5 sm:flex sm:w-auto sm:gap-2">
               <button
                 type="button"
                 onClick={() => handleRetryModule(activeErrorTab)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-alora-navy px-3 py-1.5 text-xs font-semibold text-alora-linen hover:bg-alora-navy-light"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-alora-navy px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-linen hover:bg-alora-navy-light sm:px-3 sm:text-xs"
               >
-                <RotateCcw className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
+                <RotateCcw className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" aria-hidden="true" />
                 <span>Coba Muat Ulang Modul</span>
               </button>
               <button
                 type="button"
                 onClick={() => { if (typeof window !== 'undefined') window.location.reload(); }}
-                className="min-h-11 rounded-lg border border-alora-border-strong bg-white px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:bg-alora-linen"
+                className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-alora-border-strong bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-alora-linen sm:px-3 sm:text-xs"
               >
                 Muat Ulang Halaman
               </button>
@@ -245,9 +245,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 type="button"
                 onClick={() => { dismissModuleLoadError(); setRetryErrorTab(null); }}
                 aria-label="Tutup peringatan gagal memuat modul"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-alora-warning-border bg-white text-alora-warning-ink hover:bg-alora-warning-badge"
+                className="inline-flex h-11 w-full items-center justify-center gap-1 rounded-lg border border-alora-warning-border bg-white text-xs font-semibold text-alora-warning-ink hover:bg-alora-warning-badge sm:w-11"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Tutup</span>
               </button>
             </div>
           </div>
@@ -301,7 +302,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             }`.trim()}
           >
             <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-[#334155]">
-              <span className="inline-flex min-w-0 items-center gap-2">
+              <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${
@@ -332,7 +333,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             className="alora-bottom-bar-clearance no-print mt-auto w-full border-t border-alora-border bg-alora-linen py-2 lg:hidden"
           >
             <div className="alora-shell-container flex items-center justify-between gap-2 text-xs font-medium text-[#334155]">
-              <OverflowMarqueeText text={`${companySettings.companyName} SIM`} />
+              <OverflowMarqueeText text={`${companySettings.companyName} SIM`} className="min-w-0 flex-1" />
               <FooterGuideButton onClick={() => setGuideOpen(true)} />
             </div>
           </footer>

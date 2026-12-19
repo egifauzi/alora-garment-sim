@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Printer, QrCode } from 'lucide-react';
-import { ConfirmDialog } from '../../components/shared';
+import { ConfirmDialog, HorizontalScrollSlider } from '../../components/shared';
 import { getWarehouseNameById } from '../../data/seedWarehouses';
 import { resolveRepeatOrderMotif } from '../../domain/quotaGuards';
 import { filterWarehousesForActor, resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
@@ -218,44 +218,29 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
             Catat yard tiap roll kain baru atau repeat order beserta stiker QR.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {lastSaved ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onPrintRolls(lastSaved.rolls, lastSaved.motif)}
-                className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
-              >
-                <Printer className="h-3.5 w-3.5 text-alora-gold-ink" />
-                <span>Cetak Ulang Label ({lastSaved.rolls.length})</span>
+        {lastSaved ? (
+          <HorizontalScrollSlider ariaLabel="Aksi registrasi kain masuk" fadeBg="linen" className="w-full max-w-full sm:w-auto" trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto sm:gap-2">
+            <button type="button" onClick={() => onPrintRolls(lastSaved.rolls, lastSaved.motif)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-navy sm:min-h-10 sm:px-3 sm:text-xs">
+              <Printer className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
+              <span>{lastSaved.rolls.length > 1 ? `Cetak QR (${lastSaved.rolls.length})` : 'Cetak QR'}</span>
+            </button>
+            {onJumpToScanIn ? (
+              <button type="button" onClick={onJumpToScanIn} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-gold/60 bg-alora-navy px-2.5 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-10 sm:px-3 sm:text-xs">
+                <QrCode className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" aria-hidden="true" />
+                <span>Lanjut Scan Masuk Rak</span>
               </button>
-              {onJumpToScanIn ? (
-                <button
-                  type="button"
-                  onClick={onJumpToScanIn}
-                  className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl border border-alora-gold/60 bg-alora-navy px-3 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
-                >
-                  <QrCode className="h-3.5 w-3.5 text-alora-gold-light" aria-hidden="true" />
-                  <span>Lanjut Scan Masuk Rak</span>
-                </button>
-              ) : null}
-            </>
-          ) : null}
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls="alora-fabric-grn-form-panel"
-            onClick={() => {
-              const next = !expanded;
-              setExpanded(next);
-              if (next) setExpandRevealSeq((seq) => seq + 1);
-            }}
-            className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"
-          >
-            <ChevronDown className="alora-chevron h-4 w-4" data-open={expanded} />
+            ) : null}
+            <button type="button" aria-expanded={expanded} aria-controls="alora-fabric-grn-form-panel" onClick={() => { const next = !expanded; setExpanded(next); if (next) setExpandRevealSeq((seq) => seq + 1); }} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2.5 py-2 text-[0.6875rem] font-semibold text-[#14171A] hover:bg-alora-stone sm:min-h-10 sm:px-3 sm:text-xs">
+              <ChevronDown className="alora-chevron h-4 w-4 shrink-0" data-open={expanded} />
+              <span>{expanded ? 'Tutup Form' : 'Input Kain Masuk'}</span>
+            </button>
+          </HorizontalScrollSlider>
+        ) : (
+          <button type="button" aria-expanded={expanded} aria-controls="alora-fabric-grn-form-panel" onClick={() => { const next = !expanded; setExpanded(next); if (next) setExpandRevealSeq((seq) => seq + 1); }} className="inline-flex min-h-11 w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-semibold text-[#14171A] hover:bg-alora-stone sm:min-h-10 sm:w-auto">
+            <ChevronDown className="alora-chevron h-4 w-4 shrink-0" data-open={expanded} />
             <span>{expanded ? 'Tutup Form' : 'Input Kain Masuk'}</span>
           </button>
-        </div>
+        )}
       </div>
 
       {expanded ? (
@@ -347,7 +332,7 @@ export const FabricGrnPanel: React.FC<FabricGrnPanelProps> = ({ defaultWarehouse
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-alora-navy px-5 py-2.5 text-xs font-semibold text-white hover:bg-alora-navy-light"
               >
                 <Plus className="h-4 w-4 text-alora-gold" />
-                <span>Simpan Kain Masuk &amp; Cetak Label QR</span>
+                <span>Simpan Kain Masuk &amp; Cetak QR</span>
               </button>
             </div>
           </form>

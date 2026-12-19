@@ -318,7 +318,7 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
 
       const noStoreHtml = renderToStaticMarkup(React.createElement(WholeSystemFlowModal, { open: true, onClose: noop }));
       expect(noStoreHtml).toMatch(/<svg[\s\S]*viewBox="0 0 1160 796"/);
-      expect(noStoreHtml).toContain('Diagram Use Case');
+      expect(noStoreHtml).toContain('Peta Peran &amp; Tugas');
       expect(noStoreHtml).not.toContain('Cetak Diagram A4');
       const withStoreHtml = renderToStaticMarkup(React.createElement(AloraStoreProvider, null, React.createElement(WholeSystemFlowModal, { open: true, onClose: noop })));
       expect(withStoreHtml).toContain('<svg');
@@ -326,7 +326,7 @@ describe('R24 Regression Suite: Print PDF/iOS, Oper & QC Preventive, Efficiency,
       const useCaseSvgHtml = renderToStaticMarkup(React.createElement(WholeSystemUseCaseSvgView));
       expect(useCaseSvgHtml).toMatch(/<svg[\s\S]*viewBox="0 0 1120 716"/);
       expect(useCaseSvgHtml).toContain('6 AKTOR LOGIN (SIM)');
-      expect(useCaseSvgHtml).toContain('4 MITRA FISIK (NON-USER)');
+      expect(useCaseSvgHtml).toContain('4 MITRA FISIK (TANPA AKUN)');
 
       const violations: string[] = [];
       const walk = (dir: string): void => {

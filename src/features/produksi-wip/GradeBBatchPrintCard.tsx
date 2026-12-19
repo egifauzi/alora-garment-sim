@@ -152,7 +152,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
           </h3>
           <p className="mt-0.5 alora-type-caption">
             {canPrintQr
-              ? 'Cetak stiker thermal QR 50×30mm untuk batch hasil sortir Grade B sebelum scan masuk Gudang Jadi.'
+              ? 'Cetak stiker thermal QR untuk batch hasil sortir Grade B sebelum scan masuk Gudang Jadi.'
               : 'Daftar batch hasil sortir Grade B (stok obral) untuk serah terima ke Gudang Jadi.'}
           </p>
         </div>
@@ -174,7 +174,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
             title="Belum ada batch Grade B tercatat."
             description={
               canPrintQr
-                ? 'Batch Grade B dari hasil sortir Final QC akan tampil di sini untuk cetak stiker QR 50×30mm sebelum scan masuk Gudang Jadi.'
+                ? 'Batch Grade B dari hasil sortir Final QC akan tampil di sini untuk cetak stiker thermal QR sebelum scan masuk Gudang Jadi.'
                 : 'Batch Grade B dari hasil sortir Final QC akan tampil pada daftar pantauan ini.'
             }
           />
@@ -194,7 +194,7 @@ export const GradeBBatchPrintCard: React.FC<GradeBBatchPrintCardProps> = ({
             role="region"
             aria-label={canPrintQr ? 'Daftar batch Grade B siap cetak QR' : 'Daftar batch Grade B'}
           >
-            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleRows.map(({ batch, spk, mdl, mtf, motifStack, stMeta }) => (
                 <div key={batch.id} className="min-w-0 space-y-2.5 p-4 text-xs md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
                   <div className="flex items-start justify-between gap-2.5">

@@ -64,7 +64,7 @@ const BANDS = [
 
 const LEGEND_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ['border border-alora-navy bg-white', 'Tahap SIM'],
-  ['border border-dashed border-alora-gold-ink bg-alora-linen', 'Mitra Non-User'],
+  ['border border-dashed border-alora-gold-ink bg-alora-linen', 'Mitra Tanpa Akun Login'],
   ['bg-alora-success', 'Grade A'],
   ['bg-alora-warning', 'Roll Utuh / Rework'],
   ['bg-alora-danger', 'Cacat / Reject'],
@@ -245,7 +245,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         {svgContent}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
           <span>Garis solid: alur utama SIM</span>
-          <span>Garis putus-putus: serah terima Non-User / sinkronisasi paralel</span>
+          <span>Garis putus-putus: serah terima mitra tanpa akun login / sinkronisasi paralel</span>
           <span>Merah: Rak Retur &amp; Reject</span>
           <span>Amber: Roll Utuh &amp; Loop Rework (0 upah ganda)</span>
           <span>Navy-Emas: Jalur Keuangan &amp; Valuasi Selisih Rp 0</span>
@@ -270,14 +270,14 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
           <h3 className="font-display text-sm font-bold text-[#14171A]">Diagram Alur Vektor Sistem (Supplier hingga Marketplace)</h3>
           <p className="text-xs text-alora-muted">Klik node untuk menyorot jalur terhubung dan menyinkronkan daftar 12 tahap di bawah.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="alora-odd-last-full grid w-full grid-cols-2 items-center gap-1.5 sm:flex sm:w-auto">
           {effectiveNodeId && (
-            <button type="button" onClick={() => { setSelectedNodeId(null); onSelectStageNum?.(null); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-border bg-alora-linen px-3 py-1.5 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
-              <RotateCcw className="h-3.5 w-3.5 text-alora-gold-ink" />
+            <button type="button" onClick={() => { setSelectedNodeId(null); onSelectStageNum?.(null); }} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-border bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-[#14171A] hover:border-alora-gold sm:min-h-10 sm:px-3 sm:text-xs">
+              <RotateCcw className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" />
               <span>Reset Sorotan</span>
             </button>
           )}
-          <button type="button" onClick={() => setZoomDetail((prev) => !prev)} aria-pressed={zoomDetail} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-alora-navy/25 bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:border-alora-gold hover:bg-alora-gold-muted">
+          <button type="button" onClick={() => setZoomDetail((prev) => !prev)} aria-pressed={zoomDetail} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-alora-navy/25 bg-alora-linen px-2 py-1.5 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-gold hover:bg-alora-gold-muted sm:min-h-10 sm:px-3 sm:text-xs">
             {zoomDetail ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span>{zoomDetail ? 'Tampilan Penuh' : 'Perbesar Detail'}</span>
           </button>
@@ -300,8 +300,8 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
 
       {selectedNode ? (
         <div className="rounded-xl border border-alora-gold/60 bg-alora-linen p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="font-display rounded-md bg-alora-navy px-2 py-0.5 text-xs font-bold tabular-nums text-alora-gold-light">Tahap {selectedNode.stageNum}</span>
               <h4 className="font-display text-sm font-bold text-[#14171A]">Detail Node Terpilih: {selectedNode.title}</h4>
             </div>
@@ -317,11 +317,11 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-alora-divider bg-alora-linen px-3.5 py-2.5">
-          <span className="text-xs text-alora-muted">Pilih node pada diagram atau sorot cepat titik cabang penting:</span>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-col gap-2 rounded-xl border border-alora-divider bg-alora-linen px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <span className="text-xs text-alora-muted">Pilih titik pada diagram atau sorot cepat cabang penting:</span>
+          <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
             {QUICK_PICKS.map((pick) => (
-              <button key={pick.id} type="button" onClick={() => { const found = flowNodes.find((n) => n.id === pick.id); if (found) handleSelectNode(found); }} className="min-h-11 rounded-lg border border-alora-border bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:border-alora-gold">
+              <button key={pick.id} type="button" onClick={() => { const found = flowNodes.find((n) => n.id === pick.id); if (found) handleSelectNode(found); }} className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-alora-border bg-white px-2 py-1 text-[0.6875rem] font-semibold text-[#14171A] hover:border-alora-gold sm:min-h-10 sm:px-2.5 sm:text-xs">
                 {pick.label}
               </button>
             ))}

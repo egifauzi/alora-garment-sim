@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Layers, X } from 'lucide-react';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
+import { OverflowMarqueeText } from './OverflowMarqueePlaceholder';
 import { buildMonogramInitials, resolveSwatchStyle } from './swatchColorFallback';
 
 export type PreviewEntityKind = 'motif' | 'model' | 'spk' | 'barang_jadi' | 'aksesoris';
@@ -273,7 +274,11 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:px-5">
+        <div
+          className={`border-t border-alora-border bg-alora-linen px-3 py-3 sm:flex sm:w-auto sm:items-center sm:justify-end sm:gap-2 sm:px-5 ${
+            action ? 'grid w-full grid-cols-2 gap-1.5' : 'flex w-full justify-end'
+          }`}
+        >
           {action ? (
             <button
               type="button"
@@ -281,16 +286,16 @@ export const SwatchPreviewModal: React.FC<SwatchPreviewModalProps> = ({
                 onClose();
                 action.onClick();
               }}
-              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alora-border-strong bg-white px-4 py-2 text-xs font-semibold text-alora-navy hover:border-alora-navy"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-alora-border-strong bg-white px-2 py-2 text-[0.6875rem] font-semibold text-alora-navy hover:border-alora-navy sm:min-h-10 sm:px-4 sm:text-xs"
             >
-              <span>{action.label}</span>
-              <ArrowRight className="h-3.5 w-3.5 text-alora-gold-ink" aria-hidden="true" />
+              <OverflowMarqueeText text={action.label} />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-alora-gold-ink" aria-hidden="true" />
             </button>
           ) : null}
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-xl bg-alora-navy px-5 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2.5 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:min-h-10 sm:px-5 sm:text-xs"
           >
             Tutup Pratinjau
           </button>

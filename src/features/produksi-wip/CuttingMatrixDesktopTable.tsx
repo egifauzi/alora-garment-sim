@@ -1,10 +1,10 @@
 import React from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { GarmentSize, SpkMotifItem } from '../../types';
 import { formatQty } from '../../utils/formatters';
 import { SIZED_GARMENT_SIZES } from '../../utils/sizeBreakdownFormatters';
 import { EntityThumbnail, NumericInput } from '../../components/shared';
-import type { CuttingSizeMode } from './cuttingMatrixHelpers';
+import { formatZeroYardCuttingWarning, type CuttingSizeMode } from './cuttingMatrixHelpers';
 import type { CuttingMatrixMobileRow } from './CuttingMatrixMobileCard';
 import { CuttingMatrixRowActions } from './CuttingMatrixRowActions';
 import { CuttingSizeModeSwitch, formatCuttingSizeModeLabel } from './CuttingSizeModeSwitch';
@@ -52,10 +52,11 @@ export const CuttingMatrixDesktopTable: React.FC<CuttingMatrixDesktopTableProps>
       </thead>
       <tbody className="divide-y divide-alora-border">
         {rows.map(({
-          sm, mtf, draft, sizeMode, assignedPcs, totalDraftPcs, totalCutPcs, savedSummary,
+          sm, mtf, draft, sizeMode, assignedPcs, totalDraftPcs, totalCutPcs, netUsedYards, savedSummary,
           currentPermak, rowLocked, isSavedLocked, isEditingSaved, isDirty,
         }) => {
           const rowDisabled = !canWrite || rowLocked || isSavedLocked;
+          const showZeroYardWarning = canWrite && !rowLocked && !isSavedLocked && totalDraftPcs > 0 && netUsedYards === 0;
           const modeLabel = formatCuttingSizeModeLabel(sizeMode);
           return (
             <tr key={sm.id} className="hover:bg-alora-linen">
@@ -99,6 +100,15 @@ export const CuttingMatrixDesktopTable: React.FC<CuttingMatrixDesktopTableProps>
                         isSavedLocked={isSavedLocked}
                         onRequestModeChange={(nextMode) => onRequestModeChange(sm, nextMode)}
                       />
+                    ) : null}
+                    {showZeroYardWarning ? (
+                      <div
+                        role="status"
+                        className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-alora-warning-border bg-alora-warning-soft px-2.5 py-1.5 text-[0.6875rem] font-medium leading-snug text-alora-warning-ink"
+                      >
+                        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-alora-warning" aria-hidden="true" />
+                        <span>{formatZeroYardCuttingWarning(totalDraftPcs)}</span>
+                      </div>
                     ) : null}
                   </div>
                 </div>

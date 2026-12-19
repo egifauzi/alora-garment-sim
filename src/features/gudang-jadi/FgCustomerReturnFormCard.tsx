@@ -196,7 +196,7 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
               >
                 Alasan Retur Pelanggan
               </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-1.5 sm:flex sm:flex-row">
                 <input
                   id="fg-return-reason"
                   name="returnReason"
@@ -204,11 +204,11 @@ export const FgCustomerReturnFormCard: React.FC<FgCustomerReturnFormCardProps> =
                   autoComplete="off"
                   value={reason}
                   onChange={(e) => onChangeReason(e.target.value)}
-                  className={INPUT_CLS}
+                  className={`${INPUT_CLS} min-w-0 sm:flex-1`}
                 />
                 <button
                   type="submit"
-                  className="min-h-11 sm:min-h-10 w-full shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light sm:w-auto"
+                  className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-3 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:px-4 sm:text-xs"
                 >
                   Simpan
                 </button>

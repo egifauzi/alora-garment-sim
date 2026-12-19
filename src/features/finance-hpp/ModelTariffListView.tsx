@@ -56,7 +56,7 @@ export const ModelTariffListView: React.FC<ModelTariffListViewProps> = ({
   return (
   <>
     <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+      <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
         {visibleModels.map((m) => (
           <div key={m.id} className="min-w-0 space-y-2.5 p-4 md:rounded-xl md:border md:border-alora-border md:bg-white md:p-3.5">
             <div className="flex items-start justify-between gap-2">

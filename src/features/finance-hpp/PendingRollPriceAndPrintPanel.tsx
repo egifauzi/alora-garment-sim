@@ -137,7 +137,9 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
             <div>
               <h3 className="alora-type-subheading">Konfirmasi Harga Faktur Kain Supplier</h3>
               <p className="alora-type-caption mt-0.5">
-                Lengkapi harga per yard bagi kiriman kain; otomatis memperbarui seluruh roll lintas gudang &amp; SPK terkait.
+                {showWh
+                  ? 'Lengkapi harga per yard bagi kiriman kain; otomatis memperbarui seluruh roll lintas gudang & SPK terkait.'
+                  : 'Lengkapi harga per yard bagi kiriman kain; otomatis memperbarui seluruh roll & SPK terkait.'}
               </p>
             </div>
           </div>
@@ -199,7 +201,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                               ) : null}
                             </div>
                           </div>
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 sm:flex sm:w-auto sm:flex-row sm:gap-2">
                             <label htmlFor={priceInputId} className="sr-only">{`Harga faktur per yard Rp untuk ${grp.motifLabel}`}</label>
                             <NumericInput
                               id={priceInputId} name={`pendingRollPrice_${idx}`}
@@ -207,7 +209,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                               ariaLabel={`Harga faktur per yard Rp untuk ${grp.motifLabel}`}
                               onChange={(next) => setPriceInputs((prev) => ({ ...prev, [grp.key]: String(next) }))}
                               onChangeNullable={(next) => setPriceInputs((prev) => ({ ...prev, [grp.key]: next === null ? '' : String(next) }))}
-                              className="w-full sm:w-44" inputClassName="rounded-xl bg-white px-3.5 text-xs"
+                              className="w-full min-w-0 sm:w-44" inputClassName="rounded-xl bg-white px-3 text-xs sm:px-3.5"
                             />
                             <button
                               type="button"
@@ -224,7 +226,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
                                   locationSummary: locDist.summaryText || undefined,
                                 });
                               }}
-                              className="min-h-11 shrink-0 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light"
+                              className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-alora-navy px-2.5 py-2 text-[0.6875rem] font-semibold text-white hover:bg-alora-navy-light sm:px-4 sm:text-xs"
                             >
                               Simpan Harga Faktur
                             </button>
@@ -342,7 +344,7 @@ export const PendingRollPriceAndPrintPanel: React.FC<PendingRollPriceAndPrintPan
       </section>
 
       <RollPriceCorrectionModal
-        target={correctionTarget} currentUser={currentUser}
+        target={correctionTarget} currentUser={currentUser} showWarehouse={showWh}
         onCorrect={onCorrectRollPrice} onFeedback={onFeedback} onClose={() => setCorrectionTarget(null)}
       />
 

@@ -271,13 +271,22 @@ export function formatDateTimePartsWib(isoString?: string): { date: string; time
   return { date, time: `${hour}:${minute}:${second} WIB` };
 }
 
+function parseWibDateKeyToUtcMs(dateKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return Number.NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
 export function formatSpkPausedDaysBadge(pausedAt?: string, nowIso?: string): string | null {
   if (!pausedAt) return null;
-  const pausedMs = new Date(pausedAt).getTime();
-  if (Number.isNaN(pausedMs)) return null;
-  const nowMs = nowIso ? new Date(nowIso).getTime() : Date.now();
-  if (Number.isNaN(nowMs)) return null;
-  const days = Math.max(0, Math.floor((nowMs - pausedMs) / 86_400_000));
+  const pausedDate = new Date(pausedAt);
+  if (Number.isNaN(pausedDate.getTime())) return null;
+  const nowDate = nowIso ? new Date(nowIso) : new Date();
+  if (Number.isNaN(nowDate.getTime())) return null;
+  const pausedDayMs = parseWibDateKeyToUtcMs(toWibDateKey(pausedDate));
+  const nowDayMs = parseWibDateKeyToUtcMs(toWibDateKey(nowDate));
+  if (Number.isNaN(pausedDayMs) || Number.isNaN(nowDayMs)) return null;
+  const days = Math.max(0, Math.round((nowDayMs - pausedDayMs) / 86_400_000));
   return `Ditunda (${days} hari)`;
 }
 

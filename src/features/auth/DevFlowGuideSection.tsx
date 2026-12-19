@@ -43,7 +43,7 @@ export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpen
         <span>Panduan Alur &amp; Dokumen Sistem</span>
       </div>
       <p className="mb-2 text-xs leading-relaxed text-alora-linen/75">
-        Sementara di Panel DEV agar mudah diperbarui dan dipindah ke aplikasi utama sesudah alur klien final.
+        Pintasan cepat untuk membuka panduan alur kerja sistem dan mengunduh versi PDF.
       </p>
       <div className="space-y-1.5">
         <button
@@ -53,7 +53,7 @@ export const DevFlowGuideSection: React.FC<DevFlowGuideSectionProps> = ({ onOpen
           className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-alora-gold/50 bg-alora-navy-light px-3 py-2 text-xs font-semibold text-alora-linen hover:border-alora-gold hover:text-white"
         >
           <BookOpen className="h-3.5 w-3.5 shrink-0 text-alora-gold-light" />
-          <span>Buka Flowchart &amp; Use Case</span>
+          <span>Buka Alur &amp; Peran Tugas</span>
         </button>
         <button
           type="button"

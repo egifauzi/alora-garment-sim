@@ -143,7 +143,7 @@ export const ButtoningTrackingTable: React.FC<ButtoningTrackingTableProps> = ({
       ) : (
         <>
           <div className="lg:max-h-[65vh] lg:overflow-y-auto lg:overflow-x-auto">
-            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
+            <div className="alora-odd-last-full grid grid-cols-1 max-md:divide-y max-md:divide-alora-border md:grid-cols-2 md:gap-3 md:p-3.5 lg:hidden">
               {visibleButtoning.map((ba) => {
                 const spk = spks.find((s) => s.id === ba.spkId);
                 const mdl = spk && models ? models.find((m) => m.id === spk.modelId) : undefined;

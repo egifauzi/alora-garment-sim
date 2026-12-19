@@ -272,11 +272,11 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="qcip-sampled-pcs" className="text-xs font-semibold text-[#14171A]">Diperiksa (Pcs)</label>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:items-center">
                     {QUICK_SAMPLE_SIZES.map((qty) => (
                       <button
                         key={qty} type="button" onClick={() => handleSampledChange(qty)}
-                        className={`inline-flex min-h-11 sm:min-h-9 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
+                        className={`inline-flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-semibold tabular-nums transition-colors sm:min-h-9 sm:px-2.5 ${
                           sampledPcs === qty ? 'border-alora-navy bg-alora-navy text-white' : 'border-alora-border-strong bg-white text-[#14171A] hover:bg-alora-stone'
                         }`}
                       >
@@ -306,9 +306,9 @@ export const QcInProcessFormModal: React.FC<QcInProcessFormModalProps> = ({
                     <NumericInput id="qcip-defect-pcs" name="defectPcs" value={defectPcs} onChange={handleDefectChange} min={0} max={sampledPcs} showStepper ariaLabel="Qty Temuan Cacat (Pcs)" inputClassName="rounded-xl text-xs font-bold text-[#14171A]" />
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="alora-odd-last-full grid grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                   {QUICK_DEFECT_TAGS.map((tag) => (
-                    <button key={tag} type="button" onClick={() => handleAppendDefectTag(tag)} className="inline-flex min-h-11 sm:min-h-8 items-center rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-medium text-[#14171A] hover:bg-alora-stone">
+                    <button key={tag} type="button" onClick={() => handleAppendDefectTag(tag)} className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-alora-border-strong bg-white px-2 py-1 text-center text-[0.6875rem] font-medium leading-tight text-[#14171A] hover:bg-alora-stone sm:min-h-9 sm:whitespace-nowrap sm:px-2.5 sm:text-xs">
                       + {tag}
                     </button>
                   ))}

@@ -122,7 +122,7 @@ export const WarehouseMasterSettingsCard: React.FC<WarehouseMasterSettingsCardPr
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <StatusBadge label={`${activeCount}/${warehouses.length} Aktif`} tone="neutral" />
           <button
             type="button" onClick={formOpen && !draft.id ? closeForm : () => openForm()}
@@ -240,9 +240,9 @@ export const WarehouseMasterSettingsCard: React.FC<WarehouseMasterSettingsCardPr
                         <StatusBadge label={wh.isActive ? 'Aktif' : 'Nonaktif'} tone={wh.isActive ? 'success' : 'danger'} size="sm" />
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="alora-odd-last-full grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
                       {activeCaps.length > 0 ? activeCaps.map((cap) => (
-                        <span key={cap.key} className="inline-flex items-center gap-1 rounded-md border border-alora-info-border bg-alora-info-soft px-2 py-0.5 text-xs font-medium text-alora-info-ink">
+                        <span key={cap.key} className="inline-flex min-w-0 items-center justify-center gap-1 rounded-md border border-alora-info-border bg-alora-info-soft px-2 py-1 text-[0.6875rem] font-medium text-alora-info-ink sm:justify-start sm:py-0.5 sm:text-xs">
                           <Check className="h-3 w-3 text-alora-info" /><span>{cap.label}</span>
                         </span>
                       )) : <span className="text-xs text-alora-muted">Belum ada kapabilitas aktif.</span>}

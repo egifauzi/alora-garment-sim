@@ -105,7 +105,7 @@ export const TraceInspectorHero: React.FC<TraceInspectorHeroProps> = ({ detail, 
         {detail.warehouseSummary ? (
           <div className="break-words text-[0.6875rem] font-medium text-[#334155]">{detail.warehouseSummary}</div>
         ) : null}
-        {detail.aging.agingRangeLabel ? (
+        {detail.aging.agingRangeLabel && !detail.aging.agingLabel?.includes(detail.aging.agingRangeLabel) ? (
           <div className="break-words text-[0.6875rem] font-medium text-[#334155] tabular-nums">{detail.aging.agingRangeLabel}</div>
         ) : null}
         {priceLabel ? (
