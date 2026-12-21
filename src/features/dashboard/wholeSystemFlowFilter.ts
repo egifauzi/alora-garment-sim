@@ -67,8 +67,10 @@ export function resolveFlowGuideDataset(flags?: FlowGuideFeatureFlags): Resolved
           'Pengiriman Marketplace/Grosir & Valuasi Selisih Rp 0',
           'Admin Gudang -> Marketplace/Grosir/Pasar (Tanpa Akun Login); Admin Finance & Owner',
           'Pengiriman stok keluar, pelunasan nota tertunda, retur supplier, dan Valuasi Aset.',
-          'Stok keluar tercatat akurat dan Valuasi Aset menjaga konservasi Selisih Rp 0.',
+          'Stok keluar tercatat akurat dan Valuasi Aset menjaga hitung cocok Selisih Rp 0.',
           'Retur pelanggan masuk kembali lewat QC pemeriksaan ulang agar hanya unit layak yang kembali ke stok ready.',
+          'Sistem mengubah stok yang keluar menjadi COGS, lalu mencocokkan nilai bahan masuk dengan jumlah rak + produksi + barang jadi + terkirim + retur sehingga Selisih Rp 0.',
+          'Marketplace / Grosir / Pasar menerima barang; Owner menerima laporan Valuasi.',
         ]
       : row,
   );
@@ -89,7 +91,7 @@ export function resolveFlowGuideDataset(flags?: FlowGuideFeatureFlags): Resolved
         row[1],
         row[2],
         'Dashboard, Gudang Kain (Nota) & Valuasi',
-        'Lengkapi harga Menunggu Nota, tutup retur supplier, hitung COGS/HPP, dan pantau konservasi valuasi aset.',
+        'Lengkapi harga Menunggu Nota, tutup retur supplier, hitung COGS/HPP, dan pantau hitung cocok valuasi aset.',
       ];
     }
     return row;
@@ -160,7 +162,7 @@ export function resolveFlowGuideDataset(flags?: FlowGuideFeatureFlags): Resolved
         ...a,
         subtitle: 'Menunggu Nota, Retur & COGS',
         scope:
-          'Lengkapi harga Menunggu Nota, tutup retur supplier, hitung COGS/HPP & jaga konservasi valuasi aset.',
+          'Lengkapi harga Menunggu Nota, tutup retur supplier, hitung COGS/HPP & jaga hitung cocok valuasi aset.',
         input: 'Nota pembelian kain, SJ Retur A4 & rekap mutasi produksi.',
         output: 'Harga roll lunas, penyelesaian retur & valuasi Selisih Rp 0.',
         evidence: 'Panel Menunggu Nota, Rekap HPP & Laporan Valuasi A4.',
@@ -195,14 +197,14 @@ export function resolveFlowGuideDataset(flags?: FlowGuideFeatureFlags): Resolved
       return {
         ...c,
         scope:
-          'Konservasi seluruh bucket aset pabrik Selisih Rp 0, pengaturan tarif HPP, kelola akun & akses tambahan.',
+          'Hitung cocok seluruh pos aset pabrik Selisih Rp 0, pengaturan tarif HPP, kelola akun & akses tambahan.',
       };
     }
     return c;
   });
 
   const ucLinks: UcLink[] = UC_LINKS.filter((l) => l.id !== 'pl-jht-09').map((l) =>
-    l.id === 'ul-ow-09' ? { ...l, note: 'Tarif & HPP' } : l,
+    l.id === 'ul-ow-09' ? { ...l, note: 'Atur Tarif & HPP' } : l.id === 'ul-fn-09' ? { ...l, note: 'Pelunasan Nota & HPP' } : l,
   );
 
   return {

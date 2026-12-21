@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, BookOpen, CheckCircle2, Download, Network, Printer, Shield, Users, X } from 'lucide-react';
+import { BookOpen, Download, Network, Printer, Shield, Users, X } from 'lucide-react';
 import { PrintA4Modal } from '../../components/shared/PrintA4Modal';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { useOptionalAloraStore } from '../../store/useAloraStore';
@@ -15,7 +15,8 @@ import {
 } from './wholeSystemFlowData';
 import { resolveFlowGuideDataset, type FlowGuideFeatureFlags } from './wholeSystemFlowFilter';
 import { CodeGlossarySection } from './CodeGlossarySection';
-import { WholeSystemFlowTabBar } from './WholeSystemFlowTabBar';
+import { FieldCasesList, FlowStageCards } from './WholeSystemFlowCasesPanel';
+import { GUIDE_TAB_SHORT_LABELS, WholeSystemFlowTabBar } from './WholeSystemFlowTabBar';
 import { WholeSystemFlowSvgView } from './WholeSystemFlowSvgView';
 import { WholeSystemUseCaseSvgView } from './WholeSystemUseCaseSvgView';
 
@@ -31,7 +32,10 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
   const [selectedStageNum, setSelectedStageNum] = useState<string | null>(null);
   const [printA4Open, setPrintA4Open] = useState(false);
   const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'done' | 'shared'>('idle');
+  const [glossaryJump, setGlossaryJump] = useState<{ code: string; returnTab: GuideTabId; nonce: number; scrollTop: number } | null>(null);
+  const [ucSelectedId, setUcSelectedId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const pdfTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => { if (pdfTimerRef.current !== null) clearTimeout(pdfTimerRef.current); }, []);
@@ -76,6 +80,24 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
     } catch {
       setPdfState('idle');
     }
+  };
+
+  const handleSelectTab = (tab: GuideTabId): void => {
+    setGlossaryJump(null);
+    setActiveTab(tab);
+  };
+
+  const handleGlossaryJump = (code: string): void => {
+    setGlossaryJump({ code, returnTab: activeTab, nonce: (glossaryJump?.nonce ?? 0) + 1, scrollTop: bodyRef.current?.scrollTop ?? 0 });
+    setActiveTab('kamus');
+  };
+
+  const handleGlossaryReturn = (): void => {
+    if (!glossaryJump) return;
+    const { returnTab, scrollTop } = glossaryJump;
+    setGlossaryJump(null);
+    setActiveTab(returnTab);
+    requestAnimationFrame(() => { if (bodyRef.current) bodyRef.current.scrollTop = scrollTop; });
   };
 
   const handleSelectStageNum = (stageNum: string | null): void => {
@@ -134,9 +156,9 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
             </div>
           </div>
 
-          <WholeSystemFlowTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
+          <WholeSystemFlowTabBar activeTab={activeTab} onSelectTab={handleSelectTab} />
 
-          <div className="flex-1 overflow-y-auto bg-alora-stone/55 p-4 sm:p-6">
+          <div ref={bodyRef} className="flex-1 overflow-y-auto bg-alora-stone/55 p-4 sm:p-6">
             {activeTab === 'alur' && (
               <div className="space-y-4">
                 <div className="flex flex-col gap-2 rounded-xl border border-alora-border bg-white p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -150,49 +172,21 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
                   </div>
                 </div>
 
-                <WholeSystemFlowSvgView phaseFilter={phaseFilter} selectedStageNum={selectedStageNum} onSelectStageNum={handleSelectStageNum} guideFlags={guideFlags} />
+                <WholeSystemFlowSvgView phaseFilter={phaseFilter} selectedStageNum={selectedStageNum} onSelectStageNum={handleSelectStageNum} guideFlags={guideFlags} onGlossaryJump={handleGlossaryJump} />
 
-                <div className="space-y-1.5">
-                  {visibleStages.map(([num, , phaseLabel, title, actor, input, output, branch], idx) => {
-                    const isFocused = selectedStageNum === num;
-                    return (
-                      <React.Fragment key={num}>
-                        <article className={`rounded-xl border bg-white p-4 shadow-2xs transition-colors ${isFocused ? 'border-alora-gold ring-2 ring-alora-gold/30' : 'border-alora-border'}`}>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <button type="button" onClick={() => setSelectedStageNum(isFocused ? null : num)} className="flex items-center gap-2.5 text-left">
-                              <span className="font-display inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-alora-navy text-xs font-bold tabular-nums text-alora-gold-light">{num}</span>
-                              <h3 className="font-display text-sm font-bold text-[#14171A]">{title}</h3>
-                            </button>
-                            <div className="flex items-center gap-1.5">
-                              {isFocused && <span className="rounded-full border border-alora-gold/60 bg-alora-gold-muted px-2 py-0.5 text-xs font-semibold text-alora-gold-ink">Terpilih di Diagram</span>}
-                              <span className="rounded-full border border-alora-border bg-alora-linen px-2.5 py-0.5 text-xs font-semibold text-alora-gold-ink">{phaseLabel}</span>
-                            </div>
-                          </div>
-                          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            {([['Pelaku', actor, false], ['Input', input, false], ['Output', output, false], ['Cabang / Kemungkinan', branch, true]] as const).map(([label, text, warn]) => (
-                              <div key={label} className={`rounded-lg border p-2.5 ${warn ? 'border-alora-warning-border/70 bg-alora-warning-soft/80' : 'border-alora-divider bg-alora-linen'}`}>
-                                <div className={`text-xs font-semibold ${warn ? 'text-alora-warning-ink' : 'text-alora-muted'}`}>{label}</div>
-                                <p className="mt-0.5 text-xs leading-relaxed text-[#14171A]">{text}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </article>
-                        {idx < visibleStages.length - 1 && (
-                          <div aria-hidden="true" className="flex justify-center py-0.5">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-alora-gold/45 bg-alora-linen text-alora-navy">
-                              <ArrowDown className="h-3.5 w-3.5" />
-                            </span>
-                          </div>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
+                <FlowStageCards stages={visibleStages} selectedStageNum={selectedStageNum} onToggleStage={setSelectedStageNum} onGlossaryJump={handleGlossaryJump} />
               </div>
             )}
 
-            {activeTab === 'usecase' && <WholeSystemUseCaseSvgView guideFlags={guideFlags} />}
-            {activeTab === 'kamus' && <CodeGlossarySection />}
+            {activeTab === 'usecase' && <WholeSystemUseCaseSvgView guideFlags={guideFlags} selectedId={ucSelectedId} onSelectId={setUcSelectedId} onGlossaryJump={handleGlossaryJump} />}
+            {activeTab === 'kamus' && (
+              <CodeGlossarySection
+                focusCode={glossaryJump?.code ?? null}
+                focusNonce={glossaryJump?.nonce ?? 0}
+                returnLabel={glossaryJump ? GUIDE_TAB_SHORT_LABELS[glossaryJump.returnTab] : null}
+                onReturn={handleGlossaryReturn}
+              />
+            )}
 
             {activeTab === 'peran' && (
               <div className="space-y-5">
@@ -255,35 +249,11 @@ export const WholeSystemFlowModal: React.FC<WholeSystemFlowModalProps> = ({ open
               </div>
             )}
 
-            {activeTab === 'kasus' && (
-              <div className="space-y-3">
-                {guideData.fieldCases.map(([num, tag, title, situation, steps, outcome]) => (
-                  <article key={num} className="rounded-xl border border-alora-border bg-white p-4 shadow-2xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display inline-flex rounded-lg bg-alora-navy px-2 py-1 text-xs font-bold tabular-nums text-alora-gold-light">Kasus {num}</span>
-                        <h3 className="font-display text-sm font-bold text-[#14171A]">{title}</h3>
-                      </div>
-                      <span className="rounded-full border border-alora-gold/45 bg-alora-gold-muted px-2.5 py-0.5 text-xs font-semibold text-alora-gold-ink">{tag}</span>
-                    </div>
-                    <p className="mt-2.5 rounded-lg border border-alora-divider bg-alora-linen p-2.5 text-xs leading-relaxed text-[#14171A]">
-                      <span className="font-semibold text-alora-muted">Situasi: </span>{situation}
-                    </p>
-                    <ol className="mt-2.5 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[#14171A]">
-                      {steps.map((step, i) => <li key={i}>{step}</li>)}
-                    </ol>
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-alora-success-border bg-alora-success-soft p-2.5 text-xs leading-relaxed text-alora-success-ink">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-alora-success" />
-                      <span><strong className="font-semibold">Hasil Stok &amp; Buku Besar: </strong>{outcome}</span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
+            {activeTab === 'kasus' && <FieldCasesList cases={guideData.fieldCases} onGlossaryJump={handleGlossaryJump} />}
           </div>
 
           <div className="alora-modal-sticky-footer flex flex-col gap-2 border-t border-alora-border bg-alora-linen px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span className="text-xs text-alora-muted">Zona waktu WIB (Asia/Jakarta) • Konservasi buku besar Selisih Rp 0</span>
+            <span className="text-xs text-alora-muted">Zona waktu WIB (Asia/Jakarta) • Hitung cocok Selisih Rp 0</span>
             <div className="alora-odd-last-full grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
               <button
                 type="button"

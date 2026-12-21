@@ -52,14 +52,14 @@ export const SpkPausedBanner: React.FC<SpkPausedBannerProps> = ({
   return (
     <div
       role="status"
-      className="flex flex-col gap-2.5 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-3.5 py-2.5 text-xs text-alora-warning-ink sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-2.5 rounded-xl border border-alora-border border-l-[3px] border-l-alora-warning bg-white px-3.5 py-2.5 text-xs text-[#14171A] sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 flex-1 items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" aria-hidden="true" />
         <div className="min-w-0 space-y-0.5">
           <span className="block font-semibold text-alora-warning-ink">Kendala Kain Cacat</span>
           {spk.pauseReason && (
-            <p className="leading-snug text-alora-warning-ink">{spk.pauseReason}</p>
+            <p className="leading-snug text-[#14171A]">{spk.pauseReason}</p>
           )}
         </div>
       </div>

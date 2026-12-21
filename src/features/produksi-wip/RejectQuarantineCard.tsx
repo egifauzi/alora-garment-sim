@@ -115,7 +115,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
       className="w-full min-w-0 max-w-full sm:w-auto"
       trackClassName="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
     >
-      {([['all', 'Semua'], ['di_karantina', 'Di Area Reject'], ['resolved', 'Selesai Disposisi']] as const).map(([key, label]) => (
+      {([['all', 'Semua'], ['di_karantina', 'Di Area Reject'], ['resolved', 'Selesai Tindak Lanjut']] as const).map(([key, label]) => (
         <button
           key={key} type="button" data-active={statusFilter === key ? 'true' : undefined}
           onClick={() => { setStatusFilter(key); dispatchList({ type: 'query', query: listState.query }); }}
@@ -135,7 +135,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
         <div className="flex items-center gap-2">
           <AlertOctagon className="h-4 w-4 shrink-0 text-alora-danger" aria-hidden="true" />
           <div>
-            <h3 className="alora-type-subheading">Area Reject &amp; Disposisi Fisik ({rejectRecords.length})</h3>
+            <h3 className="alora-type-subheading">Area Reject &amp; Tindak Lanjut Fisik ({rejectRecords.length})</h3>
             <p className="alora-type-caption">Pencatatan lokasi fisik &amp; tindak lanjut barang Reject (terpisah dari stok Gudang Jadi).</p>
           </div>
         </div>
@@ -152,7 +152,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
           className="space-y-3 border-b border-alora-border bg-alora-linen/70 p-4 sm:px-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold text-[#14171A]">Atur Disposisi: <StatusBadge label={editingRecord.rejectCode} tone="navy" size="sm" mono /> ({editingRecord.qtyPcs} Pcs)</div>
+            <div className="text-xs font-bold text-[#14171A]">Atur Tindak Lanjut: <StatusBadge label={editingRecord.rejectCode} tone="navy" size="sm" mono /> ({editingRecord.qtyPcs} Pcs)</div>
             <button type="button" onClick={() => setEditingId(null)} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-[#14171A] hover:bg-alora-stone"><X className="h-3.5 w-3.5" aria-hidden="true" /> Batal</button>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -161,18 +161,18 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
               <input id="reject-disp-location" name="rejectDispositionLocation" type="text" autoComplete="off" value={editLocation} onChange={(e) => setEditLocation(e.target.value.toUpperCase())} placeholder="BP-REJECT-01" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.02em] tabular-nums text-[#14171A] focus:border-alora-navy focus:outline-none" />
             </div>
             <div>
-              <label htmlFor="reject-disp-status" className="mb-1 block text-xs font-semibold text-[#14171A]">Status Disposisi</label>
-              <AloraSelect id="reject-disp-status" aria-label="Status Disposisi Reject" value={editStatus} onChange={(e) => setEditStatus(e.target.value as RejectDispositionStatus)} className="w-full min-w-0 font-semibold">
+              <label htmlFor="reject-disp-status" className="mb-1 block text-xs font-semibold text-[#14171A]">Status Tindak Lanjut</label>
+              <AloraSelect id="reject-disp-status" aria-label="Status Tindak Lanjut Reject" value={editStatus} onChange={(e) => setEditStatus(e.target.value as RejectDispositionStatus)} className="w-full min-w-0 font-semibold">
                 {DISPOSITION_ORDER.map((st) => <option key={st} value={st}>{REJECT_DISPOSITION_LABELS[st]}</option>)}
               </AloraSelect>
             </div>
             <div>
-              <label htmlFor="reject-disp-note" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Disposisi (Opsional)</label>
+              <label htmlFor="reject-disp-note" className="mb-1 block text-xs font-semibold text-[#14171A]">Catatan Tindak Lanjut (Opsional)</label>
               <MarqueeTextInput id="reject-disp-note" name="rejectDispositionNote" type="text" autoComplete="off" value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="Cth: Diambil penjahit / masuk karung BS" className="min-h-11 w-full rounded-xl border border-alora-border-strong bg-white px-3 py-2 text-xs text-[#14171A] focus:border-alora-navy focus:outline-none" />
             </div>
           </div>
           <div className="flex justify-end">
-            <button type="submit" disabled={isSubmitting} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Simpan Disposisi</button>
+            <button type="submit" disabled={isSubmitting} className="inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-xl bg-alora-navy px-4 py-2 text-xs font-semibold text-white hover:bg-alora-navy-light disabled:opacity-45"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Simpan Tindak Lanjut</button>
           </div>
         </form>
       ) : null}
@@ -184,7 +184,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
       />
 
       {rejectRecords.length === 0 ? (
-        <div className="p-4"><EmptyState title="Belum ada barang Reject di area reject." description="Hasil Final QC yang masuk kategori Reject akan tercatat lokasi fisik & disposisinya di sini." /></div>
+        <div className="p-4"><EmptyState title="Belum ada barang Reject di area reject." description="Hasil Final QC yang masuk kategori Reject akan tercatat lokasi fisik & tindak lanjutnya di sini." /></div>
       ) : enrichedRows.length === 0 ? (
         <div className="p-4"><EmptyState title="Tidak ada catatan Reject yang cocok." description="Ubah filter status atau bersihkan kata kunci pencarian." /></div>
       ) : (
@@ -213,7 +213,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                       <StatusBadge label={REJECT_DISPOSITION_LABELS[rec.dispositionStatus]} tone={DISPOSITION_TONE[rec.dispositionStatus]} size="sm" />
                       {sizes ? <span className="text-xs font-semibold tabular-nums text-[#334155]">{sizes}</span> : null}
                     </div>
-                    {canEdit ? <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Disposisi</button> : null}
+                    {canEdit ? <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-alora-border-strong bg-alora-linen px-3 py-1.5 text-xs font-semibold text-alora-navy hover:bg-white"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Tindak Lanjut</button> : null}
                   </div>
                   {rec.reasonNote || rec.dispositionNote ? <div className="text-xs text-[#334155]">{[rec.reasonNote, rec.dispositionNote].filter(Boolean).join(' • ')}</div> : null}
                   <QcEvidenceThumbnails photos={photosOf(rec)} title={`Foto Bukti ${rec.rejectCode}`} />
@@ -261,7 +261,7 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
                       </td>
                       {canEdit ? (
                         <td className="px-4 py-2.5 text-right">
-                          <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Disposisi</button>
+                          <button type="button" onClick={() => openEditor(rec)} className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-lg border border-alora-border-strong bg-white px-2.5 py-1 text-xs font-semibold text-alora-navy hover:bg-alora-linen"><Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Atur Tindak Lanjut</button>
                         </td>
                       ) : null}
                     </tr>
@@ -277,12 +277,12 @@ export const RejectQuarantineCard: React.FC<RejectQuarantineCardProps> = ({
 
       {canEdit && editingRecord ? (
         <ConfirmDialog
-          open={confirmOpen} title="Simpan Disposisi Reject Fisik?"
+          open={confirmOpen} title="Simpan Tindak Lanjut Reject?"
           description="Perubahan lokasi simpan dan status tindak lanjut Reject akan dicatat pada log audit."
           details={[
             { label: 'Kode Reject', value: `${editingRecord.rejectCode} (${editingRecord.qtyPcs} Pcs)` },
             { label: 'Lokasi Simpan', value: editLocation.trim().toUpperCase() || 'BP-REJECT-01' },
-            { label: 'Status Disposisi', value: REJECT_DISPOSITION_LABELS[editStatus] },
+            { label: 'Status Tindak Lanjut', value: REJECT_DISPOSITION_LABELS[editStatus] },
             ...(editNote.trim() ? [{ label: 'Catatan', value: editNote.trim() }] : []),
           ]}
           isSubmitting={isSubmitting} errorMessage={submitError}

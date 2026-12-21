@@ -18,22 +18,22 @@ const SEVERITY_META: Record<
   { borderClass: string; badgeTone: BadgeTone; Icon: React.ComponentType<{ className?: string }> }
 > = {
   critical: {
-    borderClass: 'border-l-4 border-l-alora-danger',
+    borderClass: 'border-l-[3px] border-l-alora-danger',
     badgeTone: 'danger',
     Icon: AlertTriangle,
   },
   warning: {
-    borderClass: 'border-l-4 border-l-alora-warning',
+    borderClass: 'border-l-[3px] border-l-alora-warning',
     badgeTone: 'warning',
     Icon: AlertTriangle,
   },
   attention: {
-    borderClass: 'border-l-4 border-l-alora-gold',
+    borderClass: 'border-l-[3px] border-l-alora-gold',
     badgeTone: 'gold',
     Icon: Clock,
   },
   healthy: {
-    borderClass: 'border-l-4 border-l-alora-success',
+    borderClass: 'border-l-[3px] border-l-alora-success',
     badgeTone: 'success',
     Icon: CheckCircle2,
   },
@@ -52,9 +52,9 @@ export const OperationalInsightsStrip: React.FC<OperationalInsightsStripProps> =
   if (insights.length === 1 && insights[0].severity === 'healthy') {
     const card = insights[0];
     return (
-      <section className="alora-surface-enter flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-4 border-l-alora-success bg-white px-4 py-3.5 shadow-2xs sm:px-5">
+      <section className="alora-surface-enter flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-success bg-white px-4 py-3.5 shadow-2xs sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-success-border bg-alora-success-soft text-alora-success">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-alora-border bg-white text-alora-success">
             <CheckCircle2 className="h-4 w-4" />
           </span>
           <div className="min-w-0">

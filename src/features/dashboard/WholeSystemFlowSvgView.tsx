@@ -6,6 +6,8 @@ import type {
   FlowSvgNode,
   PhaseFilter,
 } from './wholeSystemFlowData';
+import { GlossaryLinkedText } from './GlossaryLinkedText';
+import { CauseEffectSlots } from './WholeSystemFlowCasesPanel';
 import { resolveFlowGuideDataset, type FlowGuideFeatureFlags } from './wholeSystemFlowFilter';
 
 export interface WholeSystemFlowSvgViewProps {
@@ -14,11 +16,14 @@ export interface WholeSystemFlowSvgViewProps {
   onSelectStageNum?: (stageNum: string | null) => void;
   printMode?: boolean;
   guideFlags?: FlowGuideFeatureFlags;
+  onGlossaryJump?: (code: string) => void;
 }
 
 interface NodeStyleTokens {
   fill: string;
   stroke: string;
+  /** 3px left accent bar: the only splash of status colour on an otherwise calm white card. */
+  accent?: string;
   badgeBg: string;
   badgeText: string;
   titleColor: string;
@@ -27,23 +32,23 @@ interface NodeStyleTokens {
 }
 
 const NODE_TONES: Record<FlowNodeTone, NodeStyleTokens> = {
-  stage: { fill: '#FFFFFF', stroke: '#0B1D3A', badgeBg: '#0B1D3A', badgeText: '#D4AF7A', titleColor: '#14171A', subColor: '#334155' },
-  external: { fill: '#F5F3EC', stroke: '#7A5326', badgeBg: '#F5EFE6', badgeText: '#7A5326', titleColor: '#14171A', subColor: '#334155', dashed: true },
-  branch: { fill: '#F5EFE6', stroke: '#B5895A', badgeBg: '#B5895A', badgeText: '#FFFFFF', titleColor: '#14171A', subColor: '#5E3F12' },
-  success: { fill: '#EFF4EE', stroke: '#3D6647', badgeBg: '#3D6647', badgeText: '#FFFFFF', titleColor: '#24422C', subColor: '#24422C' },
-  warning: { fill: '#FBF5E8', stroke: '#946623', badgeBg: '#946623', badgeText: '#FFFFFF', titleColor: '#5E3F12', subColor: '#5E3F12' },
-  danger: { fill: '#F9F1EE', stroke: '#9E3B2E', badgeBg: '#9E3B2E', badgeText: '#FFFFFF', titleColor: '#6E2319', subColor: '#6E2319' },
-  support: { fill: '#EEF2F7', stroke: '#23436E', badgeBg: '#23436E', badgeText: '#FFFFFF', titleColor: '#122642', subColor: '#23436E' },
-  finance: { fill: '#0B1D3A', stroke: '#D4AF7A', badgeBg: '#D4AF7A', badgeText: '#0B1D3A', titleColor: '#FFFFFF', subColor: '#E6DEC8' },
+  stage: { fill: '#FFFFFF', stroke: '#C8C1B2', badgeBg: '#F5F3EC', badgeText: '#0B1D3A', titleColor: '#14171A', subColor: '#526071' },
+  external: { fill: '#FAF8F4', stroke: '#928A7A', badgeBg: '#F5F3EC', badgeText: '#526071', titleColor: '#14171A', subColor: '#526071', dashed: true },
+  branch: { fill: '#FFFFFF', stroke: '#C8C1B2', accent: '#B5895A', badgeBg: '#F5F3EC', badgeText: '#7A5326', titleColor: '#14171A', subColor: '#526071' },
+  success: { fill: '#FFFFFF', stroke: '#C8C1B2', accent: '#3D6647', badgeBg: '#F5F3EC', badgeText: '#24422C', titleColor: '#14171A', subColor: '#526071' },
+  warning: { fill: '#FFFFFF', stroke: '#C8C1B2', accent: '#946623', badgeBg: '#F5F3EC', badgeText: '#5E3F12', titleColor: '#14171A', subColor: '#526071' },
+  danger: { fill: '#FFFFFF', stroke: '#C8C1B2', accent: '#9E3B2E', badgeBg: '#F5F3EC', badgeText: '#6E2319', titleColor: '#14171A', subColor: '#526071' },
+  support: { fill: '#FFFFFF', stroke: '#C8C1B2', accent: '#526071', badgeBg: '#F5F3EC', badgeText: '#334155', titleColor: '#14171A', subColor: '#526071' },
+  finance: { fill: '#0B1D3A', stroke: '#0B1D3A', accent: '#B5895A', badgeBg: '#D4AF7A', badgeText: '#0B1D3A', titleColor: '#FFFFFF', subColor: '#E6DEC8' },
 };
 
 const EDGE_COLORS: Record<FlowSvgEdge['tone'], string> = {
   main: '#0B1D3A',
-  success: '#3D6647',
+  success: '#526071',
   warning: '#946623',
   danger: '#9E3B2E',
   gold: '#B5895A',
-  dashed: '#526071',
+  dashed: '#928A7A',
 };
 
 const QUICK_PICKS: ReadonlyArray<{ id: string; label: string }> = [
@@ -56,15 +61,15 @@ const QUICK_PICKS: ReadonlyArray<{ id: string; label: string }> = [
 ];
 
 const BANDS = [
-  { id: 'hulu', label: 'FASE HULU KAIN (TAHAP 01 - 05)', x: 16, y: 14, w: 1128, h: 146, fill: '#F5F3EC', border: '#C8C1B2', ink: '#7A5326' },
-  { id: 'produksi', label: 'FASE PRODUKSI, CABANG GELAR & FINAL QC (TAHAP 06 - 10)', x: 16, y: 192, w: 1128, h: 266, fill: '#FAF9F5', border: '#C8C1B2', ink: '#0B1D3A' },
-  { id: 'hilir', label: 'FASE HILIR, UAP FLEKSIBEL & DISTRIBUSI (TAHAP 09 - 12)', x: 16, y: 498, w: 1128, h: 134, fill: '#F5F3EC', border: '#C8C1B2', ink: '#3D6647' },
-  { id: 'finance', label: 'JALUR PARALEL KEUANGAN, HPP & KONSERVASI BUKU BESAR (OWNER & ADMIN FINANCE)', x: 16, y: 662, w: 1128, h: 118, fill: '#EAE6DD', border: '#B5895A', ink: '#0B1D3A' },
+  { id: 'hulu', label: 'FASE HULU KAIN (TAHAP 01 - 05)', x: 16, y: 14, w: 1128, h: 146, fill: '#FAF8F4', border: '#D8D2C5', ink: '#526071' },
+  { id: 'produksi', label: 'FASE PRODUKSI, CABANG GELAR & FINAL QC (TAHAP 06 - 10)', x: 16, y: 192, w: 1128, h: 266, fill: '#FFFFFF', border: '#D8D2C5', ink: '#526071' },
+  { id: 'hilir', label: 'FASE HILIR, UAP FLEKSIBEL & DISTRIBUSI (TAHAP 09 - 12)', x: 16, y: 498, w: 1128, h: 134, fill: '#FAF8F4', border: '#D8D2C5', ink: '#526071' },
+  { id: 'finance', label: 'JALUR PARALEL KEUANGAN, HPP & HITUNG COCOK SELISIH RP 0 (OWNER & ADMIN FINANCE)', x: 16, y: 662, w: 1128, h: 118, fill: '#F5F3EC', border: '#C8C1B2', ink: '#0B1D3A' },
 ] as const;
 
 const LEGEND_ITEMS: ReadonlyArray<readonly [string, string]> = [
-  ['border border-alora-navy bg-white', 'Tahap SIM'],
-  ['border border-dashed border-alora-gold-ink bg-alora-linen', 'Mitra Tanpa Akun Login'],
+  ['border border-alora-border-strong bg-white', 'Tahap SIM'],
+  ['border border-dashed border-alora-border-strong bg-alora-linen', 'Mitra Tanpa Akun Login'],
   ['bg-alora-success', 'Grade A'],
   ['bg-alora-warning', 'Roll Utuh / Rework'],
   ['bg-alora-danger', 'Cacat / Reject'],
@@ -93,6 +98,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
   onSelectStageNum,
   printMode = false,
   guideFlags,
+  onGlossaryJump,
 }) => {
   const uid = useId().replace(/:/g, '');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -162,7 +168,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         const dimmed = !printMode && phaseFilter !== 'semua' && phaseFilter !== bandPhase;
         return (
           <g key={band.id} opacity={dimmed ? 0.42 : 1}>
-            <rect x={band.x} y={band.y} width={band.w} height={band.h} rx="12" fill={band.fill} stroke={band.border} strokeWidth={band.id === 'finance' ? 1.5 : 1} />
+            <rect x={band.x} y={band.y} width={band.w} height={band.h} rx="12" fill={band.fill} stroke={band.border} strokeWidth="1" />
             <text x={band.x + 16} y={band.y + 20} fill={band.ink} fontSize="10.5" fontWeight="700" letterSpacing="0.06em" fontFamily="Plus Jakarta Sans, Inter, sans-serif">
               {band.label}
             </text>
@@ -182,7 +188,7 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
           <g key={edge.id} opacity={opacity}>
             <path d={edge.path} fill="none" stroke={strokeColor} strokeWidth={isConnected ? 2.6 : 1.75} strokeDasharray={edge.dashed ? '5 3.5' : undefined} strokeLinecap="round" strokeLinejoin="round" markerEnd={`url(#${markerId})`} />
             {edge.label && edge.labelX !== undefined && edge.labelY !== undefined && (
-              <text x={edge.labelX} y={edge.labelY} textAnchor="middle" fill={isConnected ? '#7A5326' : '#334155'} fontSize="9.5" fontWeight="600" fontFamily="Inter, sans-serif">
+              <text x={edge.labelX} y={edge.labelY} textAnchor="middle" fill={isConnected ? '#7A5326' : '#526071'} fontSize="9.5" fontWeight="600" fontFamily="Inter, sans-serif">
                 {edge.label}
               </text>
             )}
@@ -222,8 +228,9 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         return (
           <g key={node.id} opacity={opacity} {...interactive}>
             {isSelected && <rect x={node.x - 3} y={node.y - 3} width={node.w + 6} height={node.h + 6} rx="12" fill="none" stroke="#B5895A" strokeWidth="2.8" />}
-            <rect x={node.x} y={node.y} width={node.w} height={node.h} rx="10" fill={tokens.fill} stroke={isSelected ? '#0B1D3A' : tokens.stroke} strokeWidth={isSelected ? 2.2 : 1.35} strokeDasharray={tokens.dashed ? '4 3' : undefined} />
-            <rect x={node.x + 10} y={node.y + (compact ? 7 : 9)} width={badgeW} height="16" rx="5" fill={tokens.badgeBg} />
+            <rect x={node.x} y={node.y} width={node.w} height={node.h} rx="10" fill={tokens.fill} stroke={isSelected ? '#0B1D3A' : tokens.stroke} strokeWidth={isSelected ? 2 : 1.2} strokeDasharray={tokens.dashed ? '4 3' : undefined} />
+            {tokens.accent && <rect x={node.x + 1.5} y={node.y + 9} width="3" height={node.h - 18} rx="1.5" fill={tokens.accent} />}
+            <rect x={node.x + 10} y={node.y + (compact ? 7 : 9)} width={badgeW} height="16" rx="8" fill={tokens.badgeBg} />
             <text x={node.x + 10 + badgeW / 2} y={node.y + (compact ? 18 : 20)} textAnchor="middle" fill={tokens.badgeText} fontSize="8.8" fontWeight="700" fontFamily="JetBrains Mono, Inter, monospace">
               {node.badge}
             </text>
@@ -246,22 +253,21 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
           <span>Garis solid: alur utama SIM</span>
           <span>Garis putus-putus: serah terima mitra tanpa akun login / sinkronisasi paralel</span>
-          <span>Merah: Rak Retur &amp; Reject</span>
-          <span>Amber: Roll Utuh &amp; Loop Rework (0 upah ganda)</span>
+          <span>Penanda merah: Rak Retur &amp; Reject</span>
+          <span>Penanda amber: Roll Utuh &amp; Loop Rework (0 upah ganda)</span>
           <span>Navy-Emas: Jalur Keuangan &amp; Valuasi Selisih Rp 0</span>
         </div>
       </div>
     );
   }
 
-  const detailFields = selectedNode
-    ? ([
-        ['Pelaku', selectedNode.actorOverride ?? selectedStage?.[4] ?? '-', false],
-        ['Input', selectedNode.inputOverride ?? selectedStage?.[5] ?? '-', false],
-        ['Output', selectedNode.outputOverride ?? selectedStage?.[6] ?? '-', false],
-        ['Cabang / Aturan', selectedNode.ruleOverride ?? selectedStage?.[7] ?? '-', true],
-      ] as const)
-    : [];
+  const nodeActor = selectedNode ? (selectedNode.actorOverride ?? selectedStage?.[4] ?? '-') : '-';
+  const nodeInput = selectedNode ? (selectedNode.inputOverride ?? selectedStage?.[5] ?? '-') : '-';
+  const nodeProcess = selectedStage?.[8] ?? 'Sistem memproses transaksi tahap ini secara real-time.';
+  const nodeOutput = selectedNode ? (selectedNode.outputOverride ?? selectedStage?.[6] ?? '-') : '-';
+  const nodeNext = selectedNode
+    ? `${selectedStage?.[9] ? `${selectedStage[9]} ` : ''}${selectedNode.ruleOverride ?? selectedStage?.[7] ?? '-'}`
+    : '-';
 
   return (
     <div className="space-y-3 rounded-2xl border border-alora-border bg-white p-3.5 shadow-2xs sm:p-4">
@@ -299,22 +305,22 @@ export const WholeSystemFlowSvgView: React.FC<WholeSystemFlowSvgViewProps> = ({
       </div>
 
       {selectedNode ? (
-        <div className="rounded-xl border border-alora-gold/60 bg-alora-linen p-3.5">
+        <div className="rounded-xl border border-alora-gold/60 bg-white p-3.5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-2">
               <span className="font-display rounded-md bg-alora-navy px-2 py-0.5 text-xs font-bold tabular-nums text-alora-gold-light">Tahap {selectedNode.stageNum}</span>
               <h4 className="font-display text-sm font-bold text-[#14171A]">Detail Node Terpilih: {selectedNode.title}</h4>
             </div>
-            <span className="rounded-full border border-alora-gold/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-alora-gold-ink">{selectedStage ? selectedStage[2] : selectedNode.badge}</span>
+            <span className="rounded-full border border-alora-gold/40 bg-alora-linen px-2.5 py-0.5 text-xs font-semibold text-alora-gold-ink">{selectedStage ? selectedStage[2] : selectedNode.badge}</span>
           </div>
-          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {detailFields.map(([label, text, warn]) => (
-              <div key={label} className={`rounded-lg border p-2.5 ${warn ? 'border-alora-warning-border/80 bg-alora-warning-soft' : 'border-alora-border bg-white'}`}>
-                <div className={`text-xs font-semibold ${warn ? 'text-alora-warning-ink' : 'text-alora-muted'}`}>{label}</div>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#14171A]">{text}</p>
-              </div>
-            ))}
-          </div>
+          <CauseEffectSlots
+            slots={[
+              { label: 'Siapa Input & Data Masuk', body: <><strong className="font-semibold">{nodeActor}.</strong>{' '}<GlossaryLinkedText text={nodeInput} onJump={onGlossaryJump} /></> },
+              { label: 'Proses & Hitungan Sistem', body: <GlossaryLinkedText text={nodeProcess} onJump={onGlossaryJump} /> },
+              { label: 'Output / Hasil', body: <GlossaryLinkedText text={nodeOutput} onJump={onGlossaryJump} /> },
+              { label: 'Diterima Siapa & Lanjut / Cabang', emphasis: true, body: <GlossaryLinkedText text={nodeNext} onJump={onGlossaryJump} /> },
+            ]}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-2 rounded-xl border border-alora-divider bg-alora-linen px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

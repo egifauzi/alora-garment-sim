@@ -24,9 +24,9 @@ export const FabricReturPickupBanner: React.FC<FabricReturPickupBannerProps> = (
   return (
     <section
       aria-label="Roll cacat menunggu dijemput"
-      className="overflow-hidden rounded-2xl border border-alora-danger-border bg-white shadow-2xs"
+      className="overflow-hidden rounded-2xl border border-alora-border border-l-[3px] border-l-alora-danger bg-white shadow-2xs"
     >
-      <div className="flex flex-col gap-3 border-b border-alora-danger-border bg-alora-danger-soft p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div className="flex flex-col gap-3 border-b border-alora-border bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="flex min-w-0 items-start gap-2.5">
           <PackageSearch className="mt-0.5 h-5 w-5 shrink-0 text-alora-danger" aria-hidden="true" />
           <div className="min-w-0">

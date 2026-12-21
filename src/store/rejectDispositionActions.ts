@@ -95,7 +95,7 @@ export function applyUpdateRejectDisposition(
   params: UpdateRejectDispositionPayload,
 ): ActionResult<{ next: AloraDataset; record: RejectInventoryRecord }> {
   if (!actor || (!hasRoleCapability(actor, 'admin_produksi') && !hasRoleCapability(actor, 'admin_gudang'))) {
-    return { ok: false, message: 'Pengaturan disposisi reject hanya diizinkan untuk Admin Produksi atau Admin Gudang.' };
+    return { ok: false, message: 'Pengaturan tindak lanjut Reject hanya diizinkan untuk Admin Produksi atau Admin Gudang.' };
   }
   const existing = state.rejectRecords.find((r) => r.id === params.rejectId);
   if (!existing) return { ok: false, message: 'Catatan area reject tidak ditemukan.' };
@@ -103,7 +103,7 @@ export function applyUpdateRejectDisposition(
   const cleanLocation = params.storageLocation.trim().toUpperCase();
   if (!cleanLocation) return { ok: false, message: 'Lokasi simpan fisik reject wajib diisi.' };
   if (!VALID_REJECT_STATUSES.has(params.dispositionStatus)) {
-    return { ok: false, message: 'Status disposisi reject tidak valid.' };
+    return { ok: false, message: 'Status tindak lanjut Reject tidak valid.' };
   }
 
   const now = new Date().toISOString();
@@ -123,11 +123,11 @@ export function applyUpdateRejectDisposition(
   const statusLabel = REJECT_DISPOSITION_LABELS[updated.dispositionStatus];
   const log = makeAuditLog(
     actor, 'REJECT_DISPOSITION', 'reject_records', updated.id,
-    `Disposisi ${updated.rejectCode} (${updated.qtyPcs} Pcs): ${statusLabel} di ${updated.storageLocation}`,
+    `Tindak lanjut ${updated.rejectCode} (${updated.qtyPcs} Pcs): ${statusLabel} di ${updated.storageLocation}`,
   );
   return {
     ok: true,
-    message: `Disposisi ${updated.rejectCode} diperbarui ke ${statusLabel} (${updated.storageLocation}).`,
+    message: `Tindak lanjut ${updated.rejectCode} diperbarui ke ${statusLabel} (${updated.storageLocation}).`,
     data: {
       record: updated,
       next: { ...state, rejectRecords: nextRecords, auditLogs: [log, ...state.auditLogs] },

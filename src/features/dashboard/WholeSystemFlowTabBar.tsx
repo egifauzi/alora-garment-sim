@@ -7,9 +7,18 @@ const TABS: ReadonlyArray<{ id: GuideTabId; label: string; icon: React.Component
   { id: 'alur', label: 'Alur 12 Tahap (Hulu - Hilir)', icon: Layers },
   { id: 'usecase', label: 'Peta Peran & Tugas', icon: Network },
   { id: 'peran', label: '6 Peran Login & 4 Mitra Tanpa Akun Login', icon: Users },
-  { id: 'kasus', label: '5 Skenario Kasus Lapangan', icon: GitBranch },
+  { id: 'kasus', label: '8 Skenario Kasus Lapangan', icon: GitBranch },
   { id: 'kamus', label: 'Kamus Kode', icon: BookOpen },
 ];
+
+/** Short tab names used by the "Kembali ke ..." button after jumping into Kamus Kode. */
+export const GUIDE_TAB_SHORT_LABELS: Record<GuideTabId, string> = {
+  alur: 'Alur 12 Tahap',
+  usecase: 'Peta Peran & Tugas',
+  peran: '6 Peran Login',
+  kasus: 'Skenario Kasus',
+  kamus: 'Kamus Kode',
+};
 
 export interface WholeSystemFlowTabBarProps {
   activeTab: GuideTabId;

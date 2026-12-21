@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import { Cloud, Play, RefreshCw, RotateCcw, Sparkles, Terminal, Trash2, Users, X } from 'lucide-react';
 import { OverflowMarqueeText } from '../../components/shared';
 import { SPLASH_TRANSITION_OPTIONS, setSplashTransitionEffect, useSplashTransitionEffect } from '../../components/splash/splashTransitionConfig';
@@ -7,7 +7,9 @@ import { isDevSafeMode } from '../../config/runtimeMode';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { UserRole } from '../../types';
 import { ROLE_PERMISSIONS } from '../../utils/formatters';
-import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
+const LazyWholeSystemFlowModal = lazy(() =>
+  import('../dashboard/WholeSystemFlowModal').then((m) => ({ default: m.WholeSystemFlowModal })),
+);
 import { DevDatasetResetDialog, type DevResetAction } from './DevDatasetResetDialog';
 import { DevFlowGuideSection } from './DevFlowGuideSection';
 import { DevSafeModeNotice } from './DevSafeModeNotice';
@@ -276,7 +278,11 @@ export const DevFloatingPanel: React.FC<DevFloatingPanelProps> = ({ defaultOpen 
         onSuccessClose={() => { setConfirmAction(null); setOpen(false); }}
       />
 
-      <WholeSystemFlowModal open={flowGuideOpen} onClose={() => setFlowGuideOpen(false)} />
+      {flowGuideOpen && (
+        <Suspense fallback={null}>
+          <LazyWholeSystemFlowModal open={flowGuideOpen} onClose={() => setFlowGuideOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

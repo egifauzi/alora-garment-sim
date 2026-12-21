@@ -1,4 +1,4 @@
-export type CodeGlossaryGroup = 'qr' | 'dokumen' | 'master' | 'lokasi' | 'istilah';
+export type CodeGlossaryGroup = 'qr' | 'dokumen' | 'master' | 'lokasi' | 'istilah' | 'operasional';
 
 export interface CodeGlossaryEntry {
   readonly code: string;
@@ -14,7 +14,12 @@ export const CODE_GLOSSARY_GROUPS: ReadonlyArray<{ id: CodeGlossaryGroup; label:
   { id: 'master', label: 'Kode Data Master', hint: 'Kode model, motif, dan barang pendukung di daftar master.' },
   { id: 'lokasi', label: 'Kode Rak & Tempat', hint: 'Kode untuk menandai tempat fisik barang di gudang dan area produksi.' },
   { id: 'istilah', label: 'Singkatan Umum', hint: 'Istilah singkat yang sering muncul di layar dan laporan.' },
+  { id: 'operasional', label: 'Istilah Produksi & Keuangan', hint: 'Kata sehari-hari di lantai produksi dan di laporan Finance, lengkap dengan contoh kasusnya.' },
 ];
+
+export function glossaryEntryId(code: string): string {
+  return `glossary-entry-${code.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+}
 
 export const CODE_GLOSSARY: ReadonlyArray<CodeGlossaryEntry> = [
   { code: 'ALR', group: 'qr', meaning: 'Awalan kode QR resmi Alora Garment. Semua label QR yang dicetak sistem diawali ALR.', example: 'ALR-R-000123 adalah label sebuah roll kain.' },
@@ -45,4 +50,19 @@ export const CODE_GLOSSARY: ReadonlyArray<CodeGlossaryEntry> = [
   { code: 'BP-FG-GRADE-B', group: 'lokasi', meaning: 'Rak khusus barang Grade B (stok obral), dipisah dari Grade A.', example: '18 pcs Grade B disimpan di BP-FG-GRADE-B.' },
   { code: 'BP-ACC-01', group: 'lokasi', meaning: 'Rak aksesoris dan kemasan di Bojong Parang.', example: 'Kancing dan benang disimpan di BP-ACC-01.' },
   { code: 'BP-PRT-01', group: 'lokasi', meaning: 'Rak sparepart mesin di Bojong Parang.', example: 'Jarum dan sekoci disimpan di BP-PRT-01.' },
+  { code: 'Majun', group: 'operasional', meaning: 'Limbah perca kain yang lebih pendek dari 1 m. Ditimbang dalam kg dan boleh dijual pada tanggal bebas.', example: 'Selesai cutting SPK Melisa, perca 18 kg ditimbang lalu dijual ke pengepul hari Jumat.' },
+  { code: 'Selisih Rp 0', group: 'operasional', meaning: 'Tanda hitungan nilai pabrik cocok. Istilah teknisnya Zero-Drift: total nilai bahan masuk selalu sama persis dengan jumlah nilai di rak + produksi + barang jadi + terkirim + retur.', example: 'Kain masuk Rp 10.000.000: Rp 4.000.000 di rak, Rp 3.000.000 di produksi, Rp 2.000.000 barang jadi, Rp 1.000.000 terkirim. Jumlahnya Rp 10.000.000 sehingga selisih Rp 0.' },
+  { code: 'Cadangan Permak', group: 'operasional', meaning: 'Sisa kain layak lebih dari 1 m per motif yang disimpan untuk mengganti panel baju saat QC atau permak.', example: 'Sisa 2,5 m kain Polka Navy disimpan sebagai Cadangan Permak untuk mengganti lengan yang sobek.' },
+  { code: 'Tindak Lanjut Reject', group: 'operasional', meaning: 'Keputusan nasib akhir baju gagal total (Reject). Dulu disebut Disposisi. Pilihannya: tetap di Area Reject, diambil penjahit, dialihkan ke majun atau BS, atau dimusnahkan.', example: '1 pcs Reject sobek obras: Tindak Lanjut dipilih Diambil Penjahit B, lalu Finance diingatkan saat koreksi upah.' },
+  { code: 'Menunggu Nota', group: 'operasional', meaning: 'Kain atau aksesoris diterima fisik dulu tanpa harga agar produksi tidak macet. Admin Finance melengkapi harga saat nota resmi datang.', example: '3 roll Rayon datang pagi tanpa nota. Gudang tetap scan masuk, Finance isi harga sore hari.' },
+  { code: 'All Size', group: 'operasional', meaning: 'Satu ukuran standar (One Size Fits All). Bukan campuran S sampai XL.', example: 'Model Gamis All Size: 1 pilihan ukuran saja, tidak dipecah S/M/L/XL.' },
+  { code: 'MIX', group: 'operasional', meaning: 'Karung batch gabungan beberapa ukuran S sampai XL dalam satu kemasan.', example: 'Karung MIX isi 10 pcs S, 12 pcs M, 8 pcs L dalam 1 batch.' },
+  { code: 'Grade A', group: 'operasional', meaning: 'Baju lolos QC mulus dan siap dijual normal.', example: 'Dari 50 pcs setoran, 44 pcs Grade A masuk rak BP-FG-A1.' },
+  { code: 'Grade B', group: 'operasional', meaning: 'Baju cacat ringan atau habis bahan, dijual terpisah di rak obral.', example: '3 pcs jahitan kerah sedikit miring jadi Grade B dan disimpan di BP-FG-GRADE-B.' },
+  { code: 'Rework', group: 'operasional', meaning: 'Baju salah jahit yang dikembalikan ke penjahit asal untuk diperbaiki tanpa upah ganda.', example: '2 pcs kerah meleset kembali ke Penjahit A; setelah diperbaiki 1 pcs naik Grade A dan 1 pcs turun Grade B.' },
+  { code: 'CMT', group: 'operasional', meaning: 'Penjahit luar (maklon) yang menerima kuota potongan dan dibayar borongan.', example: 'CMT Pak Dedi menerima 120 pcs potongan dan dibayar sesuai pcs yang lolos QC.' },
+  { code: 'COGS', group: 'operasional', meaning: 'HPP barang yang sudah terjual atau terkirim ke pembeli. Berbeda dari HPP stok yang masih di rak.', example: 'Kirim 30 pcs dengan HPP Rp 45.000 per pcs, maka COGS pengiriman itu Rp 1.350.000.' },
+  { code: 'Stock Opname', group: 'operasional', meaning: 'Hitung fisik stok aksesoris atau sparepart untuk dicocokkan dengan catatan sistem.', example: 'Akhir bulan kancing 14 mm dihitung fisik 1.140 pcs; sistem 1.150 pcs, selisih 10 pcs dicatat sebagai penyesuaian.' },
+  { code: 'Oper Garapan', group: 'operasional', meaning: 'Memindahkan sisa kuota baju yang belum QC dari satu penjahit ke penjahit lain tanpa merusak kuota cutting dan upah.', example: 'Penjahit A berhalangan, sisa 25 pcs belum QC dipindah ke Penjahit B. Total kuota tetap, upah sesuai bagian masing-masing.' },
+  { code: 'Titik Kancing', group: 'operasional', meaning: 'Jumlah lubang dan pasang kancing per potong baju. Dasar tahap Kancing dan upahnya. Bila 0, tahap Kancing dilewati.', example: 'Melisa Oneset punya 6 titik kancing, jadi 120 pcs berarti 720 titik kancing dikerjakan.' },
 ];

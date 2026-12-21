@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import {
+  AloraSurfaceSkeleton,
   AloraTopLoadBar,
   AuditSyncAlertBanner,
   CloudLedgerAlertBanner,
@@ -14,8 +15,11 @@ import type { NavTabId } from '../../types';
 import { isChunkLoadError, tryOneShotChunkReload } from '../../utils/chunkPreloadRecovery';
 import { getEffectiveAllowedTabs } from '../../utils/formatters';
 import { useBrowserChromeSync } from './browserChromeSync';
-import { WholeSystemFlowModal } from '../dashboard/WholeSystemFlowModal';
 import { DevFloatingPanel } from './DevFloatingPanel';
+
+const LazyWholeSystemFlowModal = lazy(() =>
+  import('../dashboard/WholeSystemFlowModal').then((m) => ({ default: m.WholeSystemFlowModal })),
+);
 import { FooterGuideButton } from './FooterGuideButton';
 import { GlobalQrQuickModal } from './GlobalQrQuickModal';
 import { loadTabModule, preloadTabModules, retryLoadTabModule } from './moduleRegistry';
@@ -299,7 +303,24 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </main>
 
       <GlobalQrQuickModal open={quickQrOpen} onClose={() => setQuickQrOpen(false)} />
-      <WholeSystemFlowModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      {guideOpen && (
+        <Suspense
+          fallback={
+            <div className="alora-scrim-frost no-print fixed inset-0 z-[85] flex items-center justify-center p-4">
+              <div className="w-full max-w-2xl space-y-3 rounded-2xl border border-alora-border bg-white p-5 shadow-xl">
+                <AloraSurfaceSkeleton label="Memuat Panduan Alur Sistem" tone="navy" className="h-10 w-2/3" />
+                <AloraSurfaceSkeleton className="h-44 w-full" />
+                <div className="grid grid-cols-2 gap-3">
+                  <AloraSurfaceSkeleton className="h-20 w-full" />
+                  <AloraSurfaceSkeleton className="h-20 w-full" />
+                </div>
+              </div>
+            </div>
+          }
+        >
+          <LazyWholeSystemFlowModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+        </Suspense>
+      )}
       {(!isDevToolsEnabled || !isDevSession) && (
         isCloudLedgerActive ? (
           <footer

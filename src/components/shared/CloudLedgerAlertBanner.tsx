@@ -89,8 +89,8 @@ export const CloudLedgerAlertBannerView: React.FC<CloudLedgerAlertBannerViewProp
       data-notice-kind={effectiveNotice.kind}
       className={`no-print mb-4 rounded-2xl border px-4 py-3.5 shadow-2xs print:hidden ${
         isDanger
-          ? 'border-alora-danger-border bg-alora-danger-soft text-alora-danger-ink'
-          : 'border-alora-warning-border bg-alora-warning-soft text-alora-warning-ink'
+          ? 'border-alora-border border-l-[3px] border-l-alora-danger bg-white text-[#14171A]'
+          : 'border-alora-border border-l-[3px] border-l-alora-warning bg-white text-[#14171A]'
       }`}
     >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">

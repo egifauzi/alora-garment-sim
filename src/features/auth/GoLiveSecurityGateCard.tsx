@@ -158,11 +158,11 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
         </div>
 
         {report.weakPinUsers.length > 0 && (
-          <div role="status" className="flex flex-col gap-3 rounded-xl border border-alora-warning-border bg-alora-warning-soft px-4 py-3 text-xs text-alora-warning-ink sm:flex-row sm:items-center sm:justify-between">
+          <div role="status" className="flex flex-col gap-3 rounded-xl border border-alora-border border-l-[3px] border-l-alora-warning bg-alora-linen px-4 py-3 text-xs text-[#14171A] sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-alora-warning" />
               <div>
-                <p className="font-semibold">
+                <p className="font-semibold text-alora-warning-ink">
                   {report.weakPinUsers.length} akun aktif masih memakai PIN lemah atau pola uji coba berulang (0000–9999, 1234, 4321):
                 </p>
                 <p className="mt-0.5 leading-relaxed">{report.weakPinUsers.map((u) => u.fullName).join(', ')}</p>
@@ -233,7 +233,7 @@ export const GoLiveSecurityGateCard: React.FC<GoLiveSecurityGateCardProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-1.5 rounded-xl border border-alora-warning-border bg-alora-warning-soft p-3 text-alora-warning-ink">
+              <div className="space-y-1.5 rounded-xl border border-alora-border border-l-[3px] border-l-alora-warning bg-alora-linen p-3 text-[#14171A]">
                 <p className="font-semibold text-[#14171A]">
                   Tahap 2 — Cutover Autentikasi Server (Wajib Akun Supabase Auth Terdaftar)
                 </p>

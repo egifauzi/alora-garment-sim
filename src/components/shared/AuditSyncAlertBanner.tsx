@@ -61,7 +61,7 @@ export const AuditSyncAlertBanner: React.FC = () => {
     <section
       role="alert"
       aria-live="assertive"
-      className="no-print mb-4 rounded-2xl border border-alora-danger-border bg-alora-danger-soft px-4 py-3.5 text-alora-danger-ink shadow-xs print:hidden"
+      className="no-print mb-4 rounded-2xl border border-alora-border border-l-[3px] border-l-alora-danger bg-white px-4 py-3.5 text-[#14171A] shadow-xs print:hidden"
     >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
