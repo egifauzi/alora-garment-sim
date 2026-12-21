@@ -335,6 +335,28 @@ input[type="number"] {
   backdrop-filter: blur(6px) saturate(125%);
   -webkit-backdrop-filter: blur(6px) saturate(125%);
   animation: aloraFadeOnly 200ms ease-out;
+  overscroll-behavior: contain;
+}
+
+/* R32.1 ref-counted background scroll lock (driven by useModalDialogA11y modalStack). */
+html.alora-scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.alora-scroll-locked {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--alora-scroll-lock-top, 0);
+  width: 100%;
+  overflow: hidden;
+  padding-right: var(--alora-scrollbar-comp, 0px);
+}
+
+.alora-modal-enter,
+.alora-scrim-frost [role="dialog"] {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 @keyframes aloraModalEnter {
@@ -494,6 +516,69 @@ input[type="number"] {
     transparent 100%
   );
   animation: aloraDataShimmer var(--duration-atelier-shimmer) var(--ease-couture) both;
+}
+
+/* R32.1 GPU-only indeterminate hairline + skeleton shimmer (transform/opacity only). */
+.alora-data-load-bar.alora-load-bar-indeterminate {
+  height: 2.5px;
+  background: rgba(181, 137, 90, 0.14);
+}
+
+.alora-load-bar-indeterminate::after {
+  will-change: transform;
+  animation: aloraLoadBarIndeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes aloraLoadBarIndeterminate {
+  0% {
+    transform: translate3d(-100%, 0, 0) scaleX(0.4);
+  }
+  60% {
+    transform: translate3d(30%, 0, 0) scaleX(0.7);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0) scaleX(0.4);
+  }
+}
+
+.alora-load-pill {
+  animation: aloraFadeOnly 160ms ease-out 350ms backwards;
+}
+
+.alora-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #E5E0D5;
+}
+
+.alora-skeleton-shimmer-navy {
+  background: #0B1D3A;
+}
+
+.alora-skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, rgba(245, 243, 236, 0.55) 50%, transparent 80%);
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: aloraSkeletonSweep 1.5s ease-in-out infinite;
+}
+
+.alora-skeleton-shimmer-navy::after {
+  background: linear-gradient(100deg, transparent 20%, rgba(212, 175, 122, 0.22) 50%, transparent 80%);
+}
+
+.alora-skeleton-shimmer > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes aloraSkeletonSweep {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
 }
 
 .alora-data-load-bar-active::after {
@@ -1716,6 +1801,9 @@ html[data-alora-pull-navy="true"] body {
 
   .alora-data-load-bar::after,
   .alora-data-load-bar-active::after,
+  .alora-load-bar-indeterminate::after,
+  .alora-load-pill,
+  .alora-skeleton-shimmer::after,
   .alora-skeleton,
   .alora-confirm-flash,
   .alora-subtab-btn[data-active='true']::before {
@@ -1727,7 +1815,8 @@ html[data-alora-pull-navy="true"] body {
     background: #E5E0D5 !important;
   }
 
-  .alora-data-load-bar::after {
+  .alora-data-load-bar::after,
+  .alora-skeleton-shimmer::after {
     opacity: 0 !important;
   }
 
@@ -1808,6 +1897,15 @@ html[data-alora-pull-navy="true"] body {
 }
 
 @media print {
+  html.alora-scroll-locked,
+  body.alora-scroll-locked {
+    position: static !important;
+    top: auto !important;
+    overflow: visible !important;
+    height: auto !important;
+    padding-right: 0 !important;
+  }
+
   body {
     background: #FFFFFF !important;
     color: #000000 !important;
@@ -1859,6 +1957,9 @@ html[data-alora-pull-navy="true"] body {
   .alora-data-load-bar::after,
   .alora-data-load-bar-active,
   .alora-data-load-bar-active::after,
+  .alora-load-bar-indeterminate::after,
+  .alora-load-pill,
+  .alora-skeleton-shimmer::after,
   .alora-skeleton,
   .alora-subtab-fade-left,
   .alora-subtab-fade-right,

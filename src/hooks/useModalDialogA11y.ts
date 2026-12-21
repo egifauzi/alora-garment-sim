@@ -16,6 +16,70 @@ export interface UseModalDialogA11yOptions {
 
 const modalStack: symbol[] = [];
 
+export const SCROLL_LOCK_CLASS = 'alora-scroll-locked';
+
+let scrollLockActive = false;
+let savedScrollY = 0;
+
+export function isBodyScrollLocked(): boolean {
+  return scrollLockActive;
+}
+
+function setRootVar(root: HTMLElement, name: string, value: string | null): void {
+  const style = root.style as CSSStyleDeclaration | undefined;
+  if (!style) return;
+  if (value === null) {
+    if (typeof style.removeProperty === 'function') style.removeProperty(name);
+    else delete (style as unknown as Record<string, string>)[name];
+  } else if (typeof style.setProperty === 'function') style.setProperty(name, value);
+  else (style as unknown as Record<string, string>)[name] = value;
+}
+
+function toggleLockClass(el: HTMLElement, on: boolean): void {
+  if (!el.classList) return;
+  if (on) el.classList.add(SCROLL_LOCK_CLASS);
+  else el.classList.remove(SCROLL_LOCK_CLASS);
+}
+
+function lockBackgroundScroll(): void {
+  if (scrollLockActive || typeof window === 'undefined' || typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const body = document.body;
+  if (!root || !body) return;
+  savedScrollY = window.scrollY || 0;
+  const scrollbarWidth = Math.max(0, (window.innerWidth || 0) - (root.clientWidth || 0));
+  setRootVar(root, '--alora-scrollbar-comp', `${scrollbarWidth}px`);
+  setRootVar(root, '--alora-scroll-lock-top', `-${savedScrollY}px`);
+  toggleLockClass(root, true);
+  toggleLockClass(body, true);
+  scrollLockActive = true;
+}
+
+function unlockBackgroundScroll(): void {
+  if (!scrollLockActive || typeof window === 'undefined' || typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const body = document.body;
+  toggleLockClass(root, false);
+  toggleLockClass(body, false);
+  setRootVar(root, '--alora-scrollbar-comp', null);
+  setRootVar(root, '--alora-scroll-lock-top', null);
+  scrollLockActive = false;
+  const top = savedScrollY;
+  savedScrollY = 0;
+  if (typeof window.scrollTo !== 'function') return;
+  try {
+    window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
+  } catch {
+    window.scrollTo(0, top);
+  }
+}
+
+/** Ref-counted lock: first modal locks, last modal unlocks; nested open/close keeps the saved offset. */
+export function syncModalScrollLock(stackDepth: number): void {
+  if (stackDepth > 0) lockBackgroundScroll();
+  else unlockBackgroundScroll();
+}
+
 function isElementFocusable(el: HTMLElement): boolean {
   if (el.hasAttribute('disabled') || (el as HTMLButtonElement).disabled) return false;
   if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'hidden') return false;
@@ -59,6 +123,7 @@ export function useModalDialogA11y(options: UseModalDialogA11yOptions): void {
 
     const token = Symbol('alora-modal-dialog');
     modalStack.push(token);
+    syncModalScrollLock(modalStack.length);
     previousActiveRef.current = (document.activeElement as HTMLElement | null) ?? null;
 
     let cancelled = false;
@@ -131,6 +196,7 @@ export function useModalDialogA11y(options: UseModalDialogA11yOptions): void {
       window.removeEventListener('keydown', handleKeyDown);
       const idx = modalStack.lastIndexOf(token);
       if (idx !== -1) modalStack.splice(idx, 1);
+      syncModalScrollLock(modalStack.length);
       const prev = previousActiveRef.current;
       previousActiveRef.current = null;
       if (prev && prev.isConnected) focusSafely(prev);

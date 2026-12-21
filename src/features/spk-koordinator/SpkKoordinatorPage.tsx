@@ -6,6 +6,7 @@ import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
 import { computeSpkActiveWipPcs, computeSpkTotalRejectPcs } from '../../domain/spkRollAndQuarantineMetrics';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, getEffectiveAllowedTabs, hasRoleCapability } from '../../utils/formatters';
+import { persistSubTab, resolvePersistedSubTab } from '../../utils/navigationPersistence';
 import { AloraSubTabBar, type AloraSubTabItem, FeedbackBanner, MetricCard } from '../../components/shared';
 import { MinStockBannerDrawer } from './MinStockBannerDrawer';
 import { ModelCatalogPanel } from './ModelCatalogPanel';
@@ -40,9 +41,18 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
     [currentUser, companySettings.enablePayrollModule],
   );
 
-  const [subTab, setSubTab] = useState<SpkSubTab>(() =>
-    initialSubTab === 'buat_spk' && !canWriteSpk ? 'daftar_spk' : initialSubTab ?? 'daftar_spk',
+  const allowedSubTabs = useMemo<readonly SpkSubTab[]>(
+    () => (canWriteSpk ? ['daftar_spk', 'buat_spk', 'katalog_model'] : ['daftar_spk', 'katalog_model']),
+    [canWriteSpk],
   );
+
+  const [subTab, setSubTab] = useState<SpkSubTab>(() => {
+    if (initialSubTab !== undefined) return allowedSubTabs.includes(initialSubTab) ? initialSubTab : 'daftar_spk';
+    if (navIntent?.tab === 'perencanaan_spk' && navIntent.subTab) {
+      return allowedSubTabs.includes(navIntent.subTab as SpkSubTab) ? (navIntent.subTab as SpkSubTab) : 'daftar_spk';
+    }
+    return resolvePersistedSubTab('perencanaan_spk', currentUser?.id, allowedSubTabs, 'daftar_spk');
+  });
   const [externalFilterReq, setExternalFilterReq] = useState<SpkExternalFilterRequest | null>(null);
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const subTabNavRef = useRef<HTMLDivElement | null>(null);
@@ -58,6 +68,12 @@ export const SpkKoordinatorPage: React.FC<SpkKoordinatorPageProps> = ({ initialS
   useEffect(() => {
     if (!canWriteSpk && subTab === 'buat_spk') setSubTab('daftar_spk');
   }, [canWriteSpk, subTab]);
+
+  useEffect(() => {
+    if (currentUser?.id && allowedSubTabs.includes(subTab)) {
+      persistSubTab('perencanaan_spk', currentUser.id, subTab);
+    }
+  }, [currentUser?.id, subTab, allowedSubTabs]);
 
   useEffect(() => {
     if (navIntent?.tab !== 'perencanaan_spk') return;

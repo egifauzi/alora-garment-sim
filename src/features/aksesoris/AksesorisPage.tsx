@@ -4,17 +4,14 @@ import {
   AloraSelect, type AloraSelectOption, AloraSubTabBar, type AloraSubTabItem,
   AtelierMicroLottie, EntityThumbnail, FeedbackBanner, getInventoryCategoryIconUri, MetricCard, StatusBadge,
 } from '../../components/shared';
-import {
-  SuratJalanTransferPrintModal, WarehouseSiteFilterBar, WarehouseTransferModal,
-} from '../../components/warehouse';
+import { SuratJalanTransferPrintModal, WarehouseSiteFilterBar, WarehouseTransferModal } from '../../components/warehouse';
 import { getModuleRoleHeaderMeta } from '../../domain/roleWorkspaceBlueprint';
-import {
-  filterWarehousesForActor, isWarehouseUnrestrictedActor, resolveActorScopedDefaultWarehouseId,
-} from '../../domain/warehouseAccessGuards';
+import { filterWarehousesForActor, isWarehouseUnrestrictedActor, resolveActorScopedDefaultWarehouseId } from '../../domain/warehouseAccessGuards';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type InventoryCategory, type WarehouseTransferRecord } from '../../types';
 import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
+import { persistSubTab, resolvePersistedSubTab } from '../../utils/navigationPersistence';
 import { computeAksesorisScopedMetrics } from './aksesorisWarehouseKpi';
 import { InventoryActionModal, type InventoryModalMode } from './InventoryActionModal';
 import { InventoryMasterTableCard } from './InventoryMasterTableCard';
@@ -22,12 +19,10 @@ import { StorageQuotaStatusBar } from './InventorySamplePhotoField';
 import { InventoryTxLogTable } from './InventoryTxLogTable';
 
 type AksesorisSubTab = 'daftar_barang' | 'mutasi' | 'opname';
-const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>(['daftar_barang', 'mutasi', 'opname']);
+const AKSESORIS_SUBTABS: readonly AksesorisSubTab[] = ['daftar_barang', 'mutasi', 'opname'];
+const VALID_AKSESORIS_SUBTABS = new Set<AksesorisSubTab>(AKSESORIS_SUBTABS);
 
-export interface AksesorisPageProps {
-  initialSubTab?: AksesorisSubTab;
-  initialSearch?: string;
-}
+export interface AksesorisPageProps { initialSubTab?: AksesorisSubTab; initialSearch?: string; }
 
 export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, initialSearch }) => {
   const {
@@ -36,7 +31,13 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   } = useAloraStore();
   const multiWh = isMultiWarehouseEnabled(companySettings);
 
-  const [subTab, setSubTab] = useState<AksesorisSubTab>(initialSubTab ?? 'daftar_barang');
+  const [subTab, setSubTab] = useState<AksesorisSubTab>(() => {
+    if (initialSubTab && VALID_AKSESORIS_SUBTABS.has(initialSubTab)) return initialSubTab;
+    if (navIntent?.tab === 'aksesoris_sparepart' && navIntent.subTab && VALID_AKSESORIS_SUBTABS.has(navIntent.subTab as AksesorisSubTab)) {
+      return navIntent.subTab as AksesorisSubTab;
+    }
+    return resolvePersistedSubTab('aksesoris_sparepart', currentUser?.id, AKSESORIS_SUBTABS, 'daftar_barang');
+  });
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const subTabNavRef = useRef<HTMLDivElement | null>(null);
   const subTabPanelRef = useRef<HTMLDivElement | null>(null);
@@ -76,6 +77,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
   const handleNotify = useCallback((ok: boolean, text: string) => setBanner({ ok, text }), []);
 
+  useEffect(() => { if (currentUser?.id) persistSubTab('aksesoris_sparepart', currentUser.id, subTab); }, [currentUser?.id, subTab]);
+
   useEffect(() => {
     if (navIntent?.tab !== 'aksesoris_sparepart') return;
     if (navIntent.subTab && VALID_AKSESORIS_SUBTABS.has(navIntent.subTab as AksesorisSubTab)) {
@@ -86,15 +89,9 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   }, [navIntent, clearNavIntent, triggerSmartJump]);
 
   useEffect(() => {
-    if (inventoryItems.length === 0) {
-      if (quickItemId !== '') setQuickItemId('');
-    } else if (!inventoryItems.some((i) => i.id === quickItemId)) {
-      setQuickItemId(inventoryItems[0].id);
-    }
-    if (
-      (modal?.kind === 'tx' || modal?.kind === 'edit_item' || modal?.kind === 'set_price') &&
-      !inventoryItems.some((i) => i.id === modal.item.id)
-    ) {
+    if (inventoryItems.length === 0) { if (quickItemId !== '') setQuickItemId(''); }
+    else if (!inventoryItems.some((i) => i.id === quickItemId)) setQuickItemId(inventoryItems[0].id);
+    if ((modal?.kind === 'tx' || modal?.kind === 'edit_item' || modal?.kind === 'set_price') && !inventoryItems.some((i) => i.id === modal.item.id)) {
       setModal(null);
     }
   }, [inventoryItems, quickItemId, modal]);
@@ -102,11 +99,8 @@ export const AksesorisPage: React.FC<AksesorisPageProps> = ({ initialSubTab, ini
   const effectiveWarehouseFilter = multiWh ? warehouseFilter : 'ALL';
   const metrics = useMemo(
     () => computeAksesorisScopedMetrics({
-      items: inventoryItems,
-      transactions: inventoryTransactions,
-      warehouses,
-      warehouseFilter: effectiveWarehouseFilter,
-      globalValuationRp: valuationReport.accessoriesInStockRp,
+      items: inventoryItems, transactions: inventoryTransactions, warehouses,
+      warehouseFilter: effectiveWarehouseFilter, globalValuationRp: valuationReport.accessoriesInStockRp,
     }),
     [inventoryItems, inventoryTransactions, warehouses, effectiveWarehouseFilter, valuationReport.accessoriesInStockRp],
   );

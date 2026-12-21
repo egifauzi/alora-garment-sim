@@ -14,6 +14,7 @@ import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type FinishedGoodsBatch, type FinishedGoodsUnit, type GarmentGrade, type WarehouseTransferRecord } from '../../types';
 import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
+import { persistSubTab, resolvePersistedSubTab } from '../../utils/navigationPersistence';
 import { FgCustomerReturnTab } from './FgCustomerReturnTab';
 import { FgOutboundTab } from './FgOutboundTab';
 import { FgStockScanInTab } from './FgStockScanInTab';
@@ -21,16 +22,33 @@ import { buildBatchThermalLabel, buildUnitThermalLabel } from './fgUiHelpers';
 import { computeGudangJadiScopedSummary, resolveGudangJadiWarehouseSelection } from './gudangJadiScopeHelpers';
 
 type GudangJadiSubTab = 'stok_ready' | 'scan_masuk_uap' | 'pengiriman' | 'retur_pelanggan';
-const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>(['stok_ready', 'scan_masuk_uap', 'pengiriman', 'retur_pelanggan']);
+const GUDANG_JADI_SUBTABS: readonly GudangJadiSubTab[] = ['stok_ready', 'scan_masuk_uap', 'pengiriman', 'retur_pelanggan'];
+const VALID_GUDANG_JADI_SUBTABS = new Set<GudangJadiSubTab>(GUDANG_JADI_SUBTABS);
 
-export const GudangJadiPage: React.FC = () => {
+export interface GudangJadiPageProps {
+  initialSubTab?: GudangJadiSubTab;
+}
+
+export const GudangJadiPage: React.FC<GudangJadiPageProps> = ({ initialSubTab }) => {
   const {
     currentUser, companySettings, warehouses, navIntent, clearNavIntent, navigateToTab, models, fabricMotifs,
     spks, spkMotifs, fgBatches, fgUnits, outboundLogs, customerReturns, valuationReport,
   } = useAloraStore();
   const multiWh = isMultiWarehouseEnabled(companySettings);
+  const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
+  const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
+  const showFinancials = canViewFinancials(currentUser);
 
-  const [subTab, setSubTab] = useState<GudangJadiSubTab>('stok_ready');
+  const [subTab, setSubTab] = useState<GudangJadiSubTab>(() => {
+    if (initialSubTab && VALID_GUDANG_JADI_SUBTABS.has(initialSubTab)) return initialSubTab;
+    if (navIntent?.tab === 'gudang_jadi') {
+      if (navIntent.openScanner === 'fg_scan_in' && canWrite) return 'scan_masuk_uap';
+      if (navIntent.subTab && VALID_GUDANG_JADI_SUBTABS.has(navIntent.subTab as GudangJadiSubTab)) {
+        return navIntent.subTab as GudangJadiSubTab;
+      }
+    }
+    return resolvePersistedSubTab('gudang_jadi', currentUser?.id, GUDANG_JADI_SUBTABS, 'stok_ready');
+  });
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>(() =>
     resolveActorScopedDefaultWarehouseId(currentUser, warehouses, { allowAllWhenUnset: true, assetKind: 'fg_batch' }),
   );
@@ -59,12 +77,13 @@ export const GudangJadiPage: React.FC = () => {
     );
   }, [actorScopeKey, currentUser, warehouses]);
 
-  const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
-  const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
-  const showFinancials = canViewFinancials(currentUser);
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('gudang_jadi', currentUser), [currentUser]);
   useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
+
+  useEffect(() => {
+    if (currentUser?.id) persistSubTab('gudang_jadi', currentUser.id, subTab);
+  }, [currentUser?.id, subTab]);
 
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_jadi') return;

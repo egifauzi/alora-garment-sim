@@ -10,6 +10,7 @@ import { computePerMotifReadyForSteamPcs } from '../../domain/spkRollAndQuaranti
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { formatQty, hasRoleCapability } from '../../utils/formatters';
+import { persistSubTab, resolvePersistedSubTab } from '../../utils/navigationPersistence';
 import {
   AloraSubTabBar,
   type AloraSubTabItem,
@@ -34,12 +35,8 @@ export interface ProduksiWipPageProps {
   initialSubTab?: FloorSubTab;
 }
 
-const VALID_FLOOR_SUBTABS = new Set<FloorSubTab>([
-  'cutting',
-  'sewing_button',
-  'final_qc',
-  'steam_fg',
-]);
+const FLOOR_SUBTABS: readonly FloorSubTab[] = ['cutting', 'sewing_button', 'final_qc', 'steam_fg'];
+const VALID_FLOOR_SUBTABS = new Set<FloorSubTab>(FLOOR_SUBTABS);
 
 export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab }) => {
   const {
@@ -56,7 +53,14 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   const canWriteFloor = hasRoleCapability(currentUser, 'admin_produksi');
   const canPrintFloorQr = canWriteFloor || hasRoleCapability(currentUser, 'owner');
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('produksi_cutting_jahit', currentUser), [currentUser]);
-  const [subTab, setSubTab] = useState<FloorSubTab>(initialSubTab ?? 'cutting');
+  const [subTab, setSubTab] = useState<FloorSubTab>(() => {
+    if (initialSubTab && VALID_FLOOR_SUBTABS.has(initialSubTab)) return initialSubTab;
+    if (navIntent?.tab === 'produksi_cutting_jahit') {
+      if (navIntent.focusSection === 'buttoning') return 'sewing_button';
+      if (navIntent.subTab && VALID_FLOOR_SUBTABS.has(navIntent.subTab as FloorSubTab)) return navIntent.subTab as FloorSubTab;
+    }
+    return resolvePersistedSubTab('produksi_cutting_jahit', currentUser?.id, FLOOR_SUBTABS, 'cutting');
+  });
   const [selectedWorkflowSpkId, setSelectedWorkflowSpkId] = useState<string>('');
   const [selectedWorkflowSpkMotifId, setSelectedWorkflowSpkMotifId] = useState<string>('');
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
@@ -72,6 +76,10 @@ export const ProduksiWipPage: React.FC<ProduksiWipPageProps> = ({ initialSubTab 
   useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabRevealRef });
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
   useFormRevealAndFocus({ targetRef: buttoningTargetRef, revealSeq: buttoningRevealSeq });
+
+  useEffect(() => {
+    if (currentUser?.id) persistSubTab('produksi_cutting_jahit', currentUser.id, subTab);
+  }, [currentUser?.id, subTab]);
 
   const handleSelectWorkflowSpkId = useCallback(
     (spkId: string) => {

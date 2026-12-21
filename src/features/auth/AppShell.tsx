@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import {
+  AloraTopLoadBar,
   AuditSyncAlertBanner,
   CloudLedgerAlertBanner,
   MobilePullToRefresh,
@@ -117,6 +118,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const isLoadingActive =
     cloudStatus === 'booting' || cloudStatus === 'saving' || isModuleTransitioning;
+
+  const loadingLabel =
+    cloudStatus === 'booting'
+      ? 'Menghubungkan server...'
+      : cloudStatus === 'saving'
+        ? 'Menyimpan data...'
+        : 'Memuat modul...';
 
   const effectiveTabs = useMemo(
     () => getEffectiveAllowedTabs(currentUser, companySettings.enablePayrollModule),
@@ -265,16 +273,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             aria-hidden="true"
             data-alora-data-load-bar="true"
             data-loading-active="true"
-            className="alora-data-load-bar alora-data-load-bar-active no-print"
+            className="alora-data-load-bar alora-data-load-bar-active alora-load-bar-indeterminate pointer-events-none no-print"
           />
         ) : shimmerSeq > 0 ? (
           <div
             key={shimmerSeq}
             aria-hidden="true"
             data-alora-data-load-bar="true"
-            className="alora-data-load-bar no-print"
+            className="alora-data-load-bar pointer-events-none no-print"
           />
         ) : null}
+        <AloraTopLoadBar active={isLoadingActive} label={loadingLabel} hairline={false} />
         <PageTransitionStage
           transitionKey={activeTab}
           transitionMode={tabTransitionMode}

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { IS_DEV_PANEL_ENABLED, isDevSafeMode, resolveEffectiveDevToolsEnabled } from '../config/runtimeMode';
 import { buildPayrollRangeSummary } from '../domain/payrollEngine';
 import { calculateFactoryValuation } from '../domain/valuationEngine';
+import { getLoadedModule, loadTabModule } from '../features/auth/moduleRegistry';
 import { runModuleTransition, type TransitionMode } from '../features/auth/moduleTransition';
 import { clearSpkCreateDraft } from '../features/spk-koordinator/spkDraftCache';
 import { useAuditLogSyncController } from '../services/auditLogSync';
@@ -11,6 +12,9 @@ import { isGoLiveAuthRequiredError } from '../services/supabaseAuthBridge';
 import { supabase } from '../services/supabaseClient';
 import type { ActionResult, ActiveNavIntent, NavIntent, NavTabId, UserProfile, UserRole } from '../types';
 import { getEffectiveAllowedTabs, ROLE_PERMISSIONS } from '../utils/formatters';
+import {
+  clearPersistedNavIfDifferentUser, clearPersistedNavState, persistActiveTab, resolvePersistedActiveTab, subscribeNavHashChange,
+} from '../utils/navigationPersistence';
 import { measureLocalStorageQuota, persistLocalStorageJson, type StorageQuotaSnapshot } from '../utils/storageQuota';
 import { getCloudLoginBlockReason, matchHybridUserLogin, resolveActiveSessionGuard } from './authSessionHelpers';
 import { bindStoreActions } from './bindStoreActions';
@@ -46,10 +50,7 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const isCloudLedgerMode = activeLedgerTransport !== null;
 
   const [dataset, setDataset] = useState<AloraDataset>(() => (isCloudLedgerMode ? hydrateAloraState(null) : loadPersistedState()));
-  const effectiveDevToolsEnabled = resolveEffectiveDevToolsEnabled(
-    buildDevToolsEnabled,
-    dataset.companySettings.goLiveLockdown,
-  ) && !isSupabaseAuthMode;
+  const effectiveDevToolsEnabled = resolveEffectiveDevToolsEnabled(buildDevToolsEnabled, dataset.companySettings.goLiveLockdown) && !isSupabaseAuthMode;
   const [simulationPreset, setSimulationPreset] = useState<SimulationPreset>(() => (isCloudLedgerMode ? 'ringkas' : loadPersistedPreset()));
   const [datasetEpoch, setDatasetEpoch] = useState<number>(0);
   const initialSessionGuard = useMemo(() => {
@@ -73,7 +74,11 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
   const [moduleLoadErrorTab, setModuleLoadErrorTab] = useState<NavTabId | null>(null);
   const [isModuleTransitioning, setIsModuleTransitioning] = useState<boolean>(false);
-  const [activeTab, setActiveTabState] = useState<NavTabId>('dashboard');
+  const [activeTab, setActiveTabState] = useState<NavTabId>(() => {
+    const initUser = initialSessionGuard.guard.activeUser;
+    return initUser ? resolvePersistedActiveTab(initUser.id, getEffectiveAllowedTabs(initUser, dataset.companySettings.enablePayrollModule)) : 'dashboard';
+  });
+  const hydratedNavUserRef = useRef<string | null>(initialSessionGuard.guard.activeUser?.id ?? null);
   const [tabTransitionMode, setTabTransitionMode] = useState<TransitionMode>('none');
   const [navIntent, setNavIntent] = useState<ActiveNavIntent | null>(null);
   const intentSeqRef = useRef<number>(0);
@@ -86,13 +91,9 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const { isAuditSyncActive, auditSyncQueue, auditSyncPendingCount, auditSyncFailedCount, auditSyncLastError, enqueueAuditLogs, retryFailedAuditSync, resumePendingAuditSync, dismissAuditSyncError, clearAuditSyncQueue } = useAuditLogSyncController(auditRpcTransport);
 
   const handleApplyRemoteSnapshot = useCallback(
-    ({ dataset: next, preset, bumpEpoch, clearAuditQueue }: {
-      dataset: AloraDataset; preset: SimulationPreset; bumpEpoch: boolean; clearAuditQueue?: boolean;
-    }) => {
+    ({ dataset: next, preset, bumpEpoch, clearAuditQueue }: { dataset: AloraDataset; preset: SimulationPreset; bumpEpoch: boolean; clearAuditQueue?: boolean }) => {
       if (clearAuditQueue) clearAuditSyncQueue();
-      datasetRef.current = next;
-      setDataset(next);
-      setSimulationPreset(preset);
+      datasetRef.current = next; setDataset(next); setSimulationPreset(preset);
       if (bumpEpoch) setDatasetEpoch((e) => e + 1);
     },
     [clearAuditSyncQueue]
@@ -112,15 +113,19 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
 
   const clearNavIntent = useCallback(() => setNavIntent(null), []);
   const resetSessionTransientState = useCallback(() => { clearSpkCreateDraft(); clearAuditSyncQueue(); dismissAuditSyncError(); dismissCloudNotice(); setAuthNotice(null); setNavIntent(null); setModuleLoadErrorTab(null); }, [clearAuditSyncQueue, dismissAuditSyncError, dismissCloudNotice]);
-  const resetOnUserSwitch = useCallback((nextId: string) => { if (currentUserIdRef.current && currentUserIdRef.current !== nextId) resetSessionTransientState(); else { clearSpkCreateDraft(); setAuthNotice(null); setNavIntent(null); } }, [resetSessionTransientState]);
+  const resetOnUserSwitch = useCallback((nextId: string) => {
+    if (currentUserIdRef.current && currentUserIdRef.current !== nextId) { clearPersistedNavState(); resetSessionTransientState(); }
+    else { clearPersistedNavIfDifferentUser(nextId); clearSpkCreateDraft(); setAuthNotice(null); setNavIntent(null); }
+  }, [resetSessionTransientState]);
   const commitTab = useCallback((tab: NavTabId, mode: TransitionMode) => {
     activeTabRef.current = tab; setModuleLoadErrorTab(null); setTabTransitionMode(mode); setActiveTabState(tab);
+    persistActiveTab(currentUserIdRef.current ?? currentUserRef.current?.id, tab);
   }, []);
   const setActiveTab = useCallback((tab: NavTabId) => commitTab(tab, 'none'), [commitTab]);
   const onCutoverAuthUser = useCallback((user: UserProfile) => {
-    resetOnUserSwitch(user.id); setIsDevSession(false); setCurrentUserId(user.id);
+    resetOnUserSwitch(user.id); hydratedNavUserRef.current = user.id; currentUserIdRef.current = user.id; setIsDevSession(false); setCurrentUserId(user.id);
     const allowed = getEffectiveAllowedTabs(user, datasetRef.current.companySettings.enablePayrollModule);
-    setActiveTab(allowed[0] ?? 'dashboard');
+    setActiveTab(resolvePersistedActiveTab(user.id, allowed));
   }, [resetOnUserSwitch, setActiveTab]);
   const {
     authenticatedAuthEmail, hasAuthenticatedSupabaseSession, authenticatedCutoverUser,
@@ -143,34 +148,24 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const currentUserRef = useRef<UserProfile | null>(currentUser);
   currentUserRef.current = currentUser;
 
-  useEffect(() => {
-    if (!effectiveDevToolsEnabled || isSupabaseAuthMode) setIsDevSession(false);
-  }, [effectiveDevToolsEnabled, isSupabaseAuthMode]);
+  useEffect(() => { if (!effectiveDevToolsEnabled || isSupabaseAuthMode) setIsDevSession(false); }, [effectiveDevToolsEnabled, isSupabaseAuthMode]);
   useEffect(() => {
     if (!sessionGuard.shouldEvictSession) return;
-    setIsDevSession(false); setTabTransitionMode('none'); setCurrentUserId(null);
-    resetSessionTransientState();
+    currentUserIdRef.current = null; hydratedNavUserRef.current = null;
+    setIsDevSession(false); setTabTransitionMode('none'); setCurrentUserId(null); clearPersistedNavState(); resetSessionTransientState();
     if (isSupabaseAuthMode) signOutFromSupabase();
     if (sessionGuard.logoutNotice) setAuthNotice(sessionGuard.logoutNotice);
   }, [sessionGuard.shouldEvictSession, sessionGuard.logoutNotice, isSupabaseAuthMode, signOutFromSupabase, resetSessionTransientState]);
 
-  const effectiveAllowedTabs = useMemo(
-    () => getEffectiveAllowedTabs(currentUser, dataset.companySettings.enablePayrollModule),
-    [currentUser, dataset.companySettings.enablePayrollModule]
-  );
+  const effectiveAllowedTabs = useMemo(() => getEffectiveAllowedTabs(currentUser, dataset.companySettings.enablePayrollModule), [currentUser, dataset.companySettings.enablePayrollModule]);
+  const allowedTabsRef = useRef<NavTabId[]>(effectiveAllowedTabs);
+  allowedTabsRef.current = effectiveAllowedTabs;
 
-  const navigateToTab = useCallback(
-    (nextTab: NavTabId, intent?: NavIntent) => {
-      if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) return;
-      if (intent) { intentSeqRef.current += 1; setNavIntent({ tab: nextTab, seq: intentSeqRef.current, ...intent }); }
-      else setNavIntent(null);
-      void runModuleTransition({
-        nextTab, getCurrentTab: () => activeTabRef.current, commitTab,
-        onLoadingChange: setIsModuleTransitioning, onLoadError: (tab) => setModuleLoadErrorTab(tab),
-      });
-    },
-    [effectiveAllowedTabs, commitTab]
-  );
+  const navigateToTab = useCallback((nextTab: NavTabId, intent?: NavIntent) => {
+    if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(nextTab)) return;
+    if (intent) { intentSeqRef.current += 1; setNavIntent({ tab: nextTab, seq: intentSeqRef.current, ...intent }); } else setNavIntent(null);
+    void runModuleTransition({ nextTab, getCurrentTab: () => activeTabRef.current, commitTab, onLoadingChange: setIsModuleTransitioning, onLoadError: (tab) => setModuleLoadErrorTab(tab) });
+  }, [effectiveAllowedTabs, commitTab]);
 
   const markQuotaExceeded = useCallback(() => setStorageQuotaExceeded(true), []);
 
@@ -187,10 +182,26 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
     safeWriteLocalStorage(DEV_SESSION_KEY, effectiveDevToolsEnabled && isDevSession ? '1' : null, markQuotaExceeded);
   }, [effectiveDevToolsEnabled, isDevSession, markQuotaExceeded]);
   useEffect(() => {
-    if (currentUser && effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(activeTab)) {
-      commitTab(effectiveAllowedTabs[0], 'none');
+    if (!currentUser) { hydratedNavUserRef.current = null; return; }
+    if (hydratedNavUserRef.current !== currentUser.id) {
+      hydratedNavUserRef.current = currentUser.id;
+      const restored = resolvePersistedActiveTab(currentUser.id, effectiveAllowedTabs);
+      if (restored !== activeTabRef.current) commitTab(restored, 'none');
+      else persistActiveTab(currentUser.id, restored);
+      return;
     }
+    if (effectiveAllowedTabs.length > 0 && !effectiveAllowedTabs.includes(activeTab)) commitTab(effectiveAllowedTabs[0], 'none');
   }, [currentUser, effectiveAllowedTabs, activeTab, commitTab]);
+  useEffect(() => subscribeNavHashChange((tab) => {
+    if ((currentUserIdRef.current || currentUserRef.current) && allowedTabsRef.current.includes(tab) && tab !== activeTabRef.current) commitTab(tab, 'none');
+  }), [commitTab]);
+  useEffect(() => {
+    if (!currentUser || getLoadedModule(activeTab)) return;
+    let cancelled = false;
+    setIsModuleTransitioning(true);
+    void loadTabModule(activeTab).catch(() => { if (!cancelled) setModuleLoadErrorTab(activeTab); }).finally(() => { if (!cancelled) setIsModuleTransitioning(false); });
+    return () => { cancelled = true; };
+  }, [currentUser, activeTab]);
 
   const commit = useCallback(
     (next: AloraDataset) => {
@@ -211,17 +222,14 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
         return;
       }
       if (!assertZeroConservationDrift(next).ok) return;
-      lastCommitPromiseRef.current = null;
-      datasetRef.current = next;
-      setDataset(next);
+      lastCommitPromiseRef.current = null; datasetRef.current = next; setDataset(next);
       if (newlyAdded.length > 0) enqueueAuditLogs([...newlyAdded].reverse());
     },
     [isCloudLedgerActive, isSupabaseAuthMode, commitCloudMutation, enqueueAuditLogs]
   );
 
   const afterServerConfirm = useCallback(
-    (onConfirmed: () => void, onRejected?: (message: string) => void) =>
-      runAfterServerConfirmation(isCloudLedgerActive ? lastCommitPromiseRef.current : null, onConfirmed, onRejected),
+    (onConfirmed: () => void, onRejected?: (message: string) => void) => runAfterServerConfirmation(isCloudLedgerActive ? lastCommitPromiseRef.current : null, onConfirmed, onRejected),
     [isCloudLedgerActive]
   );
 
@@ -239,10 +247,12 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       });
       if (matched.kind === 'error') return { ok: false, message: matched.message };
       if (matched.kind === 'dev') {
-        resetOnUserSwitch(matched.ownerUser.id); setIsDevSession(true); setCurrentUserId(matched.ownerUser.id); setActiveTab('dashboard');
+        resetOnUserSwitch(matched.ownerUser.id); hydratedNavUserRef.current = matched.ownerUser.id; currentUserIdRef.current = matched.ownerUser.id;
+        setIsDevSession(true); setCurrentUserId(matched.ownerUser.id); setActiveTab('dashboard');
         return { ok: true, message: 'Mode DEV diaktifkan.', data: matched.ownerUser };
       }
-      resetOnUserSwitch(matched.user.id); setIsDevSession(false); setCurrentUserId(matched.user.id);
+      resetOnUserSwitch(matched.user.id); hydratedNavUserRef.current = matched.user.id; currentUserIdRef.current = matched.user.id;
+      setIsDevSession(false); setCurrentUserId(matched.user.id);
       const allowed = getEffectiveAllowedTabs(matched.user, dataset.companySettings.enablePayrollModule);
       setActiveTab(allowed[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${matched.user.fullName}`, data: matched.user };
@@ -260,13 +270,11 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
     (roleOrUserId: UserRole | string): ActionResult<UserProfile> => {
       if (isSupabaseAuthMode) return { ok: false, message: 'Login cepat peran dinonaktifkan pada mode autentikasi server.' };
       if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
-      const target =
-        dataset.users.find((u) => u.id === roleOrUserId) ??
-        dataset.users.find((u) => u.role === roleOrUserId && u.isActive);
+      const target = dataset.users.find((u) => u.id === roleOrUserId) ?? dataset.users.find((u) => u.role === roleOrUserId && u.isActive);
       if (!target || !target.isActive) return { ok: false, message: 'Akun pengguna tidak ditemukan atau nonaktif.' };
-      resetOnUserSwitch(target.id); setIsDevSession(false); setCurrentUserId(target.id);
-      const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
-      setActiveTab(allowed[0] ?? 'dashboard');
+      resetOnUserSwitch(target.id); hydratedNavUserRef.current = target.id; currentUserIdRef.current = target.id;
+      setIsDevSession(false); setCurrentUserId(target.id);
+      setActiveTab(getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule)[0] ?? 'dashboard');
       return { ok: true, message: `Masuk sebagai ${target.fullName}`, data: target };
     },
     [isSupabaseAuthMode, cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, setActiveTab, resetOnUserSwitch]
@@ -278,9 +286,9 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
       if (cloudLoginBlock) return { ok: false, message: cloudLoginBlock };
       const target = dataset.users.find((u) => u.role === role && u.isActive);
       if (!target) return { ok: false, message: `Tidak ada akun aktif untuk peran ${ROLE_PERMISSIONS[role]?.label ?? role}.` };
-      resetOnUserSwitch(target.id); setIsDevSession(true); setCurrentUserId(target.id);
-      const allowed = getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule);
-      setActiveTab(allowed[0] ?? 'dashboard');
+      resetOnUserSwitch(target.id); hydratedNavUserRef.current = target.id; currentUserIdRef.current = target.id;
+      setIsDevSession(true); setCurrentUserId(target.id);
+      setActiveTab(getEffectiveAllowedTabs(target, dataset.companySettings.enablePayrollModule)[0] ?? 'dashboard');
       return { ok: true, message: `DEV switch ke ${target.fullName}`, data: target };
     },
     [cloudLoginBlock, dataset.users, dataset.companySettings.enablePayrollModule, effectiveDevToolsEnabled, setActiveTab, resetOnUserSwitch]
@@ -318,34 +326,27 @@ export const AloraStoreProvider: React.FC<AloraStoreProviderProps> = ({
   const dismissModuleLoadError = useCallback(() => setModuleLoadErrorTab(null), []);
   const replaySplashScreen = useCallback(() => setSplashReplayCount((c) => c + 1), []);
   const logout = useCallback(() => {
-    setCurrentUserId(null); setIsDevSession(false); setTabTransitionMode('none'); resetSessionTransientState(); signOutFromSupabase();
+    currentUserIdRef.current = null; hydratedNavUserRef.current = null;
+    setCurrentUserId(null); setIsDevSession(false); setTabTransitionMode('none'); clearPersistedNavState(); resetSessionTransientState(); signOutFromSupabase();
   }, [resetSessionTransientState, signOutFromSupabase]);
 
   const minStockAlerts = useMemo(() => computeMinStockAlerts(dataset), [dataset]);
 
   const getValuationByPeriod = useCallback(
-    (fromDate?: string, toDate?: string) =>
-      !fromDate && !toDate ? getCachedFactoryValuation(dataset) : calculateFactoryValuation(buildValuationInput(dataset, { fromDate, toDate })),
+    (fromDate?: string, toDate?: string) => (!fromDate && !toDate ? getCachedFactoryValuation(dataset) : calculateFactoryValuation(buildValuationInput(dataset, { fromDate, toDate }))),
     [dataset]
   );
-
   const valuationReport = useMemo(() => getCachedFactoryValuation(dataset), [
     // eslint-disable-next-line react-hooks/exhaustive-deps
     dataset.models, dataset.fabricMotifs, dataset.fabricRolls, dataset.suratJalanReturs, dataset.spks, dataset.spkMotifs,
     dataset.qcInspections, dataset.fgBatches, dataset.outboundLogs, dataset.customerReturns, dataset.inventoryItems,
     dataset.inventoryTransactions, dataset.pieceRateLedger, dataset.wasteLogs,
   ]);
-
   const getPayrollSummary = useCallback(
-    (fromDate: string, toDate: string, includePaid = false) =>
-      buildPayrollRangeSummary({ ledger: dataset.pieceRateLedger, workers: dataset.workers, fromDate, toDate, includePaid }),
+    (fromDate: string, toDate: string, includePaid = false) => buildPayrollRangeSummary({ ledger: dataset.pieceRateLedger, workers: dataset.workers, fromDate, toDate, includePaid }),
     [dataset.pieceRateLedger, dataset.workers]
   );
-
-  const bound = useMemo(
-    () => wrapActionsWithCloudGuard(bindStoreActions(dataset, currentUser, commit), getSyncSaveBlockReason),
-    [dataset, currentUser, commit, getSyncSaveBlockReason]
-  );
+  const bound = useMemo(() => wrapActionsWithCloudGuard(bindStoreActions(dataset, currentUser, commit), getSyncSaveBlockReason), [dataset, currentUser, commit, getSyncSaveBlockReason]);
 
   const value: AloraStoreLiveValue = useMemo(
     () => ({

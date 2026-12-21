@@ -20,6 +20,7 @@ import type {
   Worker,
   WorkerType,
 } from '../types';
+import { toWibDateKey } from '../utils/formatters';
 import { allocateNextSequentialCode, createUniqueEntityId } from '../utils/idGenerator';
 import type { AloraDataset, CreateSpkPayload } from './storeTypes';
 
@@ -292,11 +293,21 @@ export function buildCreateSpkRecords(params: {
   titikKancing: number;
   isUrgent?: boolean;
   notes?: string;
+  now?: Date | string;
 }): { spk: ProductionSpk; newSpkMotifs: SpkMotifItem[] } {
-  const now = new Date().toISOString();
+  const parsedNow =
+    params.now === undefined
+      ? new Date()
+      : typeof params.now === 'string'
+        ? new Date(params.now)
+        : params.now;
+  const validNow = Number.isNaN(parsedNow.getTime()) ? new Date() : parsedNow;
+  const now = validNow.toISOString();
+  const wibKey = toWibDateKey(validNow);
+  const yymm = `${wibKey.slice(2, 4)}${wibKey.slice(5, 7)}`;
   const { code: spkCode } = allocateNextSequentialCode(
     params.state.spks.map((s) => s.spkCode),
-    (seq) => `SPK-2612-${String(seq).padStart(3, '0')}`,
+    (seq) => `SPK-${yymm}-${String(seq).padStart(3, '0')}`,
     params.state.spks.length + 1,
   );
   const spk: ProductionSpk = {

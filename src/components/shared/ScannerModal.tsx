@@ -6,6 +6,7 @@ import {
 } from '../../hooks/useHidScanner';
 import { useModalDialogA11y } from '../../hooks/useModalDialogA11y';
 import { normalizeQrPayload } from '../../utils/formatters';
+import { AloraInlineSpinner, AloraSurfaceSkeleton } from './AloraLoadingIndicator';
 import { MarqueeTextInput } from './OverflowMarqueePlaceholder';
 import { ScannerSelectableList, type ScannerSelectableItem } from './ScannerSelectableList';
 import {
@@ -282,7 +283,7 @@ export const ScannerModal: React.FC<ScannerModalProps> = ({
           </form>
 
           {cameraOpen ? (
-            <Suspense fallback={<div className="rounded-xl border border-alora-border bg-alora-linen p-4 text-center text-xs text-[#334155]">Memuat modul kamera QR...</div>}>
+            <Suspense fallback={<AloraSurfaceSkeleton tone="navy" label="Memuat modul kamera QR..." className="flex min-h-[200px] items-center justify-center gap-2 p-4 text-center text-xs text-white"><AloraInlineSpinner tone="light" size={16} /><span>Memuat modul kamera QR...</span></AloraSurfaceSkeleton>}>
               <LazyQrCamera
                 paused={busy}
                 onDetected={(raw) => handleIngestCode(raw, 'camera')}

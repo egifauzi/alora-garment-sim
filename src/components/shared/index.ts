@@ -15,6 +15,7 @@ export * from './ThermalLabelModal';
 export * from './PrintA4Modal';
 export * from './NumericInput';
 export * from './AloraSelect';
+export * from './AloraLoadingIndicator';
 export * from './AloraSubTabBar';
 export * from './ListSearchBar';
 export * from './ListLoadMoreBar';

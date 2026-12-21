@@ -270,7 +270,7 @@ export const AloraSelect: React.FC<AloraSelectProps> = ({
         id={listboxId}
         role="listbox"
         aria-label={ariaLabel}
-        className="min-h-0 flex-1 overflow-y-auto p-1.5"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 [-webkit-overflow-scrolling:touch]"
       >
         {visibleItems.length === 0 ? (
           <div className="px-3 py-4 text-center text-xs text-alora-muted">

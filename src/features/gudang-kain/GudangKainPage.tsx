@@ -10,6 +10,7 @@ import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import { isMultiWarehouseEnabled, type FabricMotif, type FabricRoll, type FabricRollStatus, type WarehouseTransferRecord } from '../../types';
 import { canViewFinancials, formatQty, formatRp, hasRoleCapability } from '../../utils/formatters';
+import { persistSubTab, resolvePersistedSubTab } from '../../utils/navigationPersistence';
 import { FabricGrnPanel } from './FabricGrnPanel';
 import { FabricReturTab } from './FabricReturTab';
 import { FabricScanSpkTab } from './FabricScanSpkTab';
@@ -21,14 +22,32 @@ import { computeGudangKainScopedStats, resolveGudangKainWarehouseSelection } fro
 type GudangKainSubTab = 'stok_masuk' | 'scan_spk' | 'retur_supplier';
 const VALID_SUBTABS = new Set<GudangKainSubTab>(['stok_masuk', 'scan_spk', 'retur_supplier']);
 
-export const GudangKainPage: React.FC = () => {
+export interface GudangKainPageProps { initialSubTab?: GudangKainSubTab; }
+
+export const GudangKainPage: React.FC<GudangKainPageProps> = ({ initialSubTab }) => {
   const {
     currentUser, companySettings, warehouses, fabricTypes, fabricMotifs, fabricRolls, spks, spkMotifs,
     minStockAlerts, valuationReport, navIntent, clearNavIntent, navigateToTab,
   } = useAloraStore();
   const multiWh = isMultiWarehouseEnabled(companySettings);
-
-  const [subTab, setSubTab] = useState<GudangKainSubTab>('stok_masuk');
+  const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
+  const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
+  const showFinancials = canViewFinancials(currentUser);
+  const showSpkRackTab = canWrite || hasRoleCapability(currentUser, 'owner') || hasRoleCapability(currentUser, 'koordinator_produksi');
+  const allowedSubTabs = useMemo<readonly GudangKainSubTab[]>(
+    () => (showSpkRackTab ? ['stok_masuk', 'scan_spk', 'retur_supplier'] : ['stok_masuk', 'retur_supplier']),
+    [showSpkRackTab],
+  );
+  const [subTab, setSubTab] = useState<GudangKainSubTab>(() => {
+    if (initialSubTab && allowedSubTabs.includes(initialSubTab)) return initialSubTab;
+    if (navIntent?.tab === 'gudang_kain') {
+      if ((navIntent.openScanner === 'fabric_scan_in' && canWrite) || (navIntent.focusSection === 'scan_out_spk' && showSpkRackTab)) return 'scan_spk';
+      if (navIntent.subTab && VALID_SUBTABS.has(navIntent.subTab as GudangKainSubTab)) {
+        return allowedSubTabs.includes(navIntent.subTab as GudangKainSubTab) ? (navIntent.subTab as GudangKainSubTab) : 'stok_masuk';
+      }
+    }
+    return resolvePersistedSubTab('gudang_kain', currentUser?.id, allowedSubTabs, 'stok_masuk');
+  });
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>(() =>
     resolveActorScopedDefaultWarehouseId(currentUser, warehouses, { allowAllWhenUnset: true, assetKind: 'fabric_roll' }),
   );
@@ -53,22 +72,17 @@ export const GudangKainPage: React.FC = () => {
   useEffect(() => {
     const actorChanged = prevActorScopeRef.current !== actorScopeKey;
     prevActorScopeRef.current = actorScopeKey;
-    setSelectedWarehouseId((prev) =>
-      resolveGudangKainWarehouseSelection({ currentSelectedId: prev, currentUser, warehouses, actorChanged }),
-    );
+    setSelectedWarehouseId((prev) => resolveGudangKainWarehouseSelection({ currentSelectedId: prev, currentUser, warehouses, actorChanged }));
   }, [actorScopeKey, currentUser, warehouses]);
 
-  const canWrite = hasRoleCapability(currentUser, 'admin_gudang');
-  const canPrintQr = canWrite || hasRoleCapability(currentUser, 'owner');
-  const showFinancials = canViewFinancials(currentUser);
-  const showSpkRackTab = canWrite || hasRoleCapability(currentUser, 'owner') || hasRoleCapability(currentUser, 'koordinator_produksi');
   const headerMeta = useMemo(() => getModuleRoleHeaderMeta('gudang_kain', currentUser), [currentUser]);
   useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
 
+  useEffect(() => { if (!showSpkRackTab && subTab === 'scan_spk') setSubTab('stok_masuk'); }, [showSpkRackTab, subTab]);
   useEffect(() => {
-    if (!showSpkRackTab && subTab === 'scan_spk') setSubTab('stok_masuk');
-  }, [showSpkRackTab, subTab]);
+    if (currentUser?.id && allowedSubTabs.includes(subTab)) persistSubTab('gudang_kain', currentUser.id, subTab);
+  }, [currentUser?.id, subTab, allowedSubTabs]);
 
   useEffect(() => {
     if (navIntent?.tab !== 'gudang_kain') return;
@@ -116,9 +130,7 @@ export const GudangKainPage: React.FC = () => {
   const returTabBadgeCount = stats.pickupReturCount + stats.karantinaCount;
   const openMotifDirectory = useCallback((stockStatus: 'all' | 'minimum') => {
     navigateToTab('dashboard', {
-      focusSection: 'inventory_directory',
-      directoryCategory: 'kain',
-      directoryStockStatus: stockStatus,
+      focusSection: 'inventory_directory', directoryCategory: 'kain', directoryStockStatus: stockStatus,
       ...(multiWh ? { directoryWarehouseId: effectiveWarehouseId === 'ALL' ? 'all' : effectiveWarehouseId } : {}),
     });
   }, [navigateToTab, multiWh, effectiveWarehouseId]);

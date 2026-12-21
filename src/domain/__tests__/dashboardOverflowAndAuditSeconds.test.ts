@@ -143,7 +143,7 @@ describe('Package 4 — Dashboard Zero-Overflow Tables, Paused SPK Badge & HH:MM
 
   it('(9b) renders Sebagian Gudang, Proses Cutting, Ditunda (Kain Cacat), Ditunda (N hari) & pauseReason on mobile + desktop', () => {
     const kaya = createRichDemoAloraState();
-    const pausedIso = new Date(Date.now() - 3 * 86_400_000 - 3_600_000).toISOString();
+    const pausedIso = new Date(Date.now() - 3 * 86_400_000).toISOString();
     const expectedPausedBadge = formatSpkPausedDaysBadge(pausedIso)!;
     expect(expectedPausedBadge).toBe('Ditunda (3 hari)');
 

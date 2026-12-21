@@ -1,21 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Boxes, Coins, FileCheck2, Layers, Lock, Scale, SlidersHorizontal } from 'lucide-react';
-import {
-  AloraSubTabBar,
-  type AloraSubTabItem,
-  FeedbackBanner,
-  MetricCard,
-} from '../../components/shared';
+import { AloraSubTabBar, type AloraSubTabItem, FeedbackBanner, MetricCard } from '../../components/shared';
 import { getReconciledAssetDisplayBuckets } from '../../domain/valuationEngine';
 import { useFormRevealAndFocus } from '../../hooks/useFormRevealAndFocus';
 import { useAloraStore } from '../../store/useAloraStore';
 import type { ActionResult } from '../../types';
 import { canViewFinancials, formatRp } from '../../utils/formatters';
+import { persistSubTab, resolvePersistedSubTab } from '../../utils/navigationPersistence';
 import { ModelTariffAndSpkHppTab } from './ModelTariffAndSpkHppTab';
 import { PeriodAnalyticsTab } from './PeriodAnalyticsTab';
 import { ZeroDriftAssetTab } from './ZeroDriftAssetTab';
 
 type ValuationSubTab = 'rekonsiliasi_aset' | 'hpp_tarif' | 'analitik_periode';
+const VALUATION_SUBTABS: readonly ValuationSubTab[] = ['rekonsiliasi_aset', 'hpp_tarif', 'analitik_periode'];
 
 function resolveValuationSubTab(raw?: string): ValuationSubTab | null {
   if (raw === 'rekonsiliasi_aset' || raw === 'valuasi') return 'rekonsiliasi_aset';
@@ -24,7 +21,9 @@ function resolveValuationSubTab(raw?: string): ValuationSubTab | null {
   return null;
 }
 
-export const LaporanValuasiPage: React.FC = () => {
+export interface LaporanValuasiPageProps { initialSubTab?: ValuationSubTab; }
+
+export const LaporanValuasiPage: React.FC<LaporanValuasiPageProps> = ({ initialSubTab }) => {
   const {
     currentUser, navIntent, clearNavIntent, models, fabricTypes, fabricMotifs, fabricRolls,
     suratJalanReturs, spks, spkMotifs, outboundLogs, inventoryItems, wasteLogs, valuationReport,
@@ -32,7 +31,16 @@ export const LaporanValuasiPage: React.FC = () => {
     setInventoryItemUnitPrice, upsertMasterModel, navigateToTab,
   } = useAloraStore();
 
-  const [subTab, setSubTab] = useState<ValuationSubTab>('rekonsiliasi_aset');
+  const hasFinancialAccess = Boolean(currentUser && canViewFinancials(currentUser));
+  const [subTab, setSubTab] = useState<ValuationSubTab>(() => {
+    if (initialSubTab && VALUATION_SUBTABS.includes(initialSubTab)) return initialSubTab;
+    if (navIntent?.tab === 'laporan_valuasi') {
+      if (navIntent.focusSection === 'pending_roll_price') return 'rekonsiliasi_aset';
+      const resolved = resolveValuationSubTab(navIntent.subTab);
+      if (resolved) return resolved;
+    }
+    return resolvePersistedSubTab('laporan_valuasi', currentUser?.id, VALUATION_SUBTABS, 'rekonsiliasi_aset');
+  });
   const [subTabJumpSeq, setSubTabJumpSeq] = useState(0);
   const [pendingRollRevealSeq, setPendingRollRevealSeq] = useState(0);
   const [pendingAccRevealSeq, setPendingAccRevealSeq] = useState(0);
@@ -42,6 +50,12 @@ export const LaporanValuasiPage: React.FC = () => {
 
   useFormRevealAndFocus({ targetRef: subTabNavRef, revealSeq: subTabJumpSeq, focusFirstField: false, smartStickyHeader: true, arrivalSurfaceRef: subTabPanelRef });
   const triggerSmartJump = useCallback(() => setSubTabJumpSeq((s) => s + 1), []);
+
+  useEffect(() => {
+    if (currentUser?.id && hasFinancialAccess) {
+      persistSubTab('laporan_valuasi', currentUser.id, subTab);
+    }
+  }, [currentUser?.id, hasFinancialAccess, subTab]);
 
   useEffect(() => {
     if (navIntent?.tab !== 'laporan_valuasi') return;
@@ -95,10 +109,7 @@ export const LaporanValuasiPage: React.FC = () => {
   const handleSelectSubTab = (nextTab: ValuationSubTab) => {
     setSubTab(nextTab);
   };
-  const jumpToReconciliation = () => {
-    setSubTab('rekonsiliasi_aset');
-    triggerSmartJump();
-  };
+  const jumpToReconciliation = () => { setSubTab('rekonsiliasi_aset'); triggerSmartJump(); };
 
   const tabItems: ReadonlyArray<AloraSubTabItem<ValuationSubTab>> = (
     [
@@ -108,18 +119,7 @@ export const LaporanValuasiPage: React.FC = () => {
     ] as const
   ).map((t) => {
     const Icon = t.icon;
-    const active = subTab === t.id;
-    return {
-      id: t.id,
-      label: t.label,
-      icon: (
-        <Icon
-          className={`h-3.5 w-3.5 shrink-0 ${
-            active ? 'text-alora-navy' : 'text-alora-passive'
-          }`}
-        />
-      ),
-    };
+    return { id: t.id, label: t.label, icon: <Icon className={`h-3.5 w-3.5 shrink-0 ${subTab === t.id ? 'text-alora-navy' : 'text-alora-passive'}`} /> };
   });
 
   const isBalanced = Math.abs(valuationReport.conservationDriftExactRp) < 0.01;
@@ -205,45 +205,25 @@ export const LaporanValuasiPage: React.FC = () => {
       <div ref={subTabPanelRef} key={subTab} className="alora-surface-enter scroll-mt-28 alora-sticky-jump-anchor">
         {subTab === 'rekonsiliasi_aset' && (
           <ZeroDriftAssetTab
-            report={valuationReport}
-            fabricRolls={fabricRolls}
-            fabricMotifs={fabricMotifs}
-            fabricTypes={fabricTypes}
-            suratJalanReturs={suratJalanReturs}
-            inventoryItems={inventoryItems}
-            wasteLogs={wasteLogs}
-            currentUser={currentUser}
-            pendingRollRevealSeq={pendingRollRevealSeq}
-            pendingAccRevealSeq={pendingAccRevealSeq}
-            onSettleRollPrice={settleRollFinancePrice}
-            onCorrectRollPrice={correctConfirmedRollPrice}
-            onSetInventoryItemPrice={setInventoryItemUnitPrice}
-            onFeedback={setFeedback}
+            report={valuationReport} fabricRolls={fabricRolls} fabricMotifs={fabricMotifs} fabricTypes={fabricTypes}
+            suratJalanReturs={suratJalanReturs} inventoryItems={inventoryItems} wasteLogs={wasteLogs} currentUser={currentUser}
+            pendingRollRevealSeq={pendingRollRevealSeq} pendingAccRevealSeq={pendingAccRevealSeq}
+            onSettleRollPrice={settleRollFinancePrice} onCorrectRollPrice={correctConfirmedRollPrice}
+            onSetInventoryItemPrice={setInventoryItemUnitPrice} onFeedback={setFeedback}
           />
         )}
 
         {subTab === 'hpp_tarif' && (
           <ModelTariffAndSpkHppTab
-            models={models}
-            fabricMotifs={fabricMotifs}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            report={valuationReport}
-            currentUser={currentUser}
-            onUpsertModel={upsertMasterModel}
-            onFeedback={setFeedback}
+            models={models} fabricMotifs={fabricMotifs} spks={spks} spkMotifs={spkMotifs}
+            report={valuationReport} currentUser={currentUser} onUpsertModel={upsertMasterModel} onFeedback={setFeedback}
           />
         )}
 
         {subTab === 'analitik_periode' && (
           <PeriodAnalyticsTab
-            outboundLogs={outboundLogs}
-            spks={spks}
-            spkMotifs={spkMotifs}
-            models={models}
-            fabricMotifs={fabricMotifs}
-            currentUser={currentUser}
-            getValuationByPeriod={getValuationByPeriod}
+            outboundLogs={outboundLogs} spks={spks} spkMotifs={spkMotifs} models={models}
+            fabricMotifs={fabricMotifs} currentUser={currentUser} getValuationByPeriod={getValuationByPeriod}
           />
         )}
       </div>
